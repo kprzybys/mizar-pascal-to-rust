@@ -12,32 +12,19 @@
 #             and the articles run longest first
 #   EXCLUDE   file of articles to skip (default: chktest_exclude.txt next
 #             to this script; '#' starts a comment)
+#   RUNNER    xargs (default; JOBS processes, default: free cores) or pueue
+#             (one task per article in the pueue queue), see run_each.sh
 # Output: OUTDIR/keep/<article>.chk and .err, OUTDIR/results.tsv
 #   (article, makeenv rc, chktest rc, .err lines, seconds).
 #   chktest rc 124 means the time limit was hit.
-# JOBS defaults to the free cores: nproc - load average - 1.
 set -eu
 export LC_ALL=C
 
+SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-: "${MIZFILES:?MIZFILES must be set}"
-: "${CHKTEST:?CHKTEST must be set}"
-BIN=${BIN:-$ROOT/bin}
-EXCLUDE=${EXCLUDE:-$ROOT/tests/mml/chktest_exclude.txt}
-OUT=$1
-mkdir -p "$OUT/keep" "$OUT/tmp"
-OUT=$(cd "$OUT" && pwd)
-if [ -n "${REFRUN:-}" ]; then REFRUN=$(cd "$REFRUN" && pwd); fi
 
-if [ $# -ge 2 ]; then
-  JOBS=$2
-else
-  LOAD=$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)
-  JOBS=$(( $(nproc) - LOAD - 1 ))
-  [ "$JOBS" -lt 1 ] && JOBS=1
-fi
-echo "jobs=$JOBS out=$OUT" >&2
-
+# One article: run_chktest.sh --one ARTICLE, with OUT, BIN, CHKTEST,
+# MIZFILES and REFRUN in the environment.
 one() {
   a=$1
   d=$OUT/tmp/$a
@@ -45,7 +32,8 @@ one() {
   cp "$MIZFILES/mml/$a.miz" "$d/"
   cd "$d"
   start=$(date +%s%N)
-  timeout 7200 "$BIN/makeenv" "$a" >makeenv.out 2>&1; me=$?
+  me=0
+  timeout 7200 "$BIN/makeenv" "$a" >makeenv.out 2>&1 || me=$?
   ce=-
   limit=7200
   if [ -n "${REFRUN:-}" ]; then
@@ -54,18 +42,35 @@ one() {
     [ "$limit" -lt 60 ] && limit=60
   fi
   if [ "$me" = 0 ]; then
-    timeout "$limit" "$CHKTEST" -q "$a" >chktest.out 2>&1; ce=$?
+    ce=0
+    timeout "$limit" "$CHKTEST" -q "$a" >chktest.out 2>&1 || ce=$?
     cp "$a.chk" "$a.err" "$OUT/keep/" 2>/dev/null || true
   fi
   end=$(date +%s%N)
   errs=$(cat "$a.err" 2>/dev/null | wc -l)
   printf '%s\t%s\t%s\t%s\t%d.%02d\n' "$a" "$me" "$ce" "$errs" \
-    $(( (end - start) / 1000000000 )) $(( (end - start) / 10000000 % 100 ))
+    $(( (end - start) / 1000000000 )) $(( (end - start) / 10000000 % 100 )) \
+    > "$OUT/res/$a.tsv"
   cd "$OUT"
   rm -rf "$d"
 }
-export -f one
+
+if [ "${1:-}" = "--one" ]; then
+  one "$2"
+  exit 0
+fi
+
+: "${MIZFILES:?MIZFILES must be set}"
+: "${CHKTEST:?CHKTEST must be set}"
+BIN=${BIN:-$ROOT/bin}
+EXCLUDE=${EXCLUDE:-$ROOT/tests/mml/chktest_exclude.txt}
+OUT=$1
+mkdir -p "$OUT/keep" "$OUT/tmp" "$OUT/res"
+OUT=$(cd "$OUT" && pwd)
+if [ -n "${REFRUN:-}" ]; then REFRUN=$(cd "$REFRUN" && pwd); fi
+if [ $# -ge 2 ]; then export JOBS=$2; fi
 export OUT BIN CHKTEST MIZFILES REFRUN
+echo "out=$OUT" >&2
 
 sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$EXCLUDE" > "$OUT/excluded.txt"
 
@@ -87,6 +92,8 @@ else
   cat "$OUT/articles.txt"
 fi > "$OUT/order.txt"
 
-xargs -P "$JOBS" -I{} bash -c 'one "$@"' _ {} < "$OUT/order.txt" \
-  | sort > "$OUT/results.tsv"
+rc=0
+"$ROOT/tests/mml/run_each.sh" chktest "$OUT/order.txt" "$SELF" --one || rc=$?
+cat "$OUT"/res/*.tsv 2>/dev/null | sort > "$OUT/results.tsv"
 rmdir "$OUT/tmp" 2>/dev/null || true
+exit "$rc"

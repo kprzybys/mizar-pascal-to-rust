@@ -1,0 +1,87 @@
+#!/bin/bash
+# Runs `COMMAND... ARTICLE` for every article of LISTFILE, one task per
+# article, started in the listed order.
+# Usage: run_each.sh LABEL LISTFILE COMMAND [ARG...]
+# RUNNER selects how:
+#   xargs (default)  JOBS parallel processes (default: free cores,
+#                    nproc - load average - 1)
+#   pueue            one task per article in the shared pueue queue, labelled
+#                    LABEL; at most PUEUE_WINDOW (default 6) of them queued
+#                    or running at a time; finished ones are removed
+# Exit status 1 if any task failed (the command itself, not the article).
+set -eu
+
+LABEL=$1
+LIST=$2
+shift 2
+
+case "${RUNNER:-xargs}" in
+  xargs)
+    if [ -z "${JOBS:-}" ]; then
+      LOAD=$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)
+      JOBS=$(( $(nproc) - LOAD - 1 ))
+      [ "$JOBS" -lt 1 ] && JOBS=1
+    fi
+    echo "run_each: $LABEL, $(wc -l < "$LIST") tasks, xargs -P $JOBS" >&2
+    xargs -P "$JOBS" -I{} "$@" {} < "$LIST" || exit 1
+    ;;
+  pueue)
+    # At most PUEUE_WINDOW (default 6) of these tasks are queued or running
+    # at a time, so that the shared queue stays open to other users; finished
+    # tasks are checked and removed from the queue as they complete.
+    WINDOW=${PUEUE_WINDOW:-6}
+    failed=$(mktemp)
+    trap 'rm -f "$failed"' EXIT
+    ids=()
+    total=0
+    # Checks the tracked tasks: records failed ones, removes finished ones
+    # from the queue and from ids.
+    reap() {
+      [ "${#ids[@]}" -eq 0 ] && return 0
+      local done
+      done=$(pueue status --json < /dev/null | python3 -c '
+import json, sys
+tasks = json.load(sys.stdin)["tasks"]
+for k in sys.argv[1:]:
+    st = tasks.get(k, {}).get("status", {})
+    if "Done" in st:
+        ok = st["Done"].get("result") == "Success"
+        print(k, "ok" if ok else "FAILED", "" if ok else tasks[k]["command"])
+' "${ids[@]}")
+      [ -z "$done" ] && return 0
+      echo "$done" | awk '$2 == "FAILED"' >> "$failed"
+      local finished
+      finished=$(echo "$done" | awk '{ print $1 }')
+      # shellcheck disable=SC2086
+      pueue remove $finished < /dev/null > /dev/null
+      local keep=() i
+      for i in "${ids[@]}"; do
+        echo "$finished" | grep -qx "$i" || keep+=("$i")
+      done
+      ids=("${keep[@]+"${keep[@]}"}")
+    }
+    while read -r a; do
+      while [ "${#ids[@]}" -ge "$WINDOW" ]; do
+        reap
+        [ "${#ids[@]}" -ge "$WINDOW" ] && sleep 2
+      done
+      # pueue runs the task through a shell: quote every word
+      ids+=("$(pueue add -p -l "$LABEL" -- "$(printf '%q ' "$@" "$a")" < /dev/null)")
+      total=$((total + 1))
+    done < "$LIST"
+    while [ "${#ids[@]}" -gt 0 ]; do
+      reap
+      [ "${#ids[@]}" -gt 0 ] && sleep 2
+    done
+    echo "run_each: $LABEL, $total tasks done in pueue (window $WINDOW)" >&2
+    if [ -s "$failed" ]; then
+      echo "run_each: failed tasks:" >&2
+      cat "$failed" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "run_each: unknown RUNNER ${RUNNER}" >&2
+    exit 2
+    ;;
+esac
