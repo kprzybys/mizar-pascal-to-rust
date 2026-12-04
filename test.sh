@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs every tests/test_*.dpr; a failing, crashing or hanging test does not
-# stop the others. Exit status is 1 if any test failed to compile or pass.
+# Runs every tests/test_*.dpr and tests/*/check.sh; a failing, crashing or
+# hanging test does not stop the others. Exit status is 1 if any test failed to compile or pass.
 # TEST_TIMEOUT: seconds allowed per test (default 60).
 set -eu
 
@@ -24,6 +24,20 @@ for src in "$ROOT"/tests/test_*.dpr; do
   fi
   rc=0
   MIZFILES="$TMPDIR" timeout "$TEST_TIMEOUT" "$TMPDIR/$name" || rc=$?
+  if [ "$rc" -eq 124 ]; then
+    echo "TIMEOUT after ${TEST_TIMEOUT}s: $name"
+    failed="$failed $name"
+  elif [ "$rc" -ne 0 ]; then
+    echo "FAILED (exit $rc): $name"
+    failed="$failed $name"
+  fi
+done
+
+# Characterization tests that bring their own data (tests/<name>/check.sh).
+for check in "$ROOT"/tests/*/check.sh; do
+  name=$(basename "$(dirname "$check")")
+  rc=0
+  timeout "$TEST_TIMEOUT" "$check" || rc=$?
   if [ "$rc" -eq 124 ]; then
     echo "TIMEOUT after ${TEST_TIMEOUT}s: $name"
     failed="$failed $name"
