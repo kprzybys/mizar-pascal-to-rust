@@ -11,3 +11,13 @@ GNU General Public License for more details.
 
 Binary distribution for major platforms can be downloaded from the main Mizar website (https://mizar.uwb.edu.pl).
 The source code can be compiled with Free Pascal Compiler (https://www.freepascal.org).
+
+The system is being migrated to Rust step by step: parts already ported live
+in `rust/` and are linked into the Pascal programs, so the build also needs
+Rust (`cargo`, https://www.rust-lang.org). `make` builds the Rust libraries
+first (`make rust`), then the Pascal programs. The programs then depend on
+the system C library (libc, libm, libgcc_s). This build is set up for Linux.
+
+Tests: `./test.sh` (unit and characterization tests), `cargo test` in `rust/`,
+and the MML golden masters in `tests/mml/` (`run_verifier.sh`,
+`run_chktest.sh`).

@@ -6,3 +6,7 @@ license = "GPL-3.0-or-later"
 description = "Port of base/numbers.pas: arbitrary-precision integers, rationals and rational complex numbers as decimal strings"
 
 [dependencies]
+
+[lib]
+# rlib for Rust users and the tests; staticlib for base/numbers.pas.
+crate-type = ["rlib", "staticlib"]

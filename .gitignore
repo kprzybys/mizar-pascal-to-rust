@@ -3,4 +3,4 @@ obj/*.o
 obj/*.ppu
 
 # Rust build output
-rust/*/target/
+rust/target/

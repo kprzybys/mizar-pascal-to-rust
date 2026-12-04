@@ -12,10 +12,14 @@ TEST_TIMEOUT=${TEST_TIMEOUT:-60}
 sed -n 's/^[[:space:]]*PC\(Mizar[A-Za-z]*Nbr\)[[:space:]]*=[[:space:]]*\([0-9]*\);/\1=\2/p' \
   "$ROOT/base/pcmizver.pas" > "$TMPDIR/mml.ini"
 
+# Rust libraries the Pascal units link (see base/numbers.pas).
+(cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)
+RUSTLIB="$ROOT/rust/target/release"
+
 failed=""
 for src in "$ROOT"/tests/test_*.dpr; do
   name=$(basename "$src" .dpr)
-  if ! fpc -Mdelphi -Fu"$ROOT/base" -Fu"$ROOT/kernel" -FE"$TMPDIR" -FU"$TMPDIR" \
+  if ! fpc -Mdelphi -Fu"$ROOT/base" -Fu"$ROOT/kernel" -Fl"$RUSTLIB" -FE"$TMPDIR" -FU"$TMPDIR" \
        "$src" > "$TMPDIR/$name.build" 2>&1; then
     cat "$TMPDIR/$name.build"
     echo "COMPILE FAILED: $name"

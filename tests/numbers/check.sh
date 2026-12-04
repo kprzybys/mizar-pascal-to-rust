@@ -11,8 +11,10 @@ ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 TMPDIR=$(mktemp -d)
 trap 'rm -rf "$TMPDIR"' EXIT INT TERM
 
-# Same compiler mode as the Makefile (-Sdg).
-if ! fpc -Sdg -Fu"$ROOT/base" -FE"$TMPDIR" -FU"$TMPDIR" "$DIR/numdrv.dpr" \
+# The Rust library behind base/numbers.pas; same compiler mode as the
+# Makefile (-Sdg).
+(cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)
+if ! fpc -Sdg -Fu"$ROOT/base" -Fl"$ROOT/rust/target/release" -FE"$TMPDIR" -FU"$TMPDIR" "$DIR/numdrv.dpr" \
      > "$TMPDIR/build.log" 2>&1; then
   cat "$TMPDIR/build.log"
   echo "COMPILE FAILED: numdrv"
