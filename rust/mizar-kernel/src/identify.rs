@@ -1,7 +1,9 @@
-//! The objects of kernel/identify.pas that the environment loads: the
-//! definientia (DefiniensObj with its DefObj and PartDefObj) and the
-//! property registrations (PropertyObj). The procedures of the unit
-//! (identification, reductions, SpreadFrm) are not ported.
+//! The objects of kernel/identify.pas: the definientia (DefiniensObj
+//! with its DefObj and PartDefObj), the property registrations
+//! (PropertyObj), and the identifications and reductions the analyzer
+//! registers (IdentifyObj, ReductionObj). Matches, SpreadFrm and
+//! MakeDefiniens are in analyzer.rs; the checker's procedures are not
+//! ported.
 
 use crate::correl::{Frm, Trm, Typ};
 
@@ -52,4 +54,34 @@ pub struct PropertyReg {
     pub primary_list: Vec<Typ>,
     pub property_kind: i32,
     pub object: Typ,
+}
+
+/// The ExprPtr patterns of an identification: terms (functors) or
+/// formulas (predicates, attributes)
+#[derive(Clone, Debug)]
+pub enum IdPattern {
+    Trm(Trm),
+    Frm(Frm),
+}
+
+/// IdentifyObj
+#[derive(Clone, Debug)]
+pub struct Identify {
+    pub abs_nr: i32,
+    pub article: Vec<u8>,
+    pub constr_kind: u8,
+    pub primary_list: Vec<Typ>,
+    pub pattern: [IdPattern; 2],
+    /// nEqArgs (an IntRel: the pairs in the order of the relation when
+    /// they were inserted)
+    pub eq_args: Vec<(i32, i32)>,
+}
+
+/// ReductionObj
+#[derive(Clone, Debug)]
+pub struct Reduction {
+    pub abs_nr: i32,
+    pub article: Vec<u8>,
+    pub primary_list: Vec<Typ>,
+    pub terms: [Trm; 2],
 }

@@ -3155,7 +3155,7 @@ pub fn within_trm_list(l: &mut [Trm], p: &mut dyn FnMut(&mut Trm)) {
     assert!(l.len() < MAX_ELEM_NBR, "RunTimeError 2018");
 }
 
-fn within_attr_coll(c: &mut AttrCollection, p: &mut dyn FnMut(&mut Trm)) {
+pub fn within_attr_coll(c: &mut AttrCollection, p: &mut dyn FnMut(&mut Trm)) {
     for a in c.items.iter_mut() {
         within_trm_list(&mut a.args, p);
     }
@@ -3874,4 +3874,339 @@ pub fn flatten_conjuncts(c: &[Frm]) -> Vec<&Frm> {
         }
     }
     v
+}
+
+// ---------------------------------------------------------------------
+// The part of correl the definitional blocks of the analyzer use
+// (step 2b-2): ChangeToLoci, NewExis, AddToTrmList, CreateArgList1,
+// AdjustAttrFrm, the constructors made from patterns (InitForPattern),
+// the clusters registered in the article (RegisterCluster) and
+// ReductionAllowed.
+
+/// ChangeToLoci: a constant above gDefBase that is a locus
+/// (nSkelConstNr <> 0) becomes that locus
+pub fn change_to_loci(t: &mut Trm, fixed_var: &[FixedVarRec], def_base: i32) {
+    if t.sort == IK_TRM_CONSTANT {
+        let nr = t.var_nr();
+        if nr > def_base {
+            let sk = fixed_var[nr as usize].skel_const_nr;
+            if sk != 0 {
+                t.sort = IK_TRM_LOCUS;
+                *t.var_nr_mut() = sk;
+            }
+        }
+    }
+}
+
+pub const PID_EX: i32 = -1;
+pub const PID_EX_UNIV: i32 = -2;
+pub const PID_EX_INNER_NOT: i32 = -3;
+
+/// NewExis
+pub fn new_exis(typ: Typ, f: Frm) -> Frm {
+    let mut neg1 = new_neg_dis(f);
+    set_pid_if_kind(&mut neg1, IK_FRM_NEG, PID_EX_INNER_NOT);
+    let mut univ = new_univ(typ, neg1);
+    set_pid_if_kind(&mut univ, IK_FRM_UNIV, PID_EX_UNIV);
+    let mut neg2 = new_neg(univ);
+    set_pid_if_kind(&mut neg2, IK_FRM_NEG, PID_EX);
+    neg2
+}
+
+/// InCorrTrmList: the list of one incorrect term
+pub fn incorr_trm_list() -> TrmList {
+    vec![new_incor_trm()]
+}
+
+/// AddToTrmList: an incorrect term gives InCorrTrmList
+pub fn add_to_trm_list(mut l: TrmList, t: Trm) -> TrmList {
+    if t.sort == IK_ERROR {
+        return incorr_trm_list();
+    }
+    l.push(t);
+    l
+}
+
+/// CreateArgList1: the terms of gSubstTrm that are not nil
+pub fn create_arg_list1(subst: &Subst) -> TrmList {
+    (1..=2 * MAX_ARG_NBR)
+        .filter_map(|k| subst[k].as_ref().map(|t| (**t).clone()))
+        .collect()
+}
+
+impl Tables {
+    /// AdjustAttrFrm
+    pub fn adjust_attr_frm_owned(&self, f: &Frm) -> (i32, TrmList) {
+        let (nr, args) = f.pred();
+        let c = self.at(ConstructorsKind::Attribute, nr);
+        if c.which_constr_nr != 0 {
+            let n = c.superfluous as usize;
+            assert!(n <= args.len(), "nil dereference in AdjustAttrFrm");
+            (c.which_constr_nr, args[n..].to_vec())
+        } else {
+            (nr, args.clone())
+        }
+    }
+}
+
+/// PropertiesRec
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PropertiesRec {
+    pub properties: PropertySet,
+    pub first_arg: i32,
+    pub second_arg: i32,
+}
+
+impl Constr {
+    /// ConstrObj.SetProperties
+    pub fn set_properties(&mut self, p: PropertiesRec) {
+        self.properties = p.properties;
+        self.first_arg = p.first_arg;
+        self.second_arg = p.second_arg;
+    }
+
+    /// ConstrObj.GetProperties
+    pub fn get_properties(&self) -> PropertiesRec {
+        PropertiesRec {
+            properties: self.properties,
+            first_arg: self.first_arg,
+            second_arg: self.second_arg,
+        }
+    }
+
+    /// ConstrObj.SetRedef (fSuperfluous is a byte)
+    pub fn set_redef(&mut self, which: i32, superfluous: i32) {
+        self.which_constr_nr = which;
+        self.superfluous = superfluous as u8;
+    }
+}
+
+impl Kernel {
+    /// ChangeToLoci over a term (with this kernel's FixedVar, gDefBase)
+    pub fn trm_to_loci(&self, t: &mut Trm) {
+        let (fv, db) = (&self.fixed_var, self.def_base);
+        within_trm(t, &mut |x| change_to_loci(x, fv, db));
+    }
+
+    /// TypObj.WithinType(ChangeToLoci)
+    pub fn typ_to_loci(&self, t: &mut Typ) {
+        let (fv, db) = (&self.fixed_var, self.def_base);
+        within_typ(t, &mut |x| change_to_loci(x, fv, db));
+    }
+
+    /// WithinFormula(ChangeToLoci)
+    pub fn frm_to_loci(&self, f: &mut Frm) {
+        let (fv, db) = (&self.fixed_var, self.def_base);
+        within_frm(f, &mut |x| change_to_loci(x, fv, db));
+    }
+
+    /// WithinAttrCollection(ChangeToLoci)
+    pub fn cluster_to_loci(&self, c: &mut AttrCollection) {
+        let (fv, db) = (&self.fixed_var, self.def_base);
+        within_attr_coll(c, &mut |x| change_to_loci(x, fv, db));
+    }
+
+    /// ConstrObj.InitForPattern (kinds without a type) and
+    /// ConstrTypObj.InitForPattern (`typ`: fConstrTyp is its copy with
+    /// ChangeToLoci); StructConstrObj and AggrConstrObj get their empty
+    /// parts.
+    pub fn constr_for_pattern(
+        &self,
+        kind: ConstructorsKind,
+        abs_nr: i32,
+        article: &[u8],
+        prim: &[Typ],
+        typ: Option<&Typ>,
+    ) -> Constr {
+        let mut c = Constr::new(kind, abs_nr, article.to_vec());
+        c.primaries = prim.to_vec();
+        if let Some(t) = typ {
+            let mut t = t.clone();
+            self.typ_to_loci(&mut t);
+            c.constr_typ = Some(t);
+        }
+        c
+    }
+
+    /// RClusterObj.RegisterCluster
+    pub fn register_rcluster(&mut self, abs_nr: i32, article: &[u8], clu: &AttrCollection, prim: Vec<Typ>, typ: &Typ) -> RCluster {
+        self.set_loc_arg_typ(&prim);
+        let bvn = self.bound_var_nbr;
+        let mut lower = clu.clone();
+        lower.enlarge_by(&self.tabs, &typ.upper, &mut CopyCtx::plain(bvn));
+        let mut upper = clu.clone();
+        upper.enlarge_by(&self.tabs, &typ.upper, &mut CopyCtx::plain(bvn));
+        let mut upper = self.round_up_with(upper, typ);
+        if !upper.consistent {
+            let pos = self.cur_pos;
+            self.error(pos, 95);
+        }
+        self.cluster_to_loci(&mut lower);
+        self.cluster_to_loci(&mut upper);
+        let mut l_typ = self.tabs.adjusted_type(typ);
+        l_typ.lower = AttrCollection::new();
+        l_typ.upper = AttrCollection::new();
+        self.typ_to_loci(&mut l_typ);
+        RCluster {
+            abs_nr,
+            article: article.to_vec(),
+            primaries: prim,
+            consequent: ClusterRec {
+                lower,
+                upper: RefCell::new(upper),
+            },
+            cluster_type: l_typ,
+        }
+    }
+
+    /// CClusterObj.RegisterCluster
+    pub fn register_ccluster(
+        &mut self,
+        abs_nr: i32,
+        article: &[u8],
+        clu1: AttrCollection,
+        clu2: AttrCollection,
+        prim: Vec<Typ>,
+        typ: &Typ,
+    ) -> CCluster {
+        let mut antecedent = clu1;
+        let mut lower = clu2;
+        let mut upper = lower.clone();
+        let mut cluster_type = typ.clone();
+        self.cluster_to_loci(&mut lower);
+        self.cluster_to_loci(&mut upper);
+        self.typ_to_loci(&mut cluster_type);
+        self.cluster_to_loci(&mut antecedent);
+        CCluster {
+            abs_nr,
+            article: article.to_vec(),
+            primaries: prim,
+            antecedent,
+            consequent: ClusterRec {
+                lower,
+                upper: RefCell::new(upper),
+            },
+            cluster_type,
+        }
+    }
+
+    /// FClusterObj.RegisterCluster
+    pub fn register_fcluster(
+        &mut self,
+        abs_nr: i32,
+        article: &[u8],
+        clu: &AttrCollection,
+        prim: Vec<Typ>,
+        trm: &Trm,
+        typ: Option<&Typ>,
+    ) -> FCluster {
+        match trm.sort {
+            IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG => {
+                let mut cluster_term = if trm.sort == IK_TRM_FUNCTOR {
+                    let (nr, args) = self.tabs.adjust_trm(trm);
+                    new_func_trm(nr, args.to_vec())
+                } else {
+                    trm.clone()
+                };
+                self.set_loc_arg_typ(&prim);
+                let mut cluster_type = typ.cloned();
+                let l_typ = match &cluster_type {
+                    Some(t) => t.clone(),
+                    None => self.round_up_trm_type(&cluster_term),
+                };
+                let mut lower = clu.clone();
+                let mut upper = clu.clone();
+                upper.enlarge_by(&self.tabs, &l_typ.upper, &mut CopyCtx::plain(self.bound_var_nbr));
+                let mut upper = self.round_up_with(upper, &l_typ);
+                if !upper.consistent {
+                    let pos = self.cur_pos;
+                    self.error(pos, 95);
+                }
+                self.trm_to_loci(&mut cluster_term);
+                self.cluster_to_loci(&mut lower);
+                self.cluster_to_loci(&mut upper);
+                if let Some(t) = cluster_type.as_mut() {
+                    self.typ_to_loci(t);
+                }
+                FCluster {
+                    abs_nr,
+                    article: article.to_vec(),
+                    primaries: prim,
+                    consequent: ClusterRec {
+                        lower,
+                        upper: RefCell::new(upper),
+                    },
+                    cluster_term,
+                    cluster_type,
+                }
+            }
+            _ => FCluster {
+                abs_nr,
+                article: article.to_vec(),
+                primaries: Vec::new(),
+                consequent: ClusterRec {
+                    lower: AttrCollection::new(),
+                    upper: RefCell::new(AttrCollection::new()),
+                },
+                cluster_term: new_incor_trm(),
+                cluster_type: None,
+            },
+        }
+    }
+
+    /// ReductionAllowed: whether `t2` is a strict subterm of `t1` (a
+    /// functor term); a choice or Fraenkel term in an argument list is
+    /// the error 258 (at CurPos) and ends the search of that list
+    pub fn reduction_allowed(&mut self, t1: &Trm, t2: &Trm) -> bool {
+        if t1.sort != IK_TRM_FUNCTOR {
+            return false;
+        }
+        let mut found = false;
+        let (_, a1) = self.tabs.adjust_trm(t1);
+        let a1 = a1.to_vec();
+        self.is_subterm_list(&a1, t2, &mut found)
+    }
+
+    fn is_subterm_list(&mut self, l: &[Trm], t: &Trm, found: &mut bool) -> bool {
+        if *found {
+            return true;
+        }
+        for x in l {
+            if x.sort == IK_TRM_CHOICE || x.sort == IK_TRM_FRAENKEL {
+                let pos = self.cur_pos;
+                self.error(pos, 258);
+                break;
+            }
+            if eq_trm(&self.tabs, x, t) {
+                *found = true;
+                break;
+            }
+            self.is_subterm(x, t, found);
+        }
+        *found
+    }
+
+    fn is_subterm(&mut self, t1: &Trm, t2: &Trm, found: &mut bool) -> bool {
+        if *found {
+            return true;
+        }
+        let t1 = skip_priv_func(t1);
+        let t2 = skip_priv_func(t2);
+        match t1.sort {
+            IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_EQ_CONST | IK_TRM_FREE_VAR
+            | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL | IK_TRM_INF_CONST => {
+                let e = eq_trm(&self.tabs, t1, t2);
+                if e {
+                    *found = true;
+                }
+                e
+            }
+            IK_TRM_FUNCTOR | IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR => {
+                let args = t1.func().1.clone();
+                self.is_subterm_list(&args, t2, found)
+            }
+            IK_TRM_CHOICE | IK_TRM_FRAENKEL | IK_TRM_IT | IK_ERROR => false,
+            s => panic!("RunTimeError 2052: IsSubterm of sort {s}"),
+        }
+    }
 }

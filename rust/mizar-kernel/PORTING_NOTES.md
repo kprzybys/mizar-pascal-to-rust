@@ -41,17 +41,16 @@ canceled items, all statements and their proofs (`Reasoning`,
 `PerCasesReasoning`, `Demonstration`, the diffuse reasoning `now`/`hereby`
 with `ReasResult`, iterative equalities, private functors/predicates,
 `set`/`reconsider`/`consider`), with `SpreadAtomicFormula`, `Matches`,
-`SpreadFrm`/`MakeDefiniens` of identify. `Definition`, `Registration` and
-`Notation` panic with "not ported yet: step 2b-2"; everything only they
-reach (`DefStruct`, `DefPredTail`, `DefFuncTail`, patterns, redefinitions,
-clusters, properties, `gCorrCond`, `CloseDef`, `AppendLocus`, `ParamDecl`,
-`GetConstQualifiedList` as `get_qualified_list(-1)`) is not ported.
+`SpreadFrm`/`MakeDefiniens` of identify. Step 2b-2 adds `Definition`,
+`Registration` and `Notation` with all they reach (analyzer/defs.rs, see
+"Definitional blocks" below).
 `ANADRV_EXPORTER=1` runs `Transfer2Exporter` and `Analyze` with
 `Verifying` false and `AxiomsAllowed`; the exporter's `Save*` are not
 ported.
 
 Not ported:
-- identification and reductions.
+- the checker's use of identifications and reductions (the analyzer only
+  registers and writes them).
 - the checker paths. `ItIsChecker` is false, and the strict `gStrictCompare`
   path is the only one used.
 - `CompRdTrms`.
@@ -64,7 +63,6 @@ Not ported:
 Things the analyzer never sets are panics, not ports. If any of them is
 reached, the program stops with a message:
 - `InferConstDef` (InfConst)
-- `ItTyp` (set only in definitions)
 - `ErrorCluster`. This produces a nil cluster in Pascal; it is checked to be
   absent in the inputs.
 
@@ -243,3 +241,91 @@ Quirks reproduced:
 - The result is built from the original arguments; the guard terms go into
   the flexary formula and the expansion gets copies of the guards; the
   guard predicates and the flexary formula have pattern number 0.
+
+## Definitional blocks (step 2b-2)
+
+`analyzer/defs.rs` ports `Definition`, `Registration`, `Notation` and what
+only they reach: `OpenDef`/`CloseDef`, `Parametrization`, `ParamDecl`,
+`AppendLocus`, the patterns (`GetPattern`, `CheckAccess`, the `Def*`,
+`Redef*` and `Notat*` pattern procedures, `DefExpandableMode`), the
+constructors made from them (`Insert*`, `InitForPattern`), the correctness
+conditions (`gCorrCond`, `Correctness`), `ReadDefiniens`, the properties
+(`ProcessProperties`), `CreateDefinientia`, `DefinitionalTheorems`,
+`DefStruct`, the clusters (`DefExistentialCluster`,
+`DefConditionalCluster`, `DefFunctorCluster`, `RegisterCluster` of correl,
+`RoundUpItem`), `DefIdentify`/`FindPattern`, `DefReduction`
+(`ReductionAllowed` of correl) and `DefProperty`. The globals of this part
+of analyzer.pas are the fields of `DefState` (`Analyzer::d`); the
+extension parts of the `MExtList`s (`Notat[..].fExtCount`, the clusters
+inserted with `InsertExt`) are the `*_ext` fields of `Kernel`: lookups see
+only the main lists, `CloseDef` appends them (`AddExtItems`).
+
+The incorrect expressions and `verum` (`InitExp`) keep `CurPos` as their
+position, which the errors of an attributed type with such a subject
+use. `anadrv` parses with `AxiomsAllowed` false also for the exporter,
+which sets it only after the parser (extunit.pas).
+
+`anadrv` reproduces the crashes: a panic "OverflowError N", "MizAssert N"
+or "RunTimeError N" ends as `RunError(97/98/99)` does in Pascal: error N at
+`CurPos` in the .err file (the exit procedure of monitor.pas), the .xml
+cut to the part its 16 KB buffer (InOutFileBuffSize) had flushed, and the
+exit code 97/98/99. The release profile aborts on panics, so this is
+done in the panic hook, through a pointer to the analyzer.
+
+State kept as in Pascal:
+- `DefNode.nPrefix` (the `g.LastEntry` when the definiens was read) is kept
+  as the chain length then; the chain of the block only grows, so the
+  entry is found by skipping the newer ones.
+- `gDefiniens` is reset only by `ReadDefiniens`, so `ProcessProperties`
+  of an item without a definiens (an expandable mode, a structure) sees
+  the definiens of an earlier item.
+- `gDefiniendumArgs` grows over the block (`CompatibleArgs` prepends);
+  `ReNewArgs` drops the first ones.
+- `gPrimaries` beyond `gPrimNbr`, `LocusAsConst`, `ConstNr`, `gSelectorNr`
+  are left as they were (disposed or stale in Pascal); `gPropertyCond` too
+  (a property registration other than sethood justifies the previous one).
+- `ItTyp` is set to nil at the start of each item and not after it (Pascal
+  disposes it, the pointer dangles): `NotatFuncPattern` passes nil.
+- `RedefAntonym`, `gRedef` and the correctness conditions are not reset in
+  `Notation`.
+- `Registration` calls `RemoveTermsFromTTColl` twice (in `DisposeLevel`
+  and at its end) after one `MarkTermsInTTColl`.
+
+Quirks reproduced:
+- The redefinition searches (`Redef*Pattern`, `Notat*Pattern`) take the
+  loop variable after the loop as `fRedefNr - 1`: the index found; 0
+  after a loop that ran out (-1 for an empty list, FPC leaves the last
+  value); without a loop (format 0) it is undefined in Pascal, 0 here.
+- `TheFormula` (properties) without a definiens in a redefinition builds a
+  predicate formula from the last predicate pattern, also for functors.
+- `Associativity` and `Transitivity` are error 77.
+- `Correctness` with `correctness`: `NewConj(cFrm, gCorrCond[k])` may
+  change or dispose `gCorrCond[k]`, which is written afterwards: when it is
+  a conjunction and `cFrm` is not, `cFrm` is inserted into it first; when
+  both are conjunctions, it is written as an empty conjunction (its
+  conjuncts were moved); a disposed verum is still written as verum.
+- `CheckAccess` calls `InitAccess`, so the loci `DefStruct` marks just
+  before it for the aggregate are cleared.
+- `DefStruct` sets `FixedVar[g.VarNbr].nTyp` to a copy of each prefix (to
+  analyze the selector) and disposes it; the dangling pointer is not read.
+- `FindPattern` mixes the numbers of fixed variables (the visible
+  arguments) with locus numbers (`CollectLoci` over
+  `gPrimaries[v-gDefBase]`) in one set; `DefIdentify` uses them as locus
+  numbers (`LociOcc`). They agree when `gDefBase` is 0.
+- `not rdSet.ElemNr(rNr) >= 0` is `(not ElemNr) >= 0` (bitwise not), which
+  is true exactly when the element is absent: correct by accident.
+- `AnalyzeCluster` checks `fConsistent` of the copied type, which the
+  attributes are never added to; the attribute sign is flipped unless
+  the attribute node is negated.
+- `ProcessProperties` reports the property element before checking it;
+  status 0 (no property of that kind for the item) justifies an incorrect
+  formula without an error.
+- `DefinitionalTheorems` writes `constrkind`/`constrnr` only for K, M, R, V.
+
+Not reproduced (unreachable on the MML):
+- After `NewNegDis` of an antonymic identify pattern Pascal copies a
+  freed formula.
+- An uninitialized `lPattNr` in `FindPattern` (pattern not found) is 0
+  here; the pattern is then only used in an incorrect condition.
+- Index ranges of `LociOcc`/`gPrimaries` with numbers out of
+  `1..2*MaxArgNbr` (no range check in Pascal) are panics here.

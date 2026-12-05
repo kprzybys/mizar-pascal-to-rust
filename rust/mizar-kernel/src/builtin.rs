@@ -10,6 +10,7 @@ pub const RQ_NONE: usize = 0;
 pub const RQ_ANY: usize = 1;
 pub const RQ_SET_MODE: usize = 2;
 pub const RQ_EQUALS_TO: usize = 3;
+pub const RQ_BELONGS_TO: usize = 4;
 pub const RQ_ELEMENT: usize = 7;
 pub const RQ_POSITIVE: usize = 27;
 pub const RQ_OMEGA: usize = 32;

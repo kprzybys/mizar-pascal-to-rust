@@ -5,7 +5,7 @@
 //! through `OutVrfFile`.
 //!
 //! The definitional blocks (Definition, Registration, Notation and what
-//! only they reach) are step 2b-2: they panic with "not ported yet".
+//! only they reach) are in the submodule `defs`.
 //!
 //! The globals of the unit are the fields of `Analyzer`; `g` and the
 //! other globals of generato and correl are fields of `Kernel`. Pascal
@@ -25,6 +25,8 @@ use crate::limits::{MAX_ARG_NBR, MAX_FUNC_VAR_NBR, MAX_PRED_VAR_NBR, MAX_RES_NBR
 use crate::xmldict::*;
 use crate::Kernel;
 use mizar_parser::Position;
+
+mod defs;
 
 /// MaxExpansionNbr
 const MAX_EXPANSION_NBR: usize = 20;
@@ -205,6 +207,8 @@ pub struct Analyzer {
     const_err: bool,
     /// gMaxArgNbr
     max_arg_nbr: usize,
+    /// The globals of the definitional blocks
+    d: defs::DefState,
 }
 
 impl Analyzer {
@@ -221,6 +225,7 @@ impl Analyzer {
             cur_sch_func_nbr: 0,
             const_err: false,
             max_arg_nbr: MAX_ARG_NBR,
+            d: defs::DefState::default(),
         }
     }
 
@@ -2080,23 +2085,12 @@ impl Analyzer {
         self.k.in_word();
     }
 
-    fn definition(&mut self) {
-        panic!("not ported yet: step 2b-2 (Definition)");
-    }
-
-    fn registration(&mut self) {
-        panic!("not ported yet: step 2b-2 (Registration)");
-    }
-
-    fn notation(&mut self) {
-        panic!("not ported yet: step 2b-2 (Notation)");
-    }
-
     /// Analyze: `env_file_name` and `miz_file_name` without extensions;
     /// the report is `self.rep` (opened with the XSL header by the
     /// caller), the .par file is read from `par`
     pub fn analyze(&mut self, env_file_name: &str, article_id: &[u8], miz_files: &[u8], par: Vec<u8>) {
         self.k.load_env_constructors(env_file_name);
+        self.init_defs(article_id);
         self.any_typ = new_typ(
             IK_TYP_MODE,
             AttrCollection::new(),
@@ -2117,6 +2111,7 @@ impl Analyzer {
             self.k.load_definitions(env_file_name);
         }
         self.k.load_properties_reg(env_file_name);
+        self.init_properties_base();
         self.k.infile = Some(crate::inout::ParInStream::open(par));
         self.k.in_word();
         while self.k.cur_kind() != b'!' {

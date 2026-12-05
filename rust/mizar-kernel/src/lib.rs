@@ -22,7 +22,7 @@ pub mod roundcl;
 pub mod xmldict;
 
 use correl::{
-    empty_subst, init_constructors, FClusterList, FixedVarRec, FuncDef, LocPredDef, Pattern, RCluster, Subst, TTPair,
+    empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, FuncDef, LocPredDef, Pattern, RCluster, Subst, TTPair,
     Tables, Typ,
 };
 use generato::{Arity, LevelRec};
@@ -105,6 +105,18 @@ pub struct Kernel {
     pub notat: [Vec<Pattern>; 8],
     /// NotatBase (generato)
     pub notat_base: [usize; 8],
+    /// The extension items of Notat (Items^[Count..Count+fExtCount-1]):
+    /// the patterns of the open definitional block, invisible to the
+    /// lookups until CloseDef adds them (AddExtItems)
+    pub notat_ext: [Vec<Pattern>; 8],
+    /// gDefBase (correl)
+    pub def_base: i32,
+    /// The extension items of RegisteredCluster
+    pub registered_cluster_ext: Vec<RCluster>,
+    /// The extension items of ConditionalCluster
+    pub conditional_cluster_ext: Vec<CCluster>,
+    /// The extension items of FunctorCluster (in the order of InsertExt)
+    pub functor_cluster_ext: Vec<Rc<FCluster>>,
 }
 
 impl Kernel {
@@ -148,6 +160,11 @@ impl Kernel {
             reserved_var: vec![None; MAX_RES_NBR + 1],
             notat: Default::default(),
             notat_base: [0; 8],
+            notat_ext: Default::default(),
+            def_base: 0,
+            registered_cluster_ext: Vec::new(),
+            conditional_cluster_ext: Vec::new(),
+            functor_cluster_ext: Vec::new(),
         }
     }
 }

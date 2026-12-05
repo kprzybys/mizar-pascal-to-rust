@@ -22,6 +22,11 @@ impl MizXOutStream {
         self.buf
     }
 
+    /// What has been written so far
+    pub fn bytes(&self) -> &[u8] {
+        &self.buf
+    }
+
     /// Out_XElStart: '<' and the name
     pub fn el_start(&mut self, el: &[u8]) {
         self.buf.push(b'<');

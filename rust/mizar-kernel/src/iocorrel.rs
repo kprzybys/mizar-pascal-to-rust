@@ -7,7 +7,7 @@
 use crate::builtin::{init_reverse_requirements, REQUIREMENT_COUNT, RQ_ELEMENT, RQ_OMEGA, RQ_POSITIVE, RQ_SET_MODE, RQ_ZERO};
 use crate::correl::*;
 use crate::enums::{constructor_kind, constructor_repr, prop_bit, ConstructorsKind, ALL_PROPERTY_KINDS};
-use crate::identify::{Def, DefPart, Definiens, PartDef, PropertyReg};
+use crate::identify::{Def, DefPart, Definiens, IdPattern, Identify, PartDef, PropertyReg, Reduction};
 use crate::inout::{assert_end, xml_assert, MizInStream, MizXInStream, MizXOutStream};
 use crate::lexicon::*;
 use crate::xmldict::*;
@@ -609,7 +609,7 @@ impl Kernel {
 
 impl Kernel {
     /// gTermCollection.FreeAll
-    fn free_term_collection(&mut self) {
+    pub fn free_term_collection(&mut self) {
         self.term_collection.clear();
     }
 
@@ -1464,5 +1464,112 @@ impl Kernel {
         for (i, n) in self.notat.iter().enumerate() {
             self.notat_base[i] = n.len();
         }
+    }
+}
+
+/// NotationRepr
+pub fn notation_repr(k: crate::enums::NotationKind) -> u8 {
+    use crate::enums::NotationKind::*;
+    match k {
+        Functor => b'K',
+        Attribute => b'V',
+        Mode => b'M',
+        Predicate => b'R',
+        StructMode => b'L',
+        Aggregate => b'G',
+        Selector => b'U',
+        ForgetFunctor => b'J',
+    }
+}
+
+// The writers of the definitional blocks (step 2b-2)
+impl OutVrfFile {
+    /// Out_ErrCluster (ArticleID is `article`)
+    pub fn out_err_cluster(&mut self, el: &[u8], article: &[u8]) {
+        self.o.el_start(el);
+        self.o.attr(AT_AID, article);
+        self.o.int_attr(AT_NR, 0);
+        self.o.attr_end();
+        self.o.el1(EL_ERROR_CLUSTER);
+        self.o.el_end(el);
+    }
+
+    /// Out_IntRel
+    pub fn out_int_rel(&mut self, el: &[u8], rel: &[(i32, i32)]) {
+        if rel.is_empty() {
+            self.o.el1(el);
+        } else {
+            self.o.el_start0(el);
+            for &(x, y) in rel {
+                self.out_pair(x, y);
+            }
+            self.o.el_end(el);
+        }
+    }
+
+    /// Out_Identify
+    pub fn out_identify(&mut self, id: &Identify) {
+        self.o.el_start(EL_IDENTIFY);
+        self.o.attr(AT_AID, &id.article);
+        self.o.int_attr(AT_NR, id.abs_nr);
+        self.o.attr(AT_CONSTR_KIND, &[id.constr_kind]);
+        self.o.attr_end();
+        self.out_type_list(&id.primary_list);
+        for p in &id.pattern {
+            match p {
+                IdPattern::Trm(t) => self.out_term(t),
+                IdPattern::Frm(f) => self.out_formula(f),
+            }
+        }
+        self.out_int_rel(EL_EQ_ARGS, &id.eq_args);
+        self.o.el_end(EL_IDENTIFY);
+    }
+
+    /// Out_Reduction
+    pub fn out_reduction(&mut self, r: &Reduction) {
+        self.o.el_start(EL_REDUCTION);
+        self.o.attr(AT_AID, &r.article);
+        self.o.int_attr(AT_NR, r.abs_nr);
+        self.o.attr_end();
+        self.out_type_list(&r.primary_list);
+        self.out_term(&r.terms[0]);
+        self.out_term(&r.terms[1]);
+        self.o.el_end(EL_REDUCTION);
+    }
+
+    /// Out_Pattern (rel_nr 0: not written); nothing for a pattern with
+    /// the format 0
+    pub fn out_pattern(&mut self, p: &Pattern, rel_nr: i32) {
+        if p.form_nr == 0 {
+            return;
+        }
+        self.o.el_start(EL_PATTERN);
+        self.o.attr(AT_KIND, &[notation_repr(p.kind)]);
+        self.o.int_attr(AT_NR, p.abs_nr);
+        self.o.attr(AT_AID, &p.article);
+        self.o.int_attr(AT_FORMAT_NR, p.form_nr);
+        self.o.attr(AT_CONSTR_KIND, &[p.rconstr_kind]);
+        // Transf(ConstructorKind(Kind), Nr) is Nr; ConstructorKind fails
+        // on other kinds
+        constructor_kind(p.rconstr_kind);
+        self.o.int_attr(AT_CONSTR_NR, p.rconstr_nr);
+        if p.antonymic {
+            self.o.attr(AT_ANTONYMIC, b"true");
+        }
+        if rel_nr != 0 {
+            self.o.int_attr(AT_REL_NR, rel_nr);
+        }
+        if p.redef_nr != 0 {
+            self.o.int_attr(AT_REDEF_NR, p.redef_nr);
+        }
+        self.o.attr_end();
+        self.out_arg_types(&p.prim_types);
+        self.out_int_seq(EL_VISIBLE, &p.visible);
+        if let Some(e) = &p.expansion {
+            self.o.el_start0(EL_EXPANSION);
+            self.out_type(e);
+            self.o.el_end(EL_EXPANSION);
+        }
+        self.o.el_end(EL_PATTERN);
     }
 }

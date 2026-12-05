@@ -100,7 +100,7 @@ pub enum Exp {
     /// ItTerm
     It,
     /// InCorrTerm
-    IncorrTrm,
+    IncorrTrm { pos: Position },
     // types
     /// TypeExp (ExpSort: mode, structure)
     TypeExp { sort: u8, nr: i32, pos: Position, args: Vec<Exp> },
@@ -109,7 +109,7 @@ pub enum Exp {
     /// AttributedType
     AttrTyp { pos: Position, attrs: Vec<AttrNode>, subject: Box<Exp> },
     /// InCorrType
-    IncorrTyp,
+    IncorrTyp { pos: Position },
     // formulas
     /// PredicateFormula (ExpSort: private, scheme predicate, predicate,
     /// ikRSFrmPred)
@@ -127,11 +127,11 @@ pub enum Exp {
     /// QuantifiedFormula (ExpSort: for, ex)
     Quant { sort: u8, pos: Position, vars: Vec<i32>, typ: Box<Exp>, scope: Box<Exp> },
     /// VerumFormula
-    Verum,
+    Verum { pos: Position },
     /// ThesisFormula
     Thesis { pos: Position },
     /// InCorrFormula
-    IncorrFrm,
+    IncorrFrm { pos: Position },
 }
 
 impl Exp {
@@ -155,7 +155,11 @@ impl Exp {
             | Exp::Neg { pos, .. }
             | Exp::Bin { pos, .. }
             | Exp::Quant { pos, .. }
-            | Exp::Thesis { pos } => *pos,
+            | Exp::Thesis { pos }
+            | Exp::IncorrTrm { pos }
+            | Exp::IncorrTyp { pos }
+            | Exp::Verum { pos }
+            | Exp::IncorrFrm { pos } => *pos,
             _ => Position::default(),
         }
     }
@@ -308,9 +312,9 @@ impl Kernel {
                     scope,
                 }
             }
-            IK_FRM_VERUM => Exp::Verum,
+            IK_FRM_VERUM => Exp::Verum { pos: self.cur_pos },
             IK_FRM_THESIS => Exp::Thesis { pos: self.cur_pos },
-            IK_ERROR => Exp::IncorrFrm,
+            IK_ERROR => Exp::IncorrFrm { pos: self.cur_pos },
             k => panic!("RunTimeError 2403: LoadFormula of kind {k}"),
         }
     }
@@ -394,7 +398,7 @@ impl Kernel {
                 }
             }
             IK_TRM_IT => Exp::It,
-            IK_ERROR => Exp::IncorrTrm,
+            IK_ERROR => Exp::IncorrTrm { pos: self.cur_pos },
             k => panic!("RunTimeError 2402: LoadTerm of kind {k}"),
         }
     }
@@ -431,7 +435,7 @@ impl Kernel {
                     subject,
                 }
             }
-            IK_ERROR => Exp::IncorrTyp,
+            IK_ERROR => Exp::IncorrTyp { pos: self.cur_pos },
             k => panic!("RunTimeError 2401: LoadType of kind {k}"),
         }
     }
@@ -501,7 +505,7 @@ impl Kernel {
                 }
                 new_it_trm()
             }
-            Exp::IncorrTrm => new_incor_trm(),
+            Exp::IncorrTrm { .. } => new_incor_trm(),
             _ => panic!("Analyze of a non-term expression as a term"),
         }
     }
@@ -671,7 +675,8 @@ impl Kernel {
     /// SubAggrTerm.Analyze
     fn analyze_sub_aggr_term(&mut self, sub_aggr: i32, pos: Position, arg: &Exp) -> Trm {
         let t = self.analyze_trm(arg);
-        if sub_aggr == 0 {
+        // NewTrmList of an incorrect term is InCorrTrmList
+        if t.sort == IK_ERROR || sub_aggr == 0 {
             return new_incor_trm();
         }
         let list = vec![t];
@@ -759,7 +764,7 @@ impl Kernel {
                 self.analyze_attributes(subject.pos(), &mut t, attrs);
                 t
             }
-            Exp::IncorrTyp => new_incor_typ(),
+            Exp::IncorrTyp { .. } => new_incor_typ(),
             _ => panic!("Analyze of a non-type expression as a type"),
         }
     }
@@ -1033,7 +1038,7 @@ impl Kernel {
             Exp::Quant {
                 sort, vars, typ, scope, ..
             } => self.analyze_quantified_formula(*sort, vars, typ, scope),
-            Exp::Verum => new_verum(),
+            Exp::Verum { .. } => new_verum(),
             Exp::Thesis { pos } => match &self.g.thesis {
                 None => {
                     self.exp_error(*pos, 65);
@@ -1041,7 +1046,7 @@ impl Kernel {
                 }
                 Some(t) => cp_frm(t),
             },
-            Exp::IncorrFrm => new_incor_frm(),
+            Exp::IncorrFrm { .. } => new_incor_frm(),
             _ => panic!("Analyze of a non-formula expression as a formula"),
         }
     }
