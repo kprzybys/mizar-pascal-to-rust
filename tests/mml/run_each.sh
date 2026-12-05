@@ -35,7 +35,8 @@ case "${RUNNER:-xargs}" in
     ids=()
     total=0
     # Checks the tracked tasks: records failed ones, removes finished ones
-    # from the queue and from ids.
+    # from the queue and from ids. A task no longer in the queue (another
+    # user removed it) counts as failed, since its result is unknown.
     reap() {
       [ "${#ids[@]}" -eq 0 ] && return 0
       local done
@@ -43,7 +44,10 @@ case "${RUNNER:-xargs}" in
 import json, sys
 tasks = json.load(sys.stdin)["tasks"]
 for k in sys.argv[1:]:
-    st = tasks.get(k, {}).get("status", {})
+    if k not in tasks:  # removed by someone else: result unknown
+        print(k, "FAILED", "(task removed from the queue)")
+        continue
+    st = tasks[k]["status"]
     if "Done" in st:
         ok = st["Done"].get("result") == "Success"
         print(k, "ok" if ok else "FAILED", "" if ok else tasks[k]["command"])
