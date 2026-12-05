@@ -1,5 +1,5 @@
 [workspace]
-members = ["mizar-ffi", "mizar-numbers", "mizar-parser", "mizar-scanner"]
+members = ["mizar-ffi", "mizar-kernel", "mizar-numbers", "mizar-parser", "mizar-scanner"]
 resolver = "2"
 
 # Pascal links the static libraries of rust/target/release; a panic must not

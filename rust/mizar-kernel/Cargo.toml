@@ -1,0 +1,9 @@
+[package]
+name = "mizar-kernel"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Port of the kernel units with which the analyzer loads its environment (correl, roundcl, identify, iocorrel) and of the iocorrel XML writer"
+
+[dependencies]
+mizar-parser = { path = "../mizar-parser" }

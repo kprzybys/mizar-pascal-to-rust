@@ -1,0 +1,8 @@
+//! The constants of kernel/limits.pas that the ported code uses.
+
+pub const MAX_ARG_NBR: usize = 13;
+pub const MAX_INST_TRM_NBR: usize = 26;
+pub const MAX_ATTR_NBR: usize = 1000;
+pub const MAX_FUNC_NBR: usize = 15000;
+pub const MAX_VAR_NBR: usize = 650;
+pub const MAX_ELEM_NBR: usize = 20;
