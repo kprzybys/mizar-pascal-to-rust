@@ -21,8 +21,9 @@ interface
 // Does what InitScanning, InitWSMizarArticle, Parse, StoreFormats (to
 // aFrxName, skipped if empty), gFormatsColl.Done, FinishScanning and
 // Write_WSMizArticle (to aWsxName) did, and leaves _formats in the state
-// they left it: gFormatsColl empty, gPriority loaded from the .frm file
-// (the next stage relies on both).
+// they left it: gFormatsColl empty, gPriority loaded from the .frm file,
+// gFormatsBase the number of formats in it (the exporter's SaveFormats
+// stores the formats from there on).
 procedure ParseArticle(const aFrxName, aWsxName: string);
 
 // Does what first_identification.MSMAnalyzer did (reads MizFileName.wsx,
@@ -81,6 +82,7 @@ begin
   RunError(101); { Disk write error }
  mz_parse_close(lParser);
  gFormatsColl.LoadFormats(EnvFileName+'.frm');
+ gFormatsBase:=gFormatsColl.Count;
  gFormatsColl.Done;
 end;
 
