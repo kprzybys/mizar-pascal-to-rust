@@ -6,6 +6,8 @@
 # only for an intended change in behaviour:
 #   python3 gen_cases.py && ./check.sh --update
 # Usage: check.sh [--update]
+# SCANDRV=<driver> checks that driver instead of building scandrv.dpr (e.g.
+# the Rust one, rust/target/release/scandrv).
 set -eu
 export LC_ALL=C
 
@@ -14,12 +16,15 @@ ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 TMPDIR=$(mktemp -d)
 trap 'rm -rf "$TMPDIR"' EXIT INT TERM
 
-(cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)
-if ! fpc -Sdg -Fu"$ROOT/base" -Fl"$ROOT/rust/target/release" -FE"$TMPDIR" -FU"$TMPDIR" \
-     "$DIR/scandrv.dpr" > "$TMPDIR/build.log" 2>&1; then
-  cat "$TMPDIR/build.log"
-  echo "COMPILE FAILED: scandrv"
-  exit 1
+if [ -z "${SCANDRV:-}" ]; then
+  (cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)
+  if ! fpc -Sdg -Fu"$ROOT/base" -Fl"$ROOT/rust/target/release" -FE"$TMPDIR" -FU"$TMPDIR" \
+       "$DIR/scandrv.dpr" > "$TMPDIR/build.log" 2>&1; then
+    cat "$TMPDIR/build.log"
+    echo "COMPILE FAILED: scandrv"
+    exit 1
+  fi
+  SCANDRV=$TMPDIR/scandrv
 fi
 
 # A minimal MIZFILES: the programs only check the version in mml.ini.
@@ -40,7 +45,7 @@ scan() {
   opt=
   case $name in *_l) opt=-l ;; esac
   rc=0
-  (cd "$d" && timeout 20 "$TMPDIR/scandrv" $opt "$name") > "$d/out" 2>&1 || rc=$?
+  (cd "$d" && timeout 20 "$SCANDRV" $opt "$name") > "$d/out" 2>&1 || rc=$?
   cat "$d/out"
   echo "RC $rc"
   echo "IDX"
