@@ -12,6 +12,7 @@
 //! Strings are byte strings, as in Pascal.
 
 pub mod abstract_syntax;
+pub mod formats;
 pub mod mscanner;
 pub mod syntax;
 pub mod wsm;
