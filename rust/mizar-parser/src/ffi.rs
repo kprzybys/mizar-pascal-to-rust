@@ -1,10 +1,11 @@
 //! C interface for the Pascal programs (kernel/verfinit.pas,
 //! kernel/extunit.pas, base/wsmparser.dpr through base/rsparser.pas):
 //! parse an article, hand the errors to Pascal, which reports them with
-//! errhan.Error, then write .frx, .idx and .wsx, which the Pascal side
-//! reads back with Read_WSMizArticle.
+//! errhan.Error, then write .frx, .idx and .wsx; then run the MSM stage
+//! on the tree read back from .wsx and write .msx (mz_msm).
 
 use crate::errhan::Errors;
+use crate::formats::Formats;
 use crate::mscanner::MScanner;
 use crate::parser::Parser;
 use std::ffi::{c_char, CStr, OsStr};
@@ -109,4 +110,60 @@ pub unsafe extern "C" fn mz_parse_write(
 #[no_mangle]
 pub unsafe extern "C" fn mz_parse_close(p: *mut Parser) {
     drop(Box::from_raw(p));
+}
+
+/// The MSM stage as the verifier runs it after parsing (MSMAnalyzer):
+/// reads `miz_file_name`.wsx, identifies, writes `miz_file_name`.msx. The
+/// formats start as the parser stage left them (loaded from `frm`, then
+/// emptied by Done, priorities kept); the collection the stage leaves is
+/// stored to `ufr` like a .frx file, for the Pascal side to load. Null if a
+/// file cannot be read or written.
+///
+/// # Safety
+/// The strings are NUL-terminated.
+#[no_mangle]
+pub unsafe extern "C" fn mz_msm(miz_file_name: *const c_char, frm: *const c_char, ufr: *const c_char) -> *mut Errors {
+    let Some(frm) = read(frm) else {
+        return std::ptr::null_mut();
+    };
+    let mut formats = Formats::load(&frm);
+    formats.done();
+    let mut err = Errors::default();
+    let miz = String::from_utf8_lossy(bytes(miz_file_name)).into_owned();
+    if crate::first_identification::msm_analyzer(&miz, &mut err, &mut formats).is_err()
+        || std::fs::write(path(ufr), formats.store()).is_err()
+    {
+        return std::ptr::null_mut();
+    }
+    Box::into_raw(Box::new(err))
+}
+
+/// The number of errors the MSM stage found.
+///
+/// # Safety
+/// `e` comes from mz_msm.
+#[no_mangle]
+pub unsafe extern "C" fn mz_msm_error_count(e: *const Errors) -> i32 {
+    (*e).list.len() as i32
+}
+
+/// The i-th error of the MSM stage (from 0, in order of report).
+///
+/// # Safety
+/// `e` comes from mz_msm, 0 <= i < mz_msm_error_count, the outputs are
+/// writable.
+#[no_mangle]
+pub unsafe extern "C" fn mz_msm_error(e: *const Errors, i: i32, line: *mut i32, col: *mut i32, nr: *mut i32) {
+    let e = &*e;
+    let (pos, n) = e.list[i as usize];
+    *line = pos.line;
+    *col = pos.col;
+    *nr = n;
+}
+
+/// # Safety
+/// `e` comes from mz_msm and is not used afterwards.
+#[no_mangle]
+pub unsafe extern "C" fn mz_msm_close(e: *mut Errors) {
+    drop(Box::from_raw(e));
 }

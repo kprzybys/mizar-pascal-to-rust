@@ -99,7 +99,7 @@ begin
     InitPass('Parser  ');
     ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
     FollowingPass('MSM     ');
-    MSMAnalyzer;
+    MSMArticle;
     Transfer2Analyzer;
    end;
   {$IFNDEF PDEBUG}
@@ -145,7 +145,7 @@ begin
  InitDisplayLine('Parser  ');
  ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
  InitDisplayLine('MSM     ');
- MSMAnalyzer;
+ MSMArticle;
  Transfer2Analyzer;
 
  InitDisplayLine('Analyser');

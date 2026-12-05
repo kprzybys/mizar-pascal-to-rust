@@ -285,7 +285,7 @@ begin
   ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
 
   InitDisplayLine('- MSM      ');
-  MSMAnalyzer;
+  MSMArticle;
   Transfer2Exporter;
 
   InitDisplayLine('- Signature');
