@@ -286,7 +286,7 @@ begin
 
   InitDisplayLine('- MSM      ');
   MSMArticle;
-  Transfer2Exporter;
+  TransferToExporter;
 
   InitDisplayLine('- Signature');
   AxiomsAllowed:=true;

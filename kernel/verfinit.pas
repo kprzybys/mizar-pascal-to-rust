@@ -100,7 +100,7 @@ begin
     ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
     FollowingPass('MSM     ');
     MSMArticle;
-    Transfer2Analyzer;
+    TransferToAnalyzer;
    end;
   {$IFNDEF PDEBUG}
   if not ParserOnly then
@@ -146,7 +146,7 @@ begin
  ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
  InitDisplayLine('MSM     ');
  MSMArticle;
- Transfer2Analyzer;
+ TransferToAnalyzer;
 
  InitDisplayLine('Analyser');
  Analyze;
