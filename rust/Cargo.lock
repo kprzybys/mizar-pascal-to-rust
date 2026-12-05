@@ -15,5 +15,12 @@ name = "mizar-numbers"
 version = "0.1.0"
 
 [[package]]
+name = "mizar-parser"
+version = "0.1.0"
+dependencies = [
+ "mizar-scanner",
+]
+
+[[package]]
 name = "mizar-scanner"
 version = "0.1.0"
