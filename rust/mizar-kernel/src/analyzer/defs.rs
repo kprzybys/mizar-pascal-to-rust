@@ -90,7 +90,7 @@ struct IdentifyData {
 }
 
 /// The globals of analyzer.pas used by the definitional blocks
-pub(super) struct DefState {
+pub(crate) struct DefState {
     /// ArticleID
     pub(super) article_id: Vec<u8>,
     redef_antonym: bool,
@@ -134,15 +134,15 @@ pub(super) struct DefState {
     prop_pos: Position,
     def_th_nr: i32,
     /// ConstrBase
-    pub(super) constr_base: [i32; 7],
-    pub(super) reg_cluster_base: i32,
-    pub(super) func_cluster_base: i32,
-    pub(super) cond_cluster_base: i32,
-    pub(super) reg_properties_base: i32,
+    pub(crate) constr_base: [i32; 7],
+    pub(crate) reg_cluster_base: i32,
+    pub(crate) func_cluster_base: i32,
+    pub(crate) cond_cluster_base: i32,
+    pub(crate) reg_properties_base: i32,
     /// gIdentifications
-    identifications: Vec<Identify>,
+    pub(crate) identifications: Vec<Identify>,
     /// gReductions
-    reductions: Vec<Reduction>,
+    pub(crate) reductions: Vec<Reduction>,
 }
 
 impl Default for DefState {

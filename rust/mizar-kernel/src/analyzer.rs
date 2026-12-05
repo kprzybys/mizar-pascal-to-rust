@@ -26,7 +26,7 @@ use crate::xmldict::*;
 use crate::Kernel;
 use mizar_parser::Position;
 
-mod defs;
+pub(crate) mod defs;
 
 /// MaxExpansionNbr
 const MAX_EXPANSION_NBR: usize = 20;
@@ -208,7 +208,7 @@ pub struct Analyzer {
     /// gMaxArgNbr
     max_arg_nbr: usize,
     /// The globals of the definitional blocks
-    d: defs::DefState,
+    pub(crate) d: defs::DefState,
 }
 
 impl Analyzer {

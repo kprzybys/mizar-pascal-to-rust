@@ -4,14 +4,16 @@
 //! (the errors of all the stages); the exit code is 1 if there are
 //! errors (monitor.pas). With ANADRV_EXPORTER=1, as the exporter does
 //! (kernel/extunit.pas): TransferToExporter, then Analyze with
-//! AxiomsAllowed and Verifying false; the Save* of the exporter are not
-//! ported yet.
+//! AxiomsAllowed and Verifying false and, without errors, the steps from
+//! SaveFormats to SaveProperties (extunit), which write article.dfr, .dno,
+//! .dco, .dcl, .def, .did, .drd and .dpr.
 //!   anadrv article   (in the article's directory, after makeenv)
 
 use mizar_kernel::analyzer::Analyzer;
 use mizar_kernel::iocorrel::OutVrfFile;
 use mizar_kernel::Kernel;
 use mizar_parser::errhan::Errors;
+use mizar_parser::formats::Formats;
 use mizar_parser::mscanner::MScanner;
 use mizar_parser::parser::Parser;
 use mizar_parser::pragmas::PragmaTables;
@@ -157,6 +159,13 @@ fn main() -> ExitCode {
     }));
     a.analyze(&env_file_name, article_id.as_bytes(), mizfiles.as_bytes(), par);
     ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
+    if exporter && a.k.err.error_nbr == 0 {
+        // ParseArticle: gFormatsBase is the number of formats of .frm;
+        // TransferToExporter: gFormatsColl is loaded from .frx
+        let formats_base = Formats::load(&read(&format!("{env_file_name}.frm"))).count();
+        let formats = Formats::load(&read(&format!("{env_file_name}.frx")));
+        a.export_signature(&env_file_name, &miz_file_name, &article_name, &formats, formats_base);
+    }
     let Analyzer { k, rep, .. } = a;
     write(&format!("{miz_file_name}.xml"), &rep.o.into_bytes());
     write(&format!("{miz_file_name}.err"), &k.err.text);

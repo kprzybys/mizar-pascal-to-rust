@@ -2,7 +2,8 @@
 //! (InEnvFileObj, i.e. the InVRFFileObj readers with the InMMLFileObj
 //! and InEnvFileObj overrides; Load_EnvConstructors, LoadDefinitions,
 //! LoadPropertiesReg) and of the writer OutVRFFileObj (Transf is the
-//! identity there) for what the environment contains.
+//! identity there) for what the environment contains, with the
+//! OutMMLFileObj overrides and InMMLFileObj.In_Vocs that the exporter uses.
 
 use crate::builtin::{init_reverse_requirements, REQUIREMENT_COUNT, RQ_ELEMENT, RQ_OMEGA, RQ_POSITIVE, RQ_SET_MODE, RQ_ZERO};
 use crate::correl::*;
@@ -793,12 +794,19 @@ impl Kernel {
 // ---------------------------------------------------------------------
 // The writer (OutVRFFileObj)
 
-/// OutVRFFileObj (nExpandInferConsts is true; Transf is the identity)
+/// OutVRFFileObj (nExpandInferConsts is true; Transf is the identity),
+/// or with `mml` its descendant OutMMLFileObj. OutMMLFileObj.Transf is
+/// gTrans when DoCtrans is true; analyzer.pas (ANALYZER_REPORT) sets
+/// DoCtrans to false in Analyze and nothing in the exporter sets it back,
+/// so there too it is the identity.
 pub struct OutVrfFile {
     pub o: MizXOutStream,
     /// FixedVar[i].nIdent (correl), which Out_VarTerm writes for the
     /// constants (1-based)
     pub fixed_var_ident: Vec<i32>,
+    /// OutMMLFileObj: Out_Type(WithId) writes no upper cluster, the
+    /// cluster writers no upper cluster of the consequent
+    pub mml: bool,
 }
 
 impl OutVrfFile {
@@ -806,6 +814,17 @@ impl OutVrfFile {
         OutVrfFile {
             o: MizXOutStream::open(),
             fixed_var_ident: vec![0; crate::limits::MAX_VAR_NBR + 1],
+            mml: false,
+        }
+    }
+
+    /// OutMMLFileObj.OpenFile; `fixed_var_ident` is FixedVar[i].nIdent
+    /// (a global in Pascal)
+    pub fn open_mml(fixed_var_ident: Vec<i32>) -> OutVrfFile {
+        OutVrfFile {
+            o: MizXOutStream::open(),
+            fixed_var_ident,
+            mml: true,
         }
     }
 
@@ -976,6 +995,10 @@ impl OutVrfFile {
 
     /// Out_TypeWithId
     pub fn out_type_with_id(&mut self, t: &Typ, var_id: i32) {
+        if self.mml {
+            self.out_mml_type_with_id(t, var_id);
+            return;
+        }
         self.o.el_start(EL_TYP);
         match t.sort {
             IK_TYP_MODE | IK_TYP_STRUCT => {
@@ -1002,6 +1025,25 @@ impl OutVrfFile {
             }
             s => panic!("RunTimeError 2039: Out_Type of sort {s}"),
         }
+    }
+
+    /// OutMMLFileObj.Out_TypeWithId: no upper cluster, and no case for
+    /// the incorrect type (its kind fails in ConstructorKind)
+    fn out_mml_type_with_id(&mut self, t: &Typ, var_id: i32) {
+        self.o.el_start(EL_TYP);
+        self.o.attr(AT_KIND, &[t.sort]);
+        constructor_kind(t.sort);
+        self.o.int_attr(AT_NR, t.mod_nr);
+        if t.patt_nr != 0 {
+            self.o.int_attr(AT_PID, t.patt_nr);
+        }
+        if var_id != 0 {
+            self.o.int_attr(AT_VID, var_id);
+        }
+        self.o.attr_end();
+        self.out_attr_coll(&t.lower);
+        self.out_term_list(&t.args);
+        self.o.el_end(EL_TYP);
     }
 
     /// Out_TypeList
@@ -1209,34 +1251,43 @@ impl OutVrfFile {
         self.o.attr_end();
     }
 
-    /// Out_RCluster
+    /// Out_RCluster (OutMMLFileObj: without the upper cluster of the
+    /// consequent)
     pub fn out_rcluster(&mut self, c: &RCluster) {
         self.out_cluster_head(EL_R_CLUSTER, &c.article, c.abs_nr);
         self.out_arg_types(&c.primaries);
         self.out_type(&c.cluster_type);
         self.out_attr_coll(&c.consequent.lower);
-        self.out_attr_coll(&c.consequent.upper.borrow());
+        if !self.mml {
+            self.out_attr_coll(&c.consequent.upper.borrow());
+        }
         self.o.el_end(EL_R_CLUSTER);
     }
 
-    /// Out_CCluster
+    /// Out_CCluster (OutMMLFileObj: without the upper cluster of the
+    /// consequent)
     pub fn out_ccluster(&mut self, c: &CCluster) {
         self.out_cluster_head(EL_C_CLUSTER, &c.article, c.abs_nr);
         self.out_arg_types(&c.primaries);
         self.out_attr_coll(&c.antecedent);
         self.out_type(&c.cluster_type);
         self.out_attr_coll(&c.consequent.lower);
-        self.out_attr_coll(&c.consequent.upper.borrow());
+        if !self.mml {
+            self.out_attr_coll(&c.consequent.upper.borrow());
+        }
         self.o.el_end(EL_C_CLUSTER);
     }
 
-    /// Out_FCluster
+    /// Out_FCluster (OutMMLFileObj: without the upper cluster of the
+    /// consequent)
     pub fn out_fcluster(&mut self, c: &FCluster) {
         self.out_cluster_head(EL_F_CLUSTER, &c.article, c.abs_nr);
         self.out_arg_types(&c.primaries);
         self.out_term(&c.cluster_term);
         self.out_attr_coll(&c.consequent.lower);
-        self.out_attr_coll(&c.consequent.upper.borrow());
+        if !self.mml {
+            self.out_attr_coll(&c.consequent.upper.borrow());
+        }
         if let Some(t) = &c.cluster_type {
             self.out_type(t);
         }
@@ -1563,6 +1614,151 @@ impl OutVrfFile {
             self.o.int_attr(AT_REDEF_NR, p.redef_nr);
         }
         self.o.attr_end();
+        self.out_arg_types(&p.prim_types);
+        self.out_int_seq(EL_VISIBLE, &p.visible);
+        if let Some(e) = &p.expansion {
+            self.o.el_start0(EL_EXPANSION);
+            self.out_type(e);
+            self.o.el_end(EL_EXPANSION);
+        }
+        self.o.el_end(EL_PATTERN);
+    }
+}
+
+// ---------------------------------------------------------------------
+// InMMLFileObj.In_Vocs and the OutMMLFileObj writers of the exporter
+
+/// A vocabulary of a .vcl file: its name and the AbsVocabularyObj's
+/// fSymbolCnt (SymbolCounters, array['A'..'Z'] of word)
+pub struct Vocabulary {
+    pub name: Vec<u8>,
+    pub symbol_cnt: [u16; 26],
+}
+
+/// InMMLFileObj.In_Vocs (at the Vocabularies element): the vocabularies
+/// in the order of the file (MStringList unsorted). The counts of a kind
+/// are added up (inc, wrapping as a word); a kind outside 'A'..'Z' is out
+/// of the range of the array (no range check in Pascal, a panic here).
+pub fn in_vocs(s: &mut MizXInStream) -> Vec<Vocabulary> {
+    xml_assert(s.el_is(EL_VOCABULARIES));
+    let mut vocs = Vec::new();
+    s.next_element_state();
+    while !s.at_end() && s.el_is(EL_VOCABULARY) {
+        s.next_element_state();
+        let name = s.get_attr(AT_NAME);
+        s.accept_end_state();
+        s.next_element_state();
+        let mut symbol_cnt = [0u16; 26];
+        while !s.at_end() && s.el_is(EL_SYMBOL_COUNT) {
+            // lLex is uninitialized in Pascal; the attributes are always
+            // present
+            let (mut kind, mut nr) = (0u8, 0i32);
+            s.get_lexem_attrs(AT_KIND, AT_NR, &mut kind, &mut nr);
+            assert!(kind.is_ascii_uppercase(), "SymbolCounters index {kind} out of range");
+            let c = &mut symbol_cnt[(kind - b'A') as usize];
+            *c = c.wrapping_add(nr as u16);
+            s.accept_end_state();
+            s.next_element_state();
+        }
+        vocs.push(Vocabulary { name, symbol_cnt });
+        s.next_element_state();
+    }
+    s.next_element_state();
+    vocs
+}
+
+/// Reads the vocabularies of EnvFileName.vcl (FileExam, OpenFile,
+/// NextElementState, In_Vocs), as SaveFormats and SaveSignature do
+pub fn read_vocs(env_file_name: &str) -> Vec<Vocabulary> {
+    let mut s = MizXInStream::open(file_exam(&format!("{env_file_name}.vcl")));
+    s.next_element_state();
+    in_vocs(&mut s)
+}
+
+/// AvailableSymbols (dicthan)
+pub const AVAILABLE_SYMBOLS: &[u8] = b"GKLMORUV";
+
+impl OutVrfFile {
+    /// OutMMLFileObj.Out_ArticleName
+    pub fn out_article_name(&mut self, name: &[u8]) {
+        self.o.el_start(EL_ARTICLE_I_D);
+        self.o.attr(AT_NAME, name);
+        self.o.el_end0();
+    }
+
+    /// OutMMLFileObj.OutSgn: `cur_article` is UpperCase(ArticleName) when
+    /// WriteCurArticle is set and some Constr[c].Count > ConstrBase[c].
+    /// With no imported signature the element is empty, and the current
+    /// article is not written either.
+    pub fn out_sgn(&mut self, imp_sgn: &[Vec<u8>], cur_article: Option<&[u8]>) {
+        if imp_sgn.is_empty() {
+            self.o.el1(EL_SIGNATURE);
+            return;
+        }
+        self.o.el_start0(EL_SIGNATURE);
+        for name in imp_sgn {
+            self.out_article_name(name);
+        }
+        if let Some(a) = cur_article {
+            self.out_article_name(a);
+        }
+        self.o.el_end(EL_SIGNATURE);
+    }
+
+    /// OutMMLFileObj.OutConstrCounts (with OutConstrCounts1)
+    pub fn out_constr_counts(&mut self, counts: &[i32; 7]) {
+        self.o.el_start0(EL_CONSTR_COUNTS);
+        for c in crate::enums::ALL_CONSTRUCTORS_KINDS {
+            if counts[c.index()] != 0 {
+                self.o.el_start(EL_CONSTR_COUNT);
+                self.o.attr(AT_KIND, &[constructor_repr(c)]);
+                self.o.int_attr(AT_NR, counts[c.index()]);
+                self.o.el_end0();
+            }
+        }
+        self.o.el_end(EL_CONSTR_COUNTS);
+    }
+
+    /// OutMMLFileObj.Out_VocItem
+    pub fn out_voc_item(&mut self, v: &Vocabulary) {
+        self.o.el_start0(EL_VOCABULARY);
+        self.out_article_name(&v.name);
+        for &c in AVAILABLE_SYMBOLS {
+            self.o.el_start(EL_SYMBOL_COUNT);
+            self.o.attr(AT_KIND, &[c]);
+            self.o.int_attr(AT_NR, v.symbol_cnt[(c - b'A') as usize] as i32);
+            self.o.el_end0();
+        }
+        self.o.el_end(EL_VOCABULARY);
+    }
+
+    /// OutMMLFileObj.Out_Vocs
+    pub fn out_vocs(&mut self, vocs: &[Vocabulary]) {
+        self.o.el_start0(EL_VOCABULARIES);
+        for v in vocs {
+            self.out_voc_item(v);
+        }
+        self.o.el_end(EL_VOCABULARIES);
+    }
+
+    /// OutMMLFileObj.Out_PatternWithFormat (no formatnr and no relnr, and
+    /// unlike Out_Pattern also for a pattern with the format 0)
+    pub fn out_pattern_with_format(&mut self, p: &Pattern, format: &mizar_parser::formats::Format) {
+        self.o.el_start(EL_PATTERN);
+        self.o.attr(AT_KIND, &[notation_repr(p.kind)]);
+        self.o.int_attr(AT_NR, p.abs_nr);
+        self.o.attr(AT_AID, &p.article);
+        self.o.attr(AT_CONSTR_KIND, &[p.rconstr_kind]);
+        constructor_kind(p.rconstr_kind);
+        self.o.int_attr(AT_CONSTR_NR, p.rconstr_nr);
+        if p.antonymic {
+            self.o.attr(AT_ANTONYMIC, b"true");
+        }
+        if p.redef_nr != 0 {
+            self.o.int_attr(AT_REDEF_NR, p.redef_nr);
+        }
+        self.o.attr_end();
+        crate::formats::out_format(&mut self.o, format, 0);
         self.out_arg_types(&p.prim_types);
         self.out_int_seq(EL_VISIBLE, &p.visible);
         if let Some(e) = &p.expansion {

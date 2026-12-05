@@ -275,7 +275,7 @@ impl MizXOutStream {
 }
 
 /// MizInStream as InFile (the .par file): InWord with Current, InInt,
-/// InPos, InBool. (InPos also sets CurPos: see Kernel::in_pos.)
+/// InPos, InBool; also InString (the .sgl file) and the .cho file. (InPos also sets CurPos: see Kernel::in_pos.)
 pub struct ParInStream {
     s: MizInStream,
     /// Current.Kind
@@ -322,6 +322,23 @@ impl ParInStream {
     /// InInt
     pub fn in_int(&mut self) -> i32 {
         self.s.in_int()
+    }
+
+    /// InString: after InNewLines, the characters up to the next line end
+    /// (the end of the file is an error)
+    pub fn in_string(&mut self) -> Vec<u8> {
+        self.in_new_lines();
+        let mut r = Vec::new();
+        loop {
+            let c = self.s.cur();
+            assert!(c != 26, "RunTimeError 2200: end of file");
+            if c == b'\n' || c == b'\r' {
+                break;
+            }
+            r.push(c);
+            self.s.ind += 1;
+        }
+        r
     }
 
     /// InBool: InWord, then whether Current.Kind is '+'

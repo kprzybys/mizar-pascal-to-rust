@@ -2,6 +2,7 @@
 //! arities) of an article's environment, read from .frm, extended by the
 //! parser and written to .frx, and the functor priorities.
 
+use crate::xml::{XmlAttrKind, XmlElemKind, XmlOutStream};
 use std::cmp::Ordering;
 
 /// MFormatObj and its descendants. The argument counts are bytes in Pascal
@@ -17,14 +18,16 @@ pub enum Format {
 }
 
 impl Format {
-    fn kind(&self) -> u8 {
+    /// fSymbol.Kind
+    pub fn kind(&self) -> u8 {
         match *self {
             Format::Prefix { kind, .. } | Format::Infix { kind, .. } => kind,
             Format::Bracket { .. } => b'K',
         }
     }
 
-    fn nr(&self) -> i32 {
+    /// fSymbol.Nr
+    pub fn nr(&self) -> i32 {
         match *self {
             Format::Prefix { nr, .. } | Format::Infix { nr, .. } | Format::Bracket { nr, .. } => nr,
         }
@@ -43,6 +46,30 @@ impl Format {
             Format::Infix { left_args, .. } | Format::Bracket { left_args, .. } => left_args,
             Format::Prefix { .. } => 0,
         }
+    }
+}
+
+impl Format {
+    /// MFormatObj.Out_Format (aFormNr 0: no nr attribute)
+    pub fn out_format(&self, o: &mut XmlOutStream, form_nr: i32) {
+        o.out_x_el_start(XmlElemKind::ElFormat.name());
+        o.out_x_attr(XmlAttrKind::AtKind.name(), &[self.kind()]);
+        if form_nr > 0 {
+            o.out_x_int_attr(XmlAttrKind::AtNr.name(), form_nr);
+        }
+        o.out_x_int_attr(XmlAttrKind::AtSymbolNr.name(), self.nr());
+        match *self {
+            Format::Prefix { right_args, .. } => o.out_x_int_attr(XmlAttrKind::AtArgNr.name(), right_args as i32),
+            Format::Infix { left_args, right_args, .. } => {
+                o.out_x_int_attr(XmlAttrKind::AtArgNr.name(), left_args as i32 + right_args as i32);
+                o.out_x_int_attr(XmlAttrKind::AtLeftArgNr.name(), left_args as i32);
+            }
+            Format::Bracket { right_symbol, args, .. } => {
+                o.out_x_int_attr(XmlAttrKind::AtArgNr.name(), args as i32);
+                o.out_x_int_attr(XmlAttrKind::AtRightSymbolNr.name(), right_symbol);
+            }
+        }
+        o.out_x_el_end0();
     }
 }
 

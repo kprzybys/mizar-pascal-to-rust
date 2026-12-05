@@ -25,6 +25,10 @@ compared with `work/env_golden` using `diff -r`.
 | `ellipses` | ellipses.pas | `ProcessEllipses` |
 | `justhan` | justhan.pas | `InferenceObj`, the references, `IterStepObj` (data only) |
 | `analyzer` | analyzer.pas | `Analyze` and the non-definitional items (see below) |
+| `extunit` | extunit.pas | the exporter after `Analyze`: `SaveFormats` .. `SaveProperties`, `AddArticleConstr` |
+| `inlibr` | inlibr.pas | `InConstrNum` |
+| `outlibr` | outlibr.pas | `ReadSignatureList` |
+| `formats` | formats.pas | `Out_Format` (on `MizXOutStream`) |
 
 The Pascal globals are the fields of `Kernel` (lib.rs). Procedures that only
 read the constructor tables and `gBuiltIn` take `&Tables`. The `Es*`
@@ -45,8 +49,8 @@ with `ReasResult`, iterative equalities, private functors/predicates,
 `Registration` and `Notation` with all they reach (analyzer/defs.rs, see
 "Definitional blocks" below).
 `ANADRV_EXPORTER=1` runs `Transfer2Exporter` and `Analyze` with
-`Verifying` false and `AxiomsAllowed`; the exporter's `Save*` are not
-ported.
+`Verifying` false and `AxiomsAllowed`, then (step 2c, see "Exporter"
+below) the exporter's steps up to `SaveProperties`.
 
 Not ported:
 - the checker's use of identifications and reductions (the analyzer only
@@ -329,3 +333,55 @@ Not reproduced (unreachable on the MML):
   here; the pattern is then only used in an incorrect condition.
 - Index ranges of `LociOcc`/`gPrimaries` with numbers out of
   `1..2*MaxArgNbr` (no range check in Pascal) are panics here.
+
+## Exporter (step 2c)
+
+`extunit` ports what `MSMExportArticle` does after `Analyze` when
+`ErrorNbr = 0`, up to `SaveProperties`: `SaveFormats` (.dfr),
+`InConstrNum`, `ReadSignatureList`, `AddArticleConstr`, `SaveSignature`
+(.dno, .dco, .dcl), `SaveDefinitions` (.def), `SaveIdentify` (.did),
+`SaveReductions` (.drd), `SaveProperties` (.dpr). `OutMMLFileObj` is
+`OutVrfFile` with `mml` set (its overrides of `Out_Type(WithId)` and the
+cluster writers, plus `OutSgn`, `OutConstrCounts`, `Out_Vocs`,
+`Out_PatternWithFormat`); `InMMLFileObj.In_Vocs` is `iocorrel::in_vocs`.
+The globals it sets are `Kernel::trans` (gTrans), `constr_nbr`
+(gConstrNbr) and `imp_sgn_names` (gImpSgnNames). `DisposeAnalyze`,
+`Prepare` and `SaveTheoremsAndSchemes` (.the, .sch) are not ported.
+
+State as in Pascal:
+- `gFormatsColl` is what `TransferToExporter` leaves: .frx loaded again
+  (formats the transfer collects are not in it); `gFormatsBase` is the
+  number of formats of .frm (`ParseArticle`). `anadrv` loads both.
+- `Definientia` is written whole; the exporter does not load the
+  environment's (`Verifying` is false).
+- Only the main parts of `Notat` and the cluster lists are written (the
+  extension parts are empty after `Analyze` anyway).
+
+Quirks reproduced:
+- `Transf` and `STrans` are the identity: analyzer.pas (with
+  `ANALYZER_REPORT`) sets `DoCtrans` and `DoStrans` to false in `Analyze`
+  and the exporter never sets them back. So the gTrans that
+  `InConstrNum`/`AddArticleConstr` build is not read by the writers, and
+  the symbol numbers of the `L`/`J` formats (`STrans('G', ..)`) are
+  written as they are.
+- `OutMMLFileObj.Out_TypeWithId` writes no upper cluster and has no case
+  for the incorrect type (`ConstructorKind` fails on its kind); its
+  `Out_RCluster`/`Out_CCluster`/`Out_FCluster` write no upper cluster of
+  the consequent.
+- `OutSgn` with an empty imported signature writes an empty `Signature`,
+  without the current article even when the article has constructors;
+  .dco is written with `WriteCurArticle` false.
+- .dfr is written with the indenting `XMLOutStreamObj` (and
+  `MFormatObj.Out_Format`), the other files with the kernel's
+  non-indenting `MizXOutStream` (and formats.pas's `Out_Format`).
+- `Out_PatternWithFormat` writes neither `formatnr` nor `relnr`, and is
+  called also for a pattern with the format 0 (Pascal reads
+  `gFormatsColl.Items^[-1]`; a panic here, as for a number beyond the
+  list).
+- `Out_Constructor` in .dco gets the index in `Constr[c]` as `relnr`.
+- `In_Vocs` adds up the counts of a symbol kind in a `word` (wrapping).
+
+Not reproduced: a run-time error during these steps. Pascal would report
+it at `CurPos` in the .err file with the complete .xml (closed by
+`Analyze`); `anadrv` does not catch panics there (the analyzer's panic
+hook is reset after `Analyze`).

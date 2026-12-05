@@ -4,7 +4,10 @@
 //! kernel/iocorrel.pas, with what they reach of correl, roundcl,
 //! identify, builtin) and of the iocorrel XML writer (OutVRFFileObj).
 //! The driver `envdrv` writes the environment as tests/analyzer/envdrv.dpr
-//! does. One module per Pascal unit; see PORTING_NOTES.md.
+//! does. The exporter's steps after Analyze up to SaveProperties are
+//! extunit (with inlibr's InConstrNum, outlibr's ReadSignatureList, the
+//! OutMMLFileObj writers of iocorrel and formats' Out_Format).
+//! One module per Pascal unit; see PORTING_NOTES.md.
 
 pub mod analyzer;
 pub mod builtin;
@@ -13,11 +16,15 @@ pub mod ellipses;
 pub mod generato;
 pub mod justhan;
 pub mod enums;
+pub mod extunit;
+pub mod formats;
 pub mod identify;
+pub mod inlibr;
 pub mod inout;
 pub mod iocorrel;
 pub mod lexicon;
 pub mod limits;
+pub mod outlibr;
 pub mod roundcl;
 pub mod xmldict;
 
@@ -117,6 +124,14 @@ pub struct Kernel {
     pub conditional_cluster_ext: Vec<CCluster>,
     /// The extension items of FunctorCluster (in the order of InsertExt)
     pub functor_cluster_ext: Vec<Rc<FCluster>>,
+
+    // The globals the exporter adds (extunit).
+    /// gTrans[c] (iocorrel): the renumbering of the constructors
+    pub trans: [Vec<i32>; 7],
+    /// gConstrNbr (inoutmml)
+    pub constr_nbr: [i32; 7],
+    /// gImpSgnNames (inoutmml): the imported signature
+    pub imp_sgn_names: Vec<Vec<u8>>,
 }
 
 impl Kernel {
@@ -165,6 +180,9 @@ impl Kernel {
             registered_cluster_ext: Vec::new(),
             conditional_cluster_ext: Vec::new(),
             functor_cluster_ext: Vec::new(),
+            trans: Default::default(),
+            constr_nbr: [0; 7],
+            imp_sgn_names: Vec::new(),
         }
     }
 }
