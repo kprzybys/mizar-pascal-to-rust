@@ -7,6 +7,7 @@ description = "The one static library the Pascal programs link: the C interfaces
 
 [dependencies]
 mizar-numbers = { path = "../mizar-numbers" }
+mizar-scanner = { path = "../mizar-scanner" }
 
 [lib]
 # A single static library: two Rust static libraries in one program would
