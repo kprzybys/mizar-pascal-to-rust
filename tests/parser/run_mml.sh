@@ -14,6 +14,8 @@
 #   MIZFILES  Mizar library (required)
 #   BIN       directory with makeenv (prepare; default: <repo>/bin)
 #   PARSDRV   the parser driver (parse; parsdrv built from parsdrv.dpr)
+#   OUTEXTS   the output files hashed by parse (default: wsx frx idx err;
+#             tests/msm uses this script with its driver and more files)
 #   ARTICLES  file with article names, instead of mml.lar (prepare)
 #   RUNNER, PUEUE_WINDOW, JOBS   how prepare runs makeenv, see run_each.sh
 set -eu
@@ -46,7 +48,7 @@ parse_one() {
   rc=0
   (cd "$d" && timeout 600 "$PARSDRV" "$a") > /dev/null 2>&1 || rc=$?
   {
-    for e in wsx frx idx err; do
+    for e in ${OUTEXTS:-wsx frx idx err}; do
       echo "== $e"
       [ -f "$d/$a.$e" ] && sed "s|$MIZFILES|MIZFILES/|" "$d/$a.$e"
     done
