@@ -114,3 +114,48 @@ pub type PropertySet = u16;
 pub fn prop_bit(p: PropertyKind) -> PropertySet {
     1 << (p as u16)
 }
+
+/// NotationKind, in the Pascal enumeration order
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NotationKind {
+    Mode,
+    StructMode,
+    Attribute,
+    Predicate,
+    Functor,
+    Selector,
+    Aggregate,
+    ForgetFunctor,
+}
+
+pub const ALL_NOTATION_KINDS: [NotationKind; 8] = [
+    NotationKind::Mode,
+    NotationKind::StructMode,
+    NotationKind::Attribute,
+    NotationKind::Predicate,
+    NotationKind::Functor,
+    NotationKind::Selector,
+    NotationKind::Aggregate,
+    NotationKind::ForgetFunctor,
+];
+
+impl NotationKind {
+    pub fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// NotatKind: the notation kind of a pattern kind character
+pub fn notat_kind(c: u8) -> NotationKind {
+    match c {
+        b'K' => NotationKind::Functor,
+        b'V' => NotationKind::Attribute,
+        b'M' => NotationKind::Mode,
+        b'R' => NotationKind::Predicate,
+        b'L' => NotationKind::StructMode,
+        b'G' => NotationKind::Aggregate,
+        b'U' => NotationKind::Selector,
+        b'J' => NotationKind::ForgetFunctor,
+        _ => panic!("RunTimeError 2214: NotatKind of {c}"),
+    }
+}

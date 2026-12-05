@@ -11,7 +11,9 @@ use crate::identify::{Def, DefPart, Definiens, PartDef, PropertyReg};
 use crate::inout::{assert_end, xml_assert, MizInStream, MizXInStream, MizXOutStream};
 use crate::lexicon::*;
 use crate::xmldict::*;
+use crate::justhan::{Inference, IterStep, Reference};
 use crate::Kernel;
+use mizar_parser::Position;
 use std::cell::RefCell;
 
 /// XVarEl2Kind
@@ -794,13 +796,137 @@ impl Kernel {
 /// OutVRFFileObj (nExpandInferConsts is true; Transf is the identity)
 pub struct OutVrfFile {
     pub o: MizXOutStream,
+    /// FixedVar[i].nIdent (correl), which Out_VarTerm writes for the
+    /// constants (1-based)
+    pub fixed_var_ident: Vec<i32>,
 }
 
 impl OutVrfFile {
     pub fn open() -> OutVrfFile {
         OutVrfFile {
             o: MizXOutStream::open(),
+            fixed_var_ident: vec![0; crate::limits::MAX_VAR_NBR + 1],
         }
+    }
+
+    /// OpenFileWithXSL
+    pub fn open_with_xsl(miz_files: &[u8]) -> OutVrfFile {
+        let mut f = OutVrfFile::open();
+        f.o.out_string(b"<?xml-stylesheet type=\"text/xml\" href=\"file://");
+        f.o.out_string(miz_files);
+        f.o.out_string(b"miz.xml\"?>\n");
+        f
+    }
+
+    /// Out_PosAsAttrs
+    pub fn out_pos_as_attrs(&mut self, pos: Position) {
+        self.o.int_attr(AT_LINE, pos.line);
+        self.o.int_attr(AT_COL, pos.col);
+    }
+
+    /// Out_Propos
+    pub fn out_propos(&mut self, nr: i32, id: i32, pos: Position, f: &Frm) {
+        self.o.el_start(EL_PROPOSITION);
+        self.out_pos_as_attrs(pos);
+        if nr > 0 {
+            self.o.int_attr(AT_NR, nr);
+            self.o.int_attr(AT_VID, id);
+        }
+        self.o.attr_end();
+        self.out_formula(f);
+        self.o.el_end(EL_PROPOSITION);
+    }
+
+    /// Out_Pair
+    pub fn out_pair(&mut self, x: i32, y: i32) {
+        self.o.el_start(EL_PAIR);
+        self.o.int_attr(AT_X, x);
+        self.o.int_attr(AT_Y, y);
+        self.o.el_end0();
+    }
+
+    /// Out_NatFunc
+    pub fn out_nat_func(&mut self, el: &[u8], f: &[(i32, i32)]) {
+        if f.is_empty() {
+            self.o.el1(el);
+            return;
+        }
+        self.o.el_start0(el);
+        for &(x, y) in f {
+            self.out_pair(x, y);
+        }
+        self.o.el_end(el);
+    }
+
+    /// Out_EndPos
+    pub fn out_end_pos(&mut self, pos: Position) {
+        self.o.el_start(EL_END_POSITION);
+        self.out_pos_as_attrs(pos);
+        self.o.el_end0();
+    }
+
+    /// Out_Inference
+    pub fn out_inference(&mut self, inf: &Inference) {
+        if inf.infer_sort == IK_ERROR {
+            self.o.el1(EL_ERROR_INF);
+            return;
+        }
+        if inf.infer_sort == IK_BLC_IGNORE_PROOF {
+            self.o.el1(EL_SKIPPED_PROOF);
+            return;
+        }
+        let el = if inf.infer_sort == IK_INF_BY {
+            self.o.el_start(EL_BY);
+            if inf.linked {
+                self.o.attr(AT_LINKED, b"true");
+            }
+            EL_BY
+        } else {
+            self.o.el_start(EL_FROM);
+            self.o.int_attr(AT_ARTICLE_NR, inf.sch_file_nr);
+            self.o.int_attr(AT_NR, inf.scheme_nr);
+            EL_FROM
+        };
+        self.out_pos_as_attrs(inf.pos);
+        if inf.references.is_empty() {
+            self.o.el_end0();
+            return;
+        }
+        self.o.attr_end();
+        for r in &inf.references {
+            self.o.el_start(EL_REF);
+            match *r {
+                Reference::Private { lab_nr, lab_id, pos } => {
+                    self.o.int_attr(AT_NR, lab_nr);
+                    if lab_id != 0 {
+                        self.o.int_attr(AT_VID, lab_id);
+                    }
+                    self.out_pos_as_attrs(pos);
+                }
+                Reference::Theorem { article_nr, theo_nr, pos } => {
+                    self.o.int_attr(AT_NR, theo_nr);
+                    self.o.int_attr(AT_ARTICLE_NR, article_nr);
+                    self.o.attr(AT_KIND, b"T");
+                    self.out_pos_as_attrs(pos);
+                }
+                Reference::Definition { article_nr, def_nr, pos } => {
+                    self.o.int_attr(AT_NR, def_nr);
+                    self.o.int_attr(AT_ARTICLE_NR, article_nr);
+                    self.o.attr(AT_KIND, b"D");
+                    self.out_pos_as_attrs(pos);
+                }
+            }
+            self.o.el_end0();
+        }
+        self.o.el_end(el);
+    }
+
+    /// Out_IterStep
+    pub fn out_iter_step(&mut self, step: &IterStep) {
+        self.o.el_start0(EL_ITER_STEP);
+        self.out_term(&step.equated_trm);
+        self.out_inference(&step.inference);
+        self.o.el_end(EL_ITER_STEP);
     }
 
     /// Out_TermList
@@ -984,7 +1110,12 @@ impl OutVrfFile {
     pub fn out_term(&mut self, t: &Trm) {
         match t.sort {
             IK_TRM_INF_CONST => panic!("Out_Term: InferConstDef is not loaded in the environment"),
-            IK_TRM_CONSTANT => panic!("Out_VarTerm: FixedVar is not set in the environment"),
+            IK_TRM_CONSTANT => {
+                self.o.el_start(x_var_trm_2_el(t.sort));
+                self.o.int_attr(AT_NR, t.var_nr());
+                self.o.int_attr(AT_VID, self.fixed_var_ident[t.var_nr() as usize]);
+                self.o.el_end0();
+            }
             IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL => {
                 self.o.el_start(x_var_trm_2_el(t.sort));
                 self.o.int_attr(AT_NR, t.var_nr());
@@ -1260,5 +1391,78 @@ impl OutVrfFile {
         }
         self.out_def_obj(&d.definiens);
         self.o.el_end(EL_DEFINIENS);
+    }
+}
+
+impl Kernel {
+    /// InVRFFileObj.In_Pattern (as InEnvFileObj reads it: the types are
+    /// rounded up)
+    fn in_pattern(&mut self, s: &mut MizXInStream) -> Pattern {
+        let nr = s.get_int_attr(AT_NR);
+        let aid = s.get_attr(AT_AID);
+        let (mut lk, mut ln) = (0u8, 0i32);
+        s.get_lexem_attrs(AT_KIND, AT_FORMAT_NR, &mut lk, &mut ln);
+        let (mut ck, mut cn) = (0u8, 0i32);
+        s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut ck, &mut cn);
+        let ant = s.get_opt_attr(AT_ANTONYMIC).unwrap_or_else(|| b"false".to_vec());
+        let kind = crate::enums::notat_kind(lk);
+        let mut redef_nr = 0;
+        if let Some(r) = s.get_opt_attr(AT_REDEF_NR) {
+            // Val: an invalid number leaves 0 (not in the environments)
+            redef_nr = std::str::from_utf8(&r).ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+        }
+        s.next_element_state();
+        let mut prim_types: Vec<Typ> = Vec::new();
+        s.next_element_state();
+        while !s.at_end() && s.el_is(EL_TYP) {
+            let t = self.in_type(s);
+            prim_types.push(t.clone());
+            self.loc_arg_typ[prim_types.len()] = Some(t);
+        }
+        assert!(s.at_end(), "MizAssert errElRedundant");
+        s.next_element_state();
+        let visible = self.in_int_seq(s, EL_VISIBLE);
+        let mut expansion = None;
+        if !s.at_end() {
+            xml_assert(s.el_is(EL_EXPANSION));
+            s.next_element_state();
+            expansion = Some(self.in_type(s));
+            s.next_element_state();
+        }
+        assert!(s.at_end(), "MizAssert errElRedundant");
+        s.next_element_state();
+        Pattern {
+            kind,
+            article: aid,
+            abs_nr: nr,
+            form_nr: ln,
+            rconstr_kind: ck,
+            rconstr_nr: cn,
+            redef_nr,
+            prim_types,
+            visible,
+            antonymic: ant == b"true",
+            expansion,
+        }
+    }
+
+    /// LoadSGN: the patterns (.eno) into Notat
+    pub fn load_sgn(&mut self, env_file_name: &str) {
+        let mut s = MizXInStream::open(file_exam(&format!("{env_file_name}.eno")));
+        s.next_element_state();
+        xml_assert(s.el_is(EL_NOTATIONS));
+        s.next_element_state();
+        for n in self.notat.iter_mut() {
+            n.clear();
+        }
+        while !s.at_end() {
+            xml_assert(s.el_is(EL_PATTERN));
+            let p = self.in_pattern(&mut s);
+            self.notat[p.kind.index()].push(p);
+            self.free_term_collection();
+        }
+        for (i, n) in self.notat.iter().enumerate() {
+            self.notat_base[i] = n.len();
+        }
     }
 }

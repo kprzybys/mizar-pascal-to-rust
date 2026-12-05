@@ -235,3 +235,100 @@ impl MizInStream {
         n
     }
 }
+
+/// QuoteXMLAttr
+pub fn quote_xml_attr(s: &[u8]) -> Vec<u8> {
+    let mut r = Vec::new();
+    for &c in s {
+        match c {
+            b'"' => r.extend_from_slice(b"&quot;"),
+            b'&' => r.extend_from_slice(b"&amp;"),
+            b'<' => r.extend_from_slice(b"&lt;"),
+            b'>' => r.extend_from_slice(b"&gt;"),
+            c if c > 127 => r.extend_from_slice(format!("&#x{c:02X};").as_bytes()),
+            c => r.push(c),
+        }
+    }
+    r
+}
+
+impl MizXOutStream {
+    /// Out_XMizQuotedAttr
+    pub fn miz_quoted_attr(&mut self, at: &[u8], val: &[u8]) {
+        self.attr(at, &quote_xml_attr(val));
+    }
+
+    /// OutString
+    pub fn out_string(&mut self, s: &[u8]) {
+        self.buf.extend_from_slice(s);
+    }
+
+    /// OutNewLine
+    pub fn out_new_line(&mut self) {
+        self.buf.push(b'\n');
+    }
+}
+
+/// MizInStream as InFile (the .par file): InWord with Current, InInt,
+/// InPos, InBool. (InPos also sets CurPos: see Kernel::in_pos.)
+pub struct ParInStream {
+    s: MizInStream,
+    /// Current.Kind
+    pub kind: u8,
+    /// Current.Nr
+    pub nr: i32,
+}
+
+impl ParInStream {
+    pub fn open(buf: Vec<u8>) -> ParInStream {
+        ParInStream {
+            s: MizInStream::open(buf),
+            kind: 0,
+            nr: 0,
+        }
+    }
+
+    /// InNewLines (line ends only; the end of the file is an error)
+    fn in_new_lines(&mut self) {
+        loop {
+            let c = self.s.cur();
+            assert!(c != 26, "RunTimeError 2200: end of file");
+            if c == b'\n' || c == b'\r' {
+                self.s.ind += 1;
+            } else {
+                break;
+            }
+        }
+    }
+
+    /// InWord: Current.Kind is the next character, and Current.Nr the
+    /// number after a capital letter
+    pub fn in_word(&mut self) {
+        self.in_new_lines();
+        let c = self.s.cur();
+        assert!(c != 26, "RunTimeError 2200: end of file");
+        self.kind = c;
+        self.s.ind += 1;
+        if c.is_ascii_uppercase() {
+            self.nr = self.s.in_int();
+        }
+    }
+
+    /// InInt
+    pub fn in_int(&mut self) -> i32 {
+        self.s.in_int()
+    }
+
+    /// InBool: InWord, then whether Current.Kind is '+'
+    pub fn in_bool(&mut self) -> bool {
+        self.in_word();
+        self.kind == b'+'
+    }
+
+    /// InPos without the setting of CurPos
+    pub fn in_pos_raw(&mut self) -> mizar_parser::Position {
+        let line = self.in_int();
+        let col = self.in_int();
+        mizar_parser::Position { line, col }
+    }
+}

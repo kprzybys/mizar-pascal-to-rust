@@ -1,12 +1,17 @@
-//! Port of the kernel units with which the analyzer loads its environment
+//! Port of the kernel analyzer (analyzer.pas with generato, express,
+//! ellipses, justhan; driver `anadrv`) and of the units with which it loads its environment
 //! (Load_EnvConstructors, LoadDefinitions, LoadPropertiesReg of
 //! kernel/iocorrel.pas, with what they reach of correl, roundcl,
 //! identify, builtin) and of the iocorrel XML writer (OutVRFFileObj).
 //! The driver `envdrv` writes the environment as tests/analyzer/envdrv.dpr
 //! does. One module per Pascal unit; see PORTING_NOTES.md.
 
+pub mod analyzer;
 pub mod builtin;
 pub mod correl;
+pub mod ellipses;
+pub mod generato;
+pub mod justhan;
 pub mod enums;
 pub mod identify;
 pub mod inout;
@@ -16,14 +21,20 @@ pub mod limits;
 pub mod roundcl;
 pub mod xmldict;
 
-use correl::{empty_subst, init_constructors, FClusterList, RCluster, Subst, TTPair, Tables, Typ};
+use correl::{
+    empty_subst, init_constructors, FClusterList, FixedVarRec, FuncDef, LocPredDef, Pattern, RCluster, Subst, TTPair,
+    Tables, Typ,
+};
+use generato::{Arity, LevelRec};
+use inout::ParInStream;
+use mizar_parser::errhan::Errors;
+use mizar_parser::Position;
 use identify::{Definiens, PropertyReg};
-use limits::{MAX_ARG_NBR, MAX_VAR_NBR};
+use limits::{MAX_ARG_NBR, MAX_FUNC_VAR_NBR, MAX_PRED_VAR_NBR, MAX_RES_NBR, MAX_VAR_NBR};
 use roundcl::CondClList;
 use std::rc::Rc;
 
 /// The global variables of the units, as the loaders leave them.
-#[derive(Debug)]
 pub struct Kernel {
     /// Constr (correl) and gBuiltIn (builtin)
     pub tabs: Tables,
@@ -54,6 +65,46 @@ pub struct Kernel {
     pub definientia: Vec<Definiens>,
     /// gPropertiesList (identify)
     pub properties_list: Vec<PropertyReg>,
+
+    // The globals the analyzer adds (correl, generato, errhan, inout).
+    /// The errors file and ErrorNbr (errhan)
+    pub err: Errors,
+    /// CurPos (errhan), set by InFile.InPos
+    pub cur_pos: Position,
+    /// InFile (inout): the .par file
+    pub infile: Option<ParInStream>,
+    /// gTermScope (correl)
+    pub term_scope: i32,
+    /// gExactly[1..2*MaxArgNbr] (correl)
+    pub exactly: Vec<bool>,
+    /// FixedVar[1..MaxVarNbr] (correl; nIdent is OutVrfFile::fixed_var_ident)
+    pub fixed_var: Vec<FixedVarRec>,
+    /// LocFuncDef (correl)
+    pub loc_func_def: Vec<FuncDef>,
+    /// LocPredDef (correl)
+    pub loc_pred_def: Vec<LocPredDef>,
+    /// CurSchFuncTyp (correl)
+    pub cur_sch_func_typ: Vec<Typ>,
+    /// ItTyp (correl)
+    pub it_typ: Option<Typ>,
+    /// g (generato)
+    pub g: LevelRec,
+    /// gExportableItem (generato)
+    pub exportable_item: bool,
+    /// gConstInExportableItemOcc (generato)
+    pub const_in_exportable_item_occ: bool,
+    /// gFraenkelTermAllowed (generato)
+    pub fraenkel_term_allowed: bool,
+    /// SchFuncArity[1..MaxFuncVarNbr] (generato)
+    pub sch_func_arity: Vec<Arity>,
+    /// SchPredArity[1..MaxPredVarNbr] (generato)
+    pub sch_pred_arity: Vec<Arity>,
+    /// ReservedVar[1..MaxResNbr] (generato)
+    pub reserved_var: Vec<Option<Typ>>,
+    /// Notat (generato)
+    pub notat: [Vec<Pattern>; 8],
+    /// NotatBase (generato)
+    pub notat_base: [usize; 8],
 }
 
 impl Kernel {
@@ -78,7 +129,71 @@ impl Kernel {
             after_clusters: false,
             definientia: Vec::new(),
             properties_list: Vec::new(),
+            err: Errors::default(),
+            cur_pos: Position { line: 1, col: 1 },
+            infile: None,
+            term_scope: 0,
+            exactly: vec![false; 2 * MAX_ARG_NBR + 1],
+            fixed_var: vec![FixedVarRec::default(); MAX_VAR_NBR + 1],
+            loc_func_def: Vec::new(),
+            loc_pred_def: Vec::new(),
+            cur_sch_func_typ: Vec::new(),
+            it_typ: None,
+            g: LevelRec::default(),
+            exportable_item: false,
+            const_in_exportable_item_occ: false,
+            fraenkel_term_allowed: true,
+            sch_func_arity: vec![Arity::default(); MAX_FUNC_VAR_NBR + 1],
+            sch_pred_arity: vec![Arity::default(); MAX_PRED_VAR_NBR + 1],
+            reserved_var: vec![None; MAX_RES_NBR + 1],
+            notat: Default::default(),
+            notat_base: [0; 8],
         }
+    }
+}
+
+impl Kernel {
+    /// Error (errhan, with PutError = WriteError)
+    pub fn error(&mut self, pos: Position, nr: i32) {
+        self.err.error(pos, nr);
+    }
+
+    /// ErrImm: an error at CurPos
+    pub fn err_imm(&mut self, nr: i32) {
+        let pos = self.cur_pos;
+        self.err.error(pos, nr);
+    }
+
+    /// InFile
+    pub fn inf(&mut self) -> &mut ParInStream {
+        self.infile.as_mut().expect("InFile is not open")
+    }
+
+    /// InFile.InWord
+    pub fn in_word(&mut self) {
+        self.inf().in_word();
+    }
+
+    /// InFile.Current.Kind
+    pub fn cur_kind(&self) -> u8 {
+        self.infile.as_ref().expect("InFile is not open").kind
+    }
+
+    /// InFile.Current.Nr
+    pub fn cur_nr(&self) -> i32 {
+        self.infile.as_ref().expect("InFile is not open").nr
+    }
+
+    /// InFile.InInt
+    pub fn in_int(&mut self) -> i32 {
+        self.inf().in_int()
+    }
+
+    /// InFile.InPos: reads a position and sets CurPos to it
+    pub fn in_pos(&mut self) -> Position {
+        let p = self.inf().in_pos_raw();
+        self.cur_pos = p;
+        p
     }
 }
 

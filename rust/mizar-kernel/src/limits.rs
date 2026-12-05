@@ -6,3 +6,6 @@ pub const MAX_ATTR_NBR: usize = 1000;
 pub const MAX_FUNC_NBR: usize = 15000;
 pub const MAX_VAR_NBR: usize = 650;
 pub const MAX_ELEM_NBR: usize = 20;
+pub const MAX_FUNC_VAR_NBR: usize = 50;
+pub const MAX_PRED_VAR_NBR: usize = 40;
+pub const MAX_RES_NBR: usize = 50;

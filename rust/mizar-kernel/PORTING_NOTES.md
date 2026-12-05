@@ -20,7 +20,11 @@ compared with `work/env_golden` using `diff -r`.
 | `correl` | correl.pas | terms, types, formulas, attributes, clusters, constructors, copy/compare/eq/es/adjust/widening, `gTermCollection`, `CheckLociTypes`, the functor-cluster rounding up, `ConstrTypObj.RoundUp` |
 | `roundcl` | roundcl.pas | `MCondClList`, `RoundUpCluster`, `TryRounding` |
 | `identify` | identify.pas | the data only: `DefiniensObj`/`DefObj`/`PartDefObj`, `PropertyObj` |
-| `iocorrel` | iocorrel.pas | the readers (`InVRFFileObj` with the `InMMLFileObj`/`InEnvFileObj` overrides), the three loaders, the writer |
+| `iocorrel` | iocorrel.pas | the readers (`InVRFFileObj` with the `InMMLFileObj`/`InEnvFileObj` overrides), the three loaders and `LoadSGN` (`In_Pattern`), the writer |
+| `generato` | generato.pas, express.pas | the `Exp` tree (`LoadTerm`/`LoadType`/`LoadFormula`/`LoadIPNColl`), the `Analyze` methods, `AnalyzeAttribute(s)`, `LevelRec`/`RSNREC`, `FrOpVarTypeOK`/`is_SethoodType` (identify) |
+| `ellipses` | ellipses.pas | `ProcessEllipses` |
+| `justhan` | justhan.pas | `InferenceObj`, the references, `IterStepObj` (data only) |
+| `analyzer` | analyzer.pas | `Analyze` and the non-definitional items (see below) |
 
 The Pascal globals are the fields of `Kernel` (lib.rs). Procedures that only
 read the constructor tables and `gBuiltIn` take `&Tables`. The `Es*`
@@ -31,8 +35,23 @@ procedures also take `&mut Subst` (that is `gSubstTrm`).
 Ported: the data structures, plus every procedure the three loaders and the
 writer reach.
 
+Step 2b-1 adds the analyzer (`Analyze`, the driver `anadrv`) for everything
+outside definitional blocks: reservations, sections, schemes, theorems,
+canceled items, all statements and their proofs (`Reasoning`,
+`PerCasesReasoning`, `Demonstration`, the diffuse reasoning `now`/`hereby`
+with `ReasResult`, iterative equalities, private functors/predicates,
+`set`/`reconsider`/`consider`), with `SpreadAtomicFormula`, `Matches`,
+`SpreadFrm`/`MakeDefiniens` of identify. `Definition`, `Registration` and
+`Notation` panic with "not ported yet: step 2b-2"; everything only they
+reach (`DefStruct`, `DefPredTail`, `DefFuncTail`, patterns, redefinitions,
+clusters, properties, `gCorrCond`, `CloseDef`, `AppendLocus`, `ParamDecl`,
+`GetConstQualifiedList` as `get_qualified_list(-1)`) is not ported.
+`ANADRV_EXPORTER=1` runs `Transfer2Exporter` and `Analyze` with
+`Verifying` false and `AxiomsAllowed`; the exporter's `Save*` are not
+ported.
+
 Not ported:
-- identification, reductions and `SpreadFrm`.
+- identification and reductions.
 - the checker paths. `ItIsChecker` is false, and the strict `gStrictCompare`
   path is the only one used.
 - `CompRdTrms`.
@@ -42,11 +61,10 @@ Not ported:
 - `BinFrmObj` reading.
 - `mizar-numbers` is not needed: the loaders do no numeric arithmetic.
 
-Things the environment never sets are panics, not ports. If any of them is
+Things the analyzer never sets are panics, not ports. If any of them is
 reached, the program stops with a message:
-- `FixedVar` (Constant terms)
 - `InferConstDef` (InfConst)
-- `CurSchFuncTyp`, `LocFuncDef`, `ItTyp`
+- `ItTyp` (set only in definitions)
 - `ErrorCluster`. This produces a nil cluster in Pascal; it is checked to be
   absent in the inputs.
 
@@ -140,3 +158,88 @@ Pascal error number.
 - `In_Constructor1` leaves `structmodeaggrnr`/`aggregbase` uninitialized
   when the attribute is absent. The port uses 0. Every StructMode and
   Aggregate in the inputs has the attribute.
+
+## Analyzer (step 2b-1)
+
+State. The globals of correl/generato (`FixedVar`, `LocFuncDef`,
+`LocPredDef`, `CurSchFuncTyp`, `g`, `Notat`, `SchFuncArity`, `ReservedVar`,
+`gTermScope`, `gExactly`, errhan's error file and `CurPos`, inout's
+`InFile`) are fields of `Kernel`; the globals of analyzer.pas are fields
+of `Analyzer`. `FixedVar[i].nIdent` lives in `OutVrfFile::fixed_var_ident`,
+because `Out_VarTerm` writes it as `vid`. Every `InFile.InPos` sets `CurPos`
+(`Kernel::in_pos`), as in Pascal: the positions written with `CurPos`
+depend on that.
+
+Saving `g`. Pascal copies `LevelRec` by value (`L:=g`) and restores it in
+`DisposeLevel` (`g:=f`). The port saves the scalars (`SavedLevel`), takes
+the `LastEntry` chain out of `g` while it is saved (nothing reads the
+outer chain in between; the diffuse reasoning sets `g.LastEntry:=nil`
+anyway) and handles the thesis per caller: `Demonstration` takes the outer
+thesis and puts it back; `PerCasesReasoning` keeps a copy of `C.Thesis`
+(never mutated: each case assigns a new `g.Thesis` before mutating it) and
+restores it after each case; the diffuse reasoning leaves `g.Thesis` as it
+is. `DisposeLevel` keeps the `FixedVar` values it disposes in Pascal (the
+memory stays readable there too).
+
+Quirks reproduced:
+- `Decompose` reads `Items^[1]` after `AtDelete(0)`; `AtDelete` does not
+  clear the slot, so it is the remaining conjunct (correct by accident).
+  The tail of a longer conjunction keeps its pattern number.
+- `DiffPerCasesReasoning` calls `MarkTermsInTTColl` once but
+  `DisposeLevel` (`RemoveTermsFromTTColl`) once per case or suppose block,
+  so `gTermScope` drops below its level with more than one block.
+- `Matches` (`InitEssentialsArgs`) clears `gSubstTrm` but not `gExactly`.
+- In `ChopVars` with `fWidenable`, a nil `Widening` is dereferenced (panic);
+  without it the loop exits.
+- `ChopVars` increments `gFixedBase` per chopped variable; the loop bounds
+  are fixed at the start.
+- `SpreadAtomicFormula` leaves `lWord.Nr` and `lArgs` undefined for formulas
+  other than predicates, attributes and qualifications by a mode without
+  lower attributes; no definiens has such a kind, so they are not read.
+- `Justify` and `RegularStatement` treat only `"` as an inference marker; the
+  inference kind (`'` by, `"` from) is the next word.
+- `reconsider` reads its terms with `FixedVar[i].nTyp` not yet set; the
+  identifiers are resolved by the parser, so the new constants cannot occur
+  in the type.
+- `PerCasesReasoning` writes the thesis after the per cases with
+  `lThesis` (marked broken in the Pascal comment); `itisCase` is undefined if
+  there is no block (the parser always gives one).
+- `DiffPerCasesReasoning` writes `NewInCorFrm` when its result is nil; the
+  result cannot be nil (every `repeat` runs once), but a nil result read by
+  `ReasResult` or a case would be a nil dereference (panic here).
+- `SkelList`/`SkelSnt` on an error leave the entry unlinked (leaked).
+- `WithinTrmList` processes at most `MaxElemNbr` terms and fails with
+  RunTimeError 2018 for lists of 20 or more.
+- Numerals and `it` have no position; Pascal leaves `ExpPos` undefined and
+  never reads it.
+
+Ellipses (`ProcessEllipses`, ellipses.rs). Pascal keeps pointers to term
+slots; here a slot is a path from the root, followed in both formulas
+in parallel; pairs live in a `Vec` with the parent as an index. `ExpandFlex*`
+(checker) is not ported. rqNatural and rqLessOrEqual are local constants.
+Quirks reproduced:
+- `CollectTermsFromFormulas` does not skip private predicates (the
+  equality tests do) and does not compare predicate numbers.
+- Conjuncts and cluster attributes are paired by position with the count
+  of the first formula; a shorter second list is read past its end in
+  Pascal (panic here), also for argument lists (a nil pointer).
+- Choice terms pair only the mode arguments, not the clusters.
+- Private functors are paired through their arguments, while `StrictEqTrm`
+  compares their expansions.
+- `EllipsesEqFrm` compares shapes only (no terms, no attribute arguments,
+  flexary formulas without expansions); for `=` it takes two arguments of
+  each side.
+- `StrictEqTyp` compares mode arguments with the non-strict `EqTrmList`;
+  choice and Fraenkel terms in `StrictEqTrm` use `EqTyp`/`EqFrm`.
+- `FindDifference` goes up from the first path only; a single path is
+  returned without the natural-number check (errors 286/287 come later).
+  `HasNaturalAdjective` calls `GetTrmType` (it can add to
+  `gTermCollection`), so the short-circuit order is kept.
+- A replaced slot inside an already-replaced term is written into the
+  discarded term in Pascal (no effect); the port skips the write, and the
+  writes into the unused second copy.
+- `LociToBoundVar` turns every locus of the expansion into the new bound
+  variable.
+- The result is built from the original arguments; the guard terms go into
+  the flexary formula and the expansion gets copies of the guards; the
+  guard predicates and the flexary formula have pattern number 0.

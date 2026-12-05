@@ -350,6 +350,8 @@ pub fn empty_subst() -> Subst {
 /// the collection (see InsertTermInTTColl), hence the RefCell.
 #[derive(Debug)]
 pub struct TTPair {
+    /// nTermScope
+    pub term_scope: i32,
     pub trm: Trm,
     pub typ: RefCell<Typ>,
 }
@@ -2517,7 +2519,16 @@ impl Kernel {
                     .and_then(|i| self.bound_var.get(i).cloned().flatten())
                     .unwrap_or_else(|| panic!("CopyTrmType: BoundVar[{nr}] is nil"))
             }
-            IK_TRM_CONSTANT => panic!("CopyTrmType: FixedVar is not set in the environment"),
+            IK_TRM_CONSTANT => {
+                let nr = t.var_nr();
+                let mut typ = self.fixed_var[nr as usize]
+                    .typ
+                    .clone()
+                    .unwrap_or_else(|| panic!("CopyTrmType: FixedVar[{nr}].nTyp is nil"));
+                let bvn = self.bound_var_nbr;
+                within_typ(&mut typ, &mut |v| change_bound(v, bvn));
+                typ
+            }
             IK_TRM_INF_CONST => panic!("CopyTrmType: InferConstDef is not loaded in the environment"),
             IK_TRM_NUMERAL => self
                 .non_zero_typ
@@ -2530,8 +2541,14 @@ impl Kernel {
                     .and_then(|i| self.loc_arg_typ.get(i).cloned().flatten())
                     .unwrap_or_else(|| panic!("CopyTrmType: LocArgTyp[{nr}] is nil"))
             }
-            IK_TRM_SCH_FUNC => panic!("CopyTrmType: CurSchFuncTyp is empty in the environment"),
-            IK_TRM_PRIV_FUNC => panic!("CopyTrmType: LocFuncDef is empty in the environment"),
+            IK_TRM_SCH_FUNC => {
+                let (nr, _) = t.func();
+                self.cur_sch_func_typ[(nr - 1) as usize].clone()
+            }
+            IK_TRM_PRIV_FUNC => {
+                let (nr, args) = t.func();
+                inst_typ(&self.loc_func_def[(nr - 1) as usize].func_typ, args, self.bound_var_nbr)
+            }
             IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG => {
                 let (nr, args) = t.func();
                 let c = self.tabs.at(constructor_kind(t.sort), nr);
@@ -2548,7 +2565,7 @@ impl Kernel {
                 TrmKind::Choice { typ } => (**typ).clone(),
                 _ => unreachable!(),
             },
-            IK_TRM_IT => panic!("CopyTrmType: ItTyp is nil in the environment"),
+            IK_TRM_IT => self.it_typ.clone().expect("CopyTrmType: ItTyp is nil"),
             IK_TRM_QUA => match &t.kind {
                 TrmKind::Qua { typ, .. } => (**typ).clone(),
                 _ => unreachable!(),
@@ -2602,6 +2619,7 @@ impl Kernel {
         let trm = copy_term(t, &mut CopyCtx::plain(self.bound_var_nbr));
         let typ = self.copy_trm_type(t);
         let pair = Rc::new(TTPair {
+            term_scope: self.term_scope,
             trm,
             typ: RefCell::new(typ.clone()),
         });
@@ -2870,4 +2888,990 @@ impl Kernel {
             self.loc_arg_typ[k + 1] = Some(t.clone());
         }
     }
+}
+
+// ---------------------------------------------------------------------
+// The analyzer's part of correl: the formula constructors, Within...,
+// instantiation, the type checking of arguments (CheckTypes, Agree,
+// CheckArgType, CheckLociTypesN), IsWiderThan, AdjustedType,
+// ReconAggregTrm, the scopes of gTermCollection and the local
+// definitions (FixedVar, LocFuncDef, LocPredDef, CurSchFuncTyp).
+
+/// FrmObj.CopyFormula without instantiation (not a `clone`: the copies
+/// of flexary and binary formulas get the pattern number 0).
+pub fn cp_frm(f: &Frm) -> Frm {
+    copy_frm(f, &mut CopyCtx::plain(0))
+}
+
+/// FixedVar[i] (the identifier nIdent is kept by the XML writer, see
+/// `OutVrfFile::fixed_var_ident`)
+#[derive(Clone, Debug, Default)]
+pub struct FixedVarRec {
+    pub typ: Option<Typ>,
+    pub exp: bool,
+    pub def: Option<Trm>,
+    pub skel_const_nr: i32,
+}
+
+/// FuncDefObj (LocFuncDef items)
+#[derive(Clone, Debug)]
+pub struct FuncDef {
+    pub id: i32,
+    pub primaries: Vec<Typ>,
+    pub func_def: Trm,
+    pub func_typ: Typ,
+}
+
+/// LocPredDefObj (LocPredDef items)
+#[derive(Clone, Debug)]
+pub struct LocPredDef {
+    pub id: i32,
+    pub primaries: Vec<Typ>,
+    pub pred_def: Frm,
+}
+
+/// NewNeg: a negation of a negation is its argument (Pascal leaves the
+/// outer object, which shares the argument; it is never used again)
+pub fn new_neg(arg: Frm) -> Frm {
+    new_neg_dis(arg)
+}
+
+/// FrmObj.SetPidIfKind
+pub fn set_pid_if_kind(f: &mut Frm, kind: u8, patt_nr: i32) {
+    if f.sort == kind && f.patt_nr == 0 {
+        f.patt_nr = patt_nr;
+    }
+}
+
+/// NewConjFrm: no conjunct is verum, one is itself
+pub fn new_conj_frm(mut list: Vec<Frm>) -> Frm {
+    match list.len() {
+        0 => new_verum(),
+        1 => list.pop().unwrap(),
+        _ => new_conj_frm_obj(list),
+    }
+}
+
+/// NewConj: flattens conjunctions, drops verum, an error makes an error
+pub fn new_conj(arg1: Frm, arg2: Frm) -> Frm {
+    match arg1.sort {
+        IK_ERROR => return new_incor_frm(),
+        IK_FRM_VERUM => return arg2,
+        IK_FRM_CONJ => {
+            let mut arg1 = arg1;
+            let FrmKind::Conj { conjuncts } = &mut arg1.kind else {
+                unreachable!()
+            };
+            match arg2.sort {
+                IK_FRM_CONJ => {
+                    let FrmKind::Conj { conjuncts: c2 } = arg2.kind else {
+                        unreachable!()
+                    };
+                    conjuncts.extend(c2);
+                }
+                IK_FRM_VERUM => {}
+                IK_ERROR => return new_incor_frm(),
+                _ => conjuncts.push(arg2),
+            }
+            return arg1;
+        }
+        _ => {}
+    }
+    match arg2.sort {
+        IK_ERROR => new_incor_frm(),
+        IK_FRM_VERUM => arg1,
+        IK_FRM_CONJ => {
+            let mut arg2 = arg2;
+            let FrmKind::Conj { conjuncts } = &mut arg2.kind else {
+                unreachable!()
+            };
+            conjuncts.insert(0, arg1);
+            arg2
+        }
+        _ => new_conj_frm(vec![arg1, arg2]),
+    }
+}
+
+pub const PID_IMPL: i32 = -4;
+pub const PID_IMPL_AND: i32 = -5;
+pub const PID_IMPL_RIGHT_NOT: i32 = -6;
+pub const PID_IFF: i32 = -7;
+pub const PID_OR: i32 = -8;
+pub const PID_OR_AND: i32 = -9;
+pub const PID_OR_LEFT_NOT: i32 = -10;
+pub const PID_OR_RIGHT_NOT: i32 = -11;
+
+/// NewImpl
+pub fn new_impl(arg1: Frm, arg2: Frm) -> Frm {
+    let mut neg1 = new_neg_dis(arg2);
+    set_pid_if_kind(&mut neg1, IK_FRM_NEG, PID_IMPL_RIGHT_NOT);
+    let mut conj = new_conj(arg1, neg1);
+    set_pid_if_kind(&mut conj, IK_FRM_CONJ, PID_IMPL_AND);
+    let mut neg2 = new_neg_dis(conj);
+    set_pid_if_kind(&mut neg2, IK_FRM_NEG, PID_IMPL);
+    neg2
+}
+
+/// NewDisj
+pub fn new_disj(arg1: Frm, arg2: Frm) -> Frm {
+    let mut neg0 = new_neg_dis(arg1);
+    set_pid_if_kind(&mut neg0, IK_FRM_NEG, PID_OR_LEFT_NOT);
+    let mut neg1 = new_neg_dis(arg2);
+    set_pid_if_kind(&mut neg1, IK_FRM_NEG, PID_OR_RIGHT_NOT);
+    let mut conj = new_conj(neg0, neg1);
+    set_pid_if_kind(&mut conj, IK_FRM_CONJ, PID_OR_AND);
+    let mut neg2 = new_neg_dis(conj);
+    set_pid_if_kind(&mut neg2, IK_FRM_NEG, PID_OR);
+    neg2
+}
+
+/// NewBicond
+pub fn new_bicond(arg1: Frm, arg2: Frm) -> Frm {
+    let l = new_impl(cp_frm(&arg1), cp_frm(&arg2));
+    let mut conj = new_conj(l, new_impl(arg2, arg1));
+    set_pid_if_kind(&mut conj, IK_FRM_CONJ, PID_IFF);
+    conj
+}
+
+/// NewUnivI
+pub fn new_univ_i(var_id: i32, typ: Typ, scope: Frm) -> Frm {
+    if typ.sort == IK_ERROR || scope.sort == IK_ERROR {
+        return new_incor_frm();
+    }
+    Frm {
+        sort: IK_FRM_UNIV,
+        patt_nr: 0,
+        kind: FrmKind::Univ {
+            var_id,
+            typ: Box::new(typ),
+            scope: Box::new(scope),
+        },
+    }
+}
+
+/// NewEqFrm
+pub fn new_eq_frm(tabs: &Tables, left: Trm, right: Trm) -> Frm {
+    if left.sort == IK_ERROR || right.sort == IK_ERROR {
+        return new_incor_frm();
+    }
+    new_pred_frm(
+        IK_FRM_PRED,
+        tabs.rq(crate::builtin::RQ_EQUALS_TO),
+        vec![left, right],
+        0,
+    )
+}
+
+impl Frm {
+    /// NegFrmPtr(aFrm)^.NegArg (owned)
+    pub fn into_neg_arg(self) -> Frm {
+        match self.kind {
+            FrmKind::Neg { arg } => *arg,
+            _ => panic!("NegArg of a non-negation"),
+        }
+    }
+
+    /// LocPredFrmPtr(aFrm)^.PredExp (owned)
+    pub fn into_pred_exp(self) -> Frm {
+        match self.kind {
+            FrmKind::LocPred { exp, .. } => *exp,
+            _ => panic!("PredExp of a non-private-predicate formula"),
+        }
+    }
+
+    /// NegFrmPtr(aFrm)^.NegArg
+    pub fn neg_arg_ref(&self) -> &Frm {
+        self.neg_arg()
+    }
+
+    /// LocPredFrmPtr(aFrm)^.PredExp
+    pub fn pred_exp_ref(&self) -> &Frm {
+        self.pred_exp()
+    }
+
+    /// FlexFrmPtr(aFrm)^.nExpansion (owned)
+    pub fn into_flex_expansion(self) -> Frm {
+        match self.kind {
+            FrmKind::Flex { expansion, .. } => *expansion,
+            _ => panic!("nExpansion of a non-flexary formula"),
+        }
+    }
+}
+
+// --- Within... (WithinTerm, WithinType, WithinFormula with a DoInTrm
+// procedure; IncBounVarNbr is false in the analyzer)
+
+/// WithinTrm: `p` is applied to the variables and `it`
+pub fn within_trm(t: &mut Trm, p: &mut dyn FnMut(&mut Trm)) {
+    match t.sort {
+        IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_EQ_CONST
+        | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_IT => p(t),
+        IK_TRM_NUMERAL | IK_ERROR => {}
+        IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_FUNCTOR | IK_TRM_SELECTOR => {
+            let TrmKind::Func { args, .. } = &mut t.kind else {
+                unreachable!()
+            };
+            within_trm_list(args, p);
+        }
+        IK_TRM_PRIV_FUNC => {
+            let TrmKind::PrivFunc { args, exp, .. } = &mut t.kind else {
+                unreachable!()
+            };
+            within_trm_list(args, p);
+            within_trm(exp, p);
+        }
+        IK_TRM_FRAENKEL => {
+            let TrmKind::Fraenkel {
+                lambda_args,
+                scope,
+                compr,
+                ..
+            } = &mut t.kind
+            else {
+                unreachable!()
+            };
+            for a in lambda_args.iter_mut() {
+                within_typ(a, p);
+            }
+            within_trm(scope, p);
+            within_frm(compr, p);
+        }
+        IK_TRM_CHOICE => {
+            let TrmKind::Choice { typ } = &mut t.kind else {
+                unreachable!()
+            };
+            within_typ(typ, p);
+        }
+        s => panic!("RunTimeError 2053: WithinTrm of sort {s}"),
+    }
+}
+
+/// WithinTrmList: lists of MaxElemNbr or more terms are the run-time
+/// error 2018 (after the first MaxElemNbr are processed)
+pub fn within_trm_list(l: &mut [Trm], p: &mut dyn FnMut(&mut Trm)) {
+    for t in l.iter_mut().take(MAX_ELEM_NBR) {
+        within_trm(t, p);
+    }
+    assert!(l.len() < MAX_ELEM_NBR, "RunTimeError 2018");
+}
+
+fn within_attr_coll(c: &mut AttrCollection, p: &mut dyn FnMut(&mut Trm)) {
+    for a in c.items.iter_mut() {
+        within_trm_list(&mut a.args, p);
+    }
+}
+
+/// WithinTyp (TypObj.WithinType)
+pub fn within_typ(t: &mut Typ, p: &mut dyn FnMut(&mut Trm)) {
+    within_attr_coll(&mut t.lower, p);
+    within_attr_coll(&mut t.upper, p);
+    if t.sort == IK_TYP_MODE || t.sort == IK_TYP_STRUCT {
+        within_trm_list(&mut t.args, p);
+    }
+}
+
+/// WithinFormula (FrmObj.WithinFrm)
+pub fn within_frm(f: &mut Frm, p: &mut dyn FnMut(&mut Trm)) {
+    match &mut f.kind {
+        FrmKind::Qual { trm, typ } => {
+            within_trm(trm, p);
+            within_typ(typ, p);
+        }
+        FrmKind::Univ { typ, scope, .. } => {
+            within_typ(typ, p);
+            within_frm(scope, p);
+        }
+        FrmKind::Conj { conjuncts } => {
+            for c in conjuncts.iter_mut() {
+                within_frm(c, p);
+            }
+        }
+        FrmKind::Bin { left, right } => {
+            within_frm(left, p);
+            within_frm(right, p);
+        }
+        FrmKind::Neg { arg } => within_frm(arg, p),
+        FrmKind::Pred { args, .. } => within_trm_list(args, p),
+        FrmKind::LocPred { args, exp, .. } => {
+            within_trm_list(args, p);
+            within_frm(exp, p);
+        }
+        FrmKind::Uniq => {}
+        FrmKind::Flex {
+            left_orig,
+            right_orig,
+            left_trm,
+            right_trm,
+            expansion,
+        } => {
+            within_frm(left_orig, p);
+            within_frm(right_orig, p);
+            within_frm(expansion, p);
+            within_trm(left_trm, p);
+            within_trm(right_trm, p);
+        }
+    }
+}
+
+/// RemoveQua: `qua` terms in the list are replaced by their terms
+pub fn remove_qua(l: &mut [Trm]) {
+    for t in l.iter_mut() {
+        if t.sort == IK_TRM_QUA {
+            let TrmKind::Qua { trm, .. } = std::mem::replace(&mut t.kind, TrmKind::Uniq) else {
+                unreachable!()
+            };
+            *t = *trm;
+        }
+    }
+}
+
+/// The terms of `l` behind the term after `n` superfluous ones (AdjustTyp
+/// and the like); the result of skip_superfluous for callers that own
+/// the list.
+pub fn skip_superfluous_owned(l: Vec<Trm>, n: u8) -> Vec<Trm> {
+    let n = n as usize;
+    assert!(n <= l.len(), "nil dereference skipping superfluous arguments");
+    l.into_iter().skip(n).collect()
+}
+
+impl Tables {
+    /// AdjustFrm
+    pub fn adjust_frm<'a>(&self, f: &'a Frm) -> (i32, &'a [Trm]) {
+        self.adjust_pred_frm(ConstructorsKind::Predicate, f)
+    }
+
+    /// AdjustAttrFrm
+    pub fn adjust_attr_frm<'a>(&self, f: &'a Frm) -> (i32, &'a [Trm]) {
+        self.adjust_pred_frm(ConstructorsKind::Attribute, f)
+    }
+
+    /// TypObj.EqRadices
+    pub fn eq_radices(&self, t1: &Typ, t2: &Typ) -> bool {
+        if t1.sort != t2.sort {
+            return false;
+        }
+        match t1.sort {
+            IK_TYP_MODE => {
+                let (n1, a1) = self.adjust_typ(t1);
+                let (n2, a2) = self.adjust_typ(t2);
+                n1 == n2 && eq_trm_list(self, a1, a2)
+            }
+            IK_TYP_STRUCT => t1.mod_nr == t2.mod_nr && eq_trm_list(self, &t1.args, &t2.args),
+            s => panic!("RunTimeError 2051: EqRadices of sort {s}"),
+        }
+    }
+
+    /// TypObj.DecreasingAttrs with EqAttr
+    pub fn decreasing_attrs_eq(&self, t: &Typ, target: &Typ) -> bool {
+        if target.lower.items.is_empty() {
+            return true;
+        }
+        target.lower.is_subset_of(&t.upper, |a, b| eq_attr(self, a, b))
+    }
+
+    /// EqualClusters with EqAttr
+    pub fn equal_clusters_eq_attr(&self, t1: &Typ, t2: &Typ) -> bool {
+        equal_clusters_eq(self, t1, t2)
+    }
+
+    /// TypObj.IsWiderThan (the argument is consumed)
+    pub fn is_wider_than(&self, t: &Typ, mut other: Typ, bound_var_nbr: i32) -> bool {
+        if !self.decreasing_attrs_eq(&other, t) {
+            return false;
+        }
+        match t.sort {
+            IK_TYP_MODE => {
+                let (mod_nr, _) = self.adjust_typ(t);
+                while other.sort == IK_TYP_MODE && other.mod_nr >= mod_nr {
+                    if self.eq_radices(t, &other) {
+                        return true;
+                    }
+                    other = self
+                        .widening(&other, bound_var_nbr)
+                        .expect("IsWiderThan: nil dereference");
+                }
+                let mut res = false;
+                if other.sort == IK_TYP_STRUCT && mod_nr == self.rq(RQ_SET_MODE) {
+                    res = true;
+                }
+                if other.sort == IK_TYP_STRUCT && mod_nr == self.rq(RQ_ANY) {
+                    res = true;
+                }
+                res
+            }
+            IK_TYP_STRUCT => match self.widening_of(t, other, bound_var_nbr) {
+                None => false,
+                Some(w) => self.eq_radices(t, &w),
+            },
+            _ => false,
+        }
+    }
+
+    /// AdjustedType: the type with the adjusted mode and arguments,
+    /// without the pattern number
+    pub fn adjusted_type(&self, t: &Typ) -> Typ {
+        let (nr, args) = match t.sort {
+            IK_TYP_MODE => {
+                let (n, a) = self.adjust_typ(t);
+                (n, a.to_vec())
+            }
+            IK_TYP_STRUCT => (t.mod_nr, t.args.clone()),
+            IK_ERROR => (0, Vec::new()),
+            s => panic!("RunTimeError 2133: AdjustedType of sort {s}"),
+        };
+        new_typ(t.sort, t.lower.clone(), t.upper.clone(), nr, args)
+    }
+}
+
+impl Kernel {
+    /// The BoundVarNbr of the analyzer as the i32 of CopyCtx
+    fn bvn(&self) -> i32 {
+        self.bound_var_nbr
+    }
+
+    /// InstTrm
+    pub fn inst_trm(&self, t: &Trm, list: &TrmList) -> Trm {
+        let inst = inst_of_list(list);
+        copy_term(t, &mut CopyCtx::inst(&inst, self.bvn()))
+    }
+
+    /// InstFrm
+    pub fn inst_frm(&self, f: &Frm, list: &TrmList) -> Frm {
+        let inst = inst_of_list(list);
+        copy_frm(f, &mut CopyCtx::inst(&inst, self.bvn()))
+    }
+
+    /// TypObj.InstTyp
+    pub fn inst_typ_k(&self, t: &Typ, list: &TrmList) -> Typ {
+        inst_typ(t, list, self.bvn())
+    }
+
+    /// TypObj.RoundUp
+    pub fn typ_round_up(&mut self, t: &mut Typ) {
+        let clu = t.upper.clone();
+        t.upper = self.round_up_with(clu, t);
+    }
+
+    /// MarkTermsInTTColl
+    pub fn mark_terms_in_tt_coll(&mut self) {
+        self.term_scope += 1;
+    }
+
+    /// RemoveTermsFromTTColl
+    pub fn remove_terms_from_tt_coll(&mut self) {
+        self.term_scope -= 1;
+        let scope = self.term_scope;
+        self.term_collection.retain(|p| p.term_scope <= scope);
+    }
+
+    /// CreateArgList(aLength): the terms gSubstTrm[1..aLength]
+    pub fn create_arg_list(&self, n: usize) -> TrmList {
+        (1..=n)
+            .map(|k| {
+                (**self.subst[k]
+                    .as_ref()
+                    .unwrap_or_else(|| panic!("CreateArgList: gSubstTrm[{k}] is nil")))
+                .clone()
+            })
+            .collect()
+    }
+
+    /// The gTrmList/InsertArgument filling of gSubstTrm (and gExactly):
+    /// the terms of `list` go to the positions `pos` in order
+    fn insert_arguments(&mut self, list: &[Trm], pos: impl Iterator<Item = usize>, err: i32) {
+        let mut it = list.iter();
+        for p in pos {
+            let t = it.next().unwrap_or_else(|| panic!("MizAssert 2537"));
+            if t.sort == IK_TRM_EXACTLY {
+                self.exactly[p] = true;
+            }
+            self.subst[p] = Some(Rc::new(t.clone()));
+        }
+        assert!(it.next().is_none(), "MizAssert {err}");
+    }
+
+    /// CheckTypes: whether the arguments `list` fit the pattern; fills
+    /// gSubstTrm
+    pub fn check_types(&mut self, prim_types: &[Typ], visible: &[i32], list: &[Trm]) -> bool {
+        self.subst = empty_subst();
+        self.exactly = vec![false; 2 * MAX_ARG_NBR + 1];
+        let mut res = list.is_empty();
+        if !prim_types.is_empty() {
+            self.insert_arguments(list, visible.iter().map(|&v| v as usize), 2538);
+            res = self.check_arg_type(prim_types, prim_types.len());
+        }
+        res
+    }
+
+    /// Agree: whether the arguments have the types `typs`
+    pub fn agree(&mut self, list: &[Trm], typs: &[Typ]) -> bool {
+        self.subst = empty_subst();
+        self.exactly = vec![false; 2 * MAX_ARG_NBR + 1];
+        let mut res = list.is_empty();
+        if !typs.is_empty() {
+            self.insert_arguments(list, 1..=typs.len(), 2559);
+            res = self.check_arg_type(typs, typs.len());
+        }
+        res
+    }
+
+    /// CheckArgType: the type of the argument fk fits aPrim[fk-1], with
+    /// backtracking over the widenings and the earlier arguments
+    #[allow(clippy::needless_range_loop)] // parallel arrays indexed as in Pascal
+    pub fn check_arg_type(&mut self, prim: &[Typ], fk: usize) -> bool {
+        let differs = |a: &Option<Rc<Trm>>, b: &Option<Rc<Trm>>| match (a, b) {
+            (None, None) => false,
+            (Some(x), Some(y)) => !Rc::ptr_eq(x, y),
+            _ => true,
+        };
+        let l_typ = &prim[fk - 1];
+        let mut l_subst = self.subst.clone();
+        let t = l_subst[fk].clone().expect("MizAssert 2536");
+        let mut w = self.get_trm_type(&t);
+        let clu = w.upper.clone();
+        w.upper = self.round_up_with(clu, &w);
+        self.subst = l_subst;
+        let decreasing = l_typ.lower.items.is_empty()
+            || l_typ
+                .lower
+                .is_subset_of_es(&self.tabs, &mut self.subst, &w.upper, true);
+        if !decreasing {
+            return false;
+        }
+        l_subst = self.subst.clone();
+        let exactly = self.exactly[fk];
+        if !exactly {
+            match self.tabs.widening_of(l_typ, w, self.bound_var_nbr) {
+                None => return false,
+                Some(x) => w = x,
+            }
+        }
+        if comp_es_typ(&self.tabs, &mut self.subst, l_typ, &w, exactly)
+            && (fk == 1 || self.check_arg_type(prim, fk - 1))
+        {
+            return true;
+        }
+        for i in 1..fk {
+            if differs(&self.subst[i], &l_subst[i]) {
+                self.subst[i] = None;
+            }
+        }
+        if exactly {
+            return false;
+        }
+        if l_typ.sort != IK_TYP_MODE || self.tabs.original_nr(ConstructorsKind::Mode, l_typ.mod_nr) != 0 {
+            return false;
+        }
+        loop {
+            if w.sort == IK_TYP_MODE && w.mod_nr == self.tabs.rq(RQ_ANY) {
+                return false;
+            }
+            let s = self
+                .tabs
+                .widening(&w, self.bound_var_nbr)
+                .expect("CheckArgType: nil dereference");
+            match self.tabs.widening_of(l_typ, s, self.bound_var_nbr) {
+                None => return false,
+                Some(x) => w = x,
+            }
+            if comp_es_typ(&self.tabs, &mut self.subst, l_typ, &w, false)
+                && (fk == 1 || self.check_arg_type(prim, fk - 1))
+            {
+                return true;
+            }
+            for i in 1..fk {
+                if differs(&self.subst[i], &l_subst[i]) {
+                    self.subst[i] = None;
+                }
+            }
+        }
+    }
+
+    /// CheckLociTypesN: as CheckLociTypes, but all the loci of the list
+    /// are substituted
+    #[allow(clippy::needless_range_loop)] // parallel arrays indexed as in Pascal
+    pub fn check_loci_types_n(&mut self, list: &[Typ]) -> bool {
+        enum Step {
+            Again(Typ),
+            BackTrack,
+            Widen,
+        }
+        let count = list.len();
+        let mut l_subst: Vec<Subst> = vec![Vec::new(); 2 * MAX_ARG_NBR];
+        let mut l_subst_typ: Vec<Option<Typ>> = vec![None; 2 * MAX_ARG_NBR];
+        let differs = |a: &Option<Rc<Trm>>, b: &Option<Rc<Trm>>| match (a, b) {
+            (None, None) => false,
+            (Some(x), Some(y)) => !Rc::ptr_eq(x, y),
+            _ => true,
+        };
+        let mut locus = count;
+        'outer: while locus != 0 {
+            let t = self.subst[locus].clone().expect("MizAssert 2552");
+            l_subst[locus - 1] = self.subst.clone();
+            let w = self.get_trm_type(&t);
+            locus -= 1;
+            self.subst = l_subst[locus].clone();
+            let target = &list[locus];
+            let decreasing = target.lower.items.is_empty()
+                || target
+                    .lower
+                    .is_subset_of_es(&self.tabs, &mut self.subst, &w.upper, true);
+            let mut step = if decreasing {
+                l_subst[locus] = self.subst.clone();
+                Step::Again(w)
+            } else {
+                Step::BackTrack
+            };
+            loop {
+                step = match step {
+                    Step::Again(w) => match self.tabs.widening_of(&list[locus], w, self.bound_var_nbr) {
+                        Some(w) => {
+                            let ok = comp_es_typ(&self.tabs, &mut self.subst, &list[locus], &w, false);
+                            l_subst_typ[locus] = Some(w);
+                            if ok {
+                                continue 'outer;
+                            }
+                            for i in 1..=locus {
+                                if differs(&self.subst[i], &l_subst[locus][i]) {
+                                    self.subst[i] = None;
+                                }
+                            }
+                            Step::Widen
+                        }
+                        None => Step::BackTrack,
+                    },
+                    Step::BackTrack => {
+                        loop {
+                            l_subst_typ[locus] = None;
+                            locus += 1;
+                            if locus == count {
+                                self.subst = empty_subst();
+                                return false;
+                            }
+                            let st = l_subst_typ[locus]
+                                .as_ref()
+                                .expect("CheckLociTypesN: nil dereference");
+                            if (st.sort == IK_TYP_MODE || st.mod_nr != self.tabs.rq(RQ_ANY))
+                                && list[locus].sort == IK_TYP_MODE
+                                && self.tabs.original_nr(ConstructorsKind::Mode, list[locus].mod_nr) == 0
+                            {
+                                break;
+                            }
+                        }
+                        Step::Widen
+                    }
+                    Step::Widen => {
+                        let st = l_subst_typ[locus]
+                            .take()
+                            .expect("CheckLociTypesN: nil dereference");
+                        match self.tabs.widening(&st, self.bound_var_nbr) {
+                            None => Step::BackTrack,
+                            Some(w) => {
+                                for i in 1..=locus {
+                                    if differs(&self.subst[i], &l_subst[locus][i]) {
+                                        self.subst[i] = None;
+                                    }
+                                }
+                                Step::Again(w)
+                            }
+                        }
+                    }
+                };
+            }
+        }
+        true
+    }
+
+    /// MotherStructNr: the first structure with the selector among its
+    /// fields (an inaccessible selector is the error 135)
+    pub fn mother_struct_nr(&mut self, selector: i32) -> i32 {
+        let n = self.tabs.constr[ConstructorsKind::StructMode.index()].len();
+        for k in 1..n {
+            let s = self.tabs.at(ConstructorsKind::StructMode, k as i32);
+            if s.structure.as_ref().expect("not a structure").fields.contains(&selector) {
+                return k as i32;
+            }
+        }
+        self.err_imm(135);
+        0
+    }
+
+    /// ReconSelectTrm: the selector applied to `last_arg`, with the
+    /// arguments of `typ` widened to the selector's structure
+    pub fn recon_select_trm(&mut self, selector: i32, last_arg: Trm, typ: &Typ) -> Option<Trm> {
+        assert!(typ.sort == IK_TYP_STRUCT, "MizAssert 2554");
+        let m = self.mother_struct_nr(selector);
+        if m == 0 {
+            return None;
+        }
+        let ms = new_standard_typ(IK_TYP_STRUCT, AttrCollection::new(), AttrCollection::new(), m, Vec::new());
+        let t = self.tabs.widening_of(&ms, typ.clone(), self.bound_var_nbr)?;
+        let mut args = t.args;
+        args.push(last_arg);
+        Some(new_loc_func_trm(IK_TRM_SELECTOR, selector, args))
+    }
+
+    /// ReconAggregTrm: the aggregate of the structure `structure` built
+    /// from the selectors of `last_arg` (of type `typ`)
+    pub fn recon_aggreg_trm(&mut self, structure: i32, last_arg: &Trm, typ: Typ) -> Trm {
+        let st = self.tabs.at(ConstructorsKind::StructMode, structure);
+        let s = st.structure.as_ref().expect("not a structure");
+        if s.fields.is_empty() {
+            return new_incor_trm();
+        }
+        let aggr_nr = s.struct_mode_aggr_nr;
+        if aggr_nr == 0 {
+            return new_incor_trm();
+        }
+        let t1 = new_standard_typ(IK_TYP_STRUCT, AttrCollection::new(), AttrCollection::new(), structure, Vec::new());
+        let Some(l_typ) = self.tabs.widening_of(&t1, typ, self.bound_var_nbr) else {
+            return new_incor_trm();
+        };
+        let mut list = l_typ.args.clone();
+        let mut err = false;
+        let coll = self
+            .tabs
+            .at(ConstructorsKind::Aggregate, aggr_nr)
+            .aggregate
+            .as_ref()
+            .expect("not an aggregate")
+            .aggr_coll
+            .clone();
+        for sel in coll {
+            let t = self.recon_select_trm(sel, last_arg.clone(), &l_typ);
+            match t {
+                None => err = true,
+                Some(t) => list.push(t),
+            }
+            if self.tabs.at(ConstructorsKind::Selector, sel).typ().sort == IK_ERROR {
+                err = true;
+            }
+        }
+        if err {
+            new_incor_trm()
+        } else {
+            new_loc_func_trm(IK_TRM_AGGREG, aggr_nr, list)
+        }
+    }
+}
+
+/// PatternObj (fFormat is not used by the analyzer)
+#[derive(Clone, Debug)]
+pub struct Pattern {
+    pub kind: crate::enums::NotationKind,
+    pub article: Vec<u8>,
+    pub abs_nr: i32,
+    pub form_nr: i32,
+    /// rConstr (Kind, Nr)
+    pub rconstr_kind: u8,
+    pub rconstr_nr: i32,
+    pub redef_nr: i32,
+    pub prim_types: Vec<Typ>,
+    pub visible: Vec<i32>,
+    pub antonymic: bool,
+    pub expansion: Option<Typ>,
+}
+
+/// ChangeBound: bound variables are shifted by BoundVarNbr
+pub fn change_bound(t: &mut Trm, bound_var_nbr: i32) {
+    if t.sort == IK_TRM_BOUND {
+        if let TrmKind::Var { nr } = &mut t.kind {
+            *nr += bound_var_nbr;
+        }
+    }
+}
+
+impl Trm {
+    /// VarTrmPtr(fTrm)^.VarNr (mutable)
+    pub fn var_nr_mut(&mut self) -> &mut i32 {
+        match &mut self.kind {
+            TrmKind::Var { nr } => nr,
+            _ => panic!("VarNr of a non-variable term (sort {})", self.sort),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// Strict equality (StrictEqTrm, StrictEqTyp, StrictEqFrm, StrictEqAttr):
+// as EqTrm..., but the constructors are not adjusted (redefinitions are
+// different) and inferred constants are compared by number only.
+
+/// EqualClusters with an arbitrary attribute equality
+pub fn equal_clusters(t1: &Typ, t2: &Typ, mut eq: impl FnMut(&Attr, &Attr) -> bool) -> bool {
+    t1.lower.is_subset_of(&t2.upper, &mut eq) && t2.lower.is_subset_of(&t1.upper, &mut eq)
+}
+
+/// StrictEqTrmList
+pub fn strict_eq_trm_list(tabs: &Tables, l1: &[Trm], l2: &[Trm]) -> bool {
+    equate_trm_lists(l1, l2, |a, b| strict_eq_trm(tabs, a, b))
+}
+
+/// StrictEqAttr: the numbers are not adjusted
+pub fn strict_eq_attr(tabs: &Tables, a1: &Attr, a2: &Attr) -> bool {
+    a1.nr == a2.nr && a1.neg == a2.neg && strict_eq_trm_list(tabs, &a1.args, &a2.args)
+}
+
+/// StrictEqTyp: the clusters with StrictEqAttr, but the arguments with
+/// EqTrmList (not StrictEqTrmList), as in Pascal
+pub fn strict_eq_typ(tabs: &Tables, t1: &Typ, t2: &Typ) -> bool {
+    if t1.sort != t2.sort {
+        return false;
+    }
+    match t1.sort {
+        IK_TYP_MODE | IK_TYP_STRUCT => {
+            t1.mod_nr == t2.mod_nr
+                && equal_clusters(t1, t2, |a, b| strict_eq_attr(tabs, a, b))
+                && eq_trm_list(tabs, &t1.args, &t2.args)
+        }
+        IK_ERROR => true,
+        s => panic!("RunTimeError 2004: StrictEqTyp of sort {s}"),
+    }
+}
+
+/// StrictEqTrm (Fraenkel terms and choice terms compare their types and
+/// the comprehension formula with EqTyp, EqFrm)
+pub fn strict_eq_trm(tabs: &Tables, t1: &Trm, t2: &Trm) -> bool {
+    let t1 = skip_priv_func(t1);
+    let t2 = skip_priv_func(t2);
+    if t1.sort != t2.sort {
+        return false;
+    }
+    match t1.sort {
+        IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_EQ_CONST
+        | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL => t1.var_nr() == t2.var_nr(),
+        IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR | IK_TRM_FUNCTOR => {
+            let (n1, a1) = t1.func();
+            let (n2, a2) = t2.func();
+            n1 == n2 && strict_eq_trm_list(tabs, a1, a2)
+        }
+        IK_TRM_FRAENKEL => {
+            let (
+                TrmKind::Fraenkel {
+                    lambda_args: l1,
+                    scope: s1,
+                    compr: c1,
+                    ..
+                },
+                TrmKind::Fraenkel {
+                    lambda_args: l2,
+                    scope: s2,
+                    compr: c2,
+                    ..
+                },
+            ) = (&t1.kind, &t2.kind)
+            else {
+                unreachable!()
+            };
+            l1.len() == l2.len()
+                && l2.iter().zip(l1).all(|(a, b)| eq_typ(tabs, a, b))
+                && strict_eq_trm(tabs, s1, s2)
+                && eq_frm(tabs, c1, c2)
+        }
+        IK_TRM_CHOICE => {
+            let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) = (&t1.kind, &t2.kind)
+            else {
+                unreachable!()
+            };
+            eq_typ(tabs, y1, y2)
+        }
+        IK_TRM_IT | IK_ERROR => true,
+        s => panic!("RunTimeError 2050: StrictEqTrm of sort {s}"),
+    }
+}
+
+/// StrictEqFrm
+pub fn strict_eq_frm(tabs: &Tables, f1: &Frm, f2: &Frm) -> bool {
+    let f1 = skip_loc_pred(f1);
+    let f2 = skip_loc_pred(f2);
+    if f1.sort != f2.sort {
+        return false;
+    }
+    match f1.sort {
+        IK_FRM_VERUM | IK_FRM_THESIS => true,
+        IK_FRM_NEG => strict_eq_frm(tabs, f1.neg_arg(), f2.neg_arg()),
+        IK_FRM_QUAL => {
+            let (FrmKind::Qual { trm: t1, typ: y1 }, FrmKind::Qual { trm: t2, typ: y2 }) =
+                (&f1.kind, &f2.kind)
+            else {
+                panic!("StrictEqFrm: bad qualifying formula")
+            };
+            strict_eq_trm(tabs, t1, t2) && strict_eq_typ(tabs, y1, y2)
+        }
+        IK_FRM_CONJ => {
+            let (FrmKind::Conj { conjuncts: c1 }, FrmKind::Conj { conjuncts: c2 }) =
+                (&f1.kind, &f2.kind)
+            else {
+                panic!("StrictEqFrm: bad conjunction")
+            };
+            if c1.len() == c2.len() {
+                return c1.iter().zip(c2).all(|(a, b)| strict_eq_frm(tabs, a, b));
+            }
+            let (l1, l2) = (flatten_conjuncts(c1), flatten_conjuncts(c2));
+            l1.len() == l2.len() && l1.iter().zip(&l2).all(|(a, b)| strict_eq_frm(tabs, a, b))
+        }
+        IK_FRM_SCH_PRED | IK_FRM_PRIV_PRED | IK_FRM_ATTR => {
+            let (n1, a1) = f1.pred();
+            let (n2, a2) = f2.pred();
+            n1 == n2 && strict_eq_trm_list(tabs, a1, a2)
+        }
+        IK_FRM_PRED => {
+            let (n1, a1) = f1.pred();
+            let (n2, a2) = f2.pred();
+            if n1 != n2 {
+                return false;
+            }
+            if n1 == tabs.rq(crate::builtin::RQ_EQUALS_TO) {
+                assert!(a1.len() >= 2 && a2.len() >= 2, "StrictEqFrm: nil dereference");
+                (strict_eq_trm(tabs, &a1[0], &a2[0]) && strict_eq_trm(tabs, &a1[1], &a2[1]))
+                    || (strict_eq_trm(tabs, &a1[1], &a2[0]) && strict_eq_trm(tabs, &a1[0], &a2[1]))
+            } else {
+                strict_eq_trm_list(tabs, a1, a2)
+            }
+        }
+        IK_FRM_UNIV => {
+            let (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }) =
+                (&f1.kind, &f2.kind)
+            else {
+                panic!("StrictEqFrm: bad universal formula")
+            };
+            strict_eq_typ(tabs, y1, y2) && strict_eq_frm(tabs, s1, s2)
+        }
+        IK_FRM_FLEX_CONJ => {
+            let (
+                FrmKind::Flex {
+                    left_orig: l1,
+                    right_orig: r1,
+                    expansion: e1,
+                    ..
+                },
+                FrmKind::Flex {
+                    left_orig: l2,
+                    right_orig: r2,
+                    expansion: e2,
+                    ..
+                },
+            ) = (&f1.kind, &f2.kind)
+            else {
+                panic!("StrictEqFrm: bad flex formula")
+            };
+            strict_eq_frm(tabs, l1, l2) && strict_eq_frm(tabs, r1, r2) && strict_eq_frm(tabs, e1, e2)
+        }
+        IK_ERROR => true,
+        s => panic!("RunTimeError 2049: StrictEqFrm of sort {s}"),
+    }
+}
+
+/// The conjuncts with the conjunctions among them (after SkipLocPred)
+/// replaced by their conjuncts (one level), as EqFrm and StrictEqFrm
+/// compare conjunctions of different lengths
+pub fn flatten_conjuncts(c: &[Frm]) -> Vec<&Frm> {
+    let mut v = Vec::new();
+    for f in c {
+        let f = skip_loc_pred(f);
+        match &f.kind {
+            FrmKind::Conj { conjuncts } if f.sort == IK_FRM_CONJ => v.extend(conjuncts.iter()),
+            _ => v.push(f),
+        }
+    }
+    v
 }
