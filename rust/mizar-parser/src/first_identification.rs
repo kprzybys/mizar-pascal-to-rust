@@ -13,8 +13,12 @@
 //! code reads such stale entries, e.g. the serial number of a variable
 //! that AppVar does not set). Error reports go to `Errors` as in errhan.
 //!
-//! Not ported: MSInMizFileObj and Read_MSMizArticle, MSMizarPrinterObj and
-//! Print_MSMizArticle (unused by the verifier), the display on screen.
+//! MSInMizFileObj and Read_MSMizArticle, the .msx reader of the next
+//! stage (kernel/trans2analyzer.pas), are the methods `ms_read_...` of
+//! the .wsx reader with `ms` set, and `read_ms_miz_article`.
+//!
+//! Not ported: MSMizarPrinterObj and Print_MSMizArticle (unused by the
+//! verifier), the display on screen.
 
 use crate::abstract_syntax::{
     Formula, MsLocalDef, MsVar, QualifiedSegment, ReservedDscrType, SegmentKind, Term, Type,
@@ -29,7 +33,9 @@ use crate::syntax::{BlockKind, ItemKind};
 use crate::within_expr::{self as we, WithinExpr};
 use crate::wsm::*;
 use crate::wsx::{name_at, OutWsMizFile, ScannerNames};
+use crate::wsx_reader::{init_ws_lookup_tables, InWsMizFile};
 use crate::xml::{XmlAttrKind as At, XmlElemKind as El};
+use crate::xml_parser::ElementState::{EEnd, EStart};
 use mizar_scanner::Position;
 use std::io;
 
@@ -2308,6 +2314,322 @@ impl OutWsMizFile<'_> {
             sch.ms_scheme_nr.expect("MSSchemePtr of a SchemeObj"),
         );
     }
+}
+
+/// Str2VariableKind: Constant for an unknown name.
+pub fn str2_variable_kind(name: &[u8]) -> VariableKind {
+    use VariableKind::*;
+    let mut result = Constant;
+    for k in [
+        FreeVar,
+        ReservedVar,
+        Bound,
+        Constant,
+        DefConstant,
+        SchematicFunc,
+        PrivateFunc,
+        SchematicPred,
+        PrivatePred,
+    ] {
+        if name == k.name() {
+            result = k;
+            break;
+        }
+    }
+    result
+}
+
+// The methods of MSInMizFileObj, the .msx reader: InWsMizFile with `ms`
+// set dispatches to them.
+impl InWsMizFile {
+    /// MSInMizFileObj.Read_ReservationSegment
+    pub(crate) fn ms_read_reservation_segment(&mut self) -> ReservationSegment {
+        let mut list = Vec::new();
+        self.next(); // elVariables
+        while self.state() == EStart && self.el_is(El::ElVariable.name()) {
+            list.push(self.read_variable());
+        }
+        self.next();
+        // Read_TypeList: the types of the free variables, all of them
+        // ReservedDscr-Type elements (MSReservedDscrTypeObj)
+        self.next();
+        let mut typ_list = Vec::new();
+        while self.state() != EEnd {
+            typ_list.push(self.ms_read_reserved_dscr_type());
+        }
+        self.next();
+        let typ = self.read_type();
+        let mut vars = NatSet::default();
+        while self.state() == EStart && self.el_is(El::ElSetMember.name()) {
+            vars.insert_elem(self.int_attr(At::AtX));
+            self.next();
+            self.next();
+        }
+        let mut result = ReservationSegment::new(list, typ);
+        result.ms = Some(MsReservation {
+            res_vars: vars.items,
+            free_vars: typ_list,
+        });
+        result
+    }
+
+    /// MSInMizFileObj.Read_SchemeNameInSchemeHead (with nSchemeNr)
+    pub(crate) fn ms_read_scheme_name_in_scheme_head(&mut self) -> (i32, Position, Option<i32>) {
+        let pos = self.get_attr_pos();
+        let id_nr = self.int_attr(At::AtIdNr);
+        let nr = self.int_attr(At::AtNr);
+        (id_nr, pos, Some(nr))
+    }
+
+    /// MSInMizFileObj.Read_Label
+    pub(crate) fn ms_read_label(&mut self) -> Option<Label> {
+        let mut result = None;
+        if self.state() == EStart && self.el_is(El::ElLabel.name()) {
+            let lab_id = self.int_attr(At::AtIdNr);
+            let lab_pos = self.get_attr_pos();
+            let nr = self.int_attr(At::AtSerialNr);
+            let label_nr = self.int_attr(At::AtLabelNr);
+            self.next();
+            self.next();
+            result = Some(Label::ms_label(lab_id, lab_pos, nr, label_nr));
+        }
+        result
+    }
+
+    /// MSInMizFileObj.Read_StraightforwardJustification. The nLabelNr of
+    /// the MSStraightforwardJustificationObj (the labelnr attribute of the
+    /// Link) is read but not kept: the tree has no field for it and no
+    /// stage reads it.
+    pub(crate) fn ms_read_straightforward_justification(&mut self) -> Justification {
+        let pos = self.get_attr_pos();
+        self.next();
+        let mut linked = false;
+        let mut link_pos = pos;
+        if self.el_is(El::ElLink.name()) {
+            linked = true;
+            link_pos = self.get_attr_pos();
+            let _label_nr = self.int_attr(At::AtLabelNr);
+            self.next();
+            self.next();
+        }
+        let mut result = Justification::straightforward(pos, linked, link_pos);
+        *result.references_mut() = self.read_references();
+        self.next();
+        result
+    }
+
+    /// MSInMizFileObj.Read_SchemeJustification
+    pub(crate) fn ms_read_scheme_justification(&mut self) -> Justification {
+        let inf_pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtNr);
+        let id_nr = self.int_attr(At::AtIdNr);
+        let sch_nr = self.int_attr(At::AtSchNr);
+        let pos = Position {
+            line: self.int_attr(At::AtPosLine),
+            col: self.int_attr(At::AtPosCol),
+        };
+        self.next();
+        let mut result = Justification::scheme(inf_pos, nr, id_nr);
+        if let JustificationBody::Scheme {
+            scheme_inf_pos,
+            ms_scheme_nr,
+            ..
+        } = &mut result.body
+        {
+            *ms_scheme_nr = Some(sch_nr);
+            *scheme_inf_pos = pos;
+        }
+        *result.references_mut() = self.read_references();
+        self.next();
+        result
+    }
+
+    /// MSInMizFileObj.Read_LocalReference
+    pub(crate) fn ms_read_local_reference(&mut self) -> Reference {
+        let pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtIdNr);
+        let ref_nr = self.int_attr(At::AtSerialNr);
+        let lab_nr = self.int_attr(At::AtLabelNr);
+        self.next();
+        self.next();
+        Reference::ms_local_reference(nr, pos, ref_nr, lab_nr)
+    }
+
+    /// The origin, kind, serialnr and varnr attributes.
+    fn ms_var_attrs(&self) -> MsVar {
+        MsVar {
+            origin: str2_variable_kind(&self.p.get_attr(At::AtOrigin.name())),
+            var_kind: str2_variable_kind(&self.p.get_attr(At::AtKind.name())),
+            serial_nr: self.int_attr(At::AtSerialNr),
+            var_nr: self.int_attr(At::AtVarNr),
+        }
+    }
+
+    /// MSInMizFileObj.Read_Locus
+    pub(crate) fn ms_read_locus(&mut self) -> Locus {
+        let pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtIdNr);
+        let ms = self.ms_var_attrs();
+        self.next();
+        let mut result = Locus::new(pos, nr);
+        result.ms = Some(ms);
+        self.next();
+        result
+    }
+
+    /// MSInMizFileObj.Read_Variable
+    pub(crate) fn ms_read_variable(&mut self) -> Variable {
+        let pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtIdNr);
+        let ms = self.ms_var_attrs();
+        self.next();
+        let result =
+            Variable::ms_variable(pos, nr, ms.origin, ms.var_kind, ms.serial_nr, ms.var_nr);
+        self.next();
+        result
+    }
+
+    /// The substitution of an MSReservedDscrTypeObj (the Substitution
+    /// elements).
+    fn ms_read_substitution(&mut self, res_type: &mut ReservedDscrType) {
+        while self.state() == EStart && self.el_is(El::ElSubstitution.name()) {
+            res_type.res_subst.assign(
+                self.int_attr(At::AtX),
+                self.int_attr(At::AtY1),
+                self.int_attr(At::AtY2),
+            );
+            self.next();
+            self.next();
+        }
+    }
+
+    /// MSInMizFileObj.Read_ImplicitlyQualifiedSegment
+    pub(crate) fn ms_read_implicitly_qualified_segment(&mut self) -> QualifiedSegment {
+        let pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtNr);
+        self.next();
+        let var = self.read_variable();
+        let mut res_des_type = ReservedDscrType::new(pos, var.ident, nr);
+        self.ms_read_substitution(&mut res_des_type);
+        let result = QualifiedSegment::ms_implicitly_qualified(pos, var, res_des_type);
+        self.next();
+        result
+    }
+
+    /// MSInMizFileObj.Read_SimpleTerm. The attributes are read after
+    /// NextElementState, i.e. at the end tag of the (empty) element, which
+    /// keeps the attributes of its start tag.
+    pub(crate) fn ms_read_simple_term(&mut self) -> Term {
+        let pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtIdNr);
+        self.next();
+        let ms = self.ms_var_attrs();
+        let result = Term::Simple {
+            pos,
+            ident: nr,
+            ms: Some(ms),
+        };
+        self.next();
+        result
+    }
+
+    /// The shape, serialnr and nr attributes of a private functor term or
+    /// predicate formula: PrivateFunc/PrivatePred if the shape names it,
+    /// else SchematicFunc/SchematicPred.
+    fn ms_local_def_attrs(&self, private: VariableKind, schematic: VariableKind) -> MsLocalDef {
+        let kind_name = self.p.get_attr(At::AtShape.name());
+        let kind = if kind_name == private.name() {
+            private
+        } else {
+            schematic
+        };
+        MsLocalDef {
+            kind,
+            serial_nr: self.int_attr(At::AtSerialNr),
+            nr: self.int_attr(At::AtNr),
+        }
+    }
+
+    /// MSInMizFileObj.Read_PrivateFunctorTerm
+    pub(crate) fn ms_read_private_functor_term(&mut self) -> Term {
+        let pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtIdNr);
+        let ms = self.ms_local_def_attrs(VariableKind::PrivateFunc, VariableKind::SchematicFunc);
+        self.next();
+        let result = Term::PrivateFunctor {
+            pos,
+            functor_ident: nr,
+            args: self.read_term_list(),
+            ms: Some(ms),
+        };
+        self.next();
+        result
+    }
+
+    /// MSInMizFileObj.Read_InternalSelectorTerm
+    pub(crate) fn ms_read_internal_selector_term(&mut self) -> Term {
+        let pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtNr);
+        let var_nr = self.int_attr(At::AtVarNr);
+        self.next();
+        let result = Term::InternalSelector {
+            pos,
+            selector_symbol: nr,
+            ms_var_nr: Some(var_nr),
+        };
+        self.next();
+        result
+    }
+
+    /// MSInMizFileObj.Read_PrivatePredicativeFormula
+    pub(crate) fn ms_read_private_predicative_formula(&mut self) -> Formula {
+        let pos = self.get_attr_pos();
+        let nr = self.int_attr(At::AtIdNr);
+        let ms = self.ms_local_def_attrs(VariableKind::PrivatePred, VariableKind::SchematicPred);
+        self.next();
+        let result = Formula::PrivatePredicative {
+            pos,
+            pred_id_nr: nr,
+            args: self.read_term_list(),
+            ms: Some(ms),
+        };
+        self.next();
+        result
+    }
+
+    /// MSInMizFileObj.Read_Type of a ReservedDscr-Type element (the
+    /// other types are read by Read_Type).
+    fn ms_read_reserved_dscr_type(&mut self) -> ReservedDscrType {
+        assert!(
+            self.el_is(TYPE_NAME[crate::abstract_syntax::TypeSort::WsReservedDscrType as usize]),
+            "a type expression where an MSReservedDscrTypeObj is expected"
+        );
+        let pos = self.get_attr_pos();
+        let id_nr = self.int_attr(At::AtIdNr);
+        let nr = self.int_attr(At::AtNr);
+        self.next();
+        let mut result = ReservedDscrType::new(pos, id_nr, nr);
+        self.ms_read_substitution(&mut result);
+        self.next();
+        result
+    }
+}
+
+/// Read_MSMizArticle on the contents of an .msx file: the article tree and
+/// the value the reader leaves in the global CurPos (`cur_pos` is its
+/// value before).
+pub fn read_msx(data: Vec<u8>, cur_pos: Position) -> (WsTextProper, Position) {
+    let tables = init_ws_lookup_tables();
+    let mut in_file = InWsMizFile::open(data, tables, cur_pos);
+    in_file.ms = true;
+    let result = in_file.read_text_proper();
+    (result, in_file.cur_pos)
+}
+
+/// Read_MSMizArticle(aFileName)
+pub fn read_ms_miz_article(file_name: &str) -> io::Result<WsTextProper> {
+    let data = std::fs::read(file_name)?;
+    Ok(read_msx(data, Position::default()).0)
 }
 
 /// Write_MSMizArticle(aMSTextProper, aFileName): InitScannerNames (from

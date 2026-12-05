@@ -179,9 +179,9 @@ SetVarInExpressionObj) is a stack of saved (gVarNbr, gBoundVarNbr).
 
 ## Not ported
 
-- MSInMizFileObj/Read_MSMizArticle, MSMizarPrinterObj/Print_MSMizArticle,
-  BlockAndItemObj (unused), ProcessingArticleObj.CreateExpression, the
-  display on screen.
+- MSMizarPrinterObj/Print_MSMizArticle, ProcessingArticleObj.CreateExpression,
+  the display on screen. (MSInMizFileObj/Read_MSMizArticle and
+  BlockAndItemObj: see the transfer stage below.)
 - Run-time errors (nil block or definiens label dereferenced,
   Int2PairOfIntFunc.Assign of a duplicate with other values) are panics.
   The WithinExprObj stack overflow at nesting depth 50 is not reproduced.
@@ -223,3 +223,38 @@ SetVarInExpressionObj) is a stack of saved (gVarNbr, gBoundVarNbr).
 - A proof block after a statement with free reserved variables gets
   itGeneralization items at the block position (wsItemObj.Init, so the end
   position is the same), before the block's own items.
+
+# The transfer stage (trans2analyzer): notes
+
+## The .msx reader and BlockAndItemObj
+
+| Pascal | Rust |
+|---|---|
+| base/first_identification.pas (MSInMizFileObj, Read_MSMizArticle) | src/first_identification.rs (`InWsMizFile::ms_read_...`, `read_ms_miz_article`) |
+| base/block_and_item.pas (BlockAndItemObj) | src/block_and_item.rs (trait `BlockAndItem`, `bi_...` functions) |
+
+Design: MSInMizFileObj is the .wsx reader with `ms` set; the overridden
+Read_ methods dispatch to `ms_read_...` (as the .msx writer does with
+`ms_out_...`). An MSReservedDscrTypeObj is not a `Type` in the Rust tree:
+the ReservedDscr-Type elements of a reservation's type list are read into
+`MsReservation::free_vars`, and one in any other type position (never
+written) panics. The nLabelNr of MSStraightforwardJustificationObj (the
+labelnr of a Link) is read but not kept (nothing reads it).
+BlockAndItemObj.CreateItem is never called and is not ported.
+
+Checked: reading the .msx files of a sample of articles and writing them
+again gives the same files, except for the reductions (the term swap of
+Read_ItemContents, see the .wsx reader).
+
+Quirks preserved:
+
+- MSInMizFileObj.Read_SimpleTerm reads the origin, kind, serialnr and
+  varnr attributes after NextElementState, i.e. at the end tag of the
+  empty element, which keeps the attributes of the start tag.
+- Read_Locus gives nVarKind from the kind attribute, which the writer
+  fills with nOrigin.
+- Str2VariableKind gives Constant for an unknown name.
+- BlockAndItemObj.Process_Block does nothing for a nil block (unlike
+  ProcessingArticleObj); Process_Justification does nothing for
+  infSkippedProof; Process_Item does not set CurPos to the block end
+  before Process_FinishBlock and stacks nothing for items.

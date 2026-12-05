@@ -12,8 +12,10 @@
 //! stores nil in a field that the Rust tree has as a list, the list is
 //! empty. See PORTING_NOTES.md ("The .wsx reader") for the quirks kept.
 //!
-//! The MSM stage (first_identification.pas) overrides some Read_ methods
-//! for its .msx file; they are plain methods here.
+//! The MSM stage (first_identification.pas) reads its .msx file with
+//! MSInMizFileObj, a descendant that overrides some Read_ methods: with
+//! `ms` set, these methods dispatch to its methods (`ms_read_...`, in
+//! first_identification.rs).
 
 use crate::abstract_syntax::{
     Adjective, AdjectiveSort, Formula, FormulaSort, QualifiedSegment, SegmentKind, Term, TermSort,
@@ -269,6 +271,8 @@ pub struct InWsMizFile {
     pub tables: WsLookupTables,
     /// The scanner's global CurPos.
     pub cur_pos: Position,
+    /// An MSInMizFileObj (the .msx reader)
+    pub ms: bool,
     /// The article being read (its block and item arenas).
     tree: WsTextProper,
 }
@@ -281,23 +285,24 @@ impl InWsMizFile {
             p: XmlParser::init_parsing(data),
             tables,
             cur_pos,
+            ms: false,
             tree: WsTextProper::new(b"", b"", Position::default()),
         }
     }
 
-    fn next(&mut self) {
+    pub(crate) fn next(&mut self) {
         self.p.next_element_state();
     }
 
-    fn state(&self) -> ElementState {
+    pub(crate) fn state(&self) -> ElementState {
         self.p.state
     }
 
-    fn el_is(&self, name: &[u8]) -> bool {
+    pub(crate) fn el_is(&self, name: &[u8]) -> bool {
         self.p.el_name == name
     }
 
-    fn int_attr(&self, a: At) -> i32 {
+    pub(crate) fn int_attr(&self, a: At) -> i32 {
         self.p.get_int_attr(at(a))
     }
 
@@ -360,6 +365,14 @@ impl InWsMizFile {
 
     /// Read_Type
     pub fn read_type(&mut self) -> Type {
+        // MSInMizFileObj.Read_Type reads a ReservedDscr-Type element as an
+        // MSReservedDscrTypeObj, which is not a `Type` here; the .msx
+        // writer puts such elements only in the type list of a
+        // reservation, which `ms_read_reservation_segment` reads.
+        assert!(
+            !(self.ms && self.el_is(TYPE_NAME[TypeSort::WsReservedDscrType as usize])),
+            "an MSReservedDscrTypeObj where a type expression is expected"
+        );
         if self.el_is(TYPE_NAME[TypeSort::WsStandardType as usize]) {
             let pos = self.get_attr_pos();
             let mode_symbol = self.int_attr(At::AtNr);
@@ -393,6 +406,9 @@ impl InWsMizFile {
 
     /// Read_Variable
     pub fn read_variable(&mut self) -> Variable {
+        if self.ms {
+            return self.ms_read_variable();
+        }
         let pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtIdNr);
         self.next();
@@ -403,6 +419,9 @@ impl InWsMizFile {
 
     /// Read_ImplicitlyQualifiedSegment
     pub fn read_implicitly_qualified_segment(&mut self) -> QualifiedSegment {
+        if self.ms {
+            return self.ms_read_implicitly_qualified_segment();
+        }
         let pos = self.get_attr_pos();
         self.next();
         let result = QualifiedSegment::implicitly_qualified(pos, self.read_variable());
@@ -437,6 +456,9 @@ impl InWsMizFile {
 
     /// Read_PrivatePredicativeFormula
     pub fn read_private_predicative_formula(&mut self) -> Formula {
+        if self.ms {
+            return self.ms_read_private_predicative_formula();
+        }
         let pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtIdNr);
         self.next();
@@ -575,6 +597,9 @@ impl InWsMizFile {
 
     /// Read_SimpleTerm
     pub fn read_simple_term(&mut self) -> Term {
+        if self.ms {
+            return self.ms_read_simple_term();
+        }
         let pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtIdNr);
         self.next();
@@ -585,6 +610,9 @@ impl InWsMizFile {
 
     /// Read_PrivateFunctorTerm
     pub fn read_private_functor_term(&mut self) -> Term {
+        if self.ms {
+            return self.ms_read_private_functor_term();
+        }
         let pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtIdNr);
         self.next();
@@ -595,6 +623,9 @@ impl InWsMizFile {
 
     /// Read_InternalSelectorTerm
     pub fn read_internal_selector_term(&mut self) -> Term {
+        if self.ms {
+            return self.ms_read_internal_selector_term();
+        }
         let pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtNr);
         self.next();
@@ -765,6 +796,9 @@ impl InWsMizFile {
 
     /// Read_Locus
     pub fn read_locus(&mut self) -> Locus {
+        if self.ms {
+            return self.ms_read_locus();
+        }
         let pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtIdNr);
         self.next();
@@ -911,6 +945,9 @@ impl InWsMizFile {
 
     /// Read_Label
     pub fn read_label(&mut self) -> Option<Label> {
+        if self.ms {
+            return self.ms_read_label();
+        }
         if self.state() == EStart && self.el_is(el(El::ElLabel)) {
             let lab_id = self.int_attr(At::AtIdNr);
             let lab_pos = self.get_attr_pos();
@@ -936,6 +973,9 @@ impl InWsMizFile {
 
     /// Read_LocalReference
     pub fn read_local_reference(&mut self) -> Reference {
+        if self.ms {
+            return self.ms_read_local_reference();
+        }
         let pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtIdNr);
         self.next();
@@ -971,6 +1011,9 @@ impl InWsMizFile {
 
     /// Read_ReservationSegment
     pub fn read_reservation_segment(&mut self) -> ReservationSegment {
+        if self.ms {
+            return self.ms_read_reservation_segment();
+        }
         let mut list = Vec::new();
         self.next(); // elVariables
         while self.state() == EStart && self.el_is(el(El::ElVariable)) {
@@ -982,11 +1025,15 @@ impl InWsMizFile {
 
     /// Read_SchemeNameInSchemeHead: the identifier number and the
     /// position of the SchemeObj it creates (with nil parameters,
-    /// premises and conclusion, filled in by Read_ItemContents).
-    pub fn read_scheme_name_in_scheme_head(&mut self) -> (i32, Position) {
+    /// premises and conclusion, filled in by Read_ItemContents), and the
+    /// nSchemeNr of an MSSchemeObj (MSInMizFileObj).
+    pub fn read_scheme_name_in_scheme_head(&mut self) -> (i32, Position, Option<i32>) {
+        if self.ms {
+            return self.ms_read_scheme_name_in_scheme_head();
+        }
         let pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtIdNr);
-        (nr, pos)
+        (nr, pos, None)
     }
 
     /// Read_CompactStatement
@@ -999,6 +1046,9 @@ impl InWsMizFile {
     /// by nElName alone, also when the justification element is empty
     /// (nState = eEnd, nElName still the justification's name).
     pub fn read_straightforward_justification(&mut self) -> Justification {
+        if self.ms {
+            return self.ms_read_straightforward_justification();
+        }
         let pos = self.get_attr_pos();
         self.next();
         let mut linked = false;
@@ -1017,6 +1067,9 @@ impl InWsMizFile {
 
     /// Read_SchemeJustification
     pub fn read_scheme_justification(&mut self) -> Justification {
+        if self.ms {
+            return self.ms_read_scheme_justification();
+        }
         let inf_pos = self.get_attr_pos();
         let nr = self.int_attr(At::AtNr);
         let id_nr = self.int_attr(At::AtIdNr);
@@ -1181,7 +1234,7 @@ impl InWsMizFile {
         let pattern_missing = || -> ! { panic!("Read_Pattern: nil or undefined pattern") };
         match item.item_kind {
             ItemKind::ItSchemeHead => {
-                let (id_nr, sch_pos) = self.read_scheme_name_in_scheme_head();
+                let (id_nr, sch_pos, ms_scheme_nr) = self.read_scheme_name_in_scheme_head();
                 self.next();
                 self.next();
                 self.next(); // elSchematicVariables
@@ -1228,9 +1281,9 @@ impl InWsMizFile {
                     conds = self.read_propositions();
                     self.next();
                 }
-                item.content = Some(ItemContent::Scheme(Box::new(Scheme::new(
-                    id_nr, sch_pos, list, conds, conclusion,
-                ))));
+                let mut sch = Scheme::new(id_nr, sch_pos, list, conds, conclusion);
+                sch.ms_scheme_nr = ms_scheme_nr;
+                item.content = Some(ItemContent::Scheme(Box::new(sch)));
             }
             ItemKind::ItTheorem => {
                 item.content = Some(ItemContent::RegularStatement(Box::new(

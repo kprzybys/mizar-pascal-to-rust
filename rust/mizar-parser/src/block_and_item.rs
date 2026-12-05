@@ -22,9 +22,13 @@
 //! back afterwards), so that the methods get it as `&mut` while the
 //! walker reaches the blocks through the tree.
 //!
-//! Not ported: BlockAndItemObj (the older walker of the unit, unused),
-//! CreateExpression (never called), the display on screen
-//! (nDisplayInformationOnScreen) and the destructor.
+//! BlockAndItemObj, the simpler walker of the unit (blocks, items and
+//! justifications) that the transfer stage specialises, is the trait
+//! `BlockAndItem` in the same style; its default bodies are the free
+//! functions `bi_...`.
+//!
+//! Not ported: CreateExpression (never called), the display on screen
+//! (nDisplayInformationOnScreen) and the destructors.
 
 use crate::abstract_syntax::{Adjective, Formula, QualifiedSegment, Term, Type, Variable};
 use crate::syntax::{BlockKind, ItemKind};
@@ -1153,4 +1157,296 @@ pub fn process_item<P: ProcessingArticle + ?Sized>(p: &mut P, ws_item: ItemId) {
     p.pa().cur_pos = p.text_proper().item(ws_item).item_end_pos;
     p.process_finish_item(ws_item);
     p.pa().stack.pop();
+}
+
+// ---------------------------------------------------------------------
+// BlockAndItemObj
+
+/// The state of BlockAndItemObj (nStackArr, nStackCnt, nBlockPtr,
+/// nItemPtr) and the global CurPos.
+#[derive(Debug)]
+pub struct BlockAndItemObj<S> {
+    /// nStackArr[0..nStackCnt]
+    pub stack: Vec<S>,
+    /// nBlockPtr: the block being walked (nil at the top level)
+    pub block_ptr: Option<BlockId>,
+    /// nItemPtr: the item being walked
+    pub item_ptr: Option<ItemId>,
+    /// CurPos (errhan)
+    pub cur_pos: Position,
+}
+
+impl<S> BlockAndItemObj<S> {
+    /// BlockAndItemObj.Init (CurPos is the one given)
+    pub fn new(cur_pos: Position) -> BlockAndItemObj<S> {
+        BlockAndItemObj {
+            stack: Vec::new(),
+            block_ptr: None,
+            item_ptr: None,
+            cur_pos,
+        }
+    }
+
+    /// nStackCnt
+    pub fn stack_cnt(&self) -> usize {
+        self.stack.len() - 1
+    }
+
+    /// nStackArr[nStackCnt]
+    pub fn top(&mut self) -> &mut S {
+        self.stack.last_mut().expect("empty stack")
+    }
+}
+
+/// BlockAndItemObj: the simpler walker of the unit, over blocks, items and
+/// justifications only (no expressions); the transfer stage
+/// (kernel/trans2analyzer.pas) specialises it. Its stack holds the objects
+/// of CreateBlock only (CreateItem is never called, so it is not ported).
+/// Process_ItemsContent gets the content of the item while it is taken out
+/// of the tree, as in `ProcessingArticle`.
+pub trait BlockAndItem {
+    /// The objects of the stack.
+    type Stacked;
+
+    /// nStackArr, nBlockPtr, nItemPtr, CurPos
+    fn bi(&mut self) -> &mut BlockAndItemObj<Self::Stacked>;
+    /// nTextProper
+    fn text_proper(&mut self) -> &mut WsTextProper;
+
+    /// CreateBlock
+    fn create_block(&mut self, block_kind: BlockKind) -> Self::Stacked;
+
+    fn process_article(&mut self) {
+        bi_process_article(self)
+    }
+    fn process_start_block(&mut self, _ws_block: BlockId) {}
+    fn process_finish_block(&mut self, _ws_block: BlockId) {}
+    fn process_block(&mut self, ws_block: Option<BlockId>) {
+        bi_process_block(self, ws_block)
+    }
+    fn process_definition(&mut self, ws_block: Option<BlockId>) {
+        self.process_block(ws_block)
+    }
+    fn process_case_block(&mut self, ws_block: Option<BlockId>) {
+        self.process_block(ws_block)
+    }
+    fn process_scheme(&mut self, ws_block: Option<BlockId>) {
+        self.process_block(ws_block)
+    }
+    fn process_start_item(&mut self, _ws_item: ItemId) {}
+    fn process_finish_item(&mut self, _ws_item: ItemId) {}
+    fn process_item(&mut self, ws_item: ItemId) {
+        bi_process_item(self, ws_item)
+    }
+    /// Process_ItemsContent (aContent nil is None)
+    fn process_items_content(
+        &mut self,
+        _item_kind: ItemKind,
+        _item_pos: Position,
+        _content: Option<&mut ItemContent>,
+    ) {
+    }
+    fn process_private_reference(&mut self, _ref: &mut Reference) {}
+    fn process_library_reference(&mut self, _ref: &mut Reference) {}
+    fn process_references(&mut self, refs: &mut [Reference]) {
+        bi_process_references(self, refs)
+    }
+    fn process_straightforward_justification(&mut self, inf: &mut Justification) {
+        bi_process_straightforward_justification(self, inf)
+    }
+    fn process_scheme_justification(&mut self, inf: &mut Justification) {
+        bi_process_scheme_justification(self, inf)
+    }
+    fn process_justification(&mut self, inf: &mut Justification, block: Option<BlockId>) {
+        bi_process_justification(self, inf, block)
+    }
+    fn process_regular_statement(&mut self, r_stm: &mut RegularStatement, block: Option<BlockId>) {
+        bi_process_regular_statement(self, r_stm, block)
+    }
+    fn process_iterartive_equality(&mut self, r_stm: &mut IterativeEquality) {
+        bi_process_iterartive_equality(self, r_stm)
+    }
+}
+
+/// BlockAndItemObj.Process_Article
+pub fn bi_process_article<P: BlockAndItem + ?Sized>(p: &mut P) {
+    p.bi().stack.clear();
+    let s = p.create_block(BlockKind::BlMain);
+    p.bi().stack.push(s);
+    p.bi().block_ptr = None;
+    p.bi().item_ptr = None;
+    let n = p.text_proper().block(WsTextProper::MAIN).items.len();
+    for i in 0..n {
+        let item = p.text_proper().block(WsTextProper::MAIN).items[i];
+        p.process_item(item);
+    }
+    assert!(p.bi().stack_cnt() == 0, "MizAssert 2841");
+    p.bi().stack.pop();
+}
+
+/// BlockAndItemObj.Process_Block (nothing for nil)
+pub fn bi_process_block<P: BlockAndItem + ?Sized>(p: &mut P, ws_block: Option<BlockId>) {
+    let Some(ws_block) = ws_block else { return };
+    p.bi().cur_pos = p.text_proper().block(ws_block).block_pos;
+    let l_item_ptr = p.bi().item_ptr;
+    let l_block_ptr = p.bi().block_ptr;
+    p.bi().block_ptr = Some(ws_block);
+    let block_kind = p.text_proper().block(ws_block).block_kind;
+    let s = p.create_block(block_kind);
+    p.bi().stack.push(s);
+    p.process_start_block(ws_block);
+    let n = p.text_proper().block(ws_block).items.len();
+    for i in 0..n {
+        let item = p.text_proper().block(ws_block).items[i];
+        p.process_item(item);
+    }
+    p.process_finish_block(ws_block);
+    p.bi().stack.pop();
+    p.bi().item_ptr = l_item_ptr;
+    p.bi().block_ptr = l_block_ptr;
+}
+
+/// BlockAndItemObj.Process_References
+pub fn bi_process_references<P: BlockAndItem + ?Sized>(p: &mut P, refs: &mut [Reference]) {
+    for r in refs {
+        match r.sort() {
+            ReferenceKind::LocalReference => p.process_private_reference(r),
+            ReferenceKind::TheoremReference | ReferenceKind::DefinitionReference => {
+                p.process_library_reference(r)
+            }
+        }
+    }
+}
+
+/// BlockAndItemObj.Process_StraightforwardJustification
+pub fn bi_process_straightforward_justification<P: BlockAndItem + ?Sized>(
+    p: &mut P,
+    inf: &mut Justification,
+) {
+    p.process_references(inf.references_mut());
+}
+
+/// BlockAndItemObj.Process_SchemeJustification
+pub fn bi_process_scheme_justification<P: BlockAndItem + ?Sized>(
+    p: &mut P,
+    inf: &mut Justification,
+) {
+    p.process_references(inf.references_mut());
+}
+
+/// BlockAndItemObj.Process_Justification (infError and infSkippedProof:
+/// nothing)
+pub fn bi_process_justification<P: BlockAndItem + ?Sized>(
+    p: &mut P,
+    inf: &mut Justification,
+    block: Option<BlockId>,
+) {
+    match inf.inf_sort {
+        InferenceKind::InfStraightforwardJustification => {
+            p.process_straightforward_justification(inf)
+        }
+        InferenceKind::InfSchemeJustification => p.process_scheme_justification(inf),
+        InferenceKind::InfProof => p.process_block(block),
+        InferenceKind::InfError | InferenceKind::InfSkippedProof => {}
+    }
+}
+
+/// BlockAndItemObj.Process_IterartiveEquality
+pub fn bi_process_iterartive_equality<P: BlockAndItem + ?Sized>(
+    p: &mut P,
+    r_stm: &mut IterativeEquality,
+) {
+    for step in r_stm.iter_steps.iter_mut() {
+        p.process_justification(&mut step.justification, None);
+    }
+}
+
+/// BlockAndItemObj.Process_RegularStatement
+pub fn bi_process_regular_statement<P: BlockAndItem + ?Sized>(
+    p: &mut P,
+    r_stm: &mut RegularStatement,
+    block: Option<BlockId>,
+) {
+    match r_stm {
+        RegularStatement::Diffuse { .. } => p.process_block(block),
+        RegularStatement::Compact(c) => p.process_justification(&mut c.justification, block),
+        RegularStatement::IterativeEquality(i) => {
+            p.process_justification(&mut i.compact.justification, block);
+            p.process_iterartive_equality(i);
+        }
+    }
+}
+
+/// BlockAndItemObj.Process_Item. Content that does not match the item
+/// kind (a nil dereference or an invalid cast in Pascal) panics.
+pub fn bi_process_item<P: BlockAndItem + ?Sized>(p: &mut P, ws_item: ItemId) {
+    let (item_kind, item_pos, block) = {
+        let it = p.text_proper().item(ws_item);
+        (it.item_kind, it.item_pos, it.block)
+    };
+    p.bi().cur_pos = item_pos;
+    let l_item_ptr = p.bi().item_ptr;
+    let l_block_ptr = p.bi().block_ptr;
+    p.bi().item_ptr = Some(ws_item);
+    p.process_start_item(ws_item);
+    let mut content = p.text_proper().item_mut(ws_item).content.take();
+    p.process_items_content(item_kind, item_pos, content.as_mut());
+    use ItemContent as C;
+    use ItemKind as K;
+    match (item_kind, content.as_mut()) {
+        (K::ItDefinition, _) => p.process_definition(block),
+        (K::ItSchemeBlock, _) => p.process_scheme(block),
+        (K::ItTheorem, Some(C::RegularStatement(r))) => {
+            p.process_justification(&mut compact_mut(r).justification, block)
+        }
+        (K::ItRegularStatement | K::ItConclusion, Some(C::RegularStatement(r))) => {
+            p.process_regular_statement(r, block)
+        }
+        (K::ItChoice, Some(C::ChoiceStatement(c))) => {
+            p.process_justification(&mut c.justification, None)
+        }
+        (K::ItReconsider, Some(C::TypeChangingStatement(t))) => {
+            p.process_justification(&mut t.justification, None)
+        }
+        (K::ItPerCases, Some(C::Justification(j))) => p.process_justification(j, None),
+        (K::ItCaseBlock, _) => p.process_case_block(block),
+        (K::ItCorrCond, Some(C::CorrectnessCondition(c))) => {
+            p.process_justification(&mut c.justification, block)
+        }
+        (K::ItCorrectness, Some(C::CorrectnessConditions(c))) => {
+            p.process_justification(&mut c.justification, block)
+        }
+        (K::ItProperty, Some(C::Property(pr))) => {
+            p.process_justification(&mut pr.justification, block)
+        }
+        (K::ItPropertyRegistration, Some(C::PropertyRegistration(r))) => {
+            if r.property_sort == crate::mscanner::PropertyKind::SySethood {
+                p.process_justification(
+                    r.justification
+                        .as_mut()
+                        .expect("a sethood registration without a justification"),
+                    block,
+                );
+            }
+        }
+        (
+            K::ItTheorem
+            | K::ItRegularStatement
+            | K::ItConclusion
+            | K::ItChoice
+            | K::ItReconsider
+            | K::ItPerCases
+            | K::ItCorrCond
+            | K::ItCorrectness
+            | K::ItProperty
+            | K::ItPropertyRegistration,
+            _,
+        ) => item_content_mismatch(item_kind, &content),
+        _ => {}
+    }
+    p.text_proper().item_mut(ws_item).content = content;
+    p.bi().cur_pos = p.text_proper().item(ws_item).item_end_pos;
+    p.process_finish_item(ws_item);
+    p.bi().item_ptr = l_item_ptr;
+    p.bi().block_ptr = l_block_ptr;
 }
