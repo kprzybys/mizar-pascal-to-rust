@@ -10,8 +10,10 @@
 #   E="miz dct prf frm atr cho dfs dfe dfx ecl eid eno epr erd ere sgl vcl eth esh"
 #   ARTICLES=<list> SRC=work/trans_inputs BIN=<dir with makeenv> EXTS="$E" \
 #     tests/parser/run_mml.sh prepare work/chk_inputs
-#   EXTS="$E" CHKDRV=dump PARSDRV=tests/checker/chkdrv.sh OUTEXTS="cdm err" \
+#   EXTS="$E" CHKDRV=dump CHKDUMP_NOCHECK=1 PARSDRV=tests/checker/chkdrv.sh OUTEXTS="cdm err" \
 #     TIMEOUT=3600 tests/parser/run_mml.sh parse work/chk_inputs work/chk_golden_dump
+#   (the preparator alone; with CHKDUMP_ENVONLY=1 as well, the environment
+#   alone -> work/chk_golden_env)
 #   EXTS="$E" PARSDRV=tests/checker/chkdrv.sh OUTEXTS="err" \
 #     TIMEOUT=3600 tests/parser/run_mml.sh parse work/chk_inputs work/chk_golden_err
 # (with RUNNER=pueue). The console output is not compared.

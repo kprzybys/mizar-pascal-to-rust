@@ -19,6 +19,8 @@
 //          With CHKDUMP_NOCHECK=1 the checker is not run (no verdicts, and
 //          .err has no checker errors): what the preparator alone does,
 //          for a port of the preparator without the checker.
+//          With CHKDUMP_ENVONLY=1 the program ends after Env (exit code 1
+//          if there were errors, else 0): the environment alone.
 //   From   at every scheme justification, before it is checked (as
 //          tests/chktest/chkprep.pas probes it): the position, the scheme
 //          and its state, its types and formulas, and the formula list
@@ -54,6 +56,7 @@ uses sysutils,errhan,mizenv,inout,xml_inout,limits,lexicon,identify,iocorrel,
 
 var gOut: OutVRFFileObj; gOpen: boolean = false;
     gNoCheck: boolean; // CHKDUMP_NOCHECK=1: the checker is not run
+    gEnvOnly: boolean; // CHKDUMP_ENVONLY=1: stop after Env
 
 procedure OpenOut;
 begin
@@ -324,6 +327,8 @@ procedure DumpPBlockObj.InitPrepData;
 begin
  inherited InitPrepData;
  DumpEnv;
+ if gEnvOnly then
+  if ErrorNbr > 0 then Halt(1) else Halt(0);
 end;
 
 function DumpPBlockObj.CreateItem(fItemKind:ItemKind): PrepItemPtr;
@@ -349,6 +354,7 @@ end;
 
 initialization
  gNoCheck:=GetEnvironmentVariable('CHKDUMP_NOCHECK') = '1';
+ gEnvOnly:=GetEnvironmentVariable('CHKDUMP_ENVONLY') = '1';
 finalization
  CloseOut; // also after Halt and run-time errors
 end.
