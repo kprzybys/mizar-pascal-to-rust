@@ -18,7 +18,9 @@
 //! the writer treats as empty when nil (Out_Loci, nSchemePremises,
 //! nEqLociList) are plain vectors (pass an empty vector for nil).
 
-use crate::abstract_syntax::{Adjective, Formula, QualifiedSegment, Term, Type, Variable};
+use crate::abstract_syntax::{
+    Adjective, Formula, MsVar, QualifiedSegment, ReservedDscrType, Term, Type, Variable,
+};
 use crate::mscanner::{CorrectnessKind, PropertyKind};
 use crate::syntax::{BlockKind, ExpKind, ItemKind};
 use mizar_scanner::Position;
@@ -232,13 +234,24 @@ impl Pragma {
     }
 }
 
-/// LabelObj
+/// The fields that MSLabelObj adds to LabelObj.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MsLabel {
+    /// nSerialNr
+    pub serial_nr: i32,
+    /// nLabelNr
+    pub label_nr: i32,
+}
+
+/// LabelObj; MSLabelObj with `ms`
 #[derive(Clone, Debug, PartialEq)]
 pub struct Label {
     /// nLabelIdNr
     pub label_id_nr: i32,
     /// nLabelPos
     pub pos: Position,
+    /// MSLabelObj
+    pub ms: Option<MsLabel>,
 }
 
 impl Label {
@@ -247,6 +260,19 @@ impl Label {
         Label {
             label_id_nr: label_id,
             pos,
+            ms: None,
+        }
+    }
+
+    /// MSLabelObj.Init
+    pub fn ms_label(label_id: i32, pos: Position, nr: i32, label_nr: i32) -> Label {
+        Label {
+            label_id_nr: label_id,
+            pos,
+            ms: Some(MsLabel {
+                serial_nr: nr,
+                label_nr,
+            }),
         }
     }
 }
@@ -291,11 +317,24 @@ pub enum InferenceKind {
     InfSkippedProof,
 }
 
+/// The fields that MSLocalReferenceObj adds to LocalReferenceObj.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MsLocalReference {
+    /// nRefNr
+    pub ref_nr: i32,
+    /// nLabNr
+    pub lab_nr: i32,
+}
+
 /// ReferenceObj and its descendants.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Reference {
-    /// LocalReferenceObj
-    Local { pos: Position, lab_id: i32 },
+    /// LocalReferenceObj; MSLocalReferenceObj with `ms`
+    Local {
+        pos: Position,
+        lab_id: i32,
+        ms: Option<MsLocalReference>,
+    },
     /// TheoremReferenceObj
     Theorem {
         pos: Position,
@@ -313,7 +352,20 @@ pub enum Reference {
 impl Reference {
     /// LocalReferenceObj.Init
     pub fn local_reference(lab_id: i32, pos: Position) -> Reference {
-        Reference::Local { pos, lab_id }
+        Reference::Local {
+            pos,
+            lab_id,
+            ms: None,
+        }
+    }
+
+    /// MSLocalReferenceObj.Init
+    pub fn ms_local_reference(lab_id: i32, pos: Position, ref_nr: i32, lab_nr: i32) -> Reference {
+        Reference::Local {
+            pos,
+            lab_id,
+            ms: Some(MsLocalReference { ref_nr, lab_nr }),
+        }
     }
 
     /// TheoremReferenceObj.Init
@@ -391,6 +443,8 @@ pub enum JustificationBody {
         scheme_id_nr: i32,
         /// nSchemeInfPos
         scheme_inf_pos: Position,
+        /// MSSchemeJustificationObj.nSchemeNr (0 for library schemes)
+        ms_scheme_nr: Option<i32>,
     },
 }
 
@@ -427,6 +481,7 @@ impl Justification {
                 sch_file_nr: article_nr,
                 scheme_id_nr: nr,
                 scheme_inf_pos: pos,
+                ms_scheme_nr: None,
             },
         }
     }
@@ -513,6 +568,8 @@ pub struct Scheme {
     pub scheme_conclusion: Formula,
     /// nSchemePremises (nil and empty are written alike)
     pub scheme_premises: Vec<Proposition>,
+    /// MSSchemeObj.nSchemeNr
+    pub ms_scheme_nr: Option<i32>,
 }
 
 impl Scheme {
@@ -530,17 +587,29 @@ impl Scheme {
             scheme_params: params,
             scheme_conclusion: concl,
             scheme_premises: prems,
+            ms_scheme_nr: None,
         }
     }
 }
 
-/// ReservationSegmentObj
+/// The fields that MSReservationSegmentObj adds to ReservationSegmentObj.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MsReservation {
+    /// nResVars: the reserved variables the type depends on (a NatSet)
+    pub res_vars: Vec<i32>,
+    /// nFreeVars: their MSReservedDscrTypeObj types
+    pub free_vars: Vec<ReservedDscrType>,
+}
+
+/// ReservationSegmentObj; MSReservationSegmentObj with `ms`
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReservationSegment {
     /// nIdentifiers
     pub identifiers: Vec<Variable>,
     /// nResType
     pub res_type: Type,
+    /// MSReservationSegmentObj
+    pub ms: Option<MsReservation>,
 }
 
 impl ReservationSegment {
@@ -549,6 +618,7 @@ impl ReservationSegment {
         ReservationSegment {
             identifiers,
             res_type: ty,
+            ms: None,
         }
     }
 }
@@ -886,13 +956,15 @@ impl FieldSegment {
     }
 }
 
-/// LocusObj
+/// LocusObj; MSLocusObj with `ms`
 #[derive(Clone, Debug, PartialEq)]
 pub struct Locus {
     /// nVarId
     pub var_id: i32,
     /// nVarIdPos
     pub var_id_pos: Position,
+    /// MSLocusObj
+    pub ms: Option<MsVar>,
 }
 
 impl Locus {
@@ -901,6 +973,7 @@ impl Locus {
         Locus {
             var_id: ident_nr,
             var_id_pos: pos,
+            ms: None,
         }
     }
 }

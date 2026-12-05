@@ -135,6 +135,13 @@ impl Formats {
         self.items.len()
     }
 
+    /// gFormatsColl.Done: the collection is emptied (and stays usable);
+    /// gPriority, a separate global in Pascal, is kept.
+    pub fn done(&mut self) {
+        self.items.clear();
+        self.index.clear();
+    }
+
     /// The number (from 1) of format f, 0 if absent (the LookUp_ functions).
     fn look_up(&self, f: &Format) -> i32 {
         match self.find(f) {

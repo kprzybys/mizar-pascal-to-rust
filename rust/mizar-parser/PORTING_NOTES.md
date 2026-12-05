@@ -78,8 +78,8 @@ Ported: InWSMizFileObj, Read_WSMizArticle, InitWSLookupTables /
 DisposeWSLookupTables and the Str2... look-ups of base/wsmarticle.pas
 (src/wsx_reader.rs); XMLScannObj and XMLParserObj of base/xml_parser.pas
 and XMLInStreamObj, XMLToStr of base/xml_inout.pas (src/xml_parser.rs).
-src/bin/msmdrv.rs is tests/msm/msmdrv.dpr up to the .rwx file (the .wsx
-read back and written again); the MSM stage (.msx, .ufr) is not ported yet.
+src/bin/msmdrv.rs started as tests/msm/msmdrv.dpr up to the .rwx file
+(the .wsx read back and written again); the MSM stage is described below.
 
 Acceptance: `OUTEXTS=rwx tests/parser/run_mml.sh parse` over
 `work/parse_inputs` (1822 articles) with msmdrv and the Pascal
@@ -147,3 +147,79 @@ AcceptEndState, and FPC Val's hexadecimal/octal/binary prefixes.
 - Read_Term reads the position of the right circumflex symbol and drops it.
 - DisposeWSLookupTables does not dispose PatternKindLookupTable (a leak,
   without effect here).
+
+# The MSM stage (first identification): notes
+
+Ported, behaviour reproduced (acceptance: `OUTEXTS="msx err ufr rwx"
+tests/parser/run_mml.sh parse` over `work/parse_inputs`, 1822 articles,
+with msmdrv: 0 differences to `work/msm_golden`, counts.tsv included):
+
+| Pascal | Rust |
+|---|---|
+| base/block_and_item.pas (ProcessingArticleObj) | src/block_and_item.rs (trait `ProcessingArticle`) |
+| base/abstract_syntax.pas (WithinExprObj) | src/within_expr.rs (trait `WithinExpr`) |
+| base/first_identification.pas (MS objects) | `ms` fields of the tree types (abstract_syntax.rs, wsm.rs), `ReservedDscrType` |
+| base/first_identification.pas (FirstIdentArticleObj, FreeVarsInExprObj, ..., MSOutMizFileObj, Write_MSMizArticle, MSMAnalyzer) | src/first_identification.rs |
+| base/mobjects.pas (NatSet, IntSet, NatSeq, Int2PairOfIntFunc as used here) | src/mobjects.rs |
+| tests/msm/msmdrv.dpr | src/bin/msmdrv.rs |
+
+Design: virtual methods are trait methods whose default bodies are free
+functions of the same name (called for `inherited`). An MS object that
+replaces a parser object (`aVar:=new(MSVariablePtr,...)`) is the same
+node with its `ms` field set; a cast to an MS type of an object that is
+not one panics (Pascal reads past the object). The unit globals
+(gVariable, gLabIdents, ...) are `FirstIdGlobals`; their dynamic arrays are
+`DynArray`s, zero-filled when grown and never shrunk, so stale entries are
+read as in Pascal. The walker's stack objects (FirstIdBlockObj,
+FirstIdItemObj, FirstIdSubexprObj) are one record, `FirstIdStacked`. The
+global CurPos lives in `ProcessingArticleObj`. While an item is walked
+its content is taken out of the tree and put back afterwards.
+SetBoundVarStackedObj (the levels of AddFreeVarInScopeObj and
+SetVarInExpressionObj) is a stack of saved (gVarNbr, gBoundVarNbr).
+
+## Not ported
+
+- MSInMizFileObj/Read_MSMizArticle, MSMizarPrinterObj/Print_MSMizArticle,
+  BlockAndItemObj (unused), ProcessingArticleObj.CreateExpression, the
+  display on screen.
+- Run-time errors (nil block or definiens label dereferenced,
+  Int2PairOfIntFunc.Assign of a duplicate with other values) are panics.
+  The WithinExprObj stack overflow at nesting depth 50 is not reproduced.
+
+## Quirks preserved (do not "fix")
+
+- MSSchemeJustificationObj.Init sets nSchemeInfPos to nInfPos: the scheme
+  name position read from the .wsx file is lost in the .msx file.
+- Out_Link reads nLabelNr of an MSStraightforwardJustificationObj, which
+  is never created (past the object in Pascal): the .msx has labelnr="0".
+- Out_Locus writes VariableKindName[nOrigin] as the kind.
+- AppVar sets no nSerialNr for the origin ReservedVar: the gVariable entry
+  keeps the serial number of its previous occupant.
+- Complete_FreeVars and the EnlargeBy loop of Process_FinishReservedVariables
+  delete the last element after inserting, which is not the element
+  processed if a larger one was inserted.
+- Process_Label of a nil label makes an MSLabelObj with id 0 at CurPos.
+- A local scheme that is not found gets the number gCanceledSch; error 191
+  only when that is 0. Error 146 and 191 are at CurPos (ErrImm).
+- gBoundVarNbr is reset to 0 by AddFreeVarInScopeObj.Init and
+  SetVarInExpressionObj.Init; the quantifier and Fraenkel levels of
+  FirstIdentArticleObj restore gVarNbr only.
+- Process_ConstantDefinition, Process_RedefinedVariable and
+  Process_ExemplifyingVariable append the (pending) constant before the
+  term is processed (a reference to it gives error 160); without a term
+  the exemplification analyses the variable as a term first.
+- AdjustFreeVarScopeObj and AddFreeVarInScopeObj stop in
+  Process_SimpleFraenkelTerm when the postqualification binds the free
+  variable, but the Fraenkel term's formula is still walked.
+- Error 374 compares the locus' variable number with gVarNbr.
+- Process_TermWithFVScope reports unscoped free variables (143) also
+  inside a reservation; Process_TypeWithFVScope does not.
+- Process_FormulaWithFVScope leaves nLastFreeVars unchanged when no free
+  variable remains (it is not emptied).
+- Process_FinishReservedVariables reports error 163 at the position of the
+  free argument's reserved variable (inner `with`); a free argument not in
+  gVariable reads gVariable[0] (as do SetVarInExpressionObj and
+  Process_Locus for an unknown variable).
+- A proof block after a statement with free reserved variables gets
+  itGeneralization items at the block position (wsItemObj.Init, so the end
+  position is the same), before the block's own items.

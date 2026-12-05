@@ -10,10 +10,105 @@
 //! without the "n" prefix, in snake case; the Pascal nXxxPos fields are
 //! `pos`.
 //!
-//! WithinExprObj (the expression visitor used by the later stages) is not
-//! ported.
+//! The MS objects of base/first_identification.pas (MSVariableObj,
+//! MSSimpleTermObj, ...), which the MSM stage puts in place of the objects
+//! of the parser, are the same variants with their additional fields set:
+//! the `ms` fields are None until the MSM stage replaces the object.
+//! WithinExprObj, the expression visitor, is in `within_expr`.
 
+use crate::mobjects::Int2PairOfIntFunc;
 use mizar_scanner::Position;
+
+/// VariableKind (first_identification.pas); the ordinal is written into
+/// the substitutions of the reserved types (`ord`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum VariableKind {
+    #[default]
+    FreeVar,
+    ReservedVar,
+    Bound,
+    Constant,
+    DefConstant,
+    SchematicFunc,
+    PrivateFunc,
+    SchematicPred,
+    PrivatePred,
+}
+
+/// VariableKindName
+pub const VARIABLE_KIND_NAME: [&[u8]; 9] = [
+    b"Free",
+    b"Reserved",
+    b"Bound",
+    b"Constant",
+    b"DefConstant",
+    b"SchemataFunc",
+    b"PrivateFunc",
+    b"SchemataPred",
+    b"PrivatePred",
+];
+
+impl VariableKind {
+    /// VariableKindName[self]
+    pub fn name(self) -> &'static [u8] {
+        VARIABLE_KIND_NAME[self as usize]
+    }
+}
+
+/// The fields that MSVariableObj, MSLocusObj and MSSimpleTermObj add to
+/// their ancestors.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MsVar {
+    /// nOrigin
+    pub origin: VariableKind,
+    /// nVarKind
+    pub var_kind: VariableKind,
+    /// nSerialNr
+    pub serial_nr: i32,
+    /// nVarNr
+    pub var_nr: i32,
+}
+
+/// The fields that MSPrivateFunctorTermObj and
+/// MSPrivatePredicativeFormulaObj add (nFuncKind/nPredKind, nSerialNr,
+/// nFuncNr/nPredNr).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MsLocalDef {
+    /// nFuncKind, nPredKind: a LocalDefinitionsKind (SchematicFunc..PrivatePred)
+    pub kind: VariableKind,
+    /// nSerialNr
+    pub serial_nr: i32,
+    /// nFuncNr, nPredNr
+    pub nr: i32,
+}
+
+/// MSReservedDscrTypeObj (nTypeSort = wsReservedDscrType): the type of a
+/// reserved variable, by the number of its reservation, with the
+/// substitution for the reserved variables it depends on. It is never
+/// part of a type expression, so it is not a variant of `Type`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReservedDscrType {
+    /// nTypePos
+    pub pos: Position,
+    /// nIdent
+    pub ident: i32,
+    /// nResTypeNr
+    pub res_type_nr: i32,
+    /// nResSubst: reserved variable -> (ord VariableKind, number)
+    pub res_subst: Int2PairOfIntFunc,
+}
+
+impl ReservedDscrType {
+    /// MSReservedDscrTypeObj.Init
+    pub fn new(pos: Position, ident: i32, res_typ: i32) -> ReservedDscrType {
+        ReservedDscrType {
+            pos,
+            ident,
+            res_type_nr: res_typ,
+            res_subst: Int2PairOfIntFunc::default(),
+        }
+    }
+}
 
 /// TypeSort
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -190,6 +285,8 @@ pub struct Variable {
     pub ident: i32,
     /// nVarPos
     pub pos: Position,
+    /// MSVariableObj
+    pub ms: Option<MsVar>,
 }
 
 impl Variable {
@@ -198,15 +295,53 @@ impl Variable {
         Variable {
             ident: ident_nr,
             pos,
+            ms: None,
         }
+    }
+
+    /// MSVariableObj.Init
+    pub fn ms_variable(
+        pos: Position,
+        ident_nr: i32,
+        origin: VariableKind,
+        var_kind: VariableKind,
+        nr: i32,
+        var_nr: i32,
+    ) -> Variable {
+        Variable {
+            ident: ident_nr,
+            pos,
+            ms: Some(MsVar {
+                origin,
+                var_kind,
+                serial_nr: nr,
+                var_nr,
+            }),
+        }
+    }
+
+    /// MSVariablePtr(self)^: the MS fields; the Pascal cast of a variable
+    /// that is not an MSVariableObj reads memory past the object, here it
+    /// panics.
+    pub fn ms(&self) -> &MsVar {
+        self.ms.as_ref().expect("MSVariablePtr of a VariableObj")
+    }
+
+    pub fn ms_mut(&mut self) -> &mut MsVar {
+        self.ms.as_mut().expect("MSVariablePtr of a VariableObj")
     }
 }
 
 /// QualifiedSegmentObj and its descendants.
 #[derive(Clone, Debug, PartialEq)]
 pub enum QualifiedSegment {
-    /// ImplicitlyQualifiedSegmentObj (ikImplQualifiedSegm)
-    Implicit { pos: Position, identifier: Variable },
+    /// ImplicitlyQualifiedSegmentObj (ikImplQualifiedSegm); `res_type`
+    /// is the nResType of an MSImplicitlyQualifiedSegmentObj
+    Implicit {
+        pos: Position,
+        identifier: Variable,
+        res_type: Option<Box<ReservedDscrType>>,
+    },
     /// ExplicitlyQualifiedSegmentObj (ikExplQualifiedSegm)
     Explicit {
         pos: Position,
@@ -218,7 +353,24 @@ pub enum QualifiedSegment {
 impl QualifiedSegment {
     /// ImplicitlyQualifiedSegmentObj.Init
     pub fn implicitly_qualified(pos: Position, identifier: Variable) -> QualifiedSegment {
-        QualifiedSegment::Implicit { pos, identifier }
+        QualifiedSegment::Implicit {
+            pos,
+            identifier,
+            res_type: None,
+        }
+    }
+
+    /// MSImplicitlyQualifiedSegmentObj.Init
+    pub fn ms_implicitly_qualified(
+        pos: Position,
+        identifier: Variable,
+        res_typ: ReservedDscrType,
+    ) -> QualifiedSegment {
+        QualifiedSegment::Implicit {
+            pos,
+            identifier,
+            res_type: Some(Box::new(res_typ)),
+        }
     }
 
     /// ExplicitlyQualifiedSegmentObj.Init
@@ -259,13 +411,19 @@ pub enum Term {
     Placeholder { pos: Position, locus_nr: i32 },
     /// NumeralTermObj (wsNumeralTerm)
     Numeral { pos: Position, value: i32 },
-    /// SimpleTermObj (wsSimpleTerm)
-    Simple { pos: Position, ident: i32 },
-    /// PrivateFunctorTermObj (wsPrivateFunctorTerm)
+    /// SimpleTermObj (wsSimpleTerm); MSSimpleTermObj with `ms`
+    Simple {
+        pos: Position,
+        ident: i32,
+        ms: Option<MsVar>,
+    },
+    /// PrivateFunctorTermObj (wsPrivateFunctorTerm);
+    /// MSPrivateFunctorTermObj with `ms`
     PrivateFunctor {
         pos: Position,
         functor_ident: i32,
         args: Vec<Term>,
+        ms: Option<MsLocalDef>,
     },
     /// InfixTermObj (wsInfixTerm)
     Infix {
@@ -301,8 +459,13 @@ pub enum Term {
         selector_symbol: i32,
         arg: Box<Term>,
     },
-    /// InternalSelectorTermObj (wsInternalSelectorTerm)
-    InternalSelector { pos: Position, selector_symbol: i32 },
+    /// InternalSelectorTermObj (wsInternalSelectorTerm);
+    /// MSInternalSelectorTermObj with `ms_var_nr` (its nVarNr)
+    InternalSelector {
+        pos: Position,
+        selector_symbol: i32,
+        ms_var_nr: Option<i32>,
+    },
     /// QualifiedTermObj (wsQualificationTerm)
     Qualified {
         pos: Position,
@@ -339,6 +502,7 @@ impl Term {
         Term::Simple {
             pos,
             ident: ident_nr,
+            ms: None,
         }
     }
 
@@ -388,6 +552,7 @@ impl Term {
             pos,
             functor_ident: functor_id_nr,
             args,
+            ms: None,
         }
     }
 
@@ -405,6 +570,7 @@ impl Term {
         Term::InternalSelector {
             pos,
             selector_symbol: selector_nr,
+            ms_var_nr: None,
         }
     }
 
@@ -543,8 +709,8 @@ impl Term {
     }
 }
 
-/// TypeExpressionObj and its descendants. There is no object for
-/// wsReservedDscrType.
+/// TypeExpressionObj and its descendants. The object for
+/// wsReservedDscrType, MSReservedDscrTypeObj, is `ReservedDscrType`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Type {
     /// IncorrectTypeObj (wsErrorType)
@@ -650,11 +816,13 @@ pub enum Formula {
     },
     /// MultiPredicativeFormulaObj (wsMultiPredicativeFormula)
     MultiPredicative { pos: Position, scraps: Vec<Formula> },
-    /// PrivatePredicativeFormulaObj (wsPrivatePredicateFormula)
+    /// PrivatePredicativeFormulaObj (wsPrivatePredicateFormula);
+    /// MSPrivatePredicativeFormulaObj with `ms`
     PrivatePredicative {
         pos: Position,
         pred_id_nr: i32,
         args: Vec<Term>,
+        ms: Option<MsLocalDef>,
     },
     /// AttributiveFormulaObj (wsAttributiveFormula)
     Attributive {
@@ -773,6 +941,7 @@ impl Formula {
             pos,
             pred_id_nr,
             args,
+            ms: None,
         }
     }
 

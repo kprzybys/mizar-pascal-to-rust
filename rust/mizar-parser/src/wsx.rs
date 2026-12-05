@@ -9,6 +9,11 @@
 //! memory of the wrong object there. Likewise for nil pointers that the
 //! Pascal writer dereferences without a test.
 //!
+//! MSOutMizFileObj (first_identification.pas), the .msx writer, is this
+//! writer with `ms` set: the methods it overrides (Out_Label, Out_Variable,
+//! Out_SimpleTerm, ...) test `ms` first and then call the MS versions in
+//! `first_identification`.
+//!
 //! Side effect kept: Out_Block, Out_Item and Out_ItemContentsAttr set the
 //! scanner's global CurPos; the writer returns the last value it set (None
 //! if it set none) so that a caller can update its CurPos. The display on
@@ -74,7 +79,7 @@ fn seek_eof_lines(data: &[u8]) -> Vec<&[u8]> {
 
 /// Name lookup with Pascal's dynamic array indexing; an index outside the
 /// array (which Pascal does not check) gives the empty string.
-fn name_at(names: &[Vec<u8>], i: i32) -> &[u8] {
+pub(crate) fn name_at(names: &[Vec<u8>], i: i32) -> &[u8] {
     usize::try_from(i)
         .ok()
         .and_then(|i| names.get(i))
@@ -267,6 +272,8 @@ pub struct OutWsMizFile<'a> {
     pub tree: &'a WsTextProper,
     /// The last value the writer assigned to the global CurPos.
     pub cur_pos: Option<Position>,
+    /// The object is an MSOutMizFileObj (the .msx writer).
+    pub ms: bool,
 }
 
 impl<'a> OutWsMizFile<'a> {
@@ -278,10 +285,11 @@ impl<'a> OutWsMizFile<'a> {
             names,
             tree,
             cur_pos: None,
+            ms: false,
         }
     }
 
-    fn spelling(&mut self, s: &[u8]) {
+    pub(crate) fn spelling(&mut self, s: &[u8]) {
         self.stream.out_x_attr(At::AtSpelling.name(), s);
     }
 
@@ -439,6 +447,9 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_Variable
     pub fn out_variable(&mut self, var: &Variable) {
+        if self.ms {
+            return self.ms_out_variable(var);
+        }
         self.stream.out_x_el_start(El::ElVariable.name());
         self.stream.out_x_int_attr(At::AtIdNr.name(), var.ident);
         if self.mizar_appearance {
@@ -453,8 +464,18 @@ impl<'a> OutWsMizFile<'a> {
         self.out_variable(var);
     }
 
-    /// Out_ImplicitlyQualifiedVariable
-    pub fn out_implicitly_qualified_variable(&mut self, pos: Position, identifier: &Variable) {
+    /// Out_ImplicitlyQualifiedVariable (of an implicitly qualified segment)
+    pub fn out_implicitly_qualified_variable(&mut self, segm: &QualifiedSegment) {
+        if self.ms {
+            return self.ms_out_implicitly_qualified_variable(segm);
+        }
+        let QualifiedSegment::Implicit {
+            pos, identifier, ..
+        } = segm
+        else {
+            panic!("Out_ImplicitlyQualifiedVariable of an explicitly qualified segment")
+        };
+        let pos = *pos;
         let name =
             SEGMENT_KIND_NAME[crate::abstract_syntax::SegmentKind::IkImplQualifiedSegm as usize];
         self.stream.out_x_el_start(name);
@@ -467,9 +488,7 @@ impl<'a> OutWsMizFile<'a> {
     /// Out_VariableSegment
     pub fn out_variable_segment(&mut self, segm: &QualifiedSegment) {
         match segm {
-            QualifiedSegment::Implicit { pos, identifier } => {
-                self.out_implicitly_qualified_variable(*pos, identifier)
-            }
+            QualifiedSegment::Implicit { .. } => self.out_implicitly_qualified_variable(segm),
             QualifiedSegment::Explicit {
                 pos,
                 identifiers,
@@ -492,10 +511,14 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_PrivatePredicativeFormula
     pub fn out_private_predicative_formula(&mut self, frm: &Formula) {
+        if self.ms {
+            return self.ms_out_private_predicative_formula(frm);
+        }
         let Formula::PrivatePredicative {
             pos,
             pred_id_nr,
             args,
+            ..
         } = frm
         else {
             panic!("Out_PrivatePredicativeFormula of another formula")
@@ -665,7 +688,10 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_SimpleTerm
     pub fn out_simple_term(&mut self, trm: &Term) {
-        let Term::Simple { pos, ident } = trm else {
+        if self.ms {
+            return self.ms_out_simple_term(trm);
+        }
+        let Term::Simple { pos, ident, .. } = trm else {
             panic!("Out_SimpleTerm of another term")
         };
         self.stream.out_x_el_start(TERM_NAME[trm.sort() as usize]);
@@ -679,10 +705,14 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_PrivateFunctorTerm
     pub fn out_private_functor_term(&mut self, trm: &Term) {
+        if self.ms {
+            return self.ms_out_private_functor_term(trm);
+        }
         let Term::PrivateFunctor {
             pos,
             functor_ident,
             args,
+            ..
         } = trm
         else {
             panic!("Out_PrivateFunctorTerm of another term")
@@ -706,9 +736,13 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_InternalSelectorTerm
     pub fn out_internal_selector_term(&mut self, trm: &Term) {
+        if self.ms {
+            return self.ms_out_internal_selector_term(trm);
+        }
         let Term::InternalSelector {
             pos,
             selector_symbol,
+            ..
         } = trm
         else {
             panic!("Out_InternalSelectorTerm of another term")
@@ -931,6 +965,9 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_Locus
     pub fn out_locus(&mut self, locus: &Locus) {
+        if self.ms {
+            return self.ms_out_locus(locus);
+        }
         self.stream.out_x_el_start(El::ElLocus.name());
         self.stream.out_x_int_attr(At::AtIdNr.name(), locus.var_id);
         if self.mizar_appearance {
@@ -1069,6 +1106,9 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_Label: nothing for nil.
     pub fn out_label(&mut self, lab: Option<&Label>) {
+        if self.ms {
+            return self.ms_out_label(lab);
+        }
         if let Some(lab) = lab {
             self.stream.out_x_el_start(El::ElLabel.name());
             self.stream
@@ -1159,7 +1199,13 @@ impl<'a> OutWsMizFile<'a> {
     }
 
     /// Out_LocalReference
-    pub fn out_local_reference(&mut self, pos: Position, lab_id: i32) {
+    pub fn out_local_reference(&mut self, r: &Reference) {
+        if self.ms {
+            return self.ms_out_local_reference(r);
+        }
+        let Reference::Local { pos, lab_id, .. } = *r else {
+            panic!("Out_LocalReference of a library reference")
+        };
         self.stream
             .out_x_el_start(REFERENCE_KIND_NAME[ReferenceKind::LocalReference as usize]);
         self.stream.out_pos_as_attrs(pos);
@@ -1174,7 +1220,7 @@ impl<'a> OutWsMizFile<'a> {
     pub fn out_references(&mut self, refs: &[Reference]) {
         for r in refs {
             match r {
-                Reference::Local { pos, lab_id } => self.out_local_reference(*pos, *lab_id),
+                Reference::Local { .. } => self.out_local_reference(r),
                 Reference::Theorem {
                     pos,
                     article_nr,
@@ -1215,6 +1261,9 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_Link
     pub fn out_link(&mut self, linked: bool, link_pos: Position) {
+        if self.ms {
+            return self.ms_out_link(linked, link_pos);
+        }
         if linked {
             self.stream.out_x_el_start(El::ElLink.name());
             self.stream.out_pos_as_attrs(link_pos);
@@ -1224,11 +1273,15 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_SchemeJustification
     pub fn out_scheme_justification(&mut self, inf: &Justification) {
+        if self.ms {
+            return self.ms_out_scheme_justification(inf);
+        }
         let JustificationBody::Scheme {
             references,
             sch_file_nr,
             scheme_id_nr,
             scheme_inf_pos,
+            ..
         } = &inf.body
         else {
             panic!("Out_SchemeJustification of another justification")
@@ -1325,6 +1378,9 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_ReservationSegment
     pub fn out_reservation_segment(&mut self, res: &ReservationSegment) {
+        if self.ms {
+            return self.ms_out_reservation_segment(res);
+        }
         self.stream.out_x_el_start0(El::ElVariables.name());
         for v in &res.identifiers {
             self.out_reserved_variable(v);
@@ -1335,6 +1391,9 @@ impl<'a> OutWsMizFile<'a> {
 
     /// Out_SchemeNameInSchemeHead
     pub fn out_scheme_name_in_scheme_head(&mut self, sch: &Scheme) {
+        if self.ms {
+            return self.ms_out_scheme_name_in_scheme_head(sch);
+        }
         self.stream
             .out_x_int_attr(At::AtIdNr.name(), sch.scheme_id_nr);
         if self.mizar_appearance {

@@ -1,12 +1,11 @@
-//! The Rust counterpart of tests/msm/msmdrv.dpr, so far up to the .wsx
-//! file read back: does what the verifier's parsing phase does
-//! (kernel/verfinit.pas), reads the .wsx file back (Read_WSMizArticle, as
-//! MSMAnalyzer reads it) and writes it again, and stops.
+//! The Rust counterpart of tests/msm/msmdrv.dpr: does what the verifier's
+//! parsing and MSM phases do (kernel/verfinit.pas) and stops.
 //!   msmdrv [-options] article [environ]   (with article.dct, .prf, .frm)
-//! Writes article.wsx, .frx, .idx, .rwx (the .wsx read back and written
-//! again) and .err. The MSM stage (.msx, .ufr) is not ported yet. Options
-//! as mconsole.GetOptions; only -l (long lines) and -x (axioms allowed)
-//! matter here.
+//! Writes article.wsx, .frx, .idx, .msx, .err, article.rwx (the .wsx file
+//! read back and written again, as MSMAnalyzer reads it) and article.ufr
+//! (the formats collection the MSM stage leaves to the next one, stored
+//! like a .frx file). Options as mconsole.GetOptions; only -l (long lines)
+//! and -x (axioms allowed) matter here.
 
 use mizar_parser::errhan::Errors;
 use mizar_parser::mscanner::MScanner;
@@ -82,6 +81,7 @@ fn main() -> ExitCode {
         })
     };
     write(format!("{env_file_name}.frx"), &p.add.formats.store());
+    p.add.formats.done();
     let mut mizfiles = std::env::var("MIZFILES").unwrap_or_default();
     if !mizfiles.ends_with('/') {
         mizfiles.push('/');
@@ -115,6 +115,15 @@ fn main() -> ExitCode {
         eprintln!("Can't write {env_file_name}.rwx: {e}");
         return ExitCode::from(1);
     }
+    if let Err(e) = mizar_parser::first_identification::msm_analyzer(
+        &miz_file_name,
+        &mut p.err,
+        &mut p.add.formats,
+    ) {
+        eprintln!("Can't process {miz_file_name}.wsx: {e}");
+        return ExitCode::from(1);
+    }
+    write(format!("{env_file_name}.ufr"), &p.add.formats.store());
     write(format!("{miz_file_name}.err"), &p.err.text);
     ExitCode::SUCCESS
 }
