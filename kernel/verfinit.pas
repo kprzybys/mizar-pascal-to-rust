@@ -23,7 +23,7 @@ implementation
 uses
   mizenv,pcmizver,monitor,mconsole,mtime,_formats, parser, mscanner,
   parseraddition, wsmarticle, rsparser, first_identification, trans2analyzer
-  {$IFNDEF PDEBUG}, analyzer
+  {$IFNDEF PDEBUG}, rsanalyzer
    {$IFNDEF ADEBUG}, prepobj, prephan,  schemes
    {$ENDIF}
   {$ENDIF}
@@ -109,8 +109,7 @@ begin
     if not CheckerOnly then
      begin
       FollowingPass('Analyzer');
-      Analyze;
-      DisposeAnalyze;
+      AnalyzeArticle;
      end;
 {------------------ Checker ------------------------}
     {$IFNDEF ADEBUG}
@@ -149,8 +148,7 @@ begin
  TransferToAnalyzer;
 
  InitDisplayLine('Analyser');
- Analyze;
- DisposeAnalyze;
+ AnalyzeArticle;
  DisplayLine(CurPos.Line,ErrorNbr);
  CurPos.Line:=1;
 

@@ -6,6 +6,7 @@ license = "GPL-3.0-or-later"
 description = "The one static library the Pascal programs link: the C interfaces of the ported modules"
 
 [dependencies]
+mizar-kernel = { path = "../mizar-kernel" }
 mizar-numbers = { path = "../mizar-numbers" }
 mizar-parser = { path = "../mizar-parser" }
 mizar-scanner = { path = "../mizar-scanner" }
