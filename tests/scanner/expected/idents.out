@@ -1,0 +1,57 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 73 3 4 1 x
+T 73 4 4 3 y
+T 73 3 4 5 x
+T 73 5 4 7 z
+T 73 4 4 9 y
+T 73 3 4 11 x
+T 73 6 4 15 abc
+T 73 7 4 19 ABC
+T 73 8 4 23 Abc
+T 73 9 4 27 aBc
+T 73 3 4 29 x
+T 73 4 4 31 y
+T 215 0 5 7 reserve
+T 73 3 5 9 x
+T 157 0 5 13 for
+T 224 1 5 17 set
+T 59 0 5 18 ;
+T 157 0 6 3 for
+T 73 4 6 5 y
+T 44 0 6 6 ,
+T 73 3 6 8 x
+T 161 0 6 14 being
+T 224 1 6 18 set
+T 245 0 6 24 holds
+T 73 3 6 26 x
+T 61 1 6 28 =
+T 73 4 6 30 y
+T 59 0 6 31 ;
+T 73 10 7 21 a12345678901234567890
+T 73 11 7 27 alpha
+T 73 12 7 32 beta
+T 73 13 7 38 gamma
+T 73 11 7 44 alpha
+T 33 11 7 46 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="IDENTS" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="x"/>
+ <Symbol kind="I" nr="4" name="y"/>
+ <Symbol kind="I" nr="5" name="z"/>
+ <Symbol kind="I" nr="6" name="abc"/>
+ <Symbol kind="I" nr="7" name="ABC"/>
+ <Symbol kind="I" nr="8" name="Abc"/>
+ <Symbol kind="I" nr="9" name="aBc"/>
+ <Symbol kind="I" nr="10" name="a12345678901234567890"/>
+ <Symbol kind="I" nr="11" name="alpha"/>
+ <Symbol kind="I" nr="12" name="beta"/>
+ <Symbol kind="I" nr="13" name="gamma"/>
+</Symbols>

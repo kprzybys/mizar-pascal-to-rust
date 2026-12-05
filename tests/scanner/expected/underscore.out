@@ -1,0 +1,45 @@
+T 176 0 1 7 environ
+T 73 1 2 4 a_b
+T 73 2 2 7 _a
+T 73 3 2 10 a_
+T 73 4 2 13 __
+T 79 9 2 15 _
+T 73 5 2 20 a__b
+T 73 6 2 24 a_1
+T 178 0 3 5 begin
+T 73 7 4 2 a
+T 79 9 4 3 _
+T 73 8 4 4 b
+T 79 9 4 6 _
+T 73 7 4 7 a
+T 73 7 4 9 a
+T 79 9 4 10 _
+T 79 9 4 12 _
+T 79 9 4 13 _
+T 79 9 4 15 _
+T 73 7 4 17 a
+T 79 9 4 18 _
+T 79 9 4 19 _
+T 73 8 4 20 b
+T 73 7 4 22 a
+T 79 9 4 23 _
+T 78 1 4 24 1
+T 73 9 4 26 x
+T 79 9 4 27 _
+T 79 9 4 29 _
+T 73 9 4 30 x
+T 33 9 4 32 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="UNDERSCORE" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="a_b"/>
+ <Symbol kind="I" nr="2" name="_a"/>
+ <Symbol kind="I" nr="3" name="a_"/>
+ <Symbol kind="I" nr="4" name="__"/>
+ <Symbol kind="I" nr="5" name="a__b"/>
+ <Symbol kind="I" nr="6" name="a_1"/>
+ <Symbol kind="I" nr="7" name="a"/>
+ <Symbol kind="I" nr="8" name="b"/>
+ <Symbol kind="I" nr="9" name="x"/>
+</Symbols>

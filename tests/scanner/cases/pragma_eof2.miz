@@ -1,0 +1,6 @@
+environ
+ vocabularies TEST;
+begin
+x = y;
+::$EOF and more text
+z;

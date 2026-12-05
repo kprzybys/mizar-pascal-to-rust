@@ -1,0 +1,27 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 90 1 4 2 $1
+T 90 2 4 5 $2
+T 90 10 4 9 $10
+T 90 1 4 12 $1
+T 78 1 4 13 1
+T 63 203 4 15 $
+T 73 3 4 16 0
+T 63 203 4 18 $
+T 63 203 4 20 $
+T 90 1 4 22 $1
+T 73 4 4 24 x
+T 90 1 4 26 $1
+T 33 1 4 28 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="SPELLINGS" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="0"/>
+ <Symbol kind="I" nr="4" name="x"/>
+</Symbols>

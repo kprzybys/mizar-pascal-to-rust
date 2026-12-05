@@ -1,0 +1,7 @@
+environ
+ vocabularies TEST;
+begin
+x = y;
+::$EOF
+z = w;
+not read;

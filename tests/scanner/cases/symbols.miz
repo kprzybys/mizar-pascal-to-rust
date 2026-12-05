@@ -1,0 +1,14 @@
+environ
+ vocabularies TEST;
+begin
++ ++ +++ ++++ +-+ +- +-+- -+ \/ /\ \/\ /\/
+< <= <=> <=< <=>= <> =< ==
+. .. ... .... ..... .= ..= .|. |. .| |
+Element Elements Elem element Element+ Element_x
+empty emptyx non-empty non-emptyx non- non empty
+a+ a+b a ab Ab Abc A Ab+ a+a+
+* ** *** **** ***** x*y x**y
+[: :] [:x,y:] [:[:a:]:] (# #) (#x#)
+c= c=x c c== xc=y
+"a" 'b' a' a"
+x+y+z (x)(y) x;y;z {x}[y](z)

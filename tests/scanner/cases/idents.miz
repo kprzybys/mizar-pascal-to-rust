@@ -1,0 +1,7 @@
+environ
+ vocabularies TEST;
+begin
+x y x z y x abc ABC Abc aBc x y
+reserve x for set;
+for y, x being set holds x = y;
+a12345678901234567890 alpha beta gamma alpha

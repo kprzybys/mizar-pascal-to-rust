@@ -1,0 +1,95 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 73 3 4 79 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+T 73 4 5 80 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+T 73 5 6 81 zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz
+T 73 6 7 1 a
+T 61 1 7 3 =
+T 73 7 7 5 b
+T 59 0 7 6 ;
+T 73 6 7 8 a
+T 61 1 7 10 =
+T 73 7 7 12 b
+T 59 0 7 13 ;
+T 73 6 7 15 a
+T 61 1 7 17 =
+T 73 7 7 19 b
+T 59 0 7 20 ;
+T 73 6 7 22 a
+T 61 1 7 24 =
+T 73 7 7 26 b
+T 59 0 7 27 ;
+T 73 6 7 29 a
+T 61 1 7 31 =
+T 73 7 7 33 b
+T 59 0 7 34 ;
+T 73 6 7 36 a
+T 61 1 7 38 =
+T 73 7 7 40 b
+T 59 0 7 41 ;
+T 73 6 7 43 a
+T 61 1 7 45 =
+T 73 7 7 47 b
+T 59 0 7 48 ;
+T 73 6 7 50 a
+T 61 1 7 52 =
+T 73 7 7 54 b
+T 59 0 7 55 ;
+T 73 6 7 57 a
+T 61 1 7 59 =
+T 73 7 7 61 b
+T 59 0 7 62 ;
+T 73 6 7 64 a
+T 61 1 7 66 =
+T 73 7 7 68 b
+T 59 0 7 69 ;
+T 73 6 7 71 a
+T 61 1 7 73 =
+T 73 7 7 75 b
+T 59 0 7 76 ;
+T 73 6 7 78 a
+T 61 1 7 80 =
+T 73 7 7 82 b
+T 59 0 7 83 ;
+T 73 6 7 85 a
+T 61 1 7 87 =
+T 73 7 7 89 b
+T 59 0 7 90 ;
+T 73 6 7 92 a
+T 61 1 7 94 =
+T 73 7 7 96 b
+T 59 0 7 97 ;
+T 73 6 7 99 a
+T 61 1 7 101 =
+T 73 7 7 103 b
+T 59 0 7 104 ;
+T 73 8 8 78 qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+T 73 9 8 80 r
+T 73 10 9 79 qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+T 73 9 9 81 r
+T 73 11 10 300 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+T 73 12 11 70 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+T 73 13 12 4 last
+T 59 0 12 5 ;
+T 33 0 12 7 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="LONG_LINES_L" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"/>
+ <Symbol kind="I" nr="4" name="yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"/>
+ <Symbol kind="I" nr="5" name="zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"/>
+ <Symbol kind="I" nr="6" name="a"/>
+ <Symbol kind="I" nr="7" name="b"/>
+ <Symbol kind="I" nr="8" name="qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"/>
+ <Symbol kind="I" nr="9" name="r"/>
+ <Symbol kind="I" nr="10" name="qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"/>
+ <Symbol kind="I" nr="11" name="wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"/>
+ <Symbol kind="I" nr="12" name="nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"/>
+ <Symbol kind="I" nr="13" name="last"/>
+</Symbols>
