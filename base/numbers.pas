@@ -83,7 +83,7 @@ uses mizenv
 
 // Rust static library and the system libraries it needs
 // (cargo rustc -- --print native-static-libs).
-{$linklib mizar_numbers}
+{$linklib mizar_ffi}
 {$linklib gcc_s}
 {$linklib util}
 {$linklib rt}
