@@ -48,6 +48,30 @@ pub enum TermSort {
     WsExactlyTerm,
 }
 
+impl TermSort {
+    /// All sorts in their Pascal (ordinal) order.
+    pub const ALL: [TermSort; 18] = [
+        TermSort::WsErrorTerm,
+        TermSort::WsPlaceholderTerm,
+        TermSort::WsNumeralTerm,
+        TermSort::WsSimpleTerm,
+        TermSort::WsPrivateFunctorTerm,
+        TermSort::WsInfixTerm,
+        TermSort::WsCircumfixTerm,
+        TermSort::WsAggregateTerm,
+        TermSort::WsForgetfulFunctorTerm,
+        TermSort::WsInternalForgetfulFunctorTerm,
+        TermSort::WsSelectorTerm,
+        TermSort::WsInternalSelectorTerm,
+        TermSort::WsQualificationTerm,
+        TermSort::WsGlobalChoiceTerm,
+        TermSort::WsSimpleFraenkelTerm,
+        TermSort::WsFraenkelTerm,
+        TermSort::WsItTerm,
+        TermSort::WsExactlyTerm,
+    ];
+}
+
 /// FormulaSort
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FormulaSort {
@@ -69,6 +93,30 @@ pub enum FormulaSort {
     WsBiconditionalFormula,
     WsFlexaryConjunctiveFormula,
     WsFlexaryDisjunctiveFormula,
+}
+
+impl FormulaSort {
+    /// All sorts in their Pascal (ordinal) order.
+    pub const ALL: [FormulaSort; 18] = [
+        FormulaSort::WsErrorFormula,
+        FormulaSort::WsThesis,
+        FormulaSort::WsContradiction,
+        FormulaSort::WsRightSideOfPredicativeFormula,
+        FormulaSort::WsPredicativeFormula,
+        FormulaSort::WsMultiPredicativeFormula,
+        FormulaSort::WsPrivatePredicateFormula,
+        FormulaSort::WsAttributiveFormula,
+        FormulaSort::WsQualifyingFormula,
+        FormulaSort::WsUniversalFormula,
+        FormulaSort::WsExistentialFormula,
+        FormulaSort::WsNegatedFormula,
+        FormulaSort::WsConjunctiveFormula,
+        FormulaSort::WsDisjunctiveFormula,
+        FormulaSort::WsConditionalFormula,
+        FormulaSort::WsBiconditionalFormula,
+        FormulaSort::WsFlexaryConjunctiveFormula,
+        FormulaSort::WsFlexaryDisjunctiveFormula,
+    ];
 }
 
 /// AdjectiveSort

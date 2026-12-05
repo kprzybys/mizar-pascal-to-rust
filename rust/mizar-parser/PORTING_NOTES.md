@@ -71,3 +71,79 @@ object is changed after being shared, so this gives the Pascal output.
   read from the code, not exercised by a test.
 - Without the proof pragma a scheme gets a synthetic `thus thesis` item with
   a skipped proof (StartSchemeDemonstration).
+
+# The .wsx reader: notes
+
+Ported: InWSMizFileObj, Read_WSMizArticle, InitWSLookupTables /
+DisposeWSLookupTables and the Str2... look-ups of base/wsmarticle.pas
+(src/wsx_reader.rs); XMLScannObj and XMLParserObj of base/xml_parser.pas
+and XMLInStreamObj, XMLToStr of base/xml_inout.pas (src/xml_parser.rs).
+src/bin/msmdrv.rs is tests/msm/msmdrv.dpr up to the .rwx file (the .wsx
+read back and written again); the MSM stage (.msx, .ufr) is not ported yet.
+
+Acceptance: `OUTEXTS=rwx tests/parser/run_mml.sh parse` over
+`work/parse_inputs` (1822 articles) with msmdrv and the Pascal
+`harness/msmdrv_pascal`: no differences.
+
+Design: the reader keeps the scanner's global CurPos as `cur_pos`
+(`read_wsx` returns its last value). Items and blocks go into the arenas of
+WsTextProper in Pascal allocation order. Where Pascal leaves a function
+result undefined (Read_VariableSegment, Read_FunctorPattern,
+Read_RegularStatement, Read_Justification at an end tag, Str2PropertyKind,
+Str2CorrectnessKind for unknown names) or stores a nil pattern that is
+dereferenced later, the Rust reader panics. Bad XML and a missing required
+attribute (run-time errors in Pascal) are panics as well. Not ported: the
+display on screen (nDisplayInformationOnScreen), NextTag, AcceptStartState,
+AcceptEndState, and FPC Val's hexadecimal/octal/binary prefixes.
+
+## Quirks preserved (do not "fix")
+
+- The XML scanner works on lines: tokens and attribute values end at the
+  line end. GetToken skips blanks after the opening `"` of a value, so
+  leading spaces and tabs of attribute values are lost. Entities are not
+  decoded (only XMLToStr does it, for the pragma spelling).
+- A repeated attribute name is not inserted again (sorted list without
+  duplicates), and SetAttributeValue sets the value of the attribute
+  inserted *last*: the repeated attribute's value overwrites the previous
+  attribute's.
+- End tags change neither nElName nor nAttrVals: after an end tag both are
+  those of the last start tag. Read_StraightforwardJustification tests for
+  Link by nElName alone, itChoice tests for Proposition by nElName alone
+  (also at the end of Conditions), and itCorrectness reads the condition of
+  an empty element after its end.
+- GetAttrPos gives 1,1 unless both line and col are present; values that
+  Val rejects give 0.
+- Read_Proposition never assigns lPos: nSntPos is an uninitialized local
+  in Pascal, 0,0 here (the writer does not write it).
+- Read_Justification takes any other element (a Block) as a proof at the
+  global CurPos, without consuming it.
+- itReduction: the first term read becomes nNewTerm and the second
+  nOriginTerm (Init(lPos,Read_Term,lTrm)), so the .rwx file has the two
+  terms of every reduction swapped against the .wsx file.
+- itPragma: the spelling goes through XMLToStr, which decodes `&#xHH;`
+  and trims characters <= ' ' at both ends (SysUtils.Trim).
+- itChoice: without a Proposition the conditions list is nil in Pascal
+  (the Pascal writer would dereference it); here it is empty.
+- itCorrCond and itCorrectness get their content in Read_ItemContentsAttr
+  at CurPos with a nil justification, which Read_ItemContents fills in; if
+  the item element is empty it stays nil in Pascal. Rust has no nil
+  justification: an infError justification at CurPos stands for it.
+  For itCorrectness Pascal stores the justification through a cast to
+  CorrectnessConditionPtr; the field is in the common ancestor
+  CorrectnessObj, so the cast is harmless.
+- Predicate, functor, mode and attribute definitions, notations,
+  property, reduction, identify and the existential assumption are created
+  at CurPos (the item position); IdentifyRegistrationObj is created before
+  the loci equalities, whose loop then reuses lPos.
+- Read_ItemContents leaves nContent nil when no branch matches (itDefMode
+  without Expandable-/Standard-Mode, itCluster and the assumptions with an
+  unknown element, itPropertyRegistration other than sethood); Read_Item
+  then skips the item's elements up to a Block or the item end.
+- Read_References never consumes an element of another name (endless
+  loop on such input).
+- Read_Pattern gives nil for Structure-Pattern and unknown names.
+- In a conditional definiens the shape attribute decides term or formula
+  for all partial definientia and the otherwise part.
+- Read_Term reads the position of the right circumflex symbol and drops it.
+- DisposeWSLookupTables does not dispose PatternKindLookupTable (a leak,
+  without effect here).

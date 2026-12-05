@@ -14,6 +14,8 @@
 //! - `wsm`: blocks, items and their contents (the wsMizArticle tree)
 //! - `xml`: the XML output stream and names (xml_inout.pas, xml_dict.pas)
 //! - `wsx`: the .wsx writer (OutWSMizFileObj, Write_WSMizArticle)
+//! - `xml_parser`: the XML input (xml_parser.pas, input half of xml_inout.pas)
+//! - `wsx_reader`: the .wsx reader (InWSMizFileObj, Read_WSMizArticle)
 //!
 //! Strings are byte strings, as in Pascal.
 
@@ -28,7 +30,10 @@ pub mod pragmas;
 pub mod syntax;
 pub mod wsm;
 pub mod wsx;
+pub mod wsx_reader;
 pub mod xml;
+pub mod xml_parser;
 
 pub use mizar_scanner::Position;
 pub use wsx::{write_ws_miz_article, write_wsx, ScannerNames};
+pub use wsx_reader::{read_ws_miz_article, read_wsx};
