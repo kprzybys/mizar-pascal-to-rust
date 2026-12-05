@@ -20,6 +20,7 @@
 //! Strings are byte strings, as in Pascal.
 
 pub mod abstract_syntax;
+pub mod block_and_item;
 pub mod errhan;
 pub mod ffi;
 pub mod formats;
@@ -28,6 +29,7 @@ pub mod parser;
 pub mod parseraddition;
 pub mod pragmas;
 pub mod syntax;
+pub mod within_expr;
 pub mod wsm;
 pub mod wsx;
 pub mod wsx_reader;
