@@ -23,7 +23,9 @@
 #   SRC       directory with the articles' .miz files (prepare; default:
 #             MIZFILES/mml)
 #   ARTICLES  file with article names, instead of mml.lar (prepare)
-#   RUNNER, PUEUE_WINDOW, JOBS   how prepare runs makeenv, see run_each.sh
+#   RUNNER, PUEUE_WINDOW, JOBS   how prepare and parse run their tasks
+#             (one per article), see run_each.sh
+#   TIMEOUT   seconds allowed to PARSDRV per article (parse; default 600)
 set -eu
 export LC_ALL=C
 
@@ -47,12 +49,12 @@ prepare_one() {
 
 parse_one() {
   a=$1
-  d=$OUT/tmp
+  d=$OUT/tmp/$a
   rm -rf "$d"
   mkdir -p "$d"
   for e in $EXTS; do [ ! -f "$INPUTS/$a.$e" ] || cp "$INPUTS/$a.$e" "$d/"; done
   rc=0
-  (cd "$d" && timeout 600 "$PARSDRV" "$a") > /dev/null 2>&1 || rc=$?
+  (cd "$d" && timeout "${TIMEOUT:-600}" "$PARSDRV" "$a") > /dev/null 2>&1 || rc=$?
   {
     for e in ${OUTEXTS:-wsx frx idx err}; do
       echo "== $e"
@@ -60,11 +62,13 @@ parse_one() {
     done
     echo "RC $rc"
   } | sha256sum | cut -d' ' -f1 > "$OUT/$a.sha256"
-  printf '%s\t%s\t%s\n' "$a" "$rc" "$(cat "$d/$a.err" 2>/dev/null | wc -l)" >> "$OUT/counts.tsv"
+  printf '%s\t%s\t%s\n' "$a" "$rc" "$(cat "$d/$a.err" 2>/dev/null | wc -l)" > "$OUT/res/$a.tsv"
+  rm -rf "$d"
 }
 
 case "${1:-}" in
   --prepare-one) prepare_one "$2"; exit 0 ;;
+  --parse-one) parse_one "$2"; exit 0 ;;
   prepare)
     INPUTS=$(mkdir -p "$2" && cd "$2" && pwd)
     export INPUTS MIZFILES EXTS SRC BIN=${BIN:-$ROOT/bin}
@@ -80,12 +84,13 @@ case "${1:-}" in
   parse)
     INPUTS=$(cd "$2" && pwd)
     OUT=$(mkdir -p "$3" && cd "$3" && pwd)
-    rm -f "$OUT"/*.sha256 "$OUT/counts.tsv"
-    for f in "$INPUTS"/*.miz; do
-      parse_one "$(basename "$f" .miz)"
-    done
-    rm -rf "$OUT/tmp"
-    sort -o "$OUT/counts.tsv" "$OUT/counts.tsv"
+    rm -rf "$OUT"/*.sha256 "$OUT/counts.tsv" "$OUT/res" "$OUT/tmp"
+    mkdir -p "$OUT/res" "$OUT/tmp"
+    export INPUTS OUT MIZFILES EXTS OUTEXTS PARSDRV TIMEOUT
+    for f in "$INPUTS"/*.miz; do basename "$f" .miz; done > "$OUT/articles.txt"
+    "$ROOT/tests/mml/run_each.sh" parse "$OUT/articles.txt" "$SELF" --parse-one
+    cat "$OUT"/res/*.tsv | sort > "$OUT/counts.tsv"
+    rm -rf "$OUT/res" "$OUT/tmp" "$OUT/articles.txt"
     awk -F'\t' '{ n++; e += $3; if ($3 > 0) witherr++; if ($2 != 0) bad++ }
       END { printf "parsed %d articles, %d with errors (%d errors), %d nonzero exits\n", n, witherr, e, bad }' \
       "$OUT/counts.tsv"
