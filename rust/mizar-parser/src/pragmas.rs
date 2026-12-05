@@ -1,7 +1,9 @@
-//! Port of the parser part of base/pragmas.pas: SetParserPragma (the
-//! proof pragma $P+/$P-, ProofPragma) and CanceledPragma. The verifier
-//! pragmas (InsertPragma, CompletePragmas and their sets) are not used by
-//! the parser and are not ported.
+//! Port of base/pragmas.pas: SetParserPragma (the proof pragma $P+/$P-;
+//! ProofPragma is `Parser::proof_pragma`), CanceledPragma, and the
+//! verifier pragmas of the transfer stage, InsertPragma and
+//! CompletePragmas with their tables (`PragmaTables`).
+
+use crate::mobjects::{NatFunc, NatSet};
 
 /// SetParserPragma: the new value of ProofPragma.
 pub fn set_parser_pragma(prg: &[u8], proof_pragma: &mut bool) {
@@ -44,4 +46,73 @@ pub fn canceled_pragma(prg: &[u8], nbr: i32) -> (u8, i32) {
         }
     }
     (kind, nbr)
+}
+
+/// The tables of the verifier pragmas (unit variables of pragmas.pas).
+#[derive(Clone, Debug, Default)]
+pub struct PragmaTables {
+    /// VerifyPragmaOn: the lines of the $V+ pragmas
+    pub verify_pragma_on: NatSet,
+    /// VerifyPragmaOff: the lines of the $V- pragmas
+    pub verify_pragma_off: NatSet,
+    /// VerifyPragmaIntervals
+    pub verify_pragma_intervals: NatFunc,
+    /// SchemePragmaOn: the lines of the $S+ pragmas
+    pub scheme_pragma_on: NatSet,
+    /// SchemePragmaOff: the lines of the $S- pragmas
+    pub scheme_pragma_off: NatSet,
+    /// SchemePragmaIntervals
+    pub scheme_pragma_intervals: NatFunc,
+}
+
+/// CompletePragmas for one kind: every Off line a gets the interval to the
+/// first On line b >= a, or to aLine if there is none.
+fn complete_intervals(on: &NatSet, off: &NatSet, intervals: &mut NatFunc, line: i32) {
+    for &a in &off.items {
+        let mut f = false;
+        for &b in &on.items {
+            if b >= a {
+                intervals.assign(a, b);
+                f = true;
+                break;
+            }
+        }
+        if !f {
+            intervals.assign(a, line);
+        }
+    }
+}
+
+impl PragmaTables {
+    /// InsertPragma
+    pub fn insert_pragma(&mut self, line: i32, prg: &[u8]) {
+        if prg.starts_with(b"$V+") {
+            self.verify_pragma_on.insert_elem(line);
+        }
+        if prg.starts_with(b"$V-") {
+            self.verify_pragma_off.insert_elem(line);
+        }
+        if prg.starts_with(b"$S+") {
+            self.scheme_pragma_on.insert_elem(line);
+        }
+        if prg.starts_with(b"$S-") {
+            self.scheme_pragma_off.insert_elem(line);
+        }
+    }
+
+    /// CompletePragmas
+    pub fn complete_pragmas(&mut self, line: i32) {
+        complete_intervals(
+            &self.verify_pragma_on,
+            &self.verify_pragma_off,
+            &mut self.verify_pragma_intervals,
+            line,
+        );
+        complete_intervals(
+            &self.scheme_pragma_on,
+            &self.scheme_pragma_off,
+            &mut self.scheme_pragma_intervals,
+            line,
+        );
+    }
 }

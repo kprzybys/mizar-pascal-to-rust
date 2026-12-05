@@ -258,3 +258,80 @@ Quirks preserved:
   ProcessingArticleObj); Process_Justification does nothing for
   infSkippedProof; Process_Item does not set CurPos to the block end
   before Process_FinishBlock and stacks nothing for items.
+
+## The stage
+
+Ported, behaviour reproduced (acceptance: `OUTEXTS="par ref err prg ufr"
+tests/parser/run_mml.sh parse` over `work/trans_inputs`, 1862 articles
+(MML, 300 mut_* with syntax errors, 40 prg_* with pragma lines), with
+transdrv, without and with TRANSDRV_EXPORTER=1: no differences to
+`work/trans_golden` and `work/trans_golden_exp`, counts.tsv included):
+
+| Pascal | Rust |
+|---|---|
+| kernel/trans2analyzer.pas (Transfer2AnalyserObj, Transfer2ExporterObj, CheckClusterTermObj, the Store procedures, Transfer2Analyzer, Transfer2Exporter) | src/trans2analyzer.rs |
+| kernel/inout.pas (MizOutStream, the output side) | src/inout.rs |
+| kernel/lexicon.pas (the ik... characters written) | src/lexicon.rs |
+| base/pragmas.pas (InsertPragma, CompletePragmas and the tables) | src/pragmas.rs (`PragmaTables`) |
+| base/mobjects.pas (NatFunc, BinIntFunc as used here) | src/mobjects.rs |
+| tests/trans/transdrv.dpr | src/bin/transdrv.rs |
+
+Design: Transfer2ExporterObj is `Transfer2Analyser` with `exporter` set;
+its overriding methods are the `t2e_` methods, which call the `t2a_` ones
+of Transfer2AnalyserObj for `inherited` (Process_Justification,
+Process_RegularStatement, Process_Scheme and Process_DiffuseStatement test
+the flag in place). The globals the stage uses (OutFile, gFormatsColl,
+TheoReferNbr/DefReferNbr/SchReferNbr, the pragma tables, CurPos,
+gConstVarNbr, gSchemeDemonstration) are fields of it or are passed in
+`TransferFiles`. MizOutStream keeps the bytes and writes them in Done.
+ProofPragma, set by the parser, is `Parser::proof_pragma`.
+CheckClusterTermObj changes nTermSort of a choice or Fraenkel term to
+wsErrorTerm; here the term is replaced by an error term at its position,
+which is walked and written alike.
+
+Not ported: the display on screen, MizOutStream other than the output
+operations the stage calls. Run-time errors (nil or mismatched content,
+nil definiens label, an empty conditional definiens list, a multi-
+predicative formula whose scraps are not predicative) are panics; none
+occurs in the test set.
+
+Quirks preserved:
+
+- Process_ItemsContent does nothing for an item without content: the
+  itAxiom and itSection cases are never reached (no .par output for them).
+- StoreAdjective of a doubly negated adjective passes `true` on, so
+  `non non A` is written as negative.
+- StoreFormula writes only the position for a RightSideOfPredicative
+  formula outside a multi-predicative one; StoreTerm writes nothing for an
+  internal forgetful functor term and only the number for a simple term
+  whose kind is not a variable kind.
+- StoreResDesType drops the substitutions of free and reserved variables
+  with Y2 = 0.
+- In a multi-predicative formula the right-argument count of the first
+  scrap is read through PredicativeFormulaPtr (the shared prefix with
+  RightSideOfPredicativeFormulaObj).
+- itReduction writes nOriginTerm, then nNewTerm, as the reader filled
+  them (see the reduction term swap of the .msx round trip).
+- itDefStruct writes the fields as `I0`, the selector locus as
+  gConstVarNbr+1, looks up the G and J formats (0 if absent) before
+  collecting the G format, and collects the U formats.
+- Process_SchemeJustification counts the scheme only and does not walk the
+  references, so library references in `from` justifications are not in
+  the .ref file; a scheme of the article is counted by nSchemeNr only when
+  nSchemeIdNr > 0.
+- TheoReferNbr and DefReferNbr start with an entry (0,0,0) that the .ref
+  file skips (written from index 1); SchReferNbr's (0,0,0) is written.
+- A `$CS`/`$CT` pragma in any block (nBlockPtr <> nil) gives error 278 and
+  is still written as canceled items.
+- CheckClusterTermObj makes the term an error term before walking it, so
+  the subterms of a reported choice or Fraenkel term are not checked; the
+  checks apply to all subterms otherwise (also inside simple Fraenkel
+  terms and types).
+- CompletePragmas gets the line of CurPos after the walk: the end of the
+  last top-level item (1 if there is none).
+- Transfer2ExporterObj: Process_FinishBlock does not restore gConstVarNbr
+  after the diffuse, hereby, case and suppose blocks it skips; Done does
+  not call CompletePragmas, writes no .ref file and does not dispose the
+  tree (it does not call the inherited Done); `$SECTION` pragmas are
+  skipped and the other pragmas go through CanceledPragma a second time in
+  the inherited method.

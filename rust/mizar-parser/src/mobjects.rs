@@ -6,6 +6,9 @@
 //! - `IntSet`: a sorted set of integers (IntSequence descendant)
 //! - `NatSeq`: a sequence of integers (pairs (index, value) in Pascal)
 //! - `Int2PairOfIntFunc`: a function X -> (Y1, Y2), sorted by X
+//! - `NatFunc`: a function X -> Y, sorted by X (the pragma intervals)
+//! - `BinIntFunc`: a function (X1, X2) -> Y, sorted by (X1, X2) (the
+//!   reference counters of the transfer stage)
 //!
 //! Run-time errors of these objects (RunError) are panics.
 
@@ -154,6 +157,96 @@ impl Int2PairOfIntFunc {
             self.list.insert(i, Int2PairOfInt { x, y1, y2 });
         } else if self.list[i].y1 != y1 || self.list[i].y2 != y2 {
             panic!("Int2PairOfIntFunc.Assign: duplicate (RunError)");
+        }
+    }
+}
+
+/// NatFunc (InitNatFunc): pairs (X, Y) sorted by X, X unique.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NatFunc {
+    /// Items^[i] (X, Y)
+    pub items: Vec<(i32, i32)>,
+    /// nConsistent
+    pub consistent: bool,
+}
+
+impl Default for NatFunc {
+    fn default() -> NatFunc {
+        NatFunc {
+            items: Vec::new(),
+            consistent: true,
+        }
+    }
+}
+
+impl NatFunc {
+    /// Count
+    pub fn count(&self) -> usize {
+        self.items.len()
+    }
+
+    /// Assign: inserts (x, y); if x is present with another value the
+    /// function is Refuted (emptied, nConsistent false); nothing once it
+    /// is not consistent.
+    pub fn assign(&mut self, x: i32, y: i32) {
+        if self.consistent {
+            let i = self.items.partition_point(|&(e, _)| e < x);
+            if i < self.items.len() && self.items[i].0 == x {
+                if self.items[i].1 != y {
+                    // Refuted
+                    self.items.clear();
+                    self.consistent = false;
+                }
+                return;
+            }
+            self.items.insert(i, (x, y));
+        }
+    }
+}
+
+/// IntTriplet
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct IntTriplet {
+    pub x1: i32,
+    pub x2: i32,
+    pub y: i32,
+}
+
+/// BinIntFunc: sorted by (X1, X2).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BinIntFunc {
+    /// fList^[0..fCount-1]
+    pub list: Vec<IntTriplet>,
+}
+
+impl BinIntFunc {
+    /// Search: (found, index of the first pair not less than (x1, x2)).
+    fn search(&self, x1: i32, x2: i32) -> (bool, usize) {
+        let i = self.list.partition_point(|e| (e.x1, e.x2) < (x1, x2));
+        (
+            i < self.list.len() && (self.list[i].x1, self.list[i].x2) == (x1, x2),
+            i,
+        )
+    }
+
+    /// Assign: inserts (x1, x2, y); nothing if present with the same
+    /// value, a run-time error (coDuplicate) if present with another.
+    pub fn assign(&mut self, x1: i32, x2: i32, y: i32) {
+        let (found, i) = self.search(x1, x2);
+        if !found {
+            self.list.insert(i, IntTriplet { x1, x2, y });
+        } else if self.list[i].y != y {
+            panic!("BinIntFunc.Assign: duplicate (RunError)");
+        }
+    }
+
+    /// Up: increments the value of (x1, x2), inserting it with 1.
+    pub fn up(&mut self, x1: i32, x2: i32) {
+        let (found, i) = self.search(x1, x2);
+        if found {
+            self.list[i].y += 1;
+        } else {
+            self.list.insert(i, IntTriplet { x1, x2, y: 1 });
         }
     }
 }

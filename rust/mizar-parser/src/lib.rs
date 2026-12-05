@@ -7,7 +7,7 @@
 //! - `syntax`: the kinds of base/syntax.pas (BlockKind, ItemKind, ExpKind)
 //! - `mscanner`: token kinds and the scanner interface of base/mscanner.pas
 //! - `errhan`: the error file of base/errhan.pas
-//! - `pragmas`: the parser pragmas of base/pragmas.pas
+//! - `pragmas`: base/pragmas.pas (the parser and verifier pragmas)
 //! - `parser`: base/parser.pas
 //! - `parseraddition`: base/parseraddition.pas (the tree building)
 //! - `abstract_syntax`: terms, types, formulas, adjectives, segments
@@ -16,6 +16,10 @@
 //! - `wsx`: the .wsx writer (OutWSMizFileObj, Write_WSMizArticle)
 //! - `xml_parser`: the XML input (xml_parser.pas, input half of xml_inout.pas)
 //! - `wsx_reader`: the .wsx reader (InWSMizFileObj, Read_WSMizArticle)
+//! - `block_and_item`, `within_expr`, `first_identification`, `mobjects`:
+//!   the MSM stage (first identification), the .msx writer and reader
+//! - `trans2analyzer`, `inout`, `lexicon`: the transfer stage (.par and
+//!   .ref files) and the pragma tables of `pragmas`
 //!
 //! Strings are byte strings, as in Pascal.
 
@@ -25,12 +29,15 @@ pub mod errhan;
 pub mod ffi;
 pub mod first_identification;
 pub mod formats;
+pub mod inout;
+pub mod lexicon;
 pub mod mobjects;
 pub mod mscanner;
 pub mod parser;
 pub mod parseraddition;
 pub mod pragmas;
 pub mod syntax;
+pub mod trans2analyzer;
 pub mod within_expr;
 pub mod wsm;
 pub mod wsx;
