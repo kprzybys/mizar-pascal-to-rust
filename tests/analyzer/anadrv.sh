@@ -15,8 +15,10 @@
 #   EXTS=... PARSDRV=tests/analyzer/anadrv.sh OUTEXTS="xml err" \
 #     tests/parser/run_mml.sh parse work/ana_inputs work/ana_golden
 #   EXTS=... ANADRV_EXPORTER=1 PARSDRV=tests/analyzer/anadrv.sh \
-#     OUTEXTS="xml err dfr dno dco dcl did drd dpr def" \
-#     tests/parser/run_mml.sh parse work/ana_inputs work/ana_golden_exp
+#     OUTEXTS="xml err dfr dno dco dcl did drd dpr def the sch" \
+#     tests/parser/run_mml.sh parse work/ana_inputs work/ana_golden_expfull
+# (.the and .sch check the exporter's Pascal steps after the analyzer.)
+# The console output is not compared.
 if [ "${ANADRV_EXPORTER:-}" = 1 ]; then
   exec "$MIZBIN/exporter" -q "$1"
 fi

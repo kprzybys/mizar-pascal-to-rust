@@ -77,6 +77,9 @@ pub struct Kernel {
     // The globals the analyzer adds (correl, generato, errhan, inout).
     /// The errors file and ErrorNbr (errhan)
     pub err: Errors,
+    /// StopOnError (mconsole): errhan's Error halts the program at the
+    /// first error; here it panics "StopOnError" after recording it
+    pub stop_on_error: bool,
     /// CurPos (errhan), set by InFile.InPos
     pub cur_pos: Position,
     /// InFile (inout): the .par file
@@ -158,6 +161,7 @@ impl Kernel {
             definientia: Vec::new(),
             properties_list: Vec::new(),
             err: Errors::default(),
+            stop_on_error: false,
             cur_pos: Position { line: 1, col: 1 },
             infile: None,
             term_scope: 0,
@@ -192,12 +196,14 @@ impl Kernel {
     /// Error (errhan, with PutError = WriteError)
     pub fn error(&mut self, pos: Position, nr: i32) {
         self.err.error(pos, nr);
+        if self.stop_on_error {
+            panic!("StopOnError");
+        }
     }
 
     /// ErrImm: an error at CurPos
     pub fn err_imm(&mut self, nr: i32) {
-        let pos = self.cur_pos;
-        self.err.error(pos, nr);
+        self.error(self.cur_pos, nr);
     }
 
     /// InFile

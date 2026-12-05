@@ -10,7 +10,9 @@
 // extunit.pas): reads MizFileName.par and the environment, writes
 // MizFileName.xml. The errors are reported here through errhan.Error, in
 // the order they were found; a run-time error of the analyzer ends the
-// program here as errhan's OverflowError, Mizassert and RunTimeError do.
+// program here as errhan's OverflowError, Mizassert and RunTimeError do,
+// and any other failure of the Rust code as RunError(216). The files the
+// Pascal examined with FileExam are examined here, at the same points.
 // The checker does not use what the analyzer leaves in memory: it loads
 // the environment again and reads .xml.
 // trivdemo still uses the Pascal analyzer.
@@ -37,7 +39,7 @@ procedure AnalyzeExportArticle;
 
 implementation
 
-uses mizenv,librenv,mconsole,errhan,enums,correl,formats,iocorrel,outlibr;
+uses mizenv,librenv,mconsole,errhan,enums,correl,_formats,formats,iocorrel,outlibr;
 
 // rust/mizar-kernel/src/ffi.rs
 type
@@ -45,12 +47,13 @@ type
  CrashCb = procedure(aCode, aNr, aLine, aCol: longint); cdecl;
 
 function mz_analyze(aEnvFileName, aMizFileName, aArticleId, aMizFiles: PAnsiChar;
-                    aVerifying, aAxiomsAllowed: byte;
+                    aVerifying, aAxiomsAllowed, aStopOnError: byte;
                     aErrorCb: ErrorCb; aCrashCb: CrashCb): pointer; cdecl; external;
 function mz_analyze_error_count(aAnalysis: pointer): longint; cdecl; external;
 procedure mz_analyze_error(aAnalysis: pointer; aIndex: longint;
                            var aLine, aCol, aNr: longint); cdecl; external;
 function mz_analyze_constr_base(aAnalysis: pointer; aKind: longint): longint; cdecl; external;
+procedure mz_analyze_cur_pos(aAnalysis: pointer; var aLine, aCol: longint); cdecl; external;
 function mz_analyze_export(aAnalysis: pointer; aEnvFileName, aMizFileName,
                            aArticleName: PAnsiChar): longint; cdecl; external;
 procedure mz_analyze_close(aAnalysis: pointer); cdecl; external;
@@ -70,17 +73,26 @@ begin
  case aCode of
   97: OverflowError(aNr);
   98: Mizassert(aNr,false);
-  else RunTimeError(aNr);
+  99: RunTimeError(aNr);
+  else RunError(aCode);
  end;
 end;
 
 function Analyze(aVerifying: boolean): pointer;
  var lAnalysis: pointer; i: integer; lLine, lCol, lNr: longint;
-     c: ConstructorsKind;
+     c: ConstructorsKind; lXml: file;
 begin
+ { Load_EnvConstructors }
+ FileExam(EnvFileName+'.ere');
+ FileExam(EnvFileName+'.atr');
+ FileExam(EnvFileName+'.ecl');
+ { AReport.OpenFileWithXSL creates .xml before LoadSGN }
+ assign(lXml,MizFileName+'.xml'); rewrite(lXml); close(lXml);
+ FileExam(EnvFileName+'.eno');
  lAnalysis:=mz_analyze(PAnsiChar(EnvFileName),PAnsiChar(MizFileName),
                        PAnsiChar(ArticleID),PAnsiChar(MizFiles),
-                       ord(aVerifying),ord(AxiomsAllowed),@ReportError,@Crash);
+                       ord(aVerifying),ord(AxiomsAllowed),ord(StopOnError),
+                       @ReportError,@Crash);
  if lAnalysis = nil then RunError(2); { File not found, as reset did }
  for i:=0 to mz_analyze_error_count(lAnalysis)-1 do
   begin
@@ -89,6 +101,11 @@ begin
   end;
  for c:=Low(ConstructorsKind) to High(ConstructorsKind) do
   ConstrBase[c]:=mz_analyze_constr_base(lAnalysis,ord(c));
+ mz_analyze_cur_pos(lAnalysis,lLine,lCol);
+ CurPos.Line:=lLine;
+ CurPos.Col:=lCol;
+ { The analyzer showed its progress after each item; the last one stays }
+ DisplayLine(CurPos.Line,ErrorNbr);
  DoCtrans:=false;
  DoStrans:=false;
  Analyze:=lAnalysis;
@@ -100,14 +117,21 @@ begin
 end;
 
 procedure AnalyzeExportArticle;
- var lAnalysis: pointer;
+ var lAnalysis: pointer; lExport: longint;
 begin
  lAnalysis:=Analyze(false);
  if ErrorNbr = 0 then
   begin
-   if mz_analyze_export(lAnalysis,PAnsiChar(EnvFileName),PAnsiChar(MizFileName),
-                        PAnsiChar(ArticleName)) <> 0 then
-    RunError(2); { File not found, as reset did }
+   { SaveFormats }
+   if gFormatsBase < gFormatsColl.Count then FileExam(EnvFileName+'.vcl');
+   lExport:=mz_analyze_export(lAnalysis,PAnsiChar(EnvFileName),PAnsiChar(MizFileName),
+                              PAnsiChar(ArticleName));
+   case lExport of
+    0: ;
+    2: FileExam(EnvFileName+'.cho'); { InConstrNum }
+    3: FileExam(EnvFileName+'.sgl'); { ReadSignatureList }
+   end;
+   if lExport <> 0 then RunError(2); { File not found, as reset did }
    ReadSignatureList;
   end;
  mz_analyze_close(lAnalysis);
