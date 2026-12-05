@@ -19,6 +19,7 @@
 
 pub mod abstract_syntax;
 pub mod errhan;
+pub mod ffi;
 pub mod formats;
 pub mod mscanner;
 pub mod parser;

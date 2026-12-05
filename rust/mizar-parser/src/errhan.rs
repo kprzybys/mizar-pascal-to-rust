@@ -13,12 +13,16 @@ pub struct Errors {
     pub text: Vec<u8>,
     /// ErrorNbr
     pub error_nbr: i32,
+    /// The errors in order of report, for callers that report them
+    /// themselves (the C interface).
+    pub list: Vec<(Position, i32)>,
 }
 
 impl Errors {
     /// Error(Pos, ErrNr) with PutError = WriteError.
     pub fn error(&mut self, pos: Position, nr: i32) {
         self.error_nbr += 1;
+        self.list.push((pos, nr));
         self.text
             .extend_from_slice(format!("{} {} {}\n", pos.line, pos.col, nr).as_bytes());
     }

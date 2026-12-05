@@ -11,7 +11,7 @@ program Weakly_Strict_Mizar_Parser;
 
 uses mizenv, pcmizver, monitor, errhan, mconsole, mtime,
      _formats, parseraddition, syntax,
-     parser, mscanner, wsmarticle, xml_parser
+     parser, mscanner, wsmarticle, xml_parser, rsparser
 {$IFDEF MDEBUG} ,info {$ENDIF};
 
 var PassTime: longint;
@@ -70,24 +70,10 @@ begin
 {$ENDIF}
 end;
 
-procedure InitWSMizArticle;
-begin
- gWSTextProper:=new(wsTextProperPtr,Init(ArticleID,ArticleExt,CurPos));
- gLastWSBlock:=gWSTextProper;
- gLastWSItem:=nil;
- gBlockPtr:=new(extBlockPtr, Init(blMain));
-end;
-
 procedure Parsing;
 begin
- FileExam(EnvFileName+'.dct');
- InitScanning(MizFileName+ArticleExt,EnvFileName);
- InitWSMizArticle;
  InitPass('Parser  ');
- Parse;
- gFormatsColl.Done;
- FinishScanning;
- Write_WSMizArticle(gWSTextProper,MizFileName+'.wsx');
+ ParseArticle('',MizFileName+'.wsx');
  FinishPass;
 end;
 
@@ -99,6 +85,7 @@ begin
    DrawErrorsMsg(ErrorNbr);
    FinishDrawing;
   end;
+ gWSTextProper:=Read_WSMizArticle(MizFileName+'.wsx');
  Print_WSMizArticle(gWSTextProper,MizFileName+'.wsm');
 end.
 

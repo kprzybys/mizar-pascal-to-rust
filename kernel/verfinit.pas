@@ -22,7 +22,7 @@ implementation
 
 uses
   mizenv,pcmizver,monitor,mconsole,mtime,_formats, parser, mscanner,
-  parseraddition, wsmarticle ,first_identification, trans2analyzer
+  parseraddition, wsmarticle, rsparser, first_identification, trans2analyzer
   {$IFNDEF PDEBUG}, analyzer
    {$IFNDEF ADEBUG}, prepobj, prephan,  schemes
    {$ENDIF}
@@ -97,14 +97,7 @@ begin
   if not CheckerOnly then
    begin
     InitPass('Parser  ');
-    FileExam(EnvFileName+'.dct');
-    InitScanning(MizFileName+ArticleExt,EnvFileName);
-    InitWSMizarArticle;
-    Parse;
-    gFormatsColl.StoreFormats(EnvFileName+'.frx');
-    gFormatsColl.Done;
-    FinishScanning;
-    Write_WSMizArticle(gWSTextProper,EnvFileName+'.wsx');
+    ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
     FollowingPass('MSM     ');
     MSMAnalyzer;
     Transfer2Analyzer;
@@ -150,14 +143,7 @@ begin
  OpenErrors(MizFileName);
 
  InitDisplayLine('Parser  ');
- FileExam(EnvFileName+'.dct');
- InitScanning(MizFileName+ArticleExt,EnvFileName);
- InitWSMizarArticle;
- Parse;
- gFormatsColl.StoreFormats(EnvFileName+'.frx');
- gFormatsColl.Done;
- FinishScanning;
- Write_WSMizArticle(gWSTextProper,EnvFileName+'.wsx');
+ ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
  InitDisplayLine('MSM     ');
  MSMAnalyzer;
  Transfer2Analyzer;

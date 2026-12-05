@@ -14,7 +14,7 @@ implementation
 
 uses pcmizver,mizenv,monitor,errhan,mscanner,parser,
      mconsole,inlibr,mobjects,
-     _formats, parseraddition, wsmarticle ,first_identification, trans2analyzer,
+     _formats, parseraddition, wsmarticle, rsparser, first_identification, trans2analyzer,
      xml_inout,dicthan,
      identify, prepobj, prephan, e_prep,
      inout,inoutmml, builtin, schemhan, lexicon,
@@ -281,15 +281,8 @@ begin
   OpenErrors(MizFileName);
 
   InitDisplayLine('- Parsing  ');
-  FileExam(EnvFileName+'.dct');
   FileExam(EnvFileName+'.prf');
-  InitScanning(MizFileName+ArticleExt,EnvFileName);
-  InitWSMizarArticle;
-  Parse;
-  gFormatsColl.StoreFormats(EnvFileName+'.frx');
-  gFormatsColl.Done;
-  FinishScanning;
-  Write_WSMizArticle(gWSTextProper,EnvFileName+'.wsx');
+  ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
 
   InitDisplayLine('- MSM      ');
   MSMAnalyzer;

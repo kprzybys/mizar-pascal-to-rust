@@ -7,6 +7,7 @@ description = "The one static library the Pascal programs link: the C interfaces
 
 [dependencies]
 mizar-numbers = { path = "../mizar-numbers" }
+mizar-parser = { path = "../mizar-parser" }
 mizar-scanner = { path = "../mizar-scanner" }
 
 [lib]
