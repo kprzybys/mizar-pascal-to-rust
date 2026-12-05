@@ -16,6 +16,12 @@
 #   PARSDRV   the parser driver (parse; parsdrv built from parsdrv.dpr)
 #   OUTEXTS   the output files hashed by parse (default: wsx frx idx err;
 #             tests/msm uses this script with its driver and more files)
+#   EXTS      the input files kept by prepare and given to the driver by
+#             parse, those that exist (default: miz dct prf frm;
+#             tests/analyzer keeps the whole environment the analyzer and
+#             the exporter read)
+#   SRC       directory with the articles' .miz files (prepare; default:
+#             MIZFILES/mml)
 #   ARTICLES  file with article names, instead of mml.lar (prepare)
 #   RUNNER, PUEUE_WINDOW, JOBS   how prepare runs makeenv, see run_each.sh
 set -eu
@@ -23,16 +29,16 @@ export LC_ALL=C
 
 SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-EXTS="miz dct prf frm"
+EXTS=${EXTS:-miz dct prf frm}
 
 prepare_one() {
   a=$1
   d=$INPUTS/tmp/$a
   rm -rf "$d"
   mkdir -p "$d"
-  cp "$MIZFILES/mml/$a.miz" "$d/"
+  cp "${SRC:-$MIZFILES/mml}/$a.miz" "$d/"
   if (cd "$d" && timeout 600 "$BIN/makeenv" "$a" > makeenv.out 2>&1); then
-    for e in $EXTS; do cp "$d/$a.$e" "$INPUTS/"; done
+    for e in $EXTS; do [ ! -f "$d/$a.$e" ] || cp "$d/$a.$e" "$INPUTS/"; done
   else
     echo "$a" > "$INPUTS/failed/$a"
   fi
@@ -44,7 +50,7 @@ parse_one() {
   d=$OUT/tmp
   rm -rf "$d"
   mkdir -p "$d"
-  for e in $EXTS; do cp "$INPUTS/$a.$e" "$d/"; done
+  for e in $EXTS; do [ ! -f "$INPUTS/$a.$e" ] || cp "$INPUTS/$a.$e" "$d/"; done
   rc=0
   (cd "$d" && timeout 600 "$PARSDRV" "$a") > /dev/null 2>&1 || rc=$?
   {
@@ -61,7 +67,7 @@ case "${1:-}" in
   --prepare-one) prepare_one "$2"; exit 0 ;;
   prepare)
     INPUTS=$(mkdir -p "$2" && cd "$2" && pwd)
-    export INPUTS MIZFILES BIN=${BIN:-$ROOT/bin}
+    export INPUTS MIZFILES EXTS SRC BIN=${BIN:-$ROOT/bin}
     mkdir -p "$INPUTS/failed"
     LIST=${ARTICLES:-$MIZFILES/mml.lar}
     "$ROOT/tests/mml/run_each.sh" parseprep "$LIST" "$SELF" --prepare-one
