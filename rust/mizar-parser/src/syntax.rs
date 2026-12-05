@@ -1,6 +1,10 @@
-//! The type declarations of base/syntax.pas that the article tree needs:
-//! the block, item and expression kinds. The parser logic of syntax.pas
-//! (BlockObj, ItemObj, ExpressionObj and their stacks) is not ported here.
+//! Port of base/syntax.pas: the block, item and expression kinds, and the
+//! object stacks the parser drives (KillBlock, KillItem, KillExpression,
+//! KillSubexpression; the stacks themselves are in
+//! `parseraddition::Addition`). Since only the verifier's descendants
+//! (parseraddition.pas) are ported, the virtual methods are methods of
+//! `Parser`, see parseraddition.rs; the empty methods of BlockObj, ItemObj
+//! and SubexpObj are not ported. DisplayLine (screen output) is not ported.
 //!
 //! Variant names are the Pascal identifiers with the first letter
 //! capitalised (blMain -> BlMain); the order is the Pascal order.
@@ -159,4 +163,28 @@ impl ExpKind {
         ExpKind::ExResType,
         ExpKind::ExAdjectiveCluster,
     ];
+}
+
+impl crate::parser::Parser {
+    /// KillBlock
+    pub fn kill_block(&mut self) {
+        let b = self.add.blocks.pop().expect("RunTimeError(2141)");
+        self.blk_pop(b);
+    }
+
+    /// KillItem
+    pub fn kill_item(&mut self) {
+        let it = self.add.items.pop().expect("RunTimeError(2142)");
+        self.itm_pop(it);
+    }
+
+    /// KillExpression
+    pub fn kill_expression(&mut self) {
+        assert!(self.add.exp_created, "RunTimeError(2143)");
+    }
+
+    /// KillSubexpression
+    pub fn kill_subexpression(&mut self) {
+        self.add.subexps.pop().expect("RunTimeError(2144)");
+    }
 }

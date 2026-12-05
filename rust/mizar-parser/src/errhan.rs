@@ -1,0 +1,25 @@
+//! The error reporting of base/errhan.pas that the parser uses: Error
+//! (counting the errors and reporting them with WriteError, i.e. as the
+//! line "line col nr" of the .err file). ErrImm, which reports at the
+//! global CurPos, is `Parser::err_imm`, since CurPos is kept by the
+//! scanner state (`MScanner::cur_pos`). StopOnError is not supported.
+
+use mizar_scanner::Position;
+
+/// The opened errors file (OpenErrors ... CloseErrors) and ErrorNbr.
+#[derive(Default, Debug)]
+pub struct Errors {
+    /// The contents written so far.
+    pub text: Vec<u8>,
+    /// ErrorNbr
+    pub error_nbr: i32,
+}
+
+impl Errors {
+    /// Error(Pos, ErrNr) with PutError = WriteError.
+    pub fn error(&mut self, pos: Position, nr: i32) {
+        self.error_nbr += 1;
+        self.text
+            .extend_from_slice(format!("{} {} {}\n", pos.line, pos.col, nr).as_bytes());
+    }
+}

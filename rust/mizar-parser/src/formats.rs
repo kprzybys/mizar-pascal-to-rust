@@ -267,9 +267,12 @@ fn bracket(l: i32, r: i32, args: i32, left: i32, right: i32) -> Format {
     Format::Bracket { nr: l, right_symbol: r, args: args as u8, left_args: left as u8, right_args: right as u8 }
 }
 
+/// A start tag: the element name and its (name, value) attributes.
+type StartTag = (Vec<u8>, Vec<(Vec<u8>, Vec<u8>)>);
+
 /// The start tags of a small machine-written XML file, with their
 /// attributes (values unquoted: &#xNN; as written by QuoteStrForXML).
-fn elements(text: &[u8]) -> Vec<(Vec<u8>, Vec<(Vec<u8>, Vec<u8>)>)> {
+fn elements(text: &[u8]) -> Vec<StartTag> {
     let mut out = Vec::new();
     let mut i = 0;
     while let Some(off) = text[i..].iter().position(|&c| c == b'<') {
