@@ -11,6 +11,7 @@
 
 pub mod analyzer;
 pub mod builtin;
+pub mod checker;
 pub mod correl;
 pub mod driver;
 pub mod ellipses;
@@ -29,6 +30,7 @@ pub mod limits;
 pub mod mizprep;
 pub mod outlibr;
 pub mod prephan;
+pub mod prechecker;
 pub mod prepobj;
 pub mod propcoll;
 pub mod roundcl;
@@ -196,6 +198,11 @@ pub struct Kernel {
     pub verify_pragma_intervals: Vec<(i32, i32)>,
     /// SchemePragmaIntervals (pragmas)
     pub scheme_pragma_intervals: Vec<(i32, i32)>,
+
+    // The globals of the checker (prechecker, ellipses).
+    /// ConstOvfl, LatOvfl, TrivialError, gVarNbr, ConstBase, Basic
+    /// (prechecker), gZeroFunctor (ellipses)
+    pub pre: prechecker::PreGlobals,
 }
 
 impl Kernel {
@@ -271,6 +278,7 @@ impl Kernel {
             ref_pos: Vec::new(),
             verify_pragma_intervals: Vec::new(),
             scheme_pragma_intervals: Vec::new(),
+            pre: prechecker::PreGlobals::default(),
         }
     }
 }

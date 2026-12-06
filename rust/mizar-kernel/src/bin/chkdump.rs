@@ -33,6 +33,8 @@ use std::process::ExitCode;
 struct Dump {
     out: OutVrfFile,
     indent: usize,
+    /// gTrace (CHKDUMP_TRACE=1)
+    trace: bool,
 }
 
 impl Dump {
@@ -40,7 +42,11 @@ impl Dump {
     fn open() -> Dump {
         let mut out = OutVrfFile::open();
         out.expand_infer_consts = false;
-        let mut d = Dump { out, indent: 0 };
+        let mut d = Dump {
+            out,
+            indent: 0,
+            trace: std::env::var("CHKDUMP_TRACE").as_deref() == Ok("1"),
+        };
         d.el_start0(b"ChkDump");
         d
     }
@@ -166,6 +172,14 @@ impl Dump {
         self.out.o.el_end0();
     }
 
+    /// EmitTrace
+    fn emit_trace(&mut self, tag: u8, val: i32) {
+        self.el_start(b"T");
+        self.out.o.attr(b"k", &[tag]);
+        self.out.o.int_attr(b"v", val);
+        self.el_end0();
+    }
+
     /// PosAttrs
     fn pos_attrs(&mut self, pos: Position) {
         self.out.o.int_attr(b"line", pos.line);
@@ -241,6 +255,20 @@ impl Checker for Dump {
         self.el_end(b"Refs");
         self.dump_fixed_vars(k, var_nbr);
         self.dump_infer_consts(k);
+        if self.trace {
+            self.el_start0(b"Trace");
+            let errs = k.inference_checker(var_nbr, &mut |tag, val| self.emit_trace(tag, val));
+            self.el_end(b"Trace");
+            for &e in &errs {
+                k.err_imm(e);
+            }
+            // Verdict
+            self.el_start0(b"Verdict");
+            for &e in &errs {
+                self.out.out_int(e);
+            }
+            self.el_end(b"Verdict");
+        }
         self.el_end(b"By");
     }
 
@@ -349,6 +377,7 @@ fn main() -> ExitCode {
         let mut c = Dump {
             out: OutVrfFile::open(),
             indent: 0,
+            trace: false,
         };
         c.out.expand_infer_consts = false;
         c.indent = 2;

@@ -36,6 +36,8 @@ compared with `work/env_golden` using `diff -r`.
 | `prepobj` | prepobj.pas | `BlockKind`, `ItemKind`, the block and item records |
 | `propcoll` | propcoll.pas | `PropositionKind`, `PrepProposObj`, `MPropList` |
 | `schemes` | schemes.pas | `Schematize` (`SchEqFrm`, `SchEqTrm`, `SchEqTyp`, `SchWidennings`, ...) |
+| `prechecker` | prechecker.pas, ellipses.pas (the checker part) | `PreInstCollection` (`PreInst`, the evaluations as `Eval`), `PreCheck` and what it calls, `ExpandFlexAsTrue/False`, `ExpandFlex` |
+| `checker` | checker.pas | `InferenceChecker` up to the equalizer (the trace of the test driver) |
 | `driver` | verfinit.pas, monitor.pas | the pipeline up to `Analyze` and the run-time error exit, shared by `anadrv` and `chkdump` |
 
 The Pascal globals are the fields of `Kernel` (lib.rs). Procedures that only
@@ -538,3 +540,48 @@ it before the next inference. A run-time error inside the preparator
 writes no .cdm (the Pascal closes it in finalization); none occurs on
 the golden corpus. `SchProps.Insert(nil)` is an incorrect-formula
 placeholder until the thesis replaces it.
+
+## Checker: prechecker and InferenceChecker up to the equalizer (step 2b-1, partial)
+
+State: `prechecker.pas` (with the checker part of `ellipses.pas`) and
+`InferenceChecker` of `checker.pas` up to the loop over the disjuncts
+are ported. `polynom.pas` and `equalizer.pas` (Equate, DispEquations,
+DispEqClassInTrms) are NOT ported yet: the loop over the disjuncts in
+`checker::inference_checker` only sets `BoundVarNbr:=0` where `Equate`
+and the trace records E/C/T belong (TrmOvfl, ChError(14), is the
+equalizer's). After the equalizer comes the unifier (step 2b-2):
+`PreUnification`, `InitUnifier`, `Unification`, `DispUnifier`,
+ChError(4).
+
+Test mode: `chkdump` with `CHKDUMP_TRACE=1` (as the Pascal driver,
+`tests/checker/chkdrv.sh CHKDRV=trace` runs it) runs
+`inference_checker` in each `By` and writes `<Trace>` with the records
+(`<T k="N" v=".."/>`, `EmitTrace`) and then `<Verdict>` with ChErrNr,
+which are reported as errors (ErrImm). For now only N is written, so the
+.cdx equals the Pascal one with its `<T k="[ECT]"` lines removed (the
+dev wrappers `work/chktrace_n_pas.sh`, `work/chktrace_n_rs.sh`).
+
+- The globals of prechecker (ConstOvfl, LatOvfl, TrivialError, gVarNbr,
+  ConstBase, Basic) and gZeroFunctor of ellipses are `k.pre`
+  (`PreGlobals`). gZeroFunctor is kept from one ExpandFlex to the next,
+  as in Pascal (a flex-conjunction from the numeral 0 uses the last one).
+- The procedure variables InitVarBase/SetVarInTrm/NewVariable are the
+  constant versions PreCheck sets (the unifier's are step 2b-2).
+- `PreInst` keeps Limit and Delta: an insertion into a full collection
+  with Delta 0 is the overflow (ListError: Done, LatOvfl, Count 0,
+  nOverflow); only JoinWith past MaxInstNbr (6000) can reach it. Status
+  Generator is not used before the unifier. Top is `top` (Count 1, no
+  items); TrivialError is a Top normal form.
+- `NatFunc.CompareWith` keeps its asymmetry (when Count <= the other's
+  Count only the first inclusion is tried).
+- The FixedVar entries the prechecker adds (aVarNbr+1..gVarNbr) are
+  disposed at the end (Pascal leaves dangling pointers): `typ` None.
+- Matches against ExDefinientia (`matches_ex`) is the identify version
+  with `init_essentials_args`; `inst_subst_frm` (InstSubstFrm) is new in
+  correl's style (in prechecker.rs).
+
+Verified (N only): the .cdx of the Pascal and Rust trace with the E/C/T
+records removed are equal on 168 articles (work/harness/chk_sample_step3.txt
+plus every 15th mut_* mutant of work/chk_inputs; work/chk_inputs_s3,
+outputs work/chk_n_pas_s3 and work/chk_n_rs_s3). Not yet compared on the
+whole corpus.

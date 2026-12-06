@@ -21,6 +21,7 @@ pub const RQ_REAL_DIV: usize = 25;
 pub const RQ_POSITIVE: usize = 27;
 pub const RQ_IMAGINARY_UNIT: usize = 30;
 pub const RQ_OMEGA: usize = 32;
+pub const RQ_ZERO_NUMBER: usize = 33;
 pub const RQ_ZERO: usize = 34;
 
 /// FunctorRequirement (as Ords): rqEmptySet, rqPowerSet, rqRealAdd,
