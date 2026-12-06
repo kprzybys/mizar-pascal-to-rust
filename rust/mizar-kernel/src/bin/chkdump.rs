@@ -35,6 +35,8 @@ struct Dump {
     indent: usize,
     /// gTrace (CHKDUMP_TRACE=1)
     trace: bool,
+    /// TraceFB (CHKDUMP_TRACEFB=1): also the trace records F and B
+    trace_fb: bool,
 }
 
 impl Dump {
@@ -46,6 +48,7 @@ impl Dump {
             out,
             indent: 0,
             trace: std::env::var("CHKDUMP_TRACE").as_deref() == Ok("1"),
+            trace_fb: std::env::var("CHKDUMP_TRACEFB").as_deref() == Ok("1"),
         };
         d.el_start0(b"ChkDump");
         d
@@ -257,7 +260,8 @@ impl Checker for Dump {
         self.dump_infer_consts(k);
         if self.trace {
             self.el_start0(b"Trace");
-            let errs = k.inference_checker(var_nbr, &mut |tag, val| self.emit_trace(tag, val));
+            let trace_fb = self.trace_fb;
+            let errs = k.inference_checker(var_nbr, &mut |tag, val| self.emit_trace(tag, val), trace_fb);
             self.el_end(b"Trace");
             for &e in &errs {
                 k.err_imm(e);
@@ -378,6 +382,7 @@ fn main() -> ExitCode {
             out: OutVrfFile::open(),
             indent: 0,
             trace: false,
+            trace_fb: false,
         };
         c.out.expand_infer_consts = false;
         c.indent = 2;

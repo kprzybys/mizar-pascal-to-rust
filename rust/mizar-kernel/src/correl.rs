@@ -24,7 +24,7 @@ use crate::limits::{MAX_ARG_NBR, MAX_ELEM_NBR, MAX_INST_TRM_NBR};
 use crate::Kernel;
 use mizar_numbers::RComplex;
 use mizar_parser::mobjects::NatSet;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// TrmList (a nil list is the empty vector)
@@ -60,6 +60,41 @@ pub enum TrmKind {
     Choice { typ: Box<Typ> },
     /// TrmObj (it, error)
     Uniq,
+    /// VarTrmObj of sort ikTrmEqConst, the term of an equality class of
+    /// the equalizer (TrmS[k].Term): shared, since Pascal's CopyTerm
+    /// returns the same pointer for it, and its VarNr and TrmInfo are
+    /// changed in place (UnionTrms, RenumEqClasses) for all holders
+    EqConst(Rc<EqConstCell>),
+}
+
+/// The VarNr and TrmInfo of an EqConst term (see TrmKind::EqConst)
+#[derive(Debug)]
+pub struct EqConstCell {
+    pub var_nr: Cell<i32>,
+    pub trm_info: Cell<i32>,
+}
+
+/// NewVarTrm(ikTrmEqConst, var_nr) with TrmInfo `trm_info`: a new shared
+/// EqConst term
+pub fn new_eq_const(var_nr: i32, trm_info: i32) -> Trm {
+    Trm {
+        sort: IK_TRM_EQ_CONST,
+        patt_nr: 0,
+        kind: TrmKind::EqConst(Rc::new(EqConstCell {
+            var_nr: Cell::new(var_nr),
+            trm_info: Cell::new(trm_info),
+        })),
+    }
+}
+
+/// fTrm^.TrmInfo: kept only for EqConst terms (in the cell); the
+/// equalizer keeps the TrmInfo of the occurrence terms in its arena, and
+/// all other terms have 0
+pub fn trm_info(t: &Trm) -> i32 {
+    match &t.kind {
+        TrmKind::EqConst(c) => c.trm_info.get(),
+        _ => 0,
+    }
 }
 
 impl Trm {
@@ -67,6 +102,7 @@ impl Trm {
     pub fn var_nr(&self) -> i32 {
         match &self.kind {
             TrmKind::Var { nr } => *nr,
+            TrmKind::EqConst(c) => c.var_nr.get(),
             _ => panic!("VarNr of a non-variable term (sort {})", self.sort),
         }
     }
@@ -167,7 +203,7 @@ impl Frm {
         }
     }
 
-    fn neg_arg(&self) -> &Frm {
+    pub fn neg_arg(&self) -> &Frm {
         match &self.kind {
             FrmKind::Neg { arg } => arg,
             _ => panic!("NegArg of a non-negation"),
@@ -911,6 +947,7 @@ fn ren_bound_trm(t: &mut Trm, bound_base: i32, shift: i32) {
                 panic!("RunTimeError 2053: WithinTrm of sort {sort}");
             }
         }
+        TrmKind::EqConst(_) => {}
         TrmKind::Func { args, .. } => ren_bound_list(args, bound_base, shift),
         TrmKind::PrivFunc { args, exp, .. } => {
             ren_bound_list(args, bound_base, shift);
@@ -1399,10 +1436,10 @@ pub fn compare_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> i32 {
 // gStrictCompare = true, its value except within CompRdTrms)
 
 /// CompTrmLists (same lengths assumed, as CompareTrmLists)
-fn comp_trm_lists(tabs: &Tables, l1: &[Trm], l2: &[Trm]) -> i32 {
+fn comp_trm_lists(tabs: &Tables, s: bool, l1: &[Trm], l2: &[Trm]) -> i32 {
     for (k, t) in l1.iter().enumerate() {
         let t2 = l2.get(k).expect("CompTrmLists: nil dereference");
-        let c = comp_trms(tabs, t, t2);
+        let c = comp_trms(tabs, s, t, t2);
         if c != 0 {
             return c;
         }
@@ -1410,20 +1447,33 @@ fn comp_trm_lists(tabs: &Tables, l1: &[Trm], l2: &[Trm]) -> i32 {
     0
 }
 
-/// CompAbsAttr: the adjusted numbers, then the adjusted arguments
+/// CompAbsAttr (with gStrictCompare = true)
 pub fn comp_abs_attr(tabs: &Tables, a1: &Attr, a2: &Attr) -> i32 {
+    comp_abs_attr_s(tabs, true, a1, a2)
+}
+
+/// CompRdTrms: CompTrms with gStrictCompare = false (private functors
+/// are expanded, functors and predicates adjusted), the order of FrOper
+/// and ChoiceTerm in the equalizer
+pub fn comp_rd_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> i32 {
+    comp_trms(tabs, false, t1, t2)
+}
+
+/// CompAbsAttr: the adjusted numbers, then the adjusted arguments; `s`
+/// is gStrictCompare
+fn comp_abs_attr_s(tabs: &Tables, s: bool, a1: &Attr, a2: &Attr) -> i32 {
     let (n1, l1) = tabs.adjust_attr(a1);
     let (n2, l2) = tabs.adjust_attr(a2);
     let c = compare_int(n1, n2);
     if c != 0 {
         return c;
     }
-    comp_trm_lists(tabs, l1, l2)
+    comp_trm_lists(tabs, s, l1, l2)
 }
 
 /// CompAttr
-fn comp_attr(tabs: &Tables, a1: &Attr, a2: &Attr) -> i32 {
-    let c = comp_abs_attr(tabs, a1, a2);
+fn comp_attr(tabs: &Tables, s: bool, a1: &Attr, a2: &Attr) -> i32 {
+    let c = comp_abs_attr_s(tabs, s, a1, a2);
     if c != 0 {
         return c;
     }
@@ -1431,13 +1481,13 @@ fn comp_attr(tabs: &Tables, a1: &Attr, a2: &Attr) -> i32 {
 }
 
 /// CompClusters
-fn comp_clusters(tabs: &Tables, c1: &AttrCollection, c2: &AttrCollection) -> i32 {
+fn comp_clusters(tabs: &Tables, s: bool, c1: &AttrCollection, c2: &AttrCollection) -> i32 {
     let c = compare_int(c1.items.len() as i32, c2.items.len() as i32);
     if c != 0 {
         return c;
     }
     for (a1, a2) in c1.items.iter().zip(&c2.items) {
-        let c = comp_attr(tabs, a1, a2);
+        let c = comp_attr(tabs, s, a1, a2);
         if c != 0 {
             return c;
         }
@@ -1446,7 +1496,7 @@ fn comp_clusters(tabs: &Tables, c1: &AttrCollection, c2: &AttrCollection) -> i32
 }
 
 /// CompTyps
-fn comp_typs(tabs: &Tables, t1: &Typ, t2: &Typ) -> i32 {
+fn comp_typs(tabs: &Tables, s: bool, t1: &Typ, t2: &Typ) -> i32 {
     let c = compare_int(t1.sort as i32, t2.sort as i32);
     if c != 0 {
         return c;
@@ -1455,21 +1505,21 @@ fn comp_typs(tabs: &Tables, t1: &Typ, t2: &Typ) -> i32 {
     if c != 0 {
         return c;
     }
-    let c = comp_clusters(tabs, &t1.lower, &t2.lower);
+    let c = comp_clusters(tabs, s, &t1.lower, &t2.lower);
     if c != 0 {
         return c;
     }
-    comp_trm_lists(tabs, &t1.args, &t2.args)
+    comp_trm_lists(tabs, s, &t1.args, &t2.args)
 }
 
 /// CompTypColls
-fn comp_typ_colls(tabs: &Tables, c1: &[Typ], c2: &[Typ]) -> i32 {
+fn comp_typ_colls(tabs: &Tables, s: bool, c1: &[Typ], c2: &[Typ]) -> i32 {
     let c = compare_int(c1.len() as i32, c2.len() as i32);
     if c != 0 {
         return c;
     }
     for (t1, t2) in c1.iter().zip(c2) {
-        let c = comp_typs(tabs, t1, t2);
+        let c = comp_typs(tabs, s, t1, t2);
         if c != 0 {
             return c;
         }
@@ -1477,26 +1527,26 @@ fn comp_typ_colls(tabs: &Tables, c1: &[Typ], c2: &[Typ]) -> i32 {
     0
 }
 
-/// CompFrms (strict)
-fn comp_frms(tabs: &Tables, f1: &Frm, f2: &Frm) -> i32 {
+/// CompFrms; `s` is gStrictCompare
+fn comp_frms(tabs: &Tables, s: bool, f1: &Frm, f2: &Frm) -> i32 {
     let c = compare_int(f1.sort as i32, f2.sort as i32);
     if c != 0 {
         return c;
     }
     match f1.sort {
         IK_FRM_VERUM | IK_FRM_THESIS | IK_ERROR => 0,
-        IK_FRM_NEG => comp_frms(tabs, f1.neg_arg(), f2.neg_arg()),
+        IK_FRM_NEG => comp_frms(tabs, s, f1.neg_arg(), f2.neg_arg()),
         IK_FRM_QUAL => {
             let (FrmKind::Qual { trm: t1, typ: y1 }, FrmKind::Qual { trm: t2, typ: y2 }) =
                 (&f1.kind, &f2.kind)
             else {
                 panic!("CompFrms: bad qualifying formula")
             };
-            let c = comp_trms(tabs, t1, t2);
+            let c = comp_trms(tabs, s, t1, t2);
             if c != 0 {
                 return c;
             }
-            comp_typs(tabs, y1, y2)
+            comp_typs(tabs, s, y1, y2)
         }
         IK_FRM_CONJ => {
             let (FrmKind::Conj { conjuncts: c1 }, FrmKind::Conj { conjuncts: c2 }) =
@@ -1509,12 +1559,24 @@ fn comp_frms(tabs: &Tables, f1: &Frm, f2: &Frm) -> i32 {
                 return c;
             }
             for (a, b) in c1.iter().zip(c2) {
-                let c = comp_frms(tabs, a, b);
+                let c = comp_frms(tabs, s, a, b);
                 if c != 0 {
                     return c;
                 }
             }
             0
+        }
+        IK_FRM_ATTR | IK_FRM_PRED if !s => {
+            let ((n1, a1), (n2, a2)) = if f1.sort == IK_FRM_ATTR {
+                (tabs.adjust_attr_frm(f1), tabs.adjust_attr_frm(f2))
+            } else {
+                (tabs.adjust_frm(f1), tabs.adjust_frm(f2))
+            };
+            let c = compare_int(n1, n2);
+            if c != 0 {
+                return c;
+            }
+            comp_trm_lists(tabs, s, a1, a2)
         }
         IK_FRM_SCH_PRED | IK_FRM_PRIV_PRED | IK_FRM_ATTR | IK_FRM_PRED => {
             let (n1, a1) = f1.pred();
@@ -1523,7 +1585,7 @@ fn comp_frms(tabs: &Tables, f1: &Frm, f2: &Frm) -> i32 {
             if c != 0 {
                 return c;
             }
-            comp_trm_lists(tabs, a1, a2)
+            comp_trm_lists(tabs, s, a1, a2)
         }
         IK_FRM_UNIV => {
             let (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }) =
@@ -1531,18 +1593,32 @@ fn comp_frms(tabs: &Tables, f1: &Frm, f2: &Frm) -> i32 {
             else {
                 panic!("CompFrms: bad universal formula")
             };
-            let c = comp_typs(tabs, y1, y2);
+            let c = comp_typs(tabs, s, y1, y2);
             if c != 0 {
                 return c;
             }
-            comp_frms(tabs, s1, s2)
+            comp_frms(tabs, s, s1, s2)
         }
         s => panic!("RunTimeError 2049: CompFrms of sort {s}"),
     }
 }
 
-/// CompTrms (strict)
-fn comp_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> i32 {
+/// CompTrms; `s` is gStrictCompare
+fn comp_trms(tabs: &Tables, s: bool, mut t1: &Trm, mut t2: &Trm) -> i32 {
+    if !s {
+        while let TrmKind::PrivFunc { exp, .. } = &t1.kind {
+            if exp.sort == IK_ERROR {
+                break;
+            }
+            t1 = exp;
+        }
+        while let TrmKind::PrivFunc { exp, .. } = &t2.kind {
+            if exp.sort == IK_ERROR {
+                break;
+            }
+            t2 = exp;
+        }
+    }
     let c = compare_int(t1.sort as i32, t2.sort as i32);
     if c != 0 {
         return c;
@@ -1552,6 +1628,15 @@ fn comp_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> i32 {
         | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL | IK_TRM_EQ_CONST => {
             compare_int(t1.var_nr(), t2.var_nr())
         }
+        IK_TRM_FUNCTOR if !s => {
+            let (n1, a1) = tabs.adjust_trm(t1);
+            let (n2, a2) = tabs.adjust_trm(t2);
+            let c = compare_int(n1, n2);
+            if c != 0 {
+                return c;
+            }
+            comp_trm_lists(tabs, s, a1, a2)
+        }
         IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR | IK_TRM_FUNCTOR => {
             let (n1, a1) = t1.func();
             let (n2, a2) = t2.func();
@@ -1559,7 +1644,7 @@ fn comp_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> i32 {
             if c != 0 {
                 return c;
             }
-            comp_trm_lists(tabs, a1, a2)
+            comp_trm_lists(tabs, s, a1, a2)
         }
         IK_TRM_FRAENKEL => {
             let (
@@ -1579,22 +1664,22 @@ fn comp_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> i32 {
             else {
                 unreachable!()
             };
-            let c = comp_typ_colls(tabs, l1, l2);
+            let c = comp_typ_colls(tabs, s, l1, l2);
             if c != 0 {
                 return c;
             }
-            let c = comp_trms(tabs, s1, s2);
+            let c = comp_trms(tabs, s, s1, s2);
             if c != 0 {
                 return c;
             }
-            comp_frms(tabs, c1, c2)
+            comp_frms(tabs, s, c1, c2)
         }
         IK_TRM_CHOICE => {
             let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) = (&t1.kind, &t2.kind)
             else {
                 unreachable!()
             };
-            comp_typs(tabs, y1, y2)
+            comp_typs(tabs, s, y1, y2)
         }
         IK_TRM_QUA => {
             let (TrmKind::Qua { trm: a1, typ: y1 }, TrmKind::Qua { trm: a2, typ: y2 }) =
@@ -1602,11 +1687,11 @@ fn comp_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> i32 {
             else {
                 unreachable!()
             };
-            let c = comp_trms(tabs, a1, a2);
+            let c = comp_trms(tabs, s, a1, a2);
             if c != 0 {
                 return c;
             }
-            comp_typs(tabs, y1, y2)
+            comp_typs(tabs, s, y1, y2)
         }
         IK_TRM_IT => 0,
         s => panic!("RunTimeError 2351: CompTrms of sort {s}"),
@@ -4299,7 +4384,7 @@ impl Tables {
         let mut hi: isize = l.index.len() as isize - 1;
         while lo <= hi {
             let i = (lo + hi) >> 1;
-            let c = comp_trms(self, &l.items[l.index[i as usize]].def, key);
+            let c = comp_trms(self, true, &l.items[l.index[i as usize]].def, key);
             if c < 0 {
                 lo = i + 1;
             } else {
@@ -4318,7 +4403,7 @@ impl Tables {
         let (found, mut i) = self.infer_const_find(&c.def);
         if found {
             let l = &self.infer_const_def;
-            while i < l.index.len() && comp_trms(self, &l.items[l.index[i]].def, &c.def) == 0 {
+            while i < l.index.len() && comp_trms(self, true, &l.items[l.index[i]].def, &c.def) == 0 {
                 i += 1;
             }
         }

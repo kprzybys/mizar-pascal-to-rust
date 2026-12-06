@@ -18,6 +18,7 @@ pub mod ellipses;
 pub mod generato;
 pub mod justhan;
 pub mod enums;
+pub mod equalizer;
 pub mod extunit;
 pub mod ffi;
 pub mod formats;
@@ -29,6 +30,7 @@ pub mod lexicon;
 pub mod limits;
 pub mod mizprep;
 pub mod outlibr;
+pub mod polynom;
 pub mod prephan;
 pub mod prechecker;
 pub mod prepobj;
@@ -203,6 +205,8 @@ pub struct Kernel {
     /// ConstOvfl, LatOvfl, TrivialError, gVarNbr, ConstBase, Basic
     /// (prechecker), gZeroFunctor (ellipses)
     pub pre: prechecker::PreGlobals,
+    /// The globals of the equalizer
+    pub eq: equalizer::EqState,
 }
 
 impl Kernel {
@@ -279,6 +283,7 @@ impl Kernel {
             verify_pragma_intervals: Vec::new(),
             scheme_pragma_intervals: Vec::new(),
             pre: prechecker::PreGlobals::default(),
+            eq: equalizer::EqState::default(),
         }
     }
 }

@@ -545,21 +545,16 @@ placeholder until the thesis replaces it.
 
 State: `prechecker.pas` (with the checker part of `ellipses.pas`) and
 `InferenceChecker` of `checker.pas` up to the loop over the disjuncts
-are ported. `polynom.pas` and `equalizer.pas` (Equate, DispEquations,
-DispEqClassInTrms) are NOT ported yet: the loop over the disjuncts in
-`checker::inference_checker` only sets `BoundVarNbr:=0` where `Equate`
-and the trace records E/C/T belong (TrmOvfl, ChError(14), is the
-equalizer's). After the equalizer comes the unifier (step 2b-2):
-`PreUnification`, `InitUnifier`, `Unification`, `DispUnifier`,
-ChError(4).
+are ported; the equalizer is in the next section. After the equalizer
+comes the unifier (step 2b-2): `PreUnification`, `InitUnifier`,
+`Unification`, `DispUnifier`, ChError(4).
 
 Test mode: `chkdump` with `CHKDUMP_TRACE=1` (as the Pascal driver,
 `tests/checker/chkdrv.sh CHKDRV=trace` runs it) runs
 `inference_checker` in each `By` and writes `<Trace>` with the records
 (`<T k="N" v=".."/>`, `EmitTrace`) and then `<Verdict>` with ChErrNr,
-which are reported as errors (ErrImm). For now only N is written, so the
-.cdx equals the Pascal one with its `<T k="[ECT]"` lines removed (the
-dev wrappers `work/chktrace_n_pas.sh`, `work/chktrace_n_rs.sh`).
+which are reported as errors (ErrImm). N, E, C, T (and F) are written,
+see the next section.
 
 - The globals of prechecker (ConstOvfl, LatOvfl, TrivialError, gVarNbr,
   ConstBase, Basic) and gZeroFunctor of ellipses are `k.pre`
@@ -585,3 +580,119 @@ records removed are equal on 168 articles (work/harness/chk_sample_step3.txt
 plus every 15th mut_* mutant of work/chk_inputs; work/chk_inputs_s3,
 outputs work/chk_n_pas_s3 and work/chk_n_rs_s3). Not yet compared on the
 whole corpus.
+
+## Checker: the equalizer (step 2b, Equate)
+
+State: `equalizer.pas` is ported in `equalizer.rs` (Equate and all it
+reaches, DispEquations, DispEqClassInTrms) with the reached part of
+`polynom.pas` in `polynom.rs`. The CH_REPORT, MDEBUG, MINI_PROFILER and
+DEBUGSUPERCLUSTERS blocks are not ported. `inference_checker` runs, for
+each disjunct: `BoundVarNbr:=0`, `equate`, the trace records E (Contr),
+C (EqClassNbr), T (TrmNbr) and, with `CHKDUMP_TRACEFB=1` and Contr = 0,
+F (`eq_fingerprint`, EqFingerprint of tests/checker/tracechk.pas); then
+`disp_eq_class_in_trms` if Contr > 0, else the place of the unifier
+(PreUnification ... ChError(4), step 2b-2: a comment marks it, no P/B/U
+records are written); then `disp_equations`. After the loop: LatOvfl
+ChError(9), TrmOvfl ChError(14); then ConstOvfl ChError(11), the
+Pascal order. ItIsChecker is never read anywhere (only written), so it
+is not ported.
+
+Entry points for the unifier (step 2b-2): `k.eq` (`EqState`): `trm_s`
+(TrmS[1..TrmNbr]: `term` the slot's EqConst, `num_value`, `eq_class`
+the head of the member list, `x_typ_class`, `super_cluster`), `occs`
+(the members: `trm_info`, `trm`, `next`), `pos_bas`, `neg_bas`,
+`trm_nbr`, `trm_ovfl`, `contr`, `eq_class_nbr`; `equalizer::MAX_TRM_NBR`;
+`Kernel::y_term`, `union_trms`, `disp_equations`,
+`disp_eq_class_in_trms`, `eq_fingerprint`.
+
+Representation:
+- EqConst is `TrmKind::EqConst(Rc<EqConstCell>)`, `EqConstCell {var_nr:
+  Cell<i32>, trm_info: Cell<i32>}` (`new_eq_const`, `trm_info(t)`: the
+  cell's TrmInfo, 0 for any other term). `Clone` shares the cell, as
+  CopyTerm/CopyExpTrm return the same pointer for an EqConst: UnionTrms
+  (TrmInfo := the new root, for every slot of the merged class) and
+  RenumEqClasses (VarNr := the class number) are seen by every holder
+  (PosBas, NegBas, types, clusters, occurrence args, DTrm). `var_nr()`
+  reads the cell, so the existing compare/eq code works unchanged.
+  Invariant: the cell TrmInfo of `trm_s[k].term` is the root of k.
+- The members of the classes (the "occurrence" terms: Functor, Selector,
+  Aggreg, SchFunc, PrivFunc, Choice, Fraenkel, InfConst) live in the
+  arena `occs`. Their TrmInfo (their slot) is fixed at creation; Pascal
+  keeps it in the term object, only EqTrms would read it there, and it
+  is never called with an occurrence as its first argument.
+  FuncTrmList, FrOper and ChoiceTerm hold arena indices.
+- DEVIATION from the design (an EqClass `Vec`): `TrmS[k].EqClass` is a
+  linked list (`eq_class` the head, `Occ::next`), as in Pascal, because
+  (a) UnionTrms appends a class to another while other code walks the
+  list (Involutiveness/Projectivity in Identities, the InfConst loop of
+  Equate: the walk goes on into the appended members); (b) the commuted
+  copy made by YTerm is put as the *second* node of the class with
+  `EqClass^.NextTrm:=NewTrmList(lCommTrm1,nil)` (replacing the tail).
+- FuncTrmList[kind] is a Vec of `ConItem {key, terms}` sorted by the key
+  (TIntKeyCollection); loops over it go by index with the count fixed at
+  the start of the loop (FPC `for`), so an insertion by a YTerm reached
+  from UnionTrms (InsertType) shifts what an index means, as in Pascal.
+  FrOper/ChoiceTerm are MSortedList (`SortedOccs`: items in insertion
+  order, a sorted index; CompRdTrms, `comp_rd_trms`). DTrm is an MList
+  (AtInsert sets, extending with nil).
+- `correl.rs`: the compare functions take gStrictCompare (`s: bool`);
+  `comp_rd_trms` is CompRdTrms (non-strict: AdjustTrm/AdjustFrm, the
+  PrivFunc expansion skipped).
+- Polynomials are values (`polynom.rs`): every Pascal operation returns
+  a fresh polynomial; `Polynomial::insert` is PolynomialObj.Insert (the
+  merge of equal power products, the zero coefficient deleted, and the
+  MCollection.AtInsert index error when the index passes the end after
+  deleting a zero first item). MSortedCollection.Insert drops duplicates
+  (`sorted_insert`). ProcessPolynomialValues/AddPolynomialValues are not
+  called (the call is commented out in Equate), so RecodeVariables is not
+  ported.
+- ANInstCollection is `ANInst {top, items}` (Top: Count 1, no items;
+  Bottom: regular and empty); InsertAndAbsorb/UnionWith/JoinWith as in
+  Pascal, with the NatFunc helpers of prechecker.
+
+Quirks reproduced:
+- lCommTrm1^.TrmInfo:=TrmNbr: the commuted copy gets the *current*
+  TrmNbr, which differs from its class's slot when InsertType made new
+  classes in between (`y_term`, Functor).
+- gANInstantiation (`eq.an_instantiation`) is a unit global never reset:
+  RoundUpSuperCluster/ProcessReductionsAN set it only for Regular
+  instantiations, and dispose the collection, so for a Top one
+  LocateTerm reads a dangling pointer (the last one set, possibly in an
+  earlier Equate). The Rust keeps the last value (a clone); `value()`
+  panics if the locus is missing. Not observed to matter on the sample.
+- RenumEqClasses changes the keys of sorted collections (SuperClusters
+  of non-root slots, the clusters of the types, FrOper/ChoiceTerm)
+  without re-sorting; the binary searches read the live keys, as
+  MSortedList.Find does.
+- After TrmOvfl (TrmNbr = MaxTrmNbr = 4000) YEqClass overwrites slot
+  4000 (a new EqConst; the old Rcs keep their values), EqClassNbr goes
+  on growing, and Equate exits with Contr 0 after
+  InitStructuresInEqClass.
+- The loops read the arguments only where the Pascal does (an Identities
+  case of a functor without arguments, the PosBas/NegBas predicate
+  loops for predicates other than LessOrEqual/BelongsTo/Inclusion/
+  Divides).
+- GetArgs1/GetArgs2 (RunTimeError 3122), MizAssert 2000, 2027, 2999,
+  3292, 3453, 7321, RunTimeError 2018, 2020-2026, 2625 are panics with
+  the Pascal message; a nil dereference of the Pascal (e.g. FuncArgs^ of
+  a missing argument, Trms[0] in InstantiateTerm) is a panic.
+
+Not reached (by reading): the second round of Equate (`if
+lEqPendings.Count > 0` after ContradictionVerify: the list was emptied
+before), the Fraenkel tail of YTerm after MizAssert 2027.
+
+Verified (2026-12-06):
+- With `CHKDUMP_TRACEFB=1` (F included, B/P/U and the verdicts removed),
+  the .cdx of the Pascal and the Rust trace are equal on the 168
+  articles of work/chk_inputs_s3 (wrappers work/chktrace_n_pas.sh,
+  work/chktrace_n_rs.sh; outputs work/eq_a_pas, work/eq_a_rs; about
+  300k disjuncts, 203k F records).
+- Without F, the Rust .cdx equals work/chk_golden_trace/cdx on all 1862
+  articles of work/chk_inputs (`EXTRA_HASHES=cdx`, wrapper
+  work/chktrace_rs_full.sh, which exits with the Pascal exit code;
+  output work/eq_b_rs). The real Rust exit codes (work/eq_b_rc) differ
+  from the Pascal ones on 4 articles (0 instead of 1, mut_006_borsuk_2,
+  mut_153_fintopo4, mut_205_sin_cos5, mut_249_cqc_the2: presumably
+  errors only the unifier reports, ChError(4), not checked); the two RC 98 mutants are RC 98 in both.
+- TrmOvfl is not reached anywhere in the corpus (no `T` record 4000), so
+  the O6 behaviour and ChError(14) are unverified by a trace.
