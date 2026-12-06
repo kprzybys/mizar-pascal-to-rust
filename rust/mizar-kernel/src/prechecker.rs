@@ -4,10 +4,12 @@
 //! WellMatchedExpansions) and those of the ellipses (kernel/ellipses.pas,
 //! "for CHECKER": ExpandFlexAsTrue, ExpandFlex).
 //!
-//! The procedure variables InitVarBase, SetVarInTrm and NewVariable are
-//! the constant versions PreCheck sets (InitConstBase, SetConstInTrm,
-//! NewConst); the unifier's are not ported. The MDEBUG blocks are not
-//! ported.
+//! The procedure variables InitVarBase, SetVarInTrm and NewVariable (and
+//! gBasicPtr) are chosen by `PreGlobals::free_vars`: the constant
+//! versions PreCheck sets (InitConstBase, SetConstInTrm, NewConst; Basic)
+//! or the free ones of the unifier's Verify and Unifiable
+//! (InitFreeVarBase, SetFreeVarInTrm, NewFreeVar; FreeBasic). The MDEBUG
+//! blocks are not ported.
 
 use crate::builtin::RQ_ZERO_NUMBER;
 use crate::correl::{
@@ -101,28 +103,46 @@ pub fn compare_with(a: &Eval, b: &Eval) -> i32 {
     }
 }
 
+/// TLatStatus (Top < Generator < Regular)
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LatStatus {
+    Top,
+    Generator,
+    Regular,
+}
+
 /// PreInstCollection: the disjunction of the evaluations (each a
 /// conjunction). Top (Status = Top: Items nil, Count 1) is true, the
 /// empty collection (Bottom) is false. Limit and Delta are kept: an
 /// insertion into a full collection with Delta 0 is the overflow
-/// (ListError coOverflow: Done, LatOvfl, Count 0, nOverflow). Status
-/// Generator is not used by the prechecker (Done of a Top collection
-/// frees nothing, which here is nothing to do).
+/// (ListError coOverflow: Done, LatOvfl, Count 0, nOverflow).
+///
+/// Status Generator marks a collection whose items are shared with the
+/// unifier's cache (FreeVarUnifs); here the items are values, so it only
+/// selects the paths Pascal takes (JoinWith's one-item path is for
+/// Regular collections only). Done frees only a Regular collection (it
+/// does nothing for Top and Generator ones, gLatStatus being Regular):
+/// `Done; Count:=0` of a Top collection leaves Status Top with Count 0
+/// (`top_count`).
 #[derive(Clone, Debug)]
 pub struct PreInst {
+    /// Items (empty for Top: nil)
     pub items: Vec<Eval>,
-    pub top: bool,
+    pub status: LatStatus,
+    /// The Count of a Top collection (1, or 0 after `Done; Count:=0`)
+    top_count: usize,
     limit: usize,
     delta: usize,
     pub overflow: bool,
 }
 
 impl PreInst {
-    /// Init(ALimit, ADelta)
+    /// Init(ALimit, ADelta) (Status, left undefined by Pascal, is Regular)
     fn init(limit: usize, delta: usize) -> PreInst {
         PreInst {
             items: Vec::new(),
-            top: false,
+            status: LatStatus::Regular,
+            top_count: 0,
             limit,
             delta,
             overflow: false,
@@ -133,7 +153,8 @@ impl PreInst {
     pub fn init_top() -> PreInst {
         PreInst {
             items: Vec::new(),
-            top: true,
+            status: LatStatus::Top,
+            top_count: 1,
             limit: 1,
             delta: 0,
             overflow: false,
@@ -152,21 +173,33 @@ impl PreInst {
         c
     }
 
+    /// Status = Top
+    pub fn is_top(&self) -> bool {
+        self.status == LatStatus::Top
+    }
+
     /// Count
     pub fn count(&self) -> usize {
-        if self.top {
-            1
+        if self.is_top() {
+            self.top_count
         } else {
             self.items.len()
         }
     }
 
-    /// Done (only of a Regular collection)
+    /// Done (frees only a Regular collection)
     fn done(&mut self) {
-        if !self.top {
+        if self.status == LatStatus::Regular {
             self.items.clear();
             self.limit = 0;
         }
+    }
+
+    /// `Done; Count:=0`
+    pub fn done_count0(&mut self) {
+        self.done();
+        self.items.clear();
+        self.top_count = 0;
     }
 
     /// SetLimit
@@ -180,9 +213,8 @@ impl PreInst {
             if self.delta == 0 {
                 // ListError(coOverflow)
                 self.overflow = true;
-                self.done();
                 *lat_ovfl = true;
-                self.items.clear();
+                self.done_count0();
                 return;
             }
             self.limit += self.delta;
@@ -222,8 +254,7 @@ impl PreInst {
             return;
         }
         if other.overflow {
-            self.done();
-            self.items.clear();
+            self.done_count0();
             self.overflow = true;
             return;
         }
@@ -231,16 +262,19 @@ impl PreInst {
             *self = other;
             return;
         }
-        if self.top {
+        if self.is_top() {
             return;
         }
         if other.count() == 0 {
             return;
         }
-        if other.top {
+        if other.is_top() {
+            self.done();
             *self = PreInst::init_top();
             return;
         }
+        // (ReNew of a Generator: the items are values here)
+        self.status = LatStatus::Regular;
         self.set_limit(self.items.len() + other.items.len());
         for e in other.items {
             self.insert_and_absorb(e, lat_ovfl);
@@ -249,26 +283,32 @@ impl PreInst {
             }
         }
         self.set_limit(0);
+        self.status = LatStatus::Regular;
     }
 
     /// JoinWith
     pub fn join_with(&mut self, other: PreInst, lat_ovfl: &mut bool) {
-        if self.top {
+        if self.is_top() {
             *self = other;
             return;
         }
-        if other.top {
+        if other.is_top() {
             return;
         }
         if other.count() == 0 {
-            self.done();
+            if self.status == LatStatus::Generator {
+                self.items.clear();
+                self.limit = 0;
+            } else {
+                self.done();
+            }
             return;
         }
         if self.items.is_empty() {
             return;
         }
         let new_size = (self.items.len() * other.items.len()).min(MAX_INST_NBR);
-        if new_size == 1 {
+        if new_size == 1 && self.status == LatStatus::Regular {
             match join_atom(&self.items[0], &other.items[0]) {
                 Some(a) => self.items[0] = a,
                 None => {
@@ -292,7 +332,64 @@ impl PreInst {
             }
         }
         self.set_limit(0);
+        self.status = LatStatus::Regular;
     }
+
+    /// JoinWithAtom(fElem, fColl): the items of `coll` enlarged by `elem`
+    /// (the refuted ones dropped; no absorption)
+    pub fn join_with_atom(elem: &Eval, coll: &PreInst, lat_ovfl: &mut bool) -> PreInst {
+        let mut c = PreInst::init(coll.count(), 0);
+        for z in 0..coll.count() {
+            let item = coll.items.get(z).expect("JoinWithAtom: nil Items");
+            if let Some(a) = join_atom(item, elem) {
+                c.insert(a, lat_ovfl);
+            }
+            if c.overflow {
+                return c;
+            }
+        }
+        c.set_limit(c.items.len());
+        c.status = LatStatus::Regular;
+        c
+    }
+
+    /// JoinInstList(aUnifColl): the join of the collections of the
+    /// ULCollection `coll` (consumed)
+    pub fn join_inst_list(mut coll: Vec<PreInst>, lat_ovfl: &mut bool) -> PreInst {
+        if coll.is_empty() {
+            return PreInst::init_top();
+        }
+        while coll.len() > 1 {
+            let l_insts = coll.pop().unwrap();
+            if l_insts.count() == 1 {
+                let l_obj = l_insts.items.first().expect("JoinInstList: nil Items");
+                let mut coll1: Vec<PreInst> = Vec::with_capacity(coll.len());
+                for c in &coll {
+                    let l_list = PreInst::join_with_atom(l_obj, c, lat_ovfl);
+                    ul_insert(&mut coll1, l_list);
+                }
+                coll = coll1;
+            } else {
+                let mut l_insts1 = coll.pop().unwrap();
+                l_insts1.join_with(l_insts, lat_ovfl);
+                if l_insts1.overflow {
+                    let mut r = PreInst::init_bottom();
+                    r.overflow = true;
+                    return r;
+                }
+                ul_insert(&mut coll, l_insts1);
+            }
+        }
+        coll.pop().unwrap()
+    }
+}
+
+/// ULCollection.Insert: sorted by Count, decreasing; a collection goes
+/// after those with a Count not smaller (Compare never gives 0)
+pub fn ul_insert(coll: &mut Vec<PreInst>, c: PreInst) {
+    let n = c.count();
+    let i = coll.partition_point(|x| x.count() >= n);
+    coll.insert(i, c);
 }
 
 /// The globals of prechecker (ConstOvfl, LatOvfl, TrivialError,
@@ -311,6 +408,18 @@ pub struct PreGlobals {
     pub basic: Vec<Frm>,
     /// gZeroFunctor (ellipses)
     pub zero_functor: Option<Trm>,
+    /// The procedure variables InitVarBase, SetVarInTrm, NewVariable are
+    /// the unifier's (InitFreeVarBase, SetFreeVarInTrm, NewFreeVar) and
+    /// gBasicPtr is FreeBasic; false: the constant versions PreCheck
+    /// sets (InitConstBase, SetConstInTrm, NewConst) and Basic. Set by
+    /// PreCheck and by the unifier's Unifiable/Verify, never reset.
+    pub free_vars: bool,
+    /// FreeVarType (unifier): the types of the free variables
+    pub free_var_type: Vec<crate::correl::Typ>,
+    /// FreeVarBase (unifier)
+    pub free_var_base: i32,
+    /// FreeBasic (unifier): the atomic formulas of the clauses
+    pub free_basic: Vec<Frm>,
 }
 
 /// SetConstInTrm (with BoundVarNbr and ConstBase)
@@ -322,6 +431,19 @@ fn set_const_in_trm(t: &mut Trm, bound_var_nbr: i32, const_base: i32) {
         } else {
             t.sort = IK_TRM_CONSTANT;
             *t.var_nr_mut() += const_base;
+        }
+    }
+}
+
+/// SetFreeVarInTrm (unifier; with BoundVarNbr and FreeVarBase)
+fn set_free_var_in_trm(t: &mut Trm, bound_var_nbr: i32, free_var_base: i32) {
+    if t.sort == IK_TRM_BOUND {
+        let nr = t.var_nr_mut();
+        if *nr > bound_var_nbr {
+            *nr -= bound_var_nbr;
+        } else {
+            t.sort = IK_TRM_FREE_VAR;
+            *t.var_nr_mut() += free_var_base;
         }
     }
 }
@@ -343,20 +465,37 @@ impl Kernel {
     /// NewBasic(fFrm, true): the number of the basic formula equal
     /// (EqFrm) to `f`, inserted if there is none
     fn new_basic(&mut self, f: Frm) -> i32 {
-        let i = basic_frm_nr(&self.tabs, &f, &self.pre.basic);
+        // gBasicPtr
+        let basic = if self.pre.free_vars {
+            &mut self.pre.free_basic
+        } else {
+            &mut self.pre.basic
+        };
+        let i = basic_frm_nr(&self.tabs, &f, basic);
         if i >= 0 {
             return i;
         }
-        self.pre.basic.push(f);
-        self.pre.basic.len() as i32 - 1
+        basic.push(f);
+        basic.len() as i32 - 1
+    }
+
+    /// WithinFormula(f, SetVarInTrm)
+    fn set_var_in_frm(&self, f: &mut Frm) {
+        let bvn = self.bound_var_nbr;
+        if self.pre.free_vars {
+            let base = self.pre.free_var_base;
+            within_frm(f, &mut |t| set_free_var_in_trm(t, bvn, base));
+        } else {
+            let base = self.pre.const_base;
+            within_frm(f, &mut |t| set_const_in_trm(t, bvn, base));
+        }
     }
 
     /// The atomic case of NormalizeAsTrue/False: the basic formula with
     /// the value
     fn normalize_atomic(&mut self, f: &Frm, val: i32) -> PreInst {
         let mut s = cp_frm(f);
-        let (bvn, base) = (self.bound_var_nbr, self.pre.const_base);
-        within_frm(&mut s, &mut |t| set_const_in_trm(t, bvn, base));
+        self.set_var_in_frm(&mut s);
         let nr = self.new_basic(s);
         PreInst::init_single(vec![(nr, val)])
     }
@@ -480,6 +619,15 @@ impl Kernel {
         v.def = None;
     }
 
+    /// NewFreeVar (NewVariable of the unifier): the type with the bound
+    /// variables made free variables appended to FreeVarType
+    fn new_free_var(&mut self, typ: &crate::correl::Typ) {
+        let mut t = typ.clone();
+        let (bvn, base) = (self.bound_var_nbr, self.pre.free_var_base);
+        within_typ(&mut t, &mut |x| set_free_var_in_trm(x, bvn, base));
+        self.pre.free_var_type.push(t);
+    }
+
     /// The conjunction case of RemoveExtQuantifier/RemoveIntQuantifier:
     /// each conjunct processed, the conjunctions it gives flattened
     fn remove_quantifier_conj(&mut self, f: &mut Frm, ext: bool) {
@@ -533,21 +681,28 @@ impl Kernel {
             IK_FRM_NEG => self.remove_quantifier_neg(f, true),
             IK_FRM_UNIV => {
                 // InitVarBase
-                self.pre.const_base = self.pre.var_nbr;
+                if self.pre.free_vars {
+                    self.pre.free_var_base = self.pre.free_var_type.len() as i32;
+                } else {
+                    self.pre.const_base = self.pre.var_nbr;
+                }
                 self.bound_var_nbr = 0;
                 loop {
                     self.bound_var_nbr += 1;
                     let FrmKind::Univ { typ, scope, .. } = std::mem::replace(&mut f.kind, FrmKind::Uniq) else {
                         unreachable!()
                     };
-                    self.new_const(&typ);
+                    if self.pre.free_vars {
+                        self.new_free_var(&typ);
+                    } else {
+                        self.new_const(&typ);
+                    }
                     *f = *scope;
                     if f.sort != IK_FRM_UNIV {
                         break;
                     }
                 }
-                let (bvn, base) = (self.bound_var_nbr, self.pre.const_base);
-                within_frm(f, &mut |t| set_const_in_trm(t, bvn, base));
+                self.set_var_in_frm(f);
                 self.remove_ext_quantifier(f);
             }
             IK_FRM_CONJ => self.remove_quantifier_conj(f, true),
@@ -947,6 +1102,9 @@ impl Kernel {
             chk = new_conj(chk, d);
         }
         drop(l_inference);
+        // InitVarBase:=InitConstBase; SetVarInTrm:=SetConstInTrm;
+        // NewVariable:=NewConst (gBasicPtr:=@Basic below)
+        self.pre.free_vars = false;
         self.remove_int_quantifier(&mut chk);
         self.bound_var_nbr = 0;
         self.collect_const_in_frm(&mut chk);
@@ -955,7 +1113,7 @@ impl Kernel {
         self.pre.trivial_error = false;
         let mut nf = self.normalize_as_true(&chk);
         drop(chk);
-        if nf.top {
+        if nf.is_top() {
             self.pre.trivial_error = true;
             return nf;
         }

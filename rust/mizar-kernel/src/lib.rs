@@ -39,6 +39,7 @@ pub mod roundcl;
 pub mod schemes;
 pub mod schemhan;
 pub mod stdprep;
+pub mod unifier;
 pub mod xmldict;
 
 use correl::{
@@ -207,6 +208,8 @@ pub struct Kernel {
     pub pre: prechecker::PreGlobals,
     /// The globals of the equalizer
     pub eq: equalizer::EqState,
+    /// The globals of the unifier set by InitUnifier
+    pub uni: unifier::UniTables,
 }
 
 impl Kernel {
@@ -284,6 +287,7 @@ impl Kernel {
             scheme_pragma_intervals: Vec::new(),
             pre: prechecker::PreGlobals::default(),
             eq: equalizer::EqState::default(),
+            uni: unifier::UniTables::default(),
         }
     }
 }

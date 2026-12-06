@@ -545,9 +545,7 @@ placeholder until the thesis replaces it.
 
 State: `prechecker.pas` (with the checker part of `ellipses.pas`) and
 `InferenceChecker` of `checker.pas` up to the loop over the disjuncts
-are ported; the equalizer is in the next section. After the equalizer
-comes the unifier (step 2b-2): `PreUnification`, `InitUnifier`,
-`Unification`, `DispUnifier`, ChError(4).
+are ported; the equalizer and the unifier are in the next sections.
 
 Test mode: `chkdump` with `CHKDUMP_TRACE=1` (as the Pascal driver,
 `tests/checker/chkdrv.sh CHKDRV=trace` runs it) runs
@@ -560,13 +558,17 @@ see the next section.
   ConstBase, Basic) and gZeroFunctor of ellipses are `k.pre`
   (`PreGlobals`). gZeroFunctor is kept from one ExpandFlex to the next,
   as in Pascal (a flex-conjunction from the numeral 0 uses the last one).
-- The procedure variables InitVarBase/SetVarInTrm/NewVariable are the
-  constant versions PreCheck sets (the unifier's are step 2b-2).
+- The procedure variables InitVarBase/SetVarInTrm/NewVariable (and
+  gBasicPtr) are `pre.free_vars`: false, the constant versions PreCheck
+  sets; true, the free versions of the unifier (see "the unifier").
 - `PreInst` keeps Limit and Delta: an insertion into a full collection
   with Delta 0 is the overflow (ListError: Done, LatOvfl, Count 0,
-  nOverflow); only JoinWith past MaxInstNbr (6000) can reach it. Status
-  Generator is not used before the unifier. Top is `top` (Count 1, no
-  items); TrivialError is a Top normal form.
+  nOverflow); only JoinWith past MaxInstNbr (6000) can reach it.
+  `status` is LatStatus (Top < Generator < Regular): Done frees only a
+  Regular collection, so `Done; Count:=0` of a Top leaves a Top with
+  Count 0 (`top_count`; `done_count0`), and the paths of UnionWith/
+  JoinWith depend on the status as in Pascal. Generator is set by the
+  unifier's FreeVarUnifs. TrivialError is a Top normal form.
 - `NatFunc.CompareWith` keeps its asymmetry (when Count <= the other's
   Count only the first inclusion is tried).
 - The FixedVar entries the prechecker adds (aVarNbr+1..gVarNbr) are
@@ -591,8 +593,8 @@ each disjunct: `BoundVarNbr:=0`, `equate`, the trace records E (Contr),
 C (EqClassNbr), T (TrmNbr) and, with `CHKDUMP_TRACEFB=1` and Contr = 0,
 F (`eq_fingerprint`, EqFingerprint of tests/checker/tracechk.pas); then
 `disp_eq_class_in_trms` if Contr > 0, else the place of the unifier
-(PreUnification ... ChError(4), step 2b-2: a comment marks it, no P/B/U
-records are written); then `disp_equations`. After the loop: LatOvfl
+(PreUnification ... ChError(4), see the next section); then
+`disp_equations`. After the loop: LatOvfl
 ChError(9), TrmOvfl ChError(14); then ConstOvfl ChError(11), the
 Pascal order. ItIsChecker is never read anywhere (only written), so it
 is not ported.
@@ -693,6 +695,102 @@ Verified (2026-12-06):
   output work/eq_b_rs). The real Rust exit codes (work/eq_b_rc) differ
   from the Pascal ones on 4 articles (0 instead of 1, mut_006_borsuk_2,
   mut_153_fintopo4, mut_205_sin_cos5, mut_249_cqc_the2: presumably
-  errors only the unifier reports, ChError(4), not checked); the two RC 98 mutants are RC 98 in both.
+  errors only the unifier reports, ChError(4); with the unifier they
+  equal the Pascal ones, see the next section); the two RC 98 mutants are RC 98 in both.
 - TrmOvfl is not reached anywhere in the corpus (no `T` record 4000), so
   the O6 behaviour and ChError(14) are unverified by a trace.
+
+## Checker: PreUnification, InitUnifier and the unifier (step 2b)
+
+State: the rest of `checker.pas` (ContradictoryAttrs, AllocInequality,
+OneDiffInTrmLists, PreUnification, InitUnifier, DispUnifier, ChError(4))
+is in `checker.rs`; `unifier.pas` is in `unifier.rs` (Unification and
+all it reaches). The CH_REPORT, CHSTAT, MDEBUG blocks are not ported;
+SwitchOffUnifier (option -u) is false. For each disjunct with Contr = 0
+after Equate: `pre_unification`, the trace records P (Contr) and, with
+`CHKDUMP_TRACEFB=1`, B (NegBas.Count); if Contr > 0
+`disp_eq_class_in_trms`, else `init_unifier`, `unification`, U (Contr),
+`disp_unifier`, and ChError(4) if Contr = 0.
+
+Representation:
+- The unifier's globals of InitUnifier are `k.uni` (`UniTables`):
+  `e_trm` (ETrm[1..EqClassNbr], fresh EqConsts with VarNr = TrmInfo =
+  k), `eq_class_val`, `eq_class_type` (TrmS[k].XTypClass is moved out,
+  `mem::take`, as the Pascal moves the collection), `eq_class_sc` (the
+  slot of TrmS whose SuperCluster it is), `d_const_eq_class` (a NatFunc
+  as an `Eval`), `eq_list[kind][class]` (arena indices of `eq.occs`).
+  The Pascal arrays [1..MaxTrmNbr] keep earlier values where InitUnifier
+  does not write; here those are None (a panic if read; every class
+  1..EqClassNbr has a root after RenumEqClasses). EqClassNbr > MaxTrmNbr
+  is an assert (no range checks in Pascal).
+- The UNI*/Unify*/COMP* constructors are methods of `Uni<'a>`, which
+  borrows the tables, `eq`, `uni` and FreeVarType and owns the mutable
+  state: FreeVarUnifs, UnifBase, BoundVarNbr and LatOvfl (copied in and
+  written back). The standardization (PositivelyStandarized,
+  NegativelyStandarized, ChReconQualFrm, StandarizeType), CreateClauses,
+  RemoveExtQuantifier and NormalizeAsFalse run as `Kernel` methods before
+  a `Uni` is made (Verify, Unifiable).
+- The free versions of the procedure variables: `pre.free_vars` (set by
+  Verify/Unifiable, reset only by PreCheck, as in Pascal);
+  `pre.free_var_type` (FreeVarType), `pre.free_var_base`
+  (InitFreeVarBase), `pre.free_basic` (FreeBasic, gBasicPtr).
+  SetFreeVarInTrm: a bound variable above BoundVarNbr becomes
+  ikTrmFreeVar with VarNr + FreeVarBase, the others are renumbered down.
+- FreeVarUnifs (TIntKeyCollection, key VarNr * MaxTrmNbr + class) is a
+  Vec of (key, PreInst). A hit returns a copy with Status Generator. On a
+  miss the place is found *before* UNIEqClassTyps, whose recursive calls
+  can insert, and the result is inserted at that stale place (AtInsert),
+  so the collection can become unsorted and later searches (the exact
+  MSortedCollection.Search, `sorted_search`) can miss: reproduced.
+  COMPInstAsTrue drops the entries of the free variables beyond
+  FreeVarType.Count on every exit (label 1).
+- The BoundVar[BoundVarNbr]:=Quantified assignments of UNIFrm (Univ) are
+  collected in `Uni::bound_var_writes` and done on `k.bound_var` when
+  Verify/Unifiable return (nothing reads BoundVar inside the `Uni`
+  phase: CopyTrmType is used only by the standardization).
+- AllocInequality's duplicate test is pointer identity: two EqConsts are
+  the same object when they share the cell (`Rc::ptr_eq`); other terms
+  are never the same object (they are fresh copies in Pascal too).
+
+Quirks reproduced:
+- PreUnification: the reflexivity and irreflexivity loops take the count
+  at the start; the "one difference" loop over NegBas uses the live
+  count, so it sees the inequalities it adds. The Contr checks follow
+  each of the first three loops only. ContradictoryAttrs's `continue`
+  goes to the until test.
+- OneDiffInTrmLists: MizAssert 2577 when the lists do not differ.
+- UnifyTypsWithConsts unions the substitutions of the clusters even
+  when the mode numbers differ.
+- COMPInstAsTrue of a predicate falls through to the NegBas loop of
+  UNIFrm after the builtin cases; COMPInstAsFalse's BelongsTo case jumps
+  (goto 55) to the PosBas loop.
+- Unification: a contradiction exits without restoring LatOvfl (goto
+  10); otherwise LatOvfl is the OR of the stages, as in Pascal.
+
+Not reproduced / unreached:
+- EqClassNr of a PrivFunc term: a member with another functor or
+  argument classes jumps (`goto 3`) into the SchFunc case's loop, whose
+  bound is not set (undefined); only the match is ported, the mismatch
+  is a panic. Not reached on the corpus (see the verification below).
+- NatFunc.Assign of another value (refuting the NatFunc) is a panic in
+  `nat_func_assign` (InitUnifier, UniEqClassAndFreeVar); by reading it
+  cannot happen (each inference constant is in one class; the free
+  variable is new in the substitution).
+- An overflow of FreeVarUnifs.AtInsert past the end is an assert (the
+  Pascal index error).
+
+Verified (2026-12-06):
+- With `CHKDUMP_TRACEFB=1` the whole .cdm (N E C T F P B U, the
+  verdicts), the .err and the exit code of the Rust chkdump equal the
+  Pascal ones on the 168 articles of work/chk_inputs_s3 (wrappers
+  work/chk_uni_pas.sh, work/chk_uni_rs.sh, run by work/run_uni_a.sh;
+  outputs work/uni_a_pas, work/uni_a_rs: `diff -r` empty, counts.tsv
+  included; 300356 disjuncts, 203182 P records, 203096 U records with
+  Contr 45/47/48/49 and 10 with 0; P Contr 22, 23, 50 occur, 51 does
+  not).
+- With `CHKDUMP_TRACE=1` (no F/B) the Rust results equal
+  work/chk_golden_trace on all 1862 articles of work/chk_inputs (.cdm,
+  .err, exit code, the .cdx hashes, counts.tsv; wrapper
+  work/chktrace_rs_uni_full.sh, run by work/run_uni_b.sh, output
+  work/uni_b_rs). So the panics of the "not reproduced" points above are
+  not reached on the corpus.

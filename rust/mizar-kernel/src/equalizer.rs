@@ -327,7 +327,7 @@ fn e_typs(tabs: &Tables, t1: &Typ, t2: &Typ) -> bool {
 
 /// SwitchArgs (and SwapArguments): a copy of the list with the
 /// arguments at the positions fFirst and fSecond exchanged
-fn switch_args(first: i32, second: i32, l: &[Trm]) -> TrmList {
+pub(crate) fn switch_args(first: i32, second: i32, l: &[Trm]) -> TrmList {
     assert!(l.len() >= 2, "MizAssert 2345");
     let mut r = l.to_vec();
     let (f, s) = (first as usize, second as usize);
@@ -338,7 +338,7 @@ fn switch_args(first: i32, second: i32, l: &[Trm]) -> TrmList {
 
 /// AdjustTrmList(ikFrmPred/ikTrmFunctor, nr, list): the arguments
 /// without the superfluous ones
-fn adjust_trm_list<'a>(tabs: &Tables, kind: ConstructorsKind, nr: i32, l: &'a [Trm]) -> &'a [Trm] {
+pub(crate) fn adjust_trm_list<'a>(tabs: &Tables, kind: ConstructorsKind, nr: i32, l: &'a [Trm]) -> &'a [Trm] {
     let n = tabs.at(kind, nr).superfluous as usize;
     &l[n.min(l.len())..]
 }
@@ -466,7 +466,7 @@ fn e_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> bool {
 
 /// MAttrCollection.GetAttr(nr, args): the attribute equal to (nr, args)
 /// by CompAbsAttr
-fn get_attr<'a>(tabs: &Tables, c: &'a AttrCollection, nr: i32, args: &[Trm]) -> Option<&'a Attr> {
+pub(crate) fn get_attr<'a>(tabs: &Tables, c: &'a AttrCollection, nr: i32, args: &[Trm]) -> Option<&'a Attr> {
     let key = Attr {
         nr,
         neg: 0,
@@ -767,7 +767,7 @@ impl EqState {
         trm_info(&self.trm_s[k as usize].term) as usize
     }
 
-    fn sc(&self, k: usize) -> &AttrCollection {
+    pub(crate) fn sc(&self, k: usize) -> &AttrCollection {
         self.trm_s[k].super_cluster.as_ref().expect("nil SuperCluster")
     }
 
@@ -861,7 +861,7 @@ impl EqState {
     }
 
     /// TrmS[k].SuperCluster^.GetAttr(gBuiltIn[r], nil)^.fNeg
-    fn attr_neg(&self, tabs: &Tables, k: usize, r: usize) -> Option<u8> {
+    pub(crate) fn attr_neg(&self, tabs: &Tables, k: usize, r: usize) -> Option<u8> {
         get_attr(tabs, self.sc(k), tabs.rq(r), &[]).map(|a| a.neg)
     }
 
@@ -871,7 +871,7 @@ impl EqState {
 }
 
 impl Kernel {
-    fn set_contr(&mut self, i: i32) {
+    pub(crate) fn set_contr(&mut self, i: i32) {
         self.eq.contr = i;
     }
 
@@ -3133,7 +3133,7 @@ impl Kernel {
 
     /// InsertNonEmpty (rqEmpty, Contr 22) and InsertNonZero (rqZero,
     /// Contr 23)
-    fn insert_non(&mut self, t1: i32, t2: i32, rq: usize, contr: i32) {
+    pub(crate) fn insert_non(&mut self, t1: i32, t2: i32, rq: usize, contr: i32) {
         if self.eq.attr_neg(&self.tabs, t1 as usize, rq) == Some(1) {
             let nr = self.tabs.rq(rq);
             let tabs = &self.tabs;
