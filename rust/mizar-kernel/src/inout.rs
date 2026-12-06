@@ -84,6 +84,10 @@ impl MizXOutStream {
 pub struct MizXInStream {
     pub p: XmlParser,
     pub vrf: bool,
+    /// InMMLFileObj (the accommodator's .dco reader): In_AttrColl keeps
+    /// the attributes in file order (AtInsert) instead of inserting them
+    /// sorted
+    pub mml: bool,
 }
 
 impl MizXInStream {
@@ -92,6 +96,16 @@ impl MizXInStream {
         MizXInStream {
             p: XmlParser::init_parsing(source),
             vrf: false,
+            mml: false,
+        }
+    }
+
+    /// InMMLFileObj.OpenFile
+    pub fn open_mml(source: Vec<u8>) -> MizXInStream {
+        MizXInStream {
+            p: XmlParser::init_parsing(source),
+            vrf: false,
+            mml: true,
         }
     }
 
@@ -100,6 +114,7 @@ impl MizXInStream {
         MizXInStream {
             p: XmlParser::init_parsing(source),
             vrf: true,
+            mml: false,
         }
     }
 

@@ -9,6 +9,7 @@
 //! OutMMLFileObj writers of iocorrel and formats' Out_Format).
 //! One module per Pascal unit; see PORTING_NOTES.md.
 
+pub mod accom;
 pub mod analyzer;
 pub mod builtin;
 pub mod checker;

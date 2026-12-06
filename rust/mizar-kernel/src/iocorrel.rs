@@ -100,7 +100,12 @@ impl Kernel {
         s.next_element_state();
         while !s.at_end() {
             let a = self.in_attr(s);
-            c.insert(&self.tabs, a);
+            if s.mml {
+                // InMMLFileObj.In_AttrColl: AtInsert(Count)
+                c.items.push(a);
+            } else {
+                c.insert(&self.tabs, a);
+            }
         }
         s.next_element_state();
         c
@@ -387,7 +392,7 @@ impl Kernel {
     }
 
     /// In_ArgColl / In_ArgList
-    fn in_arg_types(&mut self, s: &mut MizXInStream) -> Vec<Typ> {
+    pub(crate) fn in_arg_types(&mut self, s: &mut MizXInStream) -> Vec<Typ> {
         xml_assert(s.el_is(EL_ARG_TYPES));
         s.next_element_state();
         let l = self.in_type_list(s);
@@ -483,7 +488,7 @@ impl Kernel {
     }
 
     /// InMMLFileObj.In_RCluster
-    fn in_rcluster(&mut self, s: &mut MizXInStream) -> RCluster {
+    pub(crate) fn in_rcluster(&mut self, s: &mut MizXInStream) -> RCluster {
         let (article, abs_nr) = self.in_cluster_head(s);
         let primaries = self.in_arg_types(s);
         let cluster_type = self.in_type(s);
@@ -501,7 +506,7 @@ impl Kernel {
     }
 
     /// InMMLFileObj.In_CCluster
-    fn in_ccluster(&mut self, s: &mut MizXInStream) -> CCluster {
+    pub(crate) fn in_ccluster(&mut self, s: &mut MizXInStream) -> CCluster {
         let (article, abs_nr) = self.in_cluster_head(s);
         let primaries = self.in_arg_types(s);
         let antecedent = self.in_attr_coll(s);
@@ -521,7 +526,7 @@ impl Kernel {
     }
 
     /// InMMLFileObj.In_FCluster
-    fn in_fcluster(&mut self, s: &mut MizXInStream) -> FCluster {
+    pub(crate) fn in_fcluster(&mut self, s: &mut MizXInStream) -> FCluster {
         let (article, abs_nr) = self.in_cluster_head(s);
         let primaries = self.in_arg_types(s);
         let cluster_term = self.in_term(s);
@@ -545,7 +550,7 @@ impl Kernel {
     }
 
     /// In_PropertyReg (In_ArgList does not set LocArgTyp)
-    fn in_property_reg(&mut self, s: &mut MizXInStream) -> PropertyReg {
+    pub(crate) fn in_property_reg(&mut self, s: &mut MizXInStream) -> PropertyReg {
         xml_assert(s.el_is(EL_PROPERTY));
         let article = s.get_attr(AT_AID);
         let abs_nr = s.get_int_attr(AT_NR);
@@ -682,7 +687,7 @@ impl Kernel {
 
     /// In_Identify (In_TypeColl does not set LocArgTyp); an
     /// ErrorIdentify (a nil identification in Pascal) is not supported
-    fn in_identify(&mut self, s: &mut MizXInStream) -> Identify {
+    pub(crate) fn in_identify(&mut self, s: &mut MizXInStream) -> Identify {
         xml_assert(s.el_is(EL_IDENTIFY));
         let article = s.get_attr(AT_AID);
         let abs_nr = s.get_int_attr(AT_NR);
@@ -721,7 +726,7 @@ impl Kernel {
 
     /// In_Reduction; an ErrorReduction (a nil reduction in Pascal) is not
     /// supported
-    fn in_reduction(&mut self, s: &mut MizXInStream) -> Reduction {
+    pub(crate) fn in_reduction(&mut self, s: &mut MizXInStream) -> Reduction {
         xml_assert(s.el_is(EL_REDUCTION));
         let article = s.get_attr(AT_AID);
         let abs_nr = s.get_int_attr(AT_NR);
@@ -1020,6 +1025,11 @@ pub struct OutVrfFile {
     /// for an InfConst when expand_infer_consts is set; the caller keeps
     /// it up to date (a global in Pascal, as FixedVar[i].nIdent)
     pub infer_const_def: Vec<Trm>,
+    /// OutEnvFileObj.Transf (the accommodator's .aco/.atr writer): per
+    /// constructor kind (index) the sorted gChosen set; a number is
+    /// written as its rank there plus one (0 when not chosen). None:
+    /// the identity of OutVRFFileObj/OutMMLFileObj.
+    pub transf: Option<[Vec<i32>; 7]>,
 }
 
 impl OutVrfFile {
@@ -1030,6 +1040,7 @@ impl OutVrfFile {
             mml: false,
             expand_infer_consts: true,
             infer_const_def: Vec::new(),
+            transf: None,
         }
     }
 
@@ -1042,6 +1053,7 @@ impl OutVrfFile {
             mml: true,
             expand_infer_consts: true,
             infer_const_def: Vec::new(),
+            transf: None,
         }
     }
 
@@ -1052,6 +1064,14 @@ impl OutVrfFile {
         f.o.out_string(miz_files);
         f.o.out_string(b"miz.xml\"?>\n");
         f
+    }
+
+    /// Transf
+    pub(crate) fn tr(&self, kind: ConstructorsKind, nr: i32) -> i32 {
+        match &self.transf {
+            None => nr,
+            Some(t) => t[kind.index()].binary_search(&nr).map_or(0, |i| i as i32 + 1),
+        }
     }
 
     /// Out_PosAsAttrs
@@ -1175,7 +1195,7 @@ impl OutVrfFile {
     /// Out_Attr
     pub fn out_attr(&mut self, a: &Attr) {
         self.o.el_start(EL_ADJECTIVE);
-        self.o.int_attr(AT_NR, a.nr);
+        self.o.int_attr(AT_NR, self.tr(ConstructorsKind::Attribute, a.nr));
         if a.neg == 0 {
             self.o.attr(AT_VALUE, b"false");
         }
@@ -1220,8 +1240,9 @@ impl OutVrfFile {
         match t.sort {
             IK_TYP_MODE | IK_TYP_STRUCT => {
                 self.o.attr(AT_KIND, &[t.sort]);
-                constructor_kind(t.sort);
-                self.o.int_attr(AT_NR, t.mod_nr);
+                // ConstructorKind of 'G' (a structure type) is coAggregate
+                let nr = self.tr(constructor_kind(t.sort), t.mod_nr);
+                self.o.int_attr(AT_NR, nr);
                 if t.patt_nr != 0 {
                     self.o.int_attr(AT_PID, t.patt_nr);
                 }
@@ -1249,8 +1270,9 @@ impl OutVrfFile {
     fn out_mml_type_with_id(&mut self, t: &Typ, var_id: i32) {
         self.o.el_start(EL_TYP);
         self.o.attr(AT_KIND, &[t.sort]);
-        constructor_kind(t.sort);
-        self.o.int_attr(AT_NR, t.mod_nr);
+        // ConstructorKind of 'G' (a structure type) is coAggregate
+        let nr = self.tr(constructor_kind(t.sort), t.mod_nr);
+        self.o.int_attr(AT_NR, nr);
         if t.patt_nr != 0 {
             self.o.int_attr(AT_PID, t.patt_nr);
         }
@@ -1290,10 +1312,8 @@ impl OutVrfFile {
             {
                 self.o.el_start(EL_PRED);
                 self.o.attr(AT_KIND, &[f.sort]);
-                if f.sort != IK_FRM_SCH_PRED {
-                    constructor_kind(f.sort);
-                }
-                self.o.int_attr(AT_NR, *nr);
+                let nr = if f.sort != IK_FRM_SCH_PRED { self.tr(constructor_kind(f.sort), *nr) } else { *nr };
+                self.o.int_attr(AT_NR, nr);
                 if f.patt_nr != 0 {
                     self.o.int_attr(AT_PID, f.patt_nr);
                 }
@@ -1397,9 +1417,7 @@ impl OutVrfFile {
                 let (nr, args) = t.func();
                 self.o.el_start(EL_FUNC);
                 self.o.attr(AT_KIND, &[t.sort]);
-                if t.sort != IK_TRM_SCH_FUNC {
-                    constructor_kind(t.sort);
-                }
+                let nr = if t.sort != IK_TRM_SCH_FUNC { self.tr(constructor_kind(t.sort), nr) } else { nr };
                 self.o.int_attr(AT_NR, nr);
                 if t.patt_nr != 0 {
                     self.o.int_attr(AT_PID, t.patt_nr);
@@ -1555,7 +1573,8 @@ impl OutVrfFile {
         match c.kind {
             ConstructorsKind::StructMode => {
                 let st = c.structure.as_ref().unwrap();
-                self.o.int_attr(AT_STRUCT_MODE_AGGR_NR, st.struct_mode_aggr_nr);
+                // Transf(fConstrKind, ..): by the structure modes, not the aggregates
+                self.o.int_attr(AT_STRUCT_MODE_AGGR_NR, self.tr(c.kind, st.struct_mode_aggr_nr));
                 self.o.attr_end();
                 self.out_constr_types(c);
                 self.out_type_list(&st.prefixes);
@@ -1570,7 +1589,7 @@ impl OutVrfFile {
             }
             _ => {
                 if c.which_constr_nr > 0 {
-                    self.o.int_attr(AT_REDEF_NR, c.which_constr_nr);
+                    self.o.int_attr(AT_REDEF_NR, self.tr(c.kind, c.which_constr_nr));
                     self.o.int_attr(AT_SUPERFLUOUS, c.superfluous as i32);
                 }
                 self.o.attr_end();
@@ -1604,7 +1623,7 @@ impl OutVrfFile {
         self.o.el_start0(EL_FIELDS);
         for &f in fields {
             self.o.el_start(EL_FIELD);
-            self.o.int_attr(AT_NR, f);
+            self.o.int_attr(AT_NR, self.tr(ConstructorsKind::Selector, f));
             self.o.el_end0();
         }
         self.o.el_end(EL_FIELDS);
@@ -1652,8 +1671,8 @@ impl OutVrfFile {
     pub fn out_definiens(&mut self, d: &Definiens, rel_nr: i32) {
         self.o.el_start(EL_DEFINIENS);
         self.o.attr(AT_CONSTR_KIND, &[d.constr_kind]);
-        constructor_kind(d.constr_kind);
-        self.o.int_attr(AT_CONSTR_NR, d.constr_nr);
+        let nr = self.tr(constructor_kind(d.constr_kind), d.constr_nr);
+        self.o.int_attr(AT_CONSTR_NR, nr);
         self.o.attr(AT_AID, &d.article);
         self.o.int_attr(AT_DEF_NR, d.def_nr);
         if d.lab_id != 0 {
@@ -1725,6 +1744,49 @@ impl Kernel {
             antonymic: ant == b"true",
             expansion,
         }
+    }
+
+    /// InMMLFileObj.In_PatternWithFormat (of a .dno): the pattern (its
+    /// fFormNr 0) and its format
+    pub(crate) fn in_pattern_with_format(&mut self, s: &mut MizXInStream) -> (Pattern, mizar_parser::formats::Format) {
+        let nr = s.get_int_attr(AT_NR);
+        let aid = s.get_attr(AT_AID);
+        let (mut ck, mut cn) = (0u8, 0i32);
+        s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut ck, &mut cn);
+        let ant = s.get_opt_attr(AT_ANTONYMIC).unwrap_or_else(|| b"false".to_vec());
+        let kind = crate::enums::notat_kind(s.get_attr(AT_KIND)[0]);
+        let mut redef_nr = 0;
+        if let Some(r) = s.get_opt_attr(AT_REDEF_NR) {
+            // Val: an invalid number leaves 0 (not in the library)
+            redef_nr = std::str::from_utf8(&r).ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+        }
+        s.next_element_state();
+        let format = crate::formats::in_format(s);
+        let prim_types = self.in_arg_types(s);
+        let visible = self.in_int_seq(s, EL_VISIBLE);
+        let mut expansion = None;
+        if !s.at_end() {
+            xml_assert(s.el_is(EL_EXPANSION));
+            s.next_element_state();
+            expansion = Some(self.in_type(s));
+            s.next_element_state();
+        }
+        assert!(s.at_end(), "MizAssert errElRedundant");
+        s.next_element_state();
+        let p = Pattern {
+            kind,
+            article: aid,
+            abs_nr: nr,
+            form_nr: 0,
+            rconstr_kind: ck,
+            rconstr_nr: cn,
+            redef_nr,
+            prim_types,
+            visible,
+            antonymic: ant == b"true",
+            expansion,
+        };
+        (p, format)
     }
 
     /// LoadSGN: the patterns (.eno) into Notat
@@ -1830,10 +1892,10 @@ impl OutVrfFile {
         self.o.attr(AT_AID, &p.article);
         self.o.int_attr(AT_FORMAT_NR, p.form_nr);
         self.o.attr(AT_CONSTR_KIND, &[p.rconstr_kind]);
-        // Transf(ConstructorKind(Kind), Nr) is Nr; ConstructorKind fails
-        // on other kinds
-        constructor_kind(p.rconstr_kind);
-        self.o.int_attr(AT_CONSTR_NR, p.rconstr_nr);
+        // Transf(ConstructorKind(Kind), Nr); ConstructorKind fails on
+        // other kinds
+        let nr = self.tr(constructor_kind(p.rconstr_kind), p.rconstr_nr);
+        self.o.int_attr(AT_CONSTR_NR, nr);
         if p.antonymic {
             self.o.attr(AT_ANTONYMIC, b"true");
         }
@@ -1935,9 +1997,15 @@ impl OutVrfFile {
         self.o.el_end(EL_SIGNATURE);
     }
 
-    /// OutMMLFileObj.OutConstrCounts (with OutConstrCounts1)
+    /// OutMMLFileObj.OutConstrCounts
     pub fn out_constr_counts(&mut self, counts: &[i32; 7]) {
         self.o.el_start0(EL_CONSTR_COUNTS);
+        self.out_constr_counts1(counts);
+        self.o.el_end(EL_CONSTR_COUNTS);
+    }
+
+    /// OutMMLFileObj.OutConstrCounts1
+    pub fn out_constr_counts1(&mut self, counts: &[i32; 7]) {
         for c in crate::enums::ALL_CONSTRUCTORS_KINDS {
             if counts[c.index()] != 0 {
                 self.o.el_start(EL_CONSTR_COUNT);
@@ -1946,7 +2014,6 @@ impl OutVrfFile {
                 self.o.el_end0();
             }
         }
-        self.o.el_end(EL_CONSTR_COUNTS);
     }
 
     /// OutMMLFileObj.Out_VocItem

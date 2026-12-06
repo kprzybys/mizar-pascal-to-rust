@@ -1,0 +1,343 @@
+# Pascal quirks register
+
+Register of the Pascal bugs and quirks that the Rust port deliberately reproduces ("Reproduced") or deliberately does not ("Not reproduced").
+Purpose: to fix them later in the Pascal and the Rust implementations together. Fixing one changes the golden masters,
+so fix it in both and regenerate the goldens. Every new Pascal quirk found during porting gets an entry here,
+with the details in the PORTING_NOTES section named under each stage. "(crash)" = Pascal crashes/asserts/panics, "(silent wrong output)" = wrong data without any error.
+
+## Parser
+
+Details: rust/mizar-parser/PORTING_NOTES.md, section "Quirks preserved (do not "fix")" (under "# Parser-stage port: notes"; "Not ported" for the rest).
+
+Reproduced:
+- `extItemObj.Pop` — sets nItemEndPos from PrevPos of the global gLastWSItem; for let/reserve/set/take it overwrites the previous item's end position (silent wrong output).
+- `wsTextProper.NewItem`/`NewBlock` — ignore aPos, CurPos is used.
+- `CreateArgs` — aBase > TermNbr+1 raises TermNbr, so stale Term slots are read again (silent wrong output).
+- `FinishBracketedTerm` — does nothing when not StillCorrect; gLastTerm keeps the previous term.
+- `ProcessAttribute` — no 'V' format matches: symbol 0, preceding `non` dropped, error 175 at CurPos.
+- `ProcessNegative` (multi-predicative `does not P`) — wraps gLastFormula after the right side went into the scraps list, so the list keeps the unnegated scrap (silent wrong output).
+- `FinishQualifyingFormula` — clusters with nAttrCollection without emptying it.
+- `StartEquals` — not overridden, so it_Allowed is not set for an `equals` definiens (only for `means`).
+- `GetStructPatterns` — compares StructModeMaxArgs with gVisibleNbr even without `over` (stale count of an earlier pattern).
+- `FinishSchemeSegment` — adds no segment when the qualification is neither `(` nor `[` (after error 364).
+- `ProcessSchemeNumber`/`FinishType`/`FinishSimpleJustification` — use PrevPos; error 185 is SemErr at CurPos; justification becomes infError when not StillCorrect or not followed by `;`/`.=`.
+- `extBlockObj.Init(blProof)` — leaves nInDiffuse false; blCase/blSuppose copy it from the enclosing block.
+- Functorial cluster's term — is gLastTerm (last term built), not the top of the term stack; with `qua` the qualification is missing (read from code, not exercised).
+- `StartSchemeDemonstration` — without the proof pragma a scheme gets a synthetic `thus thesis` item with a skipped proof.
+
+Not reproduced (port differs, unreachable on MML):
+- Run-time errors (`RunTimeError`, `Mizassert`, nil dereferences, .prf index out of range) are panics instead of RunError exit codes or reads of garbage (crash).
+
+## WSX reader
+
+Details: rust/mizar-parser/PORTING_NOTES.md, section "Quirks preserved (do not "fix")" (under "# The .wsx reader: notes").
+
+Reproduced:
+- XML scanner (`GetToken`) — works per line; skips blanks after the opening `"` of a value, so leading spaces/tabs of attribute values are lost; entities not decoded (only `XMLToStr`).
+- Attribute list (sorted, no duplicates) — a repeated attribute is not inserted again and `SetAttributeValue` writes into the attribute inserted last (silent wrong output).
+- End tags — change neither nElName nor nAttrVals; `Read_StraightforwardJustification` (Link), itChoice (Proposition) test nElName alone; itCorrectness reads the condition of an empty element after its end.
+- `GetAttrPos` — gives 1,1 unless both line and col are present; values `Val` rejects give 0.
+- `Read_Proposition` — never assigns lPos; nSntPos is an uninitialized local (0,0 in Rust; not written).
+- `Read_Justification` — takes any other element (a Block) as a proof at the global CurPos, without consuming it.
+- itReduction — first term read becomes nNewTerm, second nOriginTerm, so .rwx has the two reduction terms swapped against .wsx (silent wrong output).
+- itPragma — spelling goes through `XMLToStr`: decodes `&#xHH;` and trims characters <= ' ' at both ends.
+- itChoice without Proposition — conditions list is nil (Pascal writer would dereference it; empty list here).
+- itCorrCond/itCorrectness — content read in `Read_ItemContentsAttr` with a nil justification, filled by `Read_ItemContents`; stays nil for an empty item element; itCorrectness stores it via a harmless cast to CorrectnessConditionPtr.
+- Definitions, notations, property, reduction, identify, existential assumption — created at CurPos (item position); `IdentifyRegistrationObj` is created before the loci equalities, whose loop reuses lPos.
+- `Read_ItemContents` — leaves nContent nil when no branch matches; `Read_Item` then skips elements up to a Block or the item end.
+- `Read_References` — never consumes an element of another name (endless loop on such input).
+- `Read_Pattern` — gives nil for Structure-Pattern and unknown names.
+- Conditional definiens — the shape attribute decides term or formula for all partial definientia and the otherwise part.
+- `Read_Term` — reads the position of the right circumflex symbol and drops it.
+- `DisposeWSLookupTables` — does not dispose PatternKindLookupTable (leak, no effect).
+
+Not reproduced (port differs, unreachable on MML):
+- `Read_VariableSegment`, `Read_FunctorPattern`, `Read_RegularStatement`, `Read_Justification` at an end tag, `Str2PropertyKind`, `Str2CorrectnessKind` (unknown names) — result undefined in Pascal, panic in Rust.
+- Nil pattern dereferenced later; bad XML; missing required attribute — run-time errors in Pascal (crash), panics in Rust.
+- `Val` — FPC Val's hexadecimal/octal/binary prefixes are not ported.
+
+## MSM
+
+Details: rust/mizar-parser/PORTING_NOTES.md, section "Quirks preserved (do not "fix")" (under "# The MSM stage (first identification): notes").
+
+Reproduced:
+- `MSSchemeJustificationObj.Init` — sets nSchemeInfPos to nInfPos: scheme name position from .wsx is lost in .msx.
+- `Out_Link` — reads nLabelNr of an MSStraightforwardJustificationObj that is never created (past the object): .msx has labelnr="0" (silent wrong output).
+- `Out_Locus` — writes VariableKindName[nOrigin] as the kind.
+- `AppVar` — sets no nSerialNr for the origin ReservedVar; gVariable entry keeps the serial of its previous occupant.
+- `Complete_FreeVars`, EnlargeBy loop of `Process_FinishReservedVariables` — delete the last element after inserting, which is not the processed one if a larger one was inserted.
+- `Process_Label` of a nil label — makes an MSLabelObj with id 0 at CurPos.
+- Local scheme not found — gets gCanceledSch; error 191 only when that is 0; errors 146/191 at CurPos (ErrImm).
+- gBoundVarNbr — reset to 0 by `AddFreeVarInScopeObj.Init` and `SetVarInExpressionObj.Init`; quantifier/Fraenkel levels of FirstIdentArticleObj restore gVarNbr only.
+- `Process_ConstantDefinition`, `Process_RedefinedVariable`, `Process_ExemplifyingVariable` — append the pending constant before the term is processed (reference to it gives error 160); no term: variable analysed as a term first.
+- `AdjustFreeVarScopeObj`, `AddFreeVarInScopeObj` in `Process_SimpleFraenkelTerm` — stop when the postqualification binds the free variable, but the Fraenkel formula is still walked.
+- Error 374 — compares the locus' variable number with gVarNbr.
+- `Process_TermWithFVScope` — reports unscoped free variables (143) also inside a reservation; `Process_TypeWithFVScope` does not.
+- `Process_FormulaWithFVScope` — leaves nLastFreeVars unchanged when no free variable remains.
+- `Process_FinishReservedVariables` — error 163 at the position of the free argument's reserved variable; a free argument not in gVariable reads gVariable[0] (also `SetVarInExpressionObj`, `Process_Locus`).
+- Proof block after a statement with free reserved variables — gets itGeneralization items at the block position before the block's own items.
+
+Not reproduced (port differs, unreachable on MML):
+- Nil block / definiens label dereferenced, `Int2PairOfIntFunc.Assign` of a duplicate with other values — panics (crash in Pascal).
+- `WithinExprObj` stack overflow at nesting depth 50 is not reproduced (crash in Pascal).
+
+## trans2analyzer
+
+Details: rust/mizar-parser/PORTING_NOTES.md, sections "The .msx reader and BlockAndItemObj" and "The stage" (under "# The transfer stage (trans2analyzer): notes"), paragraphs "Quirks preserved".
+
+Reproduced:
+- `MSInMizFileObj.Read_SimpleTerm` — reads origin, kind, serialnr, varnr after NextElementState, i.e. at the end tag of the empty element, which keeps the start tag's attributes.
+- `Read_Locus` — nVarKind from the kind attribute, which the writer fills with nOrigin.
+- `Str2VariableKind` — gives Constant for an unknown name.
+- `BlockAndItemObj.Process_Block`/`Process_Justification`/`Process_Item` — nothing for a nil block / infSkippedProof; CurPos not set to block end before `Process_FinishBlock`; nothing stacked for items.
+- `Process_ItemsContent` — does nothing for an item without content; itAxiom and itSection are never reached (no .par output).
+- `StoreAdjective` — a doubly negated adjective passes `true` on, so `non non A` is written as negative (silent wrong output).
+- `StoreFormula`/`StoreTerm` — position only for RightSideOfPredicative outside a multi-predicative formula; nothing for an internal forgetful functor term; only the number for a simple term of non-variable kind.
+- `StoreResDesType` — drops substitutions of free and reserved variables with Y2 = 0.
+- Multi-predicative formula — right-argument count of the first scrap read through PredicativeFormulaPtr (shared prefix with RightSideOfPredicativeFormulaObj).
+- itReduction — writes nOriginTerm, then nNewTerm, as the reader filled them (the term swap).
+- itDefStruct — fields written as `I0`, selector locus as gConstVarNbr+1, G and J formats looked up (0 if absent) before collecting G, U formats collected.
+- `Process_SchemeJustification` — counts the scheme only, does not walk references, so library references of `from` are not in .ref; scheme counted by nSchemeNr only when nSchemeIdNr > 0.
+- TheoReferNbr/DefReferNbr — start with (0,0,0) skipped by .ref (written from index 1); SchReferNbr's (0,0,0) is written.
+- `$CS`/`$CT` pragma in any block (nBlockPtr <> nil) — error 278, still written as canceled items.
+- `CheckClusterTermObj` — makes the term an error term before walking it, so subterms of a reported choice/Fraenkel term are not checked.
+- `CompletePragmas` — gets the line of CurPos after the walk (end of last top-level item; 1 if none).
+- `Transfer2ExporterObj` — `Process_FinishBlock` does not restore gConstVarNbr after diffuse/hereby/case/suppose; `Done` does not call `CompletePragmas`, writes no .ref, does not dispose the tree; `$SECTION` skipped, other pragmas pass `CanceledPragma` twice.
+
+Not reproduced (port differs, unreachable on MML):
+- Nil or mismatched content, nil definiens label, empty conditional definiens list, multi-predicative formula with non-predicative scraps — panics (crash in Pascal); `BlockAndItemObj.CreateItem` never called, not ported.
+
+## Kernel loading
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Quirks reproduced (not fixed)", "Not reproduced (documented differences, unreachable on the MML)" (and "Aliasing and pointer identity" item 5).
+
+Reproduced:
+- `In_ConjFormula` (InMMLFileObj version) — no flattening; produces a ConjFrm even with 0 or 1 conjuncts.
+- Cluster readers / `InEnvFileObj.In_Type` — upper := CopyCluster(lower); rounds up the upper only once AfterClusters is true, with the type whose upper is still the lower.
+- `In_PropertyReg` — reads argument types with `In_ArgList` (no LocArgTyp), so they are rounded up with stale LocArgTyp entries (silent wrong output).
+- `In_EnvDefiniens` — sets LocArgTyp[k] after each primary, so later primaries see the earlier ones.
+- `Load_EnvConstructors` RCluster loop — rounds primaries one at a time through aliased LocArgTyp; later primaries see earlier rounded ones.
+- `CheckLociTypes` — loop `until (ll >= Count) or (gSubstTrm[ll] <> nil)` then fail: the last locus can never be backtracked to.
+- `CompareFrms` — applies `SkipLocPred` to the first formula only; `CompareTrmLists`/`CompTrmLists` assume the second list is not shorter (nil dereference, crash).
+- `EqFrm` — on conjunctions of different lengths flattens one level; on `rqEqualsTo` is symmetric.
+- `WithinTrmList` (`RenBound`) — run-time error 2018 for lists of MaxElemNbr (20) or more though it processes the first 20 (crash); `WithinTrm` panics on `qua` terms, error 2053 (crash).
+- `NewNegDis` — removes double negations while reading; `NewUniv`/`NewQualFrm` give an incorrect formula when a part is incorrect; `NewStandardTyp` mode 0 and `NewFuncTrm(0)` give incorrect objects.
+- `SwapArguments` — swaps min/max of fFirstArg/fSecondArg; asserts 2578 when the two are equal or 0 (crash).
+- `fSuperfluous` — is a byte; the `superfluous` attribute is truncated to u8 (silent wrong output).
+- `Out_Constructor` for item 0 — writes aid="" and no relnr; struct types written with kind `G` (ikTypStruct).
+- gTermCollection — cleared (FreeAll) after each cluster, constructor, definiens, property registration, and once more at the end of `Load_EnvConstructors`.
+
+Not reproduced (port differs, unreachable on MML):
+- `InstTyp`/`InstCluster`/`InstSubstTrm` — leave older Instantiation entries beyond Count; a locus beyond the list reads a stale term in Pascal (silent wrong output), here None and a panic.
+- No range checks on `LocArgTyp`, `BoundVar`, `nAttrClusters` (MaxAttrNbr), `Instantiation` — overflow panics here (crash/garbage in Pascal).
+- `In_Constructor1` — leaves structmodeaggrnr/aggregbase uninitialized when the attribute is absent; port uses 0.
+
+## Analyzer
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "Analyzer (step 2b-1)" (paragraphs "Quirks reproduced:", including those under "Ellipses").
+
+Reproduced:
+- `Decompose` — reads Items^[1] after `AtDelete(0)`, which does not clear the slot (correct by accident); tail of a longer conjunction keeps its pattern number.
+- `DiffPerCasesReasoning` — calls `MarkTermsInTTColl` once but `DisposeLevel` (`RemoveTermsFromTTColl`) per block, so gTermScope drops below its level.
+- `Matches` (`InitEssentialsArgs`) — clears gSubstTrm but not gExactly.
+- `ChopVars` with fWidenable — a nil Widening is dereferenced (crash); increments gFixedBase per chopped variable.
+- `SpreadAtomicFormula` — leaves lWord.Nr and lArgs undefined for other formula kinds (never read).
+- `Justify`/`RegularStatement` — treat only `"` as an inference marker; the kind is the next word.
+- `reconsider` — reads terms with FixedVar[i].nTyp not yet set (harmless: parser resolved identifiers).
+- `PerCasesReasoning` — writes the thesis after the per cases with lThesis (marked broken in a Pascal comment); itisCase undefined with no block.
+- `DiffPerCasesReasoning` — writes NewInCorFrm when its result is nil; a nil result read by `ReasResult` would be a nil dereference (crash).
+- `SkelList`/`SkelSnt` — on an error leave the entry unlinked (leak).
+- `WithinTrmList` — processes at most MaxElemNbr terms, RunTimeError 2018 for 20 or more (crash).
+- Numerals and `it` — have no position; ExpPos is left undefined, never read.
+- `CollectTermsFromFormulas` (ellipses) — does not skip private predicates and does not compare predicate numbers.
+- Ellipses pairing of conjuncts, cluster attributes, argument lists — by position with the first formula's count; a shorter second list is read past its end (crash).
+- Ellipses choice terms — pair only mode arguments, not clusters; private functors paired through arguments while `StrictEqTrm` compares expansions.
+- `EllipsesEqFrm` — compares shapes only (no terms, attribute arguments, flexary expansions); for `=` takes two arguments of each side.
+- `StrictEqTyp` — compares mode arguments with non-strict `EqTrmList`; choice and Fraenkel terms in `StrictEqTrm` use `EqTyp`/`EqFrm`.
+- `FindDifference` — goes up from the first path only; a single path is returned without the natural-number check; `HasNaturalAdjective` calls `GetTrmType` (can add to gTermCollection).
+- `LociToBoundVar` — turns every locus of the expansion into the new bound variable.
+- Ellipsis result — built from original arguments; guards go into the flexary formula, expansion gets copies of guards; guard predicates and flexary formula have pattern number 0.
+
+Not reproduced (port differs, unreachable on MML):
+- Replaced slot inside an already-replaced term — Pascal writes into the discarded term (no effect); port skips the write (and writes into the unused second copy).
+
+## Definitional blocks
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "Definitional blocks (step 2b-2)" ("State kept as in Pascal", "Quirks reproduced:", "Not reproduced (unreachable on the MML):").
+
+Reproduced:
+- `ReadDefiniens`/`ProcessProperties` — gDefiniens reset only by `ReadDefiniens`, so an item without a definiens (expandable mode, structure) sees an earlier item's definiens (silent wrong output).
+- `gDefiniendumArgs` — grows over the block (`CompatibleArgs` prepends); `ReNewArgs` drops the first ones.
+- gPrimaries beyond gPrimNbr, `LocusAsConst`, `ConstNr`, `gSelectorNr`, `gPropertyCond` — left stale; a non-sethood property registration justifies the previous one.
+- `ItTyp` — set to nil at item start, not after it (Pascal disposes it, pointer dangles); `NotatFuncPattern` passes nil.
+- `Notation` — `RedefAntonym`, `gRedef`, correctness conditions are not reset.
+- `Registration` — calls `RemoveTermsFromTTColl` twice (in `DisposeLevel` and at its end) after one `MarkTermsInTTColl`.
+- `Redef*Pattern`, `Notat*Pattern` — loop variable used after the loop as fRedefNr - 1: index found; 0 / -1 after running out; undefined without a loop (format 0), 0 here.
+- `TheFormula` (properties) — without a definiens in a redefinition builds a predicate formula from the last predicate pattern, also for functors (silent wrong output).
+- `Associativity`, `Transitivity` — are error 77.
+- `Correctness` with `correctness` — `NewConj(cFrm, gCorrCond[k])` may change/dispose gCorrCond[k], written afterwards; conjunction/conjunction is written as an empty conjunction (silent wrong output).
+- `CheckAccess` — calls `InitAccess`, clearing the loci `DefStruct` marked just before for the aggregate.
+- `DefStruct` — sets FixedVar[g.VarNbr].nTyp to a copy of each prefix and disposes it; dangling pointer not read.
+- `FindPattern`/`DefIdentify` — mix fixed-variable numbers with locus numbers (`CollectLoci`, `LociOcc`); agree only when gDefBase is 0.
+- `not rdSet.ElemNr(rNr) >= 0` — is `(not ElemNr) >= 0` (bitwise not); true exactly when absent (correct by accident).
+- `AnalyzeCluster` — checks fConsistent of the copied type, which attributes are never added to; attribute sign flipped unless the node is negated.
+- `ProcessProperties` — reports the property element before checking it; status 0 justifies an incorrect formula without an error.
+- `DefinitionalTheorems` — writes constrkind/constrnr only for K, M, R, V.
+- Incorrect expressions and `verum` (`InitExp`) — keep CurPos as position; `anadrv` parses with AxiomsAllowed false also for the exporter (set only after the parser in extunit.pas).
+
+Not reproduced (port differs, unreachable on MML):
+- `NewNegDis` of an antonymic identify pattern — Pascal copies a freed formula (silent wrong output / crash).
+- `FindPattern` — uninitialized lPattNr when the pattern is not found (0 here).
+- `LociOcc`/`gPrimaries` with numbers outside 1..2*MaxArgNbr — no range check in Pascal, panic here.
+
+## Exporter
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "Exporter (step 2c)" ("Quirks reproduced:", "Not reproduced:").
+
+Reproduced:
+- `Transf`/`STrans` — identity: analyzer.pas sets DoCtrans/DoStrans false in `Analyze` and the exporter never resets them; gTrans from `InConstrNum`/`AddArticleConstr` is unused, `L`/`J` symbol numbers written as is.
+- `OutMMLFileObj.Out_TypeWithId` — writes no upper cluster, no case for the incorrect type (`ConstructorKind` fails, crash); `Out_RCluster`/`Out_CCluster`/`Out_FCluster` write no upper cluster of the consequent.
+- `OutSgn` — empty imported signature writes an empty Signature, without the current article even with constructors; .dco written with WriteCurArticle false.
+- .dfr — written with the indenting `XMLOutStreamObj` (`MFormatObj.Out_Format`), others with the non-indenting `MizXOutStream` (formats.pas `Out_Format`).
+- `Out_PatternWithFormat` — writes neither formatnr nor relnr, called also for format 0 (reads gFormatsColl.Items^[-1], crash).
+- `Out_Constructor` in .dco — gets the index in Constr[c] as relnr.
+- `In_Vocs` — adds up counts of a symbol kind in a `word` (wraps, silent wrong output).
+
+Not reproduced (port differs, unreachable on MML):
+- Run-time error during these steps — Pascal reports it at CurPos in .err with the complete .xml; `anadrv` does not catch panics there.
+
+## Checker environment
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "Checker environment (step 2a-1)" ("Quirks reproduced:", "Not reproduced (unreachable on the MML)").
+
+Reproduced:
+- `EqualsDefObj.Init` — does not set nConstr.Nr: `Equal nr="0"` in the dump (silent wrong output).
+- `In_Identify`/`In_Reduction` — read primaries with `In_TypeColl`, which does not set LocArgTyp.
+- Round up of an identification's primaries — sees earlier ones rounded up (LocArgTyp points to the list's types).
+- `CollectConstInCluster` — builds a new cluster by `Insert`, so an inconsistent cluster becomes an empty consistent one (silent wrong output).
+- `In_ArgColl(CurSchFuncTyp)` — fills CurSchFuncTyp as it reads; `SchTypes.MoveCollection` leaves it empty.
+- `NextTag` — skips unreferenced theorems/schemes (attributes skipped, end tags set the element name).
+- Theorem key already present — not inserted, after its constants were collected (they stay in InferConstDef).
+
+Not reproduced (port differs, unreachable on MML):
+- `ErrorIdentify`/`ErrorReduction` — give nil in Pascal, dereferenced later (crash); panic here.
+- `Identify` with another constrkind — patterns uninitialized in Pascal; panic here.
+- Collected types — collected on a copy and written back (Pascal in place; differs only if a type reaches itself).
+
+## Checker preparator
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "Checker-stage preparator (step 2a-2)" ("Quirks reproduced:", "Not reproduced / unverified:", Aliasing paragraph).
+
+Reproduced:
+- `FreeConstDef` — inserts kept constants into the sorted index by definitions before renumbering; their fEqConst keep numbers below the new count that are not renumbered, also numbers of disposed constants (silent wrong output).
+- `RoundUpFurther` — never extends the set of rounded-up constants.
+- `FunctorCluster` — not re-sorted after the renumbering at a block end.
+- `Schematize` — leaves BoundVarNbr 0; `SchEqFrm` of universal formulas leaves BoundVarNbr increased when types differ; `SchWidennings` of structures is true once fields are a subset, whatever the widening path gives.
+- `SchemeInfer` — scheme types and propositions cleared once its reference count (`SchReferNbr.Down`) reaches 0.
+
+Not reproduced (port differs, unreachable on MML):
+- Position of an `ErrorInf` inference — garbage in Pascal (CurPos set from it), (0,0) here.
+- Run-time error inside the preparator — Pascal writes no .cdm (closes it in finalization); same here, none on the golden corpus.
+- `SchTypes` shares types of CurSchFuncTyp (`move`) and `In_Pattern` sets LocArgTyp to primaries it then disposes (dangling in Pascal) — clones here.
+
+## Checker prechecker
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "Checker: prechecker and InferenceChecker up to the equalizer (step 2b-1, partial)" (state list; no separate quirks paragraph).
+
+Reproduced:
+- `PreInst` insertion into a full collection with Delta 0 — overflow (ListError: Done, LatOvfl, Count 0, nOverflow); only `JoinWith` past MaxInstNbr (6000) reaches it.
+- `Done; Count:=0` on a Top — leaves a Top with Count 0; UnionWith/JoinWith paths depend on LatStatus.
+- `NatFunc.CompareWith` — asymmetric: when Count <= the other's Count only the first inclusion is tried.
+- gZeroFunctor (ellipses) — kept from one `ExpandFlex` to the next; a flex-conjunction from numeral 0 uses the last one.
+- FixedVar entries the prechecker adds — Pascal leaves dangling pointers after disposing them (port sets typ None).
+
+## Equalizer
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "Checker: the equalizer (step 2b, Equate)" ("Quirks reproduced:", "Not reached (by reading)").
+
+Reproduced:
+- `YTerm` (Functor) — lCommTrm1^.TrmInfo := TrmNbr: the commuted copy gets the current TrmNbr, differing from its class's slot when `InsertType` made new classes in between (silent wrong output).
+- gANInstantiation — unit global never reset; set only for Regular instantiations (`RoundUpSuperCluster`/`ProcessReductionsAN`) and disposed, so for a Top one `LocateTerm` reads a dangling pointer (crash/garbage; not observed).
+- `RenumEqClasses` — changes keys of sorted collections without re-sorting; binary searches read the live keys.
+- TrmOvfl (TrmNbr = MaxTrmNbr = 4000) — `YEqClass` overwrites slot 4000, EqClassNbr keeps growing, `Equate` exits with Contr 0 after `InitStructuresInEqClass` (silent wrong output; unreached in corpus).
+- Equalizer loops — read arguments only where Pascal does (functor without arguments, PosBas/NegBas predicate loops for non-builtin predicates).
+- `GetArgs1`/`GetArgs2` (3122), MizAssert 2000, 2027, 2999, 3292, 3453, 7321, RunTimeError 2018, 2020-2026, 2625, nil dereferences — panics with the Pascal message (crash).
+
+Not reproduced (port differs, unreachable on MML):
+- Second round of `Equate` (`lEqPendings.Count > 0` after `ContradictionVerify`) and the Fraenkel tail of `YTerm` after MizAssert 2027 — not reached by reading.
+
+## Unifier
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "Checker: PreUnification, InitUnifier and the unifier (step 2b)" (the "Quirks reproduced:" paragraph, "Not reproduced / unreached:", and the FreeVarUnifs item of "Representation").
+
+Reproduced:
+- `FreeVarUnifs` (`UNIEqClassTyps`) — the place is found before the recursive calls, which can insert; the result is inserted at the stale place, so the collection can become unsorted and later searches miss (silent wrong output).
+- `COMPInstAsTrue` — drops the entries of free variables beyond FreeVarType.Count on every exit (label 1).
+- `PreUnification` — reflexivity/irreflexivity loops fix the count at the start, the "one difference" loop over NegBas uses the live count; Contr checks follow only the first three loops; `ContradictoryAttrs` `continue` goes to the until test.
+- `OneDiffInTrmLists` — MizAssert 2577 when the lists do not differ (crash).
+- `UnifyTypsWithConsts` — unions the substitutions of the clusters even when mode numbers differ.
+- `COMPInstAsTrue` of a predicate — falls through to the NegBas loop of `UNIFrm` after the builtin cases; `COMPInstAsFalse` BelongsTo case does goto 55 into the PosBas loop.
+- `Unification` — a contradiction exits without restoring LatOvfl (goto 10); otherwise LatOvfl is the OR of the stages.
+- `AllocInequality` — duplicate test is pointer identity.
+
+Not reproduced (port differs, unreachable on MML):
+- `EqClassNr` of a PrivFunc term — mismatch does `goto 3` into the SchFunc loop whose bound is undefined (silent wrong output); only the match is ported, mismatch panics.
+- `NatFunc.Assign` of another value — panic in `nat_func_assign`; cannot happen by reading.
+- `FreeVarUnifs.AtInsert` overflow past the end — assert here (index error in Pascal, crash).
+- InitUnifier arrays [1..MaxTrmNbr] — keep earlier values where not written; None here (panic if read).
+
+## Checker stage (step 3)
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, section "The verifier's checker stage in Rust (step 3)" ("Differences (not on a correct input):", "Not read from the Pascal").
+
+Reproduced:
+- `UnexpectedElem` (iocorrel), `UnexpectedKind`/`UnexpectedNumber` (prephan) — end with RunTimeError N on a broken .xml or environment (crash).
+
+Not reproduced (port differs, unreachable on MML):
+- Missing .ref with missing .ere — Pascal RunError(2) at the reset of .ref, the bridge at FileExam of .ere; a missing .xml with `-c` crashes Pascal (217), bridge gives RunError(2) (error 1002).
+- Pascal run-time errors without a Mizar number (index out of range, nil pointer, 216/217) — all RunError(216) here.
+- More than MaxTrmNbr (4000) terms in one inference; constant number beyond MaxVarNbr in `fixed_var` (~500-640 universally quantified variables) — Pascal reads past an array (217), here 216; from 660 both stop with MizAssert 2543.
+- Numbered assertions equalizer 2136, 4623, 3271; unifier 3891, 2550; prepobj 2142; schemes 2452 — plain panics (216 instead of 98/99); schemes 2452: sort case folds the else into the last branch.
+- Ctrl+C (RunTimeError 1255) — reports 1255 at the CurPos of the last progress point, errors found since are lost (Pascal reports each error at once).
+- Checker starts from `Kernel::new()` — cannot see the correl globals (`gSubstTrm`, `Instantiation`, `gExactly`, ...) the Pascal analyzer leaves.
+
+## Accommodator
+
+Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)", "Sub-step 3: the constructors and the requirements (accconstr)" "Sub-step 4: the clusters (accclusters)" and "Sub-step 5: the notations and formats (accnotation)" "Sub-step 6: identify, reductions, properties (accidentify)" "Sub-step 7: definitions .. schemes (acctheorems)" and "Sub-step 8: the driver" (the prose "Quirks kept:"; sub-step 1 lists none).
+
+Reproduced:
+- `ProcessVocabularies` (theorems) — a theorems name always takes an 'A' number, even when it gives 815.
+- `ProcessVocabularies` (schemes) — a schemes name already present is skipped silently.
+- `Out_TypeWithId` — translates a structure type ('G') by ConstructorKind('G') = coAggregate, though `TransMMLType`/`ChosenType` take it as coStructMode.
+- `Out_Constructor` — translates fStructModeAggrNr by coStructMode (the constructor's kind), though `TransMML` took it as coAggregate.
+- `ChooseAggregate` — refuses in coAttribute when the primaries or the second test of the type fail.
+- `TransMMLFormula` — takes ikFrmFlexConj only (FlexDisj is RunTimeError 1808, crash); `TransMMLType` does not re-sort the cluster.
+- `RestoreDCOBases` — leaves ImpConstr[ConstructorsBase+1] as it is: with signatures added by .dre, it is the first of them (with its name), its nBase the restored gConstrNbr.
+- `ProcessClusters` — the nAbsNr of an existential cluster in .ecl counts every cluster of its .dcl (lRegNr is incremented for each kind), functor/conditional ones only their kind (silent wrong output).
+- `ProcessClusters` — a cluster with accessible primaries and type counts for gAccRegistrations even when its consequent/antecedent is inaccessible and the cluster is dropped (so no 809/831 for it).
+- `AccessibleFormula` — of a flex conjunction tests only the two original formulas.
+- `ProcessClusters` — a .dcl without clusters is skipped whole (signature unchecked); a missing .dcl gives no error (809 commented out).
+- `ProcessNotation` — CollectFormat runs before the accessibility test: formats of dropped patterns stay in .frm and raise the .prf max args, dropped patterns still take a gNotat number (silent wrong output).
+- `ProcessNotation` — a .dno vocabulary missing from the article is appended to DictBase and persists for later notations directives.
+- `ProcessNotation` — RestoreDCOBases also runs after 803 (no InitDCOBases before it; idempotent).
+- `AccessiblePattern` — a mode pattern with constructor number 0 skips the chosen-mode test.
+- `TransMMLProperty`/`AccesibleProperty` — the object type is translated and tested only for sethood, but `Out_PropertyReg` always writes it (another kind would be written untranslated, silent wrong output; MML has only sethood).
+- `ProcessIdentify`/`ProcessReductions`/`ProcessProperties`/`ProcessClusters` — the per-phase 809/831 are commented out; only the loop after ProcessProperties raises them (809 when none of .dcl .did .drd .dpr exists, short-circuit lookup).
+- `ProcessTheorems` — the defined constructor of a 'D' theorem is translated but not tested for accessibility; written through Transf, 0 when not chosen (silent wrong output).
+- `ProcessTheorems`/`ProcessSchemes` — articlenr/aid come from the .dct token of the directive's spelling: after a 815 for the theorems name they are the earlier symbol's number (silent wrong output).
+- `ProcessTheorems` — a .the without theorems runs RestoreDCOBases without InitDCOBases before 806 (idempotent).
+- `GetSchemes`/`ProcessSchemes` — a Canceled scheme has no types and no formulas, so it is always accessible and written to .esh as an empty scheme (no library .sch has one).
+- `AccesibleDefiniens`/`ProcessEqualities`/`ProcessExpansions` — the defined constructor is tested only for R/M/K/V; .dfe and .dfx are made by the body of ProcessDefinitions, so they take every accessible definiens of the .def.
+- `OutConstructorsList` (log) — heads structure modes "Structural Modes: G" and aggregates "Aggregates: L", though the items are written as L / G (silent wrong output).
+- `ProcessClusters` (log) — a rejected cluster is logged with the count of clusters of its kind accepted so far, not its own number (silent wrong output).
+- `OunInaccessibility`/`ImpConstrNr` — a constructor outside every signature range dereferences ImpConstr[0] = nil; port panics (crash).
+- `RunTimeError` with -s — ErrImm in the exit procedure hits StopOnError: 'Stopped on first error', exit 1, the error never reaches the .err (silent wrong output).
+- `InitDisplayLine` — -q suppresses only DisplayLine; the phase names are still written.
+- `GetAccOptions` -v/-f/-P/-e — the phases switched off are not called, so their env files from an earlier run stay (stale .eno/.nol/.ano with -f/-P, identify .. schemes with -e) (silent wrong output).
+
+Not reproduced (port differs, unreachable on MML):
+- Private dict/<name>.voc — Pascal would leave an uninitialized symbol for an empty or invalid line (silent wrong output); port skips it (`IsValidSymbol` accepts every mml.vct line).
+- `Val` — port reads decimal only (Pascal also takes $hex, %bin, &oct).
+- `ProcessIdentify`/`ProcessReductions`/`ProcessProperties` — a RunTimeError leaves the env file opened by OpenFileWithXSL (contents depend on buffering at Halt); the port writes no file.
+- `ProcessNotation` (IncIndex of gNotat) — the overflow (OverflowError, RunError 97, crash) is a panic in the port; limits (1000/400/200/40) far above MML.
+- `ProcessDefinitions`..`ProcessSchemes` — a RunTimeError leaves the env file opened (for .eth/.esh partly written); the port writes no file. MizAssert 2382/2383 (no .dct token for a theorems/schemes name, unreachable) is RunError 98 in Pascal, exit 99 in the port.

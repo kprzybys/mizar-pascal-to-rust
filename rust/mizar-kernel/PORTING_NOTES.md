@@ -895,3 +895,357 @@ differences, 19 min wall in pueue with 8 jobs). The console output (also without
 -s, -u, -c and the crash path (a broken .xml with -c: MizAssert 7506,
 RunTimeError 2037 after two checker errors) equal the Pascal build
 work/newbuild12 on the articles tried.
+
+## The accommodator (makeenv/accom), sub-step by sub-step
+
+A standalone Rust program `makeenv` (src/bin/makeenv.rs, modules in
+src/accom/) that grows with each sub-step; until the driver sub-step it
+writes only the files of the finished sub-steps. The Pascal makeenv is not
+bridged: it is replaced whole at the end. Sub-steps follow Accomodate's
+order, since its phases never abort and the errors reach .err in that
+order: environ (.evl), vocabularies, constructors + requirements,
+clusters, notations/formats, identify/reductions/properties, definitions
+.. schemes, driver.
+
+Test: `tests/accom/run_mml.sh run work/acc_inputs OUT` with BIN = a
+directory holding the Rust makeenv and RERUN=0, then
+`tests/accom/compare.sh work/acc_golden OUT "<extensions>"` against the
+Pascal golden master (1828 inputs: the MML, 300 mutated environs, hand
+cases).
+
+### Sub-step 1: the environ (envhan)
+
+`accom::envhan`: ReadEnvironment (the scanner is the Rust MScanner on
+mizar.dct with an empty .prf; AccScannObj's IsIdentifierLetter is
+MScannObj's), StoreEvl, LoadEvl and EqEvl (the directive test of
+makeenv's CheckEvl; the file-time tests come with the driver). A directive
+is an MSortedStrList, whose items keep the order of insertion: the .evl
+lists the articles in source order after the HIDDEN of InitEvl.
+Result: .evl equal on the 1567 inputs where makeenv gets past the
+environ, .err and RC equal on the 261 where it stops there (compare.sh
+work/acc_golden OUT evl; ACC_EVL_CHECK=1 also checked the LoadEvl round
+trip on every .evl).
+
+### Sub-step 2: the vocabularies (accdict, dicthan)
+
+`accom::dicthan` (TSymbol, IsValidSymbol, GetPrivateVoc, GetPublicVoc)
+and `accom::accdict` (ProcessVocabularies, PrintVocabulariesList, and
+TokensCollection's LoadDct/CollectToken/SaveDct/SaveXDct): .dct, .dcx,
+.vcl; the state left for later phases is `DictState` (DictBase,
+gSymBase, the gPriority.Assign calls, the private vocabularies for .fil).
+TokensCollection is an MSortedStrList: .dct lists the tokens in the order
+of insertion (mizar.dct first), a spelling met again (of any kind) is not
+added and gives 815. Quirks kept: a theorems name always takes an 'A'
+number, even when it gives 815; a schemes name already present is
+skipped silently. A private dict/<name>.voc keeps only the lines
+IsValidSymbol accepts (in mml.vct every line is taken; an empty or
+invalid one would leave an uninitialized symbol in Pascal - skipped
+here). Val reads decimal only (Pascal also takes $hex, %bin, &oct).
+From this sub-step on the .err is compared as a prefix of the Pascal
+.err: `KEEP=err` in run_mml.sh keeps the normalized files, the Pascal
+texts of the 284 inputs with RC != 0 are in work/acc_golden_err
+(work/harness/acc_golden_err.sh), and `ERR_GOLDEN=work/acc_golden_err
+compare.sh ...` checks the prefix (work/harness/acc_rs.sh runs both).
+
+### Sub-step 3: the constructors and the requirements (accconstr)
+
+`accom::accconstr::ConstrState`: ProcessConstructors (GetSignature,
+ReadConstructors with the TransMML walkers), ChooseConstrutors (with
+ChooseConstr1/ChooseAggregate/ChooseStructMode and the Chosen*
+functions), OutConstructorsList (.sgl, .cho; the .log is not written),
+SaveAConstructors (.aco), SaveConstructors (.atr), ProcessRequirements
+(InitDCOBases, ReadDCOBases, RestoreDCOBases; .ere). The .dco/.dre are
+read with the kernel readers on a `MizXInStream::open_mml` stream: the
+`mml` flag makes In_AttrColl keep the file order (InMMLFileObj's
+AtInsert) instead of the sorted insertion of InEnvFileObj. The .aco/.atr
+writer is OutVrfFile with `mml` and `transf` (OutEnvFileObj.Transf: the
+rank in gChosen + 1, 0 when not chosen), applied at the Transf sites of
+Out_Attr, Out_TypeWithId, Out_PredFormula, Out_FuncTerm and
+Out_Constructor (the struct-loci and definiens sites are left for the
+later sub-steps). gMarked is "1..gConstrNbr" (Localization is false in
+makeenv, and the ranges of the signatures are contiguous). A
+RunTimeError (ConnectionFault 804/808/825) is returned as
+`RunTimeError {code, pos}`: makeenv records it at CurPos (the directive)
+in the .err and exits with 99, without the later files (golden:
+env_178_funct_3, 825 in ReadDCOBases, has .sgl .cho .aco .atr and no
+.ere). Quirks kept:
+- Out_TypeWithId translates a structure type ('G') by
+  ConstructorKind('G') = coAggregate, though TransMMLType and
+  ChosenType take it as coStructMode;
+- Out_Constructor translates fStructModeAggrNr by coStructMode (the
+  constructor's kind), though TransMML took it as coAggregate;
+- ChooseAggregate refuses in coAttribute when the primaries or the
+  second test of the type fail;
+- TransMMLFormula takes ikFrmFlexConj only (FlexDisj is RunTimeError
+  1808); TransMMLType does not re-sort the cluster;
+- RestoreDCOBases leaves ImpConstr[ConstructorsBase+1] as it is: when
+  the .dre added signatures, it is the first of them (with its name),
+  its nBase the restored gConstrNbr.
+
+### Sub-step 4: the clusters (accclusters)
+
+`accom::accclusters`: ProcessClusters as more methods of ConstrState
+(TransMMLCluster, TransMMLTypeColl, the Accessible* functions, the .dcl
+reader ImpClustersObj.GetClusters with the InMMLFileObj In_?Cluster
+readers of the kernel, now `pub(crate)`). Per registrations directive
+with a non-empty .dcl: CurPos, InitDCOBases on the .dcl signature (its
+RunTimeError 804/825 gives the .err and exit 99, without the .ecl),
+TransMML of every cluster, then the accessibility tests on gChosen, and
+RestoreDCOBases. The .ecl is OutEnvFileObj (`env_file` with
+elRegistrations): the existential, then the functor, then the
+conditional clusters, each in the order of insertion. FunctorCluster is
+an MSortedExtList (CmpFuncCluster) and ConditionalCluster an MCondClList
+in Pascal, but their sort index and attribute index are never read
+here, so the port keeps plain vectors. gAccRegistrations is returned
+(`Clusters::acc_registrations`) for the 809/831 of sub-step 6.
+Quirks kept:
+- the number (nAbsNr) of an existential cluster counts every cluster of
+  its .dcl (lRegNr is incremented for each kind), a functor or
+  conditional cluster only those of its kind; the .dcl's own atAid/atNr
+  are dropped (the article is the directive name);
+- a cluster whose primaries and type are accessible counts for
+  gAccRegistrations even when its consequent (or antecedent) is not, so
+  the cluster is dropped; a functor cluster with an inaccessible explicit
+  type does not count;
+- AccessibleFormula of a flex conjunction tests only the two original
+  formulas; TransMMLCluster does not re-sort the cluster (as
+  TransMMLType);
+- a .dcl without clusters is skipped whole (its signature is not
+  checked), and a missing .dcl gives no error here (809 is commented out
+  in Pascal).
+
+### Sub-step 5: the notations and formats (accnotation)
+
+`accom::accnotation`: InitFormats, ProcessNotation, SaveFRM, OutNotations
+and PrintPRF as `ConstrState::process_notation`, with the .dno reader
+ImpNotationObj.GetNotation (`read_dno`, the kernel's
+In_PatternWithFormat and In_Format added as
+`Kernel::in_pattern_with_format` and `formats::in_format`). It needs the
+DictState of sub-step 2 (DictBase, gSymBase, gPriority). Per notations
+directive with a non-empty .dno: CurPos, a .nol entry (gNotat before
+it), InitDCOBases (RunTimeError 804/825), the vocabulary mapping
+SymbolNr (RunTimeError 802 when a vocabulary of the article has other
+counts in the .dno), TransMML of the types, then per pattern
+CollectFormat, the constructor through gTrans, the next gNotat number and
+AccessiblePattern; 830 when none is accessible. The .frm is
+`Formats::store` of the parser; the .eno is OutEnvFileObj with
+elNotations, its constrnr now through Transf (`out_pattern` uses `tr`,
+the identity without a transf). The `-f` branch (ProcessFormatsFrom,
+accom only) and PrintStrictPRF are left for the driver sub-step.
+Quirks kept:
+- CollectFormat runs for every pattern before the accessibility test, so
+  the formats of dropped patterns are still in the .frm (and raise the
+  PRF max args), and dropped patterns still take a gNotat number;
+- a .dno vocabulary that the article lacks is appended to DictBase (its
+  symbols beyond gSymBase, so their formats give 0) and stays there for
+  the later directives;
+- RestoreDCOBases runs after every directive, also after 803 (no
+  InitDCOBases before it); harmless, it is idempotent;
+- AccessiblePattern does not test the chosen modes for a mode pattern
+  with constructor number 0 (the 'set' expansion);
+- a structure-mode ('L') or aggregate ('J') format takes its symbol from
+  the 'G' symbols.
+Not reproduced: the IncIndex overflow of gNotat (OverflowError, RunError
+97) is a panic; no input comes near the limits (MaxFuncPattNbr 1000 etc.).
+
+### Sub-step 6: identify, reductions, properties (accidentify)
+
+`accom::accidentify`: ProcessIdentify, ProcessReductions and
+ProcessProperties as `ConstrState::process_identify/_reductions/
+_properties` (one generic body: the three procedures differ only in the
+extension, the root element and the TransMML/Accesible/Out functions),
+with the readers GetIdentify/GetReductions/GetProperties (`read_lib`, the
+kernel's In_Identify, In_Reduction and In_PropertyReg on a
+`MizXInStream::open_mml` stream, now `pub(crate)`), and the 809/831 loop
+of Accomodate (`unused_registrations`). Per registrations directive with
+a non-empty library file: CurPos, InitDCOBases (RunTimeError 804/825),
+TransMML of every item, the accessibility test on gChosen, then
+RestoreDCOBases; an accessible item sets the directive's flag in
+gAccRegistrations (started by ProcessClusters). The items keep the .did's
+own atAid/atNr (unlike the clusters). The env files are OutEnvFileObj
+(`env_file`, Transf). Without a registrations directive the file is
+erased (OpenFileWithXSL + EraseFile): the port writes nothing and
+removes an old file. Then a directive with no flag gives 809 when none of
+.dcl .did .drd .dpr is found by LibraryPath (in this order, short-circuit:
+the lookups stop at the first found file), else 831, at the directive.
+The inputs exercise both: 809 in env_186_real and env_210_osalg_2, 831
+in env_023_altcat_2.
+Quirks kept:
+- TransMMLProperty and AccesibleProperty look at the object type only
+  for sethood, but Out_PropertyReg writes it always (through Transf): the
+  object of another property kind would be written untranslated (the
+  library has only sethood);
+- the per-phase "empty directive" 831 and the per-phase 809 are
+  commented out in Pascal; only the final loop raises them.
+Not reproduced: a RunTimeError inside these phases leaves in Pascal the
+file already opened by OpenFileWithXSL (its contents depend on the
+buffering at Halt); the port writes no file. No input reaches it. An
+ErrorIdentify/ErrorReduction item (nil in Pascal, then a crash in
+TransMML) is an assertion in the reader, as for the verifier.
+
+### Sub-step 7: definitions .. schemes (acctheorems)
+
+`accom::acctheorems`: ProcessDefinitions, ProcessEqualities and
+ProcessExpansions (one body `process_definientia`: the three Pascal
+procedures differ only in the directive and the env file, all three read
+the .def), ProcessTheorems and ProcessSchemes as `ConstrState` methods,
+with TransMMLDefiniens/AccesibleDefiniens and the readers GetDefinientia
+(`InVRFFileObj.In_Definiens`, the kernel's `in_vrf_definiens`),
+GetTheorems and GetSchemes on a `MizXInStream::open_mml` stream. They run
+after the 809/831 loop. Per directive with a non-empty library file:
+CurPos, InitDCOBases (RunTimeError 804/825: .err and exit 99), TransMML of
+every item, the accessibility test on gChosen, RestoreDCOBases; errors 805
+/ 806 / 807 (no item in .def / .the / .sch, or no file) at the directive,
+832 / 833 / 834 (nothing accessible). Without the directive the env file
+is erased. Out_Definiens now writes atConstrNr through Transf (the
+identity for the verifier's writers), the RelNr is the rank in the env
+file. ProcessTheorems and ProcessSchemes reload the article's .dct
+(LoadDct(EnvFileName)) and take the articlenr and aid of a theorem or
+scheme from the token spelled as the directive.
+With this sub-step every file of Accomodate exists; the RC agrees with the
+golden on all 1828 inputs (exit 1 when the .err is not empty, 99 for a
+RunTimeError).
+Quirks kept:
+- ProcessTheorems translates the defined constructor of a 'D' theorem
+  but tests only its formula for accessibility; the constructor is
+  written through Transf (0 when it is not chosen);
+- the theorem's articlenr/aid come from the .dct token of the directive's
+  spelling: when the theorems name gave 815 (the spelling taken by an
+  earlier symbol) they are that symbol's number;
+- a theorems directive whose .the has no theorem (or is missing) runs
+  RestoreDCOBases without InitDCOBases before 806 (idempotent);
+- GetSchemes turns a Canceled element into a scheme with no types and no
+  formulas: it is always accessible and is written to the .esh as a
+  scheme with empty ArgTypes and no formulas (the verifier reads it as
+  canceled; no .sch of the library has a Canceled element);
+- AccesibleDefiniens tests the defined constructor only for a predicate,
+  mode, functor or attribute (not for a structure, aggregate or
+  selector); .dfs, .dfe and .dfx are made by the same body, so
+  equalities and expansions take every accessible definiens of the .def
+  (not only the 'equals'/mode ones).
+Not reproduced: a RunTimeError inside these phases leaves in Pascal the
+env file already opened (and, for .eth/.esh, partly written); the port
+writes no file. MizAssert 2382/2383 (no .dct token for a theorems or
+schemes name; unreachable, ProcessVocabularies always adds one) is RunError
+98 in Pascal, a RunTimeError (exit 99) in the port.
+
+### Sub-step 8: the driver
+
+`accom::accdriver` with `accom::mconsole` and `accom::accaccess`: the
+programs makeenv (src/bin/makeenv.rs), accom and naccom (src/bin/accom.rs,
+src/bin/naccom.rs; naccom is accom with Localization). The start of librenv
+(MizFiles from $MIZFILES else the program's directory, CheckCompatibility
+of mml.ini before the banner), GetArticleName/GetEnvironName (the second
+name argument is the environ file), FileExam, GetMEOptions (-n -a -l -q
+-s), GetAccOptions (-v -f/-p -P -e -h -l -q -s), CheckEvl with LoadFIL,
+StoreFIL with LocFilesCollection, and Accomodate itself: every phase resets
+CurPos, draws its line only when Pascal does (identify/reductions/
+properties with a registrations directive, definitions .. schemes with
+their own directive, theorems once per directive), the 809/831 loop only
+with clusters, identify, reductions and properties all on, the formats
+branch (ProcessFormatsFrom) when notations are off. The log (OpenLogFile,
+the per-phase headers, "**** Empty directive ****", the list of imported
+and inaccessible constructors, the inaccessible clusters with the
+Accessibility walkers and OunInaccessibility) is kept in memory and written
+at the halt. StopOnError is a hook in `mizar_parser::errhan::Errors`
+(`stop_on_error`), since release builds abort on panic and cannot unwind.
+Halts: 1 after DrawMessage/DrawErrorsMsg/StopOnError, 97/98/99 after an
+OverflowError/MizAssert/RunTimeError ('Library Corrupted' for 800/804,
+'Connection Fault' 857, 'Mizar parameter overflow: N' for 97, 'Internal
+Error' otherwise; see below for the panic hook); accom/naccom end with
+_Halt_(0), which is 1 when ErrorNbr > 0.
+Test: `work/harness/acc_rs_full.sh` (run_mml.sh with RERUN=1, every line of
+the golden: files, console, RC, .fil, .log, the rerun) gives equal 1828 of
+1828; `work/harness/acc_opts.sh` builds a small extra golden from the
+Pascal binaries (work/acc_golden_opts: 26 inputs under accom with no
+option, -v -f -P -e -h -l -q -s -ehq, naccom, makeenv -n -a -q -s -l, and
+42 start-up edge cases: no argument, a bad name, a missing article, an
+explicit extension, an environ name, a MIZFILES without mml.vct /
+mizar.dct / mml.ini or with an incompatible mml.ini); `diff -r` with the
+Rust run is empty.
+Quirks kept:
+- OutConstructorsList heads the structure modes "Structural Modes: G" and
+  the aggregates "Aggregates: L", while their items are written with
+  ConstructorRepr ('L' for structure modes, 'G' for aggregates);
+- the log line of a rejected cluster ("Existential/Functor/Conditional
+  Cluster: n") gives the count of clusters of that kind accepted so far,
+  not the number of the rejected one;
+- ImpConstrNr gives 0 for a constructor outside every signature range and
+  OunInaccessibility then dereferences ImpConstr[0] (nil); the port panics;
+- a RunTimeError with -s: ErrImm in the exit procedure hits StopOnError,
+  so the console says 'Stopped on first error', the exit code is 1 and the
+  error line never reaches the .err (it stays empty);
+- -q suppresses DisplayLine only: InitDisplayLine still writes each
+  phase's name;
+- a phase switched off by -v/-f/-P/-e is not called at all, so its env
+  files from an earlier run are neither rewritten nor erased (with -f/-P
+  the .frm comes from ProcessFormatsFrom, the .eno/.nol/.ano stay stale).
+Fixed after the Fable reviews (work/accom_fable_review.md; checked side
+by side with the Pascal binaries on its cases, not by a golden):
+- D1: in mml.vct, mizar.dct, a private .voc, mml.ini and the .fil a line
+  ends at LF, CR LF or a lone CR (FPC ReadLn); a private .voc is read with
+  SeekEof (blanks and line ends skipped before each line);
+- D2: with MIZFILES unset, MizFiles is the directory of the program with
+  symbolic links resolved (`current_exe().canonicalize()`, FPC ParamStr(0));
+- D3: the priority of a private .voc and the counts of mml.vct are FPC Val
+  (`dicthan::val_signed`/`val_unsigned`: $hex, 0x, &oct, %bin, overflow to
+  Int64/QWord), stored into a byte (300 -> 44, 0 -> 64 as before);
+- D4: file times are LongInt (mtime truncated to i32) in the .fil and when
+  compared with it;
+- D9: LoadFIL reads the time with Readln of a LongInt, so blank lines
+  before it are skipped;
+- D5, E1, E3: the run-time errors halt from a panic hook
+  (`accdriver::install_panic_hook`): "OverflowError N" exit 97 ('Mizar
+  parameter overflow: N'), "MizAssert N" 98, "RunTimeError N" 99 (message as
+  for a RunTimeError), and a panic naming "RunError N" (mobjects' list
+  errors: gTrans.Value out of range 213 'Collection Index out of range',
+  NatFunc.Value of SymbolNr 217 'Segmentation fault') exit N with the error
+  1000 + N; the error goes to the .err at CurPos (the phase's, or the end of
+  ReadEnvironment before Accomodate), the .log is written. ReadConstructors
+  checks IndexLimit[ConstrIndex] (924..934) and AddConstructorsName
+  MaxImpSgnNbr (922). The phases that open their file at their start
+  (.eid, .erd, .epr, .dfs, .dfe, .dfx, .eth, .esh, when their directive is
+  there) leave it with what its 16 KB buffer had flushed, also at a halt by
+  StopOnError.
+Not reproduced (documented differences):
+- D6: SIGINT/SIGTERM (Pascal RunTimeError 1255 'User break', exit 99): the
+  Rust programs die from the signal;
+- D7: FileExam of an unreadable article or a directory says 'File not
+  found' (Pascal 'Disk read error' and others);
+- D8: unwritable files (read-only directory, .log, output files,
+  unreadable prel files): Pascal ends with its I/O messages or 217, Rust
+  with stderr or exit 1, or ignores the write error (U5: `let _ =` on the
+  .err, .log and phase files);
+- D9 (c5a): a time that is not a number ("abc") in the .fil: Pascal halts
+  with 217, Rust reads 0 (and accommodates again);
+- D10: "makeenv .miz" (Rust runs with an empty name), an empty argument
+  (Pascal 217), a non-UTF-8 argument (Rust panics in std::env::args);
+- D11: DrawMessage of more than 255 characters (Pascal's byte length
+  wraps the padding);
+- D12: mml.ini numbers are decimal (Pascal's Val also takes $8, 0x2);
+- E2: a requirement kind outside K G U M L R V in a .dre: Pascal carries
+  the previous constructor number over, Rust takes the rank of the kind;
+- U2: GetFileTime is -1 for every non-regular file (FIFO, device); not
+  compared with FPC's FileAge;
+- U3: other signed/tab forms of a .voc priority beyond those checked
+  (v1: decimal, sign, blank, tab, $hex, 0x, overflow);
+- U4: limits other than the constructor counts, ImpSgn and the notation
+  counts are not checked;
+- U6: -f/-P with a local prel/ or with errors are not covered;
+- panics with no errhan number (Accessibility's Constr[c].Items^[nr] out
+  of range, ImpConstr[0] nil in ImpConstrNr, "MizAssert errElRedundant",
+  unwrap of a malformed file) abort (exit 134) where Pascal reads past an
+  array or dereferences nil.
+Not covered by a golden: -p (the same branch of GetAccOptions as -f),
+I/O errors other than a missing file, unwritable .err ('Can't open errors
+file').
+
+### Closing the stage: the Rust programs in bin/
+
+The Makefile builds bin/makeenv, bin/accom and bin/naccom from Rust
+(`RUST_EXE`, target `rust_bin` copies them from rust/target/release); the
+kernel/{makeenv,accom,naccom}.dpr are no longer compiled but stay as the
+reference for the accommodator golden (work/harness/acc_golden.sh).
+Check: a build with them (work/newbuild15) on the full MML (makeenv +
+verifier, tests/mml/run_verifier.sh) against work/verifier_golden (all
+Pascal makeenv): 1522 articles, 50770 files, 0 differences; test.sh passes.
