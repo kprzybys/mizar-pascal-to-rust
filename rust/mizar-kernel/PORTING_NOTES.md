@@ -794,3 +794,22 @@ Verified (2026-12-06):
   work/chktrace_rs_uni_full.sh, run by work/run_uni_b.sh, output
   work/uni_b_rs). So the panics of the "not reproduced" points above are
   not reached on the corpus.
+
+## chktest (the checker golden master)
+
+The binary `chktest` (src/bin/chktest.rs) is tests/chktest/chktest.dpr
+with chkprep.pas: the pipeline of `chkdump` with the `Checker` impl
+`ChkTest` (ChkTest for each By: O, NONIDEMP, D i, NT, PT, STATELEAK, the
+last run's errors reported; `justify_hook` = SchemeProbe for each From:
+SO, SN i, SX i, SO2, errors caught from `k.err.list` and the error state
+restored). The mutated reference lists are made in `k.reference` in
+place and restored after each run. Each .chk record is written at once
+(unbuffered), as the Pascal flushes per record.
+
+Verified (2026-12-06), with tests/mml/run_chktest.sh (RUNNER=pueue,
+PUEUE_WINDOW=8, REFRUN=work/chk_golden) through
+work/harness/verify_chk_sample_rs.sh: .chk and .err byte-identical and
+the exit codes equal to work/chk_golden on the 150 articles of
+work/harness/chk_sample_checker.txt and on all 1521 articles of the
+golden (7103640 records; wall time 1 h 48 min, sum of the article times
+13.6 h against 71.8 h of the Pascal golden run).
