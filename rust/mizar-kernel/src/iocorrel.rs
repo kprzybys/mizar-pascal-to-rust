@@ -46,7 +46,7 @@ fn x_var_trm_2_el(sort: u8) -> &'static [u8] {
 }
 
 /// UnexpectedElem
-fn unexpected_elem(el: &[u8], err: i32) -> ! {
+pub(crate) fn unexpected_elem(el: &[u8], err: i32) -> ! {
     panic!(
         "UnexpectedElem {}: {}",
         err,
@@ -111,6 +111,9 @@ impl Kernel {
     /// mother mode's upper cluster and rounded up (with the type whose
     /// upper cluster is still the lower one).
     pub fn in_type(&mut self, s: &mut MizXInStream) -> Typ {
+        if s.vrf {
+            return self.in_vrf_type(s);
+        }
         xml_assert(s.el_is(EL_TYP));
         let (mut kind, mut nr) = (0u8, 0i32);
         s.get_lexem_attrs(AT_KIND, AT_NR, &mut kind, &mut nr);
@@ -134,6 +137,31 @@ impl Kernel {
             clu2 = self.round_up_with(clu2, &typ);
         }
         typ.upper = clu2;
+        typ
+    }
+
+    /// InVRFFileObj.In_Type: both clusters are read; 'errortyp' is an
+    /// incorrect type with empty clusters
+    fn in_vrf_type(&mut self, s: &mut MizXInStream) -> Typ {
+        xml_assert(s.el_is(EL_TYP));
+        let (mut kind, mut nr) = (0u8, 0i32);
+        s.get_lexem_attrs(AT_KIND, AT_NR, &mut kind, &mut nr);
+        if kind == b'L' {
+            kind = IK_TYP_STRUCT;
+        }
+        s.next_element_state();
+        let typ = match kind {
+            IK_TYP_MODE | IK_TYP_STRUCT => {
+                let lower = self.in_attr_coll(s);
+                let upper = self.in_attr_coll(s);
+                let args = self.in_term_list(s);
+                new_typ(kind, lower, upper, nr, args)
+            }
+            b'e' => new_typ(IK_ERROR, AttrCollection::new(), AttrCollection::new(), nr, Vec::new()),
+            _ => panic!("RunTimeError 2036"),
+        };
+        assert_end(s);
+        s.next_element_state();
         typ
     }
 
@@ -181,6 +209,9 @@ impl Kernel {
     /// InMMLFileObj.In_ConjFormula: the conjuncts as they are (no
     /// flattening, no simplification of 0 or 1 conjuncts)
     fn in_conj_formula(&mut self, s: &mut MizXInStream) -> Frm {
+        if s.vrf {
+            return self.in_vrf_conj_formula(s);
+        }
         s.next_element_state();
         let mut l = Vec::new();
         while !s.at_end() && is_frm_el(s.el()) {
@@ -189,6 +220,25 @@ impl Kernel {
         let f = new_conj_frm_obj(l);
         assert_end(s);
         f
+    }
+
+    /// InVRFFileObj.In_ConjFormula: verum conjuncts are dropped, the
+    /// conjuncts of conjunctions appended (NewConjFrm)
+    fn in_vrf_conj_formula(&mut self, s: &mut MizXInStream) -> Frm {
+        s.next_element_state();
+        let mut l = Vec::new();
+        while !s.at_end() {
+            let f = self.in_formula(s);
+            match f.sort {
+                IK_FRM_VERUM => {}
+                IK_FRM_CONJ => match f.kind {
+                    FrmKind::Conj { conjuncts } => l.extend(conjuncts),
+                    _ => unreachable!(),
+                },
+                _ => l.push(f),
+            }
+        }
+        new_conj_frm(l)
     }
 
     /// In_NegFormula
@@ -1948,4 +1998,310 @@ impl OutVrfFile {
         }
         self.o.el_end(EL_PATTERN);
     }
+}
+
+// ---------------------------------------------------------------------
+// The readers of InVRFFileObj that only the checker stage uses (the
+// article's .xml); In_Type and In_ConjFormula are above (`s.vrf`).
+
+/// GetPosAttrs
+pub fn get_pos_attrs(s: &MizXInStream) -> Position {
+    Position {
+        line: s.get_int_attr(AT_LINE),
+        col: s.get_int_attr(AT_COL),
+    }
+}
+
+impl Kernel {
+    /// The beginning of the InVRFFileObj.In_?Cluster readers: aid, nr;
+    /// None for an ErrorCluster (a nil cluster), which is skipped
+    fn in_vrf_cluster_head(&mut self, s: &mut MizXInStream) -> Option<(Vec<u8>, i32)> {
+        let aid = s.get_attr(AT_AID);
+        let nr = s.get_int_attr(AT_NR);
+        s.next_element_state();
+        if s.el_is(EL_ERROR_CLUSTER) {
+            s.accept_end_state();
+            s.accept_end_state();
+            s.next_element_state();
+            return None;
+        }
+        Some((aid, nr))
+    }
+
+    /// InVRFFileObj.In_RCluster (both clusters of the consequent read)
+    pub fn in_vrf_rcluster(&mut self, s: &mut MizXInStream) -> Option<RCluster> {
+        let (article, abs_nr) = self.in_vrf_cluster_head(s)?;
+        let primaries = self.in_arg_types(s);
+        let cluster_type = self.in_type(s);
+        let lower = self.in_attr_coll(s);
+        let upper = RefCell::new(self.in_attr_coll(s));
+        assert_end(s);
+        s.next_element_state();
+        Some(RCluster {
+            abs_nr,
+            article,
+            primaries,
+            consequent: ClusterRec { lower, upper },
+            cluster_type,
+        })
+    }
+
+    /// InVRFFileObj.In_CCluster
+    pub fn in_vrf_ccluster(&mut self, s: &mut MizXInStream) -> Option<CCluster> {
+        let (article, abs_nr) = self.in_vrf_cluster_head(s)?;
+        let primaries = self.in_arg_types(s);
+        let antecedent = self.in_attr_coll(s);
+        let cluster_type = self.in_type(s);
+        let lower = self.in_attr_coll(s);
+        let upper = RefCell::new(self.in_attr_coll(s));
+        assert_end(s);
+        s.next_element_state();
+        Some(CCluster {
+            abs_nr,
+            article,
+            primaries,
+            antecedent,
+            consequent: ClusterRec { lower, upper },
+            cluster_type,
+        })
+    }
+
+    /// InVRFFileObj.In_FCluster
+    pub fn in_vrf_fcluster(&mut self, s: &mut MizXInStream) -> Option<FCluster> {
+        let (article, abs_nr) = self.in_vrf_cluster_head(s)?;
+        let primaries = self.in_arg_types(s);
+        let cluster_term = self.in_term(s);
+        let lower = self.in_attr_coll(s);
+        let upper = RefCell::new(self.in_attr_coll(s));
+        let cluster_type = if s.el_is(EL_TYP) {
+            Some(self.in_type(s))
+        } else {
+            None
+        };
+        assert_end(s);
+        s.next_element_state();
+        Some(FCluster {
+            abs_nr,
+            article,
+            primaries,
+            consequent: ClusterRec { lower, upper },
+            cluster_term,
+            cluster_type,
+        })
+    }
+
+    /// InVRFFileObj.In_Identify: None for an ErrorIdentify
+    pub fn in_vrf_identify(&mut self, s: &mut MizXInStream) -> Option<Identify> {
+        xml_assert(s.el_is(EL_IDENTIFY));
+        let article = s.get_attr(AT_AID);
+        let abs_nr = s.get_int_attr(AT_NR);
+        let kind = s.get_attr(AT_CONSTR_KIND)[0];
+        s.next_element_state();
+        if s.el_is(EL_ERROR_IDENTIFY) {
+            s.accept_end_state();
+            s.accept_end_state();
+            s.next_element_state();
+            return None;
+        }
+        let primary_list = self.in_type_list(s);
+        let pattern = match kind {
+            IK_TRM_FUNCTOR => {
+                let l = self.in_term(s);
+                let r = self.in_term(s);
+                [IdPattern::Trm(l), IdPattern::Trm(r)]
+            }
+            IK_FRM_ATTR | IK_FRM_PRED => {
+                let l = self.in_formula(s);
+                let r = self.in_formula(s);
+                [IdPattern::Frm(l), IdPattern::Frm(r)]
+            }
+            k => panic!("In_Identify: constrkind {k} (uninitialized patterns in Pascal)"),
+        };
+        let eq_args = self.in_int_rel(s, EL_EQ_ARGS);
+        assert_end(s);
+        s.next_element_state();
+        Some(Identify {
+            abs_nr,
+            article,
+            constr_kind: kind,
+            primary_list,
+            pattern,
+            eq_args,
+        })
+    }
+
+    /// InVRFFileObj.In_Reduction: None for an ErrorReduction
+    pub fn in_vrf_reduction(&mut self, s: &mut MizXInStream) -> Option<Reduction> {
+        xml_assert(s.el_is(EL_REDUCTION));
+        let article = s.get_attr(AT_AID);
+        let abs_nr = s.get_int_attr(AT_NR);
+        s.next_element_state();
+        if s.el_is(EL_ERROR_REDUCTION) {
+            s.accept_end_state();
+            s.accept_end_state();
+            s.next_element_state();
+            return None;
+        }
+        let primary_list = self.in_type_list(s);
+        let l = self.in_term(s);
+        let r = self.in_term(s);
+        assert_end(s);
+        s.next_element_state();
+        Some(Reduction {
+            abs_nr,
+            article,
+            primary_list,
+            terms: [l, r],
+        })
+    }
+
+    /// InVRFFileObj.In_PropertyReg
+    pub fn in_vrf_property_reg(&mut self, s: &mut MizXInStream) -> PropertyReg {
+        self.in_property_reg(s)
+    }
+
+    /// InVRFFileObj.In_Constructor1
+    pub fn in_vrf_constructor1(&mut self, s: &mut MizXInStream) -> Constr {
+        self.in_constructor1(s)
+    }
+
+    /// InVRFFileObj.In_Pattern (LocArgTyp[k] is the k-th type; in Pascal
+    /// a pointer into the pattern, which the preparator disposes)
+    pub fn in_vrf_pattern(&mut self, s: &mut MizXInStream) -> Pattern {
+        self.in_pattern(s)
+    }
+
+    /// InVRFFileObj.In_TypeList
+    pub fn in_vrf_type_list(&mut self, s: &mut MizXInStream) -> Vec<Typ> {
+        self.in_type_list(s)
+    }
+
+    /// InVRFFileObj.In_Definiens (In_TypeColl: LocArgTyp is not set)
+    pub fn in_vrf_definiens(&mut self, s: &mut MizXInStream) -> Definiens {
+        xml_assert(s.el_is(EL_DEFINIENS));
+        let (mut kind, mut nr) = (0u8, 0i32);
+        s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut kind, &mut nr);
+        let article = s.get_attr(AT_AID);
+        let def_nr = s.get_int_attr(AT_DEF_NR);
+        s.next_element_state();
+        let primary_list = self.in_type_list(s);
+        let essentials = self.in_int_seq(s, EL_ESSENTIALS);
+        let assum = if is_frm_el(s.el()) {
+            self.in_formula(s)
+        } else {
+            new_verum()
+        };
+        let definiens = self.in_def(s);
+        assert_end(s);
+        s.next_element_state();
+        Definiens {
+            constr_kind: kind,
+            constr_nr: nr,
+            def_nr,
+            article,
+            primary_list,
+            lab_id: 0,
+            essentials,
+            assumptions: Some(assum),
+            definiens,
+        }
+    }
+}
+
+/// InVRFFileObj.In_Inference. For an ErrorInf, nPos is not set (heap
+/// garbage in Pascal; the default position here).
+pub fn in_inference(s: &mut MizXInStream) -> Inference {
+    let mut inf = Inference::default();
+    xml_assert(s.el_is(EL_BY) || s.el_is(EL_FROM) || s.el_is(EL_ERROR_INF));
+    if s.el_is(EL_ERROR_INF) {
+        inf.infer_sort = IK_ERROR;
+        s.accept_end_state();
+        s.next_element_state();
+        return inf;
+    }
+    if s.el_is(EL_BY) {
+        inf.infer_sort = IK_INF_BY;
+        if let Some(l) = s.get_opt_attr(AT_LINKED) {
+            inf.linked = l == b"true";
+        }
+    } else {
+        inf.infer_sort = IK_INF_FROM;
+        inf.sch_file_nr = s.get_int_attr(AT_ARTICLE_NR);
+        inf.scheme_nr = s.get_int_attr(AT_NR);
+    }
+    inf.pos = get_pos_attrs(s);
+    s.next_element_state();
+    while !s.at_end() {
+        xml_assert(s.el_is(EL_REF));
+        let kind = s.get_opt_attr(AT_KIND);
+        let nr = s.get_int_attr(AT_NR);
+        let r = match kind {
+            None => {
+                let pos = get_pos_attrs(s);
+                Reference::Private {
+                    lab_nr: nr,
+                    lab_id: 0,
+                    pos,
+                }
+            }
+            Some(k) => {
+                let article_nr = s.get_int_attr(AT_ARTICLE_NR);
+                let pos = get_pos_attrs(s);
+                if k[0] == b'T' {
+                    Reference::Theorem {
+                        article_nr,
+                        theo_nr: nr,
+                        pos,
+                    }
+                } else {
+                    Reference::Definition {
+                        article_nr,
+                        def_nr: nr,
+                        pos,
+                    }
+                }
+            }
+        };
+        s.accept_end_state();
+        s.next_element_state();
+        inf.references.push(r);
+    }
+    s.next_element_state();
+    inf
+}
+
+impl Kernel {
+    /// InVRFFileObj.In_IterStep
+    pub fn in_iter_step(&mut self, s: &mut MizXInStream) -> IterStep {
+        xml_assert(s.el_is(EL_ITER_STEP));
+        s.next_element_state();
+        let equated_trm = self.in_term(s);
+        let inference = in_inference(s);
+        s.next_element_state();
+        IterStep { inference, equated_trm }
+    }
+}
+
+/// InVRFFileObj.In_NatFunc (the pairs are not needed)
+pub fn in_nat_func(s: &mut MizXInStream, el: &[u8]) -> Vec<(i32, i32)> {
+    xml_assert(s.el_is(el));
+    let mut f = Vec::new();
+    s.next_element_state();
+    while !s.at_end() {
+        xml_assert(s.el_is(EL_PAIR));
+        f.push((s.get_int_attr(AT_X), s.get_int_attr(AT_Y)));
+        s.accept_end_state();
+        s.next_element_state();
+    }
+    s.next_element_state();
+    f
+}
+
+/// InVRFFileObj.In_EndPos
+pub fn in_end_pos(s: &mut MizXInStream) -> Position {
+    xml_assert(s.el_is(EL_END_POSITION));
+    let p = get_pos_attrs(s);
+    s.accept_end_state();
+    s.next_element_state();
+    p
 }

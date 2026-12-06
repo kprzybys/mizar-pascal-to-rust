@@ -23,15 +23,19 @@ compared with `work/env_golden` using `diff -r`.
 | `iocorrel` | iocorrel.pas | the readers (`InVRFFileObj` with the `InMMLFileObj`/`InEnvFileObj` overrides), the three loaders and `LoadSGN` (`In_Pattern`), the writer |
 | `generato` | generato.pas, express.pas | the `Exp` tree (`LoadTerm`/`LoadType`/`LoadFormula`/`LoadIPNColl`), the `Analyze` methods, `AnalyzeAttribute(s)`, `LevelRec`/`RSNREC`, `FrOpVarTypeOK`/`is_SethoodType` (identify) |
 | `ellipses` | ellipses.pas | `ProcessEllipses` |
-| `justhan` | justhan.pas | `InferenceObj`, the references, `IterStepObj` (data only) |
+| `justhan` | justhan.pas | `InferenceObj`, the references, `IterStepObj`; `StartRefs`, `InsertRef`, `CollectRef1`, `CollectRefs` (the checker stage) |
 | `analyzer` | analyzer.pas | `Analyze` and the non-definitional items (see below) |
 | `extunit` | extunit.pas | the exporter after `Analyze`: `SaveFormats` .. `SaveProperties`, `AddArticleConstr` |
 | `inlibr` | inlibr.pas | `InConstrNum` |
 | `outlibr` | outlibr.pas | `ReadSignatureList` |
 | `formats` | formats.pas | `Out_Format` (on `MizXOutStream`) |
 | `schemhan` | schemhan.pas | `SchRefItem`, `SchemeStateKind` (data only) |
-| `stdprep` | stdprep.pas | `StdBlockObj.InitPrepData`, `InLibraries`, `CollectFuncInTrm`, `CollectConstInEnvConstructors` |
-| `mizprep` | mizprep.pas | `MizPBlockObj.InitPrepData` (.ref) |
+| `stdprep` | stdprep.pas | `StdBlockObj.InitPrepData`, `InLibraries`, `CollectFuncInTrm`, `CollectConstInEnvConstructors`; the `StdBlockObj`/`StdItemObj` handlers (methods of `Prep`), `FreeConstDef`, `RoundUpFurther` |
+| `mizprep` | mizprep.pas | `MizPBlockObj.InitPrepData` (.ref); the `Checker` trait (`ChkInference`); `FinishSimpleJustification`, `FinishIterEquality`, `Justify`, `SchemeInfer` |
+| `prephan` | prephan.pas | `MPrepParser` and `Prepare` (the `Prep` state: block stack, `nLast*`) |
+| `prepobj` | prepobj.pas | `BlockKind`, `ItemKind`, the block and item records |
+| `propcoll` | propcoll.pas | `PropositionKind`, `PrepProposObj`, `MPropList` |
+| `schemes` | schemes.pas | `Schematize` (`SchEqFrm`, `SchEqTrm`, `SchEqTyp`, `SchWidennings`, ...) |
 | `driver` | verfinit.pas, monitor.pas | the pipeline up to `Analyze` and the run-time error exit, shared by `anadrv` and `chkdump` |
 
 The Pascal globals are the fields of `Kernel` (lib.rs). Procedures that only
@@ -470,3 +474,67 @@ An `Identify` with another `constrkind` leaves the patterns uninitialized
 in Pascal; here a panic. Collected types are collected on a copy and
 written back (Pascal does it in place; the same unless a type reaches
 itself).
+
+## Checker-stage preparator (step 2a-2)
+
+Ported: `Prepare` with the whole `MPrepParser` (prephan), the `StdBlockObj`
+and `StdItemObj` handlers (stdprep), the `MizPItemObj` justification
+(mizprep: `FinishSimpleJustification`, `FinishIterEquality`, `Justify`,
+`ChInferObj.Justify`, `SchemeInfer`), propcoll, `Schematize` (schemes),
+the references of justhan (`StartRefs`, `InsertRef`, `CollectRef1`,
+`CollectRefs`, `PremNbr`/`Reference`/`RefPos`/`InferOK` as `Kernel`
+fields), the `In_Vrf*` readers of iocorrel the parser calls (`vrf` flag of
+`MizXInStream`: `In_VrfType`, `In_VrfConjFormula`, the clusters,
+identify, reduction, property, constructor, pattern, definiens),
+`InferConstDef.FreeItemsFrom`, `BinIntFunc.Down`/`Value`.
+
+Design:
+- `Prep` (prephan) is the parser with the state of the preparator: the
+  block stack (`gPrBlockPtr` with its `Previous`), each block with its
+  item stack (`nCurrItm`), and the `nLast*` objects. The virtual methods
+  of `PrepBlockObj`/`StdBlockObj`/`MizPBlockObj` (and the items') are
+  flattened into methods of `Prep` dispatched by kind (only MizP objects
+  exist in the checker stage).
+- The checker is behind one seam, `mizprep::Checker`:
+  `chk_inference(&mut Kernel, var_nbr)` is `ChkInference(fBlock)`
+  (references in `k.reference`, `k.ref_pos`, `k.prem_nbr`; FixedVar and
+  InferConstDef in `k`), and `justify_hook` is the test driver's
+  `DumpPItemObj.Justify` (a no-op by default). `chkdump` implements it
+  with the dump of `chkdumpp.pas` in the `CHKDUMP_NOCHECK=1` mode
+  (`By` without `Verdict`, `From` with the errors of `CollectRefs`
+  counted and taken back).
+- `nDefined` holds indices (`Defined`) into the global lists where the
+  constructors and clusters are put (constructors when parsed, clusters
+  when their item finishes), renumbered in place at the block end (the
+  clusters through `Rc::get_mut`: nothing else holds them then).
+- `front_end` returns the pragma tables too; the intervals become
+  `k.verify_pragma_intervals`/`k.scheme_pragma_intervals`.
+- `Schematize` state (`gFConstSubst`, `gFFuncSubst`, `gFPredSubst`,
+  `gCurSchTypes`, `gSchErrorNr`) is a local struct; the snapshots of
+  `SchIsSubsetOf`/`SchIsSupersetOf`/`SchWidennings` are clones.
+
+Quirks reproduced:
+- `FreeConstDef` inserts the kept constants into the sorted index by
+  their definitions before the renumbering; their `fEqConst` keep the
+  numbers below the new count that are not renumbered (also numbers of
+  disposed constants).
+- `RoundUpFurther` never extends the set of rounded-up constants.
+- `FunctorCluster` is not re-sorted after the renumbering at a block end.
+- `Schematize` leaves `BoundVarNbr` 0; `SchEqFrm` of universal formulas
+  leaves `BoundVarNbr` increased when the types differ; `SchWidennings`
+  of structures is true once the fields are a subset, whatever the
+  widening path gives.
+- `SchemeInfer`: the scheme's types and propositions are cleared once
+  its reference count (`SchReferNbr.Down`) reaches 0.
+
+Aliasing: `SchTypes` shares the types of `CurSchFuncTyp` in Pascal
+(`move`); here a clone (nothing changes them before the block ends).
+`In_Pattern` sets `LocArgTyp` to the primaries it then disposes (dangling
+in Pascal); here a clone (not read afterwards in the checker stage).
+
+Not reproduced / unverified: the position of an `ErrorInf` inference is
+garbage in Pascal (`CurPos` is set from it); here (0,0) — nothing reads
+it before the next inference. A run-time error inside the preparator
+writes no .cdm (the Pascal closes it in finalization); none occurs on
+the golden corpus. `SchProps.Insert(nil)` is an incorrect-formula
+placeholder until the thesis replaces it.

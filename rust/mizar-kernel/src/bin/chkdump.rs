@@ -1,20 +1,28 @@
 //! The Rust counterpart of tests/checker/chkdump.dpr (with chkdumpp.pas)
-//! in its CHKDUMP_ENVONLY=1 mode: does what the verifier does
+//! in its CHKDUMP_NOCHECK=1 mode: does what the verifier does
 //! (kernel/verfinit.pas ReviewArticle: the parser, MSM,
-//! TransferToAnalyzer, Analyze) up to the environment of the checker
-//! stage (MizPBlockObj.InitPrepData), writes it to article.cdm as DumpEnv
-//! does, and ends with the exit code 1 if there were errors, else 0. The
-//! checker stage runs also when the stages before reported errors.
-//! Writes article.xml, .cdm and .err (on a run-time error in the checker
-//! stage no .cdm, as the Pascal opens it in DumpEnv).
+//! TransferToAnalyzer, Analyze, then the checker stage: InitPrepData and
+//! Prepare) with the checker replaced by the recording of the inferences
+//! (ChkDump: each By with its references, fixed variables and inference
+//! constants; SchemeDump: each From before it is justified), writes
+//! article.xml, .cdm (the environment as DumpEnv writes it, then the
+//! inferences) and .err, and ends with the exit code 1 if there were
+//! errors, else 0. The checker stage runs also when the stages before
+//! reported errors. On a run-time error in the checker stage no .cdm is
+//! written (the Pascal closes it in its finalization).
 //!   chkdump [-q] article   (in the article's directory, after makeenv)
-//! Only the environment is ported: CHKDUMP_ENVONLY must be 1. With
-//! CHKDUMP_CONSTS=1 also article.cdc: InferConstDef after InitPrepData,
-//! as the first By of the full dump begins (a development check).
+//! With CHKDUMP_ENVONLY=1 only the environment (the run ends after
+//! DumpEnv). With CHKDUMP_CONSTS=1 (and CHKDUMP_ENVONLY=1) also
+//! article.cdc: InferConstDef after InitPrepData, as the first By of the
+//! full dump begins (a development check).
 
 use mizar_kernel::analyzer::Analyzer;
 use mizar_kernel::driver::{analyze, clear_checker_kernel, front_end, set_checker_kernel, write, Article};
 use mizar_kernel::iocorrel::OutVrfFile;
+use mizar_kernel::justhan::{first_that, object_of, Inference};
+use mizar_kernel::lexicon::IK_INF_FROM;
+use mizar_kernel::mizprep::Checker;
+use mizar_kernel::prephan::prepare;
 use mizar_kernel::Kernel;
 use mizar_parser::Position;
 use std::process::ExitCode;
@@ -146,9 +154,55 @@ impl Dump {
         self.el_end(b"Env");
     }
 
-    /// DumpInferConsts at the depth of a By (for CHKDUMP_CONSTS)
+    /// El1
+    fn el1(&mut self, el: &[u8]) {
+        self.el_start(el);
+        self.el_end0();
+    }
+
+    /// gOut.Out_XElEnd0 (XMLOutStreamObj's: nIndent is decreased)
+    fn el_end0(&mut self) {
+        self.indent -= 1;
+        self.out.o.el_end0();
+    }
+
+    /// PosAttrs
+    fn pos_attrs(&mut self, pos: Position) {
+        self.out.o.int_attr(b"line", pos.line);
+        self.out.o.int_attr(b"col", pos.col);
+    }
+
+    /// TypeOrNil
+    fn type_or_nil(&mut self, t: Option<&mizar_kernel::correl::Typ>) {
+        match t {
+            None => self.el1(b"Nil"),
+            Some(t) => self.out.out_type(t),
+        }
+    }
+
+    /// DumpFixedVars (nIdent, nExp, nSkelConstNr are not set by the
+    /// checker stage: 0)
+    fn dump_fixed_vars(&mut self, k: &Kernel, var_nbr: i32) {
+        self.el_start0(b"Fixed");
+        for i in 1..=var_nbr as usize {
+            let v = &k.fixed_var[i];
+            self.el_start(b"V");
+            self.out.o.int_attr(b"id", 0);
+            self.out.o.int_attr(b"exp", v.exp as i32);
+            self.out.o.int_attr(b"skel", v.skel_const_nr);
+            self.out.o.attr_end();
+            self.type_or_nil(v.typ.as_ref());
+            match &v.def {
+                None => self.el1(b"Nil"),
+                Some(t) => self.out.out_term(t),
+            }
+            self.el_end(b"V");
+        }
+        self.el_end(b"Fixed");
+    }
+
+    /// DumpInferConsts
     fn dump_infer_consts(&mut self, k: &Kernel) {
-        self.indent = 2;
         self.el_start0(b"Consts");
         for c in &k.tabs.infer_const_def.items {
             self.el_start(b"C");
@@ -172,23 +226,100 @@ impl Dump {
     }
 }
 
+impl Checker for Dump {
+    /// ChkDump (CHKDUMP_NOCHECK=1: no ClassicalChecker, no Verdict)
+    fn chk_inference(&mut self, k: &mut Kernel, var_nbr: i32) {
+        self.el_start(b"By");
+        self.pos_attrs(k.cur_pos);
+        self.out.o.int_attr(b"vars", var_nbr);
+        self.out.o.int_attr(b"prems", k.prem_nbr);
+        self.out.o.attr_end();
+        self.el_start0(b"Refs");
+        for f in &k.reference {
+            self.out.out_formula(f);
+        }
+        self.el_end(b"Refs");
+        self.dump_fixed_vars(k, var_nbr);
+        self.dump_infer_consts(k);
+        self.el_end(b"By");
+    }
+
+    /// DumpPItemObj.Justify: SchemeDump for a From, the steps of
+    /// SchemeInfer up to Schematize without reporting errors (counted;
+    /// ErrorNbr restored)
+    fn justify_hook(&mut self, k: &mut Kernel, inf: &Inference) {
+        if inf.infer_sort != IK_INF_FROM {
+            return;
+        }
+        self.el_start(b"From");
+        self.pos_attrs(inf.pos);
+        self.out.o.int_attr(b"file", inf.sch_file_nr);
+        self.out.o.int_attr(b"nr", inf.scheme_nr);
+        let line = inf.pos.line;
+        if k.scheme_pragma_intervals.iter().any(|&(x, y)| line >= x && line <= y) {
+            self.out.o.attr(b"skipped", b"1");
+            self.el_end0();
+            return;
+        }
+        let (text_len, list_len, error_nbr) = (k.err.text.len(), k.err.list.len(), k.err.error_nbr);
+        k.start_refs();
+        k.collect_refs(inf);
+        let caught = k.err.error_nbr - error_nbr;
+        k.err.text.truncate(text_len);
+        k.err.list.truncate(list_len);
+        k.err.error_nbr = error_nbr;
+        self.out.o.int_attr(b"prems", k.prem_nbr);
+        self.out.o.int_attr(b"inferok", k.infer_ok as i32);
+        self.out.o.int_attr(b"errors", caught);
+        let key = |s: &mizar_kernel::schemhan::SchRef| s.key;
+        let sch = first_that(&k.ord_scheme, key, inf.sch_file_nr)
+            .and_then(|_| object_of(&k.ord_scheme, key, inf.sch_file_nr, inf.scheme_nr));
+        match sch {
+            None => self.out.o.attr(b"state", b"none"),
+            Some(i) => self.out.o.int_attr(b"state", k.ord_scheme[i].sch_state as i32),
+        }
+        self.out.o.attr_end();
+        if let Some(i) = sch {
+            self.el_start0(b"SchTypes");
+            for t in &k.ord_scheme[i].sch_types {
+                self.out.out_type(t);
+            }
+            self.el_end(b"SchTypes");
+            self.el_start0(b"SchProps");
+            for f in &k.ord_scheme[i].sch_props {
+                self.out.out_formula(f);
+            }
+            self.el_end(b"SchProps");
+        }
+        self.el_start0(b"List");
+        self.out.out_formula(&k.propositions.get_curr_prop().sentence);
+        for (f, pos) in k.reference.iter().zip(&k.ref_pos) {
+            self.el_start(b"P");
+            self.pos_attrs(*pos);
+            self.out.o.attr_end();
+            self.out.out_formula(f);
+            self.el_end(b"P");
+        }
+        self.el_end(b"List");
+        self.el_end(b"From");
+    }
+}
+
 fn main() -> ExitCode {
     let Some(art) = Article::from_args() else {
         eprintln!("usage: chkdump [-q] article");
         return ExitCode::from(2);
     };
-    if std::env::var("CHKDUMP_ENVONLY").as_deref() != Ok("1") {
-        eprintln!("chkdump: only the environment of the checker stage is ported (set CHKDUMP_ENVONLY=1)");
-        return ExitCode::from(2);
-    }
+    let env_only = std::env::var("CHKDUMP_ENVONLY").as_deref() == Ok("1");
     let axioms_allowed = art.article_ext == ".axm";
-    let err = match front_end(&art, axioms_allowed, false) {
-        Ok(err) => err,
+    let (err, pragmas) = match front_end(&art, axioms_allowed, false) {
+        Ok(r) => r,
         Err(code) => return code,
     };
     let a = analyze(&art, err, true, axioms_allowed);
     let Analyzer { k: ak, rep, .. } = *a;
-    write(&format!("{}.xml", art.miz_file_name), &rep.o.into_bytes());
+    let xml = rep.o.into_bytes();
+    write(&format!("{}.xml", art.miz_file_name), &xml);
 
     // The checker stage. The analyzer's state is not the checker's (the
     // Pascal analyzer of the golden master is this one, through the C
@@ -207,7 +338,11 @@ fn main() -> ExitCode {
     k.init_prep_data(&art.env_file_name, &art.miz_file_name);
     let mut d = Dump::open();
     d.dump_env(&k);
-    if std::env::var("CHKDUMP_CONSTS").as_deref() == Ok("1") {
+    if !env_only {
+        k.verify_pragma_intervals = pragmas.verify_pragma_intervals.items.clone();
+        k.scheme_pragma_intervals = pragmas.scheme_pragma_intervals.items.clone();
+        prepare(&mut k, &mut d, xml);
+    } else if std::env::var("CHKDUMP_CONSTS").as_deref() == Ok("1") {
         // A development check, not in the Pascal: InferConstDef after
         // InitPrepData, to article.cdc, as DumpInferConsts writes it in a
         // By (the first By of the full dump starts with these constants)
@@ -216,6 +351,7 @@ fn main() -> ExitCode {
             indent: 0,
         };
         c.out.expand_infer_consts = false;
+        c.indent = 2;
         c.dump_infer_consts(&k);
         write(&format!("{}.cdc", art.miz_file_name), &c.out.o.into_bytes());
     }

@@ -78,9 +78,12 @@ impl MizXOutStream {
 }
 
 /// MizXInStream: XMLParserObj with nElKind (here the element name, which,
-/// as nElKind, is set by start tags only and kept at end tags).
+/// as nElKind, is set by start tags only and kept at end tags). `vrf`
+/// selects the readers of InVRFFileObj (the article's .xml read by the
+/// checker stage) instead of those of InEnvFileObj (the environment).
 pub struct MizXInStream {
     pub p: XmlParser,
+    pub vrf: bool,
 }
 
 impl MizXInStream {
@@ -88,6 +91,15 @@ impl MizXInStream {
     pub fn open(source: Vec<u8>) -> MizXInStream {
         MizXInStream {
             p: XmlParser::init_parsing(source),
+            vrf: false,
+        }
+    }
+
+    /// InVRFFileObj.OpenFile
+    pub fn open_vrf(source: Vec<u8>) -> MizXInStream {
+        MizXInStream {
+            p: XmlParser::init_parsing(source),
+            vrf: true,
         }
     }
 

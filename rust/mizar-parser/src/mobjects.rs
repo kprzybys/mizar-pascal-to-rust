@@ -260,6 +260,15 @@ impl BinIntFunc {
         self.search(x1, x2).0
     }
 
+    /// Value: a run-time error (coDuplicate) if (x1, x2) is absent.
+    pub fn value(&self, x1: i32, x2: i32) -> i32 {
+        let (found, i) = self.search(x1, x2);
+        if !found {
+            panic!("BinIntFunc.Value: absent (RunError)");
+        }
+        self.list[i].y
+    }
+
     /// Up: increments the value of (x1, x2), inserting it with 1.
     pub fn up(&mut self, x1: i32, x2: i32) {
         let (found, i) = self.search(x1, x2);
@@ -267,6 +276,19 @@ impl BinIntFunc {
             self.list[i].y += 1;
         } else {
             self.list.insert(i, IntTriplet { x1, x2, y: 1 });
+        }
+    }
+
+    /// Down: decrements the value of (x1, x2), deleting it at 0; a
+    /// run-time error (coConsistentError: RunError(215)) if absent.
+    pub fn down(&mut self, x1: i32, x2: i32) {
+        let (found, i) = self.search(x1, x2);
+        if !found {
+            panic!("BinIntFunc.Down: absent (RunError 215)");
+        }
+        self.list[i].y -= 1;
+        if self.list[i].y == 0 {
+            self.list.remove(i);
         }
     }
 }

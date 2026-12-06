@@ -28,14 +28,18 @@ pub mod lexicon;
 pub mod limits;
 pub mod mizprep;
 pub mod outlibr;
+pub mod prephan;
+pub mod prepobj;
+pub mod propcoll;
 pub mod roundcl;
+pub mod schemes;
 pub mod schemhan;
 pub mod stdprep;
 pub mod xmldict;
 
 use correl::{
     empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, FuncDef, LexemAndListList, LocPredDef, Pattern,
-    RCluster, Subst, TTPair, Tables, Typ,
+    RCluster, Subst, TTPair, Tables, Typ, Frm,
 };
 use generato::{Arity, LevelRec};
 use inout::ParInStream;
@@ -176,6 +180,22 @@ pub struct Kernel {
     pub def_theorem: Vec<SntRef>,
     /// Ord_Scheme (schemhan), sorted by the key
     pub ord_scheme: Vec<SchRef>,
+    /// Propositions (propcoll)
+    pub propositions: propcoll::PropList,
+    /// PremNbr (justhan)
+    pub prem_nbr: i32,
+    /// InferOK (justhan)
+    pub infer_ok: bool,
+    /// Reference[1..PremNbr] (justhan): copies of the formulas (the
+    /// Pascal keeps pointers to them; nothing changes them before the
+    /// checker, see PORTING_NOTES.md)
+    pub reference: Vec<Frm>,
+    /// RefPos[1..PremNbr] (justhan)
+    pub ref_pos: Vec<Position>,
+    /// VerifyPragmaIntervals (pragmas): the line intervals of ::$V-
+    pub verify_pragma_intervals: Vec<(i32, i32)>,
+    /// SchemePragmaIntervals (pragmas)
+    pub scheme_pragma_intervals: Vec<(i32, i32)>,
 }
 
 impl Kernel {
@@ -244,6 +264,13 @@ impl Kernel {
             ord_theorem: Vec::new(),
             def_theorem: Vec::new(),
             ord_scheme: Vec::new(),
+            propositions: propcoll::PropList::new(),
+            prem_nbr: 0,
+            infer_ok: true,
+            reference: Vec::new(),
+            ref_pos: Vec::new(),
+            verify_pragma_intervals: Vec::new(),
+            scheme_pragma_intervals: Vec::new(),
         }
     }
 }

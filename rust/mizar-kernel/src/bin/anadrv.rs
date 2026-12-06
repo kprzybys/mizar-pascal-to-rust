@@ -23,7 +23,7 @@ fn main() -> ExitCode {
     // The exporter sets AxiomsAllowed only after the parser (extunit.pas)
     let axioms_allowed = art.article_ext == ".axm";
     let err = match front_end(&art, axioms_allowed, exporter) {
-        Ok(err) => err,
+        Ok((err, _)) => err,
         Err(code) => return code,
     };
     let mut a = analyze(&art, err, !exporter, axioms_allowed || exporter);

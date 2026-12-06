@@ -85,8 +85,10 @@ impl Article {
 }
 
 /// ParseArticle, MSMArticle and TransferToAnalyzer (TransferToExporter
-/// with `exporter`): the errors so far, or the exit code of a failure
-pub fn front_end(art: &Article, axioms_allowed: bool, exporter: bool) -> Result<Errors, ExitCode> {
+/// with `exporter`): the errors so far and the pragma tables (pragmas
+/// unit; the checker stage reads the intervals), or the exit code of a
+/// failure
+pub fn front_end(art: &Article, axioms_allowed: bool, exporter: bool) -> Result<(Errors, PragmaTables), ExitCode> {
     let long_lines = false;
     let env = &art.env_file_name;
     let scan = MScanner::init_scanning(
@@ -129,7 +131,7 @@ pub fn front_end(art: &Article, axioms_allowed: bool, exporter: bool) -> Result<
         eprintln!("Can't process {env}.msx: {e}");
         return Err(ExitCode::from(1));
     }
-    Ok(std::mem::take(&mut p.err))
+    Ok((std::mem::take(&mut p.err), pragmas))
 }
 
 /// The analyzer, for the panic hook (during Analyze)

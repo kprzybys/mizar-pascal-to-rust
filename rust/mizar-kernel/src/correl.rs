@@ -2291,7 +2291,7 @@ impl Tables {
     }
 
     /// TypObj.WidenToStruct
-    fn widen_to_struct(&self, t: &Typ, bound_var_nbr: i32) -> Option<Typ> {
+    pub fn widen_to_struct(&self, t: &Typ, bound_var_nbr: i32) -> Option<Typ> {
         let mut t1 = t.clone();
         while t1.sort == IK_TYP_MODE {
             t1 = self.widening(&t1, bound_var_nbr)?;
@@ -2301,7 +2301,7 @@ impl Tables {
 
     /// WidenningPath: the prefixes leading from the structure `nr` to
     /// `target` (gWidStruct, gWidStructFound, gTargetStructNr)
-    fn widenning_path<'a>(&'a self, nr: i32, target: i32, path: &mut Vec<Option<&'a Typ>>) -> bool {
+    pub fn widenning_path<'a>(&'a self, nr: i32, target: i32, path: &mut Vec<Option<&'a Typ>>) -> bool {
         let ind = path.len();
         path.push(None);
         let st = self
@@ -4265,6 +4265,21 @@ pub struct InferConstDefList {
     pub index: Vec<usize>,
 }
 
+impl InferConstDefList {
+    /// MSortedExtList.FreeItemsFrom: the constants from `index` on are
+    /// disposed (MizAssert coSortedListError if the sorted index does
+    /// not then hold exactly the others)
+    pub fn free_items_from(&mut self, index: i32) {
+        let index = usize::try_from(index).expect("InferConstDef.FreeItemsFrom: negative index");
+        if index == self.items.len() {
+            return;
+        }
+        self.items.truncate(index);
+        self.index.retain(|&i| i < index);
+        assert!(self.index.len() == index, "ListError coSortedListError");
+    }
+}
+
 impl Tables {
     /// InferConstDef.Items^[nr]
     pub fn infer_const(&self, nr: i32) -> &ConstDef {
@@ -4592,5 +4607,151 @@ pub fn exp_priv_func_in_trm(t: &mut Trm) {
             exp_priv_func_in_typ(typ);
         }
         s => panic!("RunTimeError 2853: ExpPrivFuncInTrm of sort {s}"),
+    }
+}
+
+// --- Within... with IncBounVarNbr = true: BoundVarNbr (`bvn`) is
+// increased over the quantified types and the lambda arguments, so that
+// `p` sees it (ExpandInferConsts, FinishPublicScheme of stdprep).
+
+/// WithinTrm with IncBounVarNbr
+pub fn within_trm_inc(t: &mut Trm, bvn: &mut i32, p: &mut dyn FnMut(&mut Trm, i32)) {
+    match t.sort {
+        IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_EQ_CONST
+        | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_IT => p(t, *bvn),
+        IK_TRM_NUMERAL | IK_ERROR => {}
+        IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_FUNCTOR | IK_TRM_SELECTOR => {
+            let TrmKind::Func { args, .. } = &mut t.kind else {
+                unreachable!()
+            };
+            within_trm_list_inc(args, bvn, p);
+        }
+        IK_TRM_PRIV_FUNC => {
+            let TrmKind::PrivFunc { args, exp, .. } = &mut t.kind else {
+                unreachable!()
+            };
+            within_trm_list_inc(args, bvn, p);
+            within_trm_inc(exp, bvn, p);
+        }
+        IK_TRM_FRAENKEL => {
+            let TrmKind::Fraenkel {
+                lambda_args,
+                scope,
+                compr,
+                ..
+            } = &mut t.kind
+            else {
+                unreachable!()
+            };
+            for a in lambda_args.iter_mut() {
+                *bvn += 1;
+                within_typ_inc(a, bvn, p);
+            }
+            within_trm_inc(scope, bvn, p);
+            within_frm_inc(compr, bvn, p);
+            *bvn -= lambda_args.len() as i32;
+        }
+        IK_TRM_CHOICE => {
+            let TrmKind::Choice { typ } = &mut t.kind else {
+                unreachable!()
+            };
+            within_typ_inc(typ, bvn, p);
+        }
+        s => panic!("RunTimeError 2053: WithinTrm of sort {s}"),
+    }
+}
+
+/// WithinTrmList with IncBounVarNbr
+pub fn within_trm_list_inc(l: &mut [Trm], bvn: &mut i32, p: &mut dyn FnMut(&mut Trm, i32)) {
+    for t in l.iter_mut().take(MAX_ELEM_NBR) {
+        within_trm_inc(t, bvn, p);
+    }
+    assert!(l.len() < MAX_ELEM_NBR, "RunTimeError 2018");
+}
+
+/// WithinTyp with IncBounVarNbr
+pub fn within_typ_inc(t: &mut Typ, bvn: &mut i32, p: &mut dyn FnMut(&mut Trm, i32)) {
+    for a in t.lower.items.iter_mut() {
+        within_trm_list_inc(&mut a.args, bvn, p);
+    }
+    for a in t.upper.items.iter_mut() {
+        within_trm_list_inc(&mut a.args, bvn, p);
+    }
+    if t.sort == IK_TYP_MODE || t.sort == IK_TYP_STRUCT {
+        within_trm_list_inc(&mut t.args, bvn, p);
+    }
+}
+
+/// WithinFormula with IncBounVarNbr
+pub fn within_frm_inc(f: &mut Frm, bvn: &mut i32, p: &mut dyn FnMut(&mut Trm, i32)) {
+    match &mut f.kind {
+        FrmKind::Qual { trm, typ } => {
+            within_trm_inc(trm, bvn, p);
+            within_typ_inc(typ, bvn, p);
+        }
+        FrmKind::Univ { typ, scope, .. } => {
+            *bvn += 1;
+            within_typ_inc(typ, bvn, p);
+            within_frm_inc(scope, bvn, p);
+            *bvn -= 1;
+        }
+        FrmKind::Conj { conjuncts } => {
+            for c in conjuncts.iter_mut() {
+                within_frm_inc(c, bvn, p);
+            }
+        }
+        FrmKind::Bin { left, right } => {
+            within_frm_inc(left, bvn, p);
+            within_frm_inc(right, bvn, p);
+        }
+        FrmKind::Neg { arg } => within_frm_inc(arg, bvn, p),
+        FrmKind::Pred { args, .. } => within_trm_list_inc(args, bvn, p),
+        FrmKind::LocPred { args, exp, .. } => {
+            within_trm_list_inc(args, bvn, p);
+            within_frm_inc(exp, bvn, p);
+        }
+        FrmKind::Uniq => {}
+        FrmKind::Flex {
+            left_orig,
+            right_orig,
+            left_trm,
+            right_trm,
+            expansion,
+        } => {
+            within_frm_inc(left_orig, bvn, p);
+            within_frm_inc(right_orig, bvn, p);
+            within_frm_inc(expansion, bvn, p);
+            within_trm_inc(left_trm, bvn, p);
+            within_trm_inc(right_trm, bvn, p);
+        }
+    }
+}
+
+/// FrRenBound: the bound variables are shifted by gBoundBase
+pub fn fr_ren_bound(t: &mut Trm, bound_base: i32) {
+    within_trm(t, &mut |x| {
+        if x.sort == IK_TRM_BOUND {
+            *x.var_nr_mut() += bound_base;
+        }
+    });
+}
+
+/// The definition of the inference constant `nr`, copied, with its bound
+/// variables shifted by `bvn` (CopyTerm, gBoundBase:=BoundVarNbr,
+/// WithinTerm FrRenBound)
+pub fn infer_const_def_at(tabs: &Tables, nr: i32, bvn: i32) -> Trm {
+    let mut t = copy_term(&tabs.infer_const(nr).def, &mut CopyCtx::plain(bvn));
+    fr_ren_bound(&mut t, bvn);
+    t
+}
+
+/// ExpandInferConsts (a DoInTrm procedure, used with IncBounVarNbr): an
+/// inference constant becomes its definition, expanded in turn
+pub fn expand_infer_consts(tabs: &Tables, t: &mut Trm, bvn: i32) {
+    if t.sort == IK_TRM_INF_CONST {
+        let mut l = infer_const_def_at(tabs, t.var_nr(), bvn);
+        let mut b = bvn;
+        within_trm_inc(&mut l, &mut b, &mut |x, n| expand_infer_consts(tabs, x, n));
+        *t = l;
     }
 }
