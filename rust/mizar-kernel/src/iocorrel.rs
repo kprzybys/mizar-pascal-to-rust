@@ -488,7 +488,7 @@ impl Kernel {
     }
 
     /// InMMLFileObj.In_RCluster
-    fn in_rcluster(&mut self, s: &mut MizXInStream) -> RCluster {
+    pub(crate) fn in_rcluster(&mut self, s: &mut MizXInStream) -> RCluster {
         let (article, abs_nr) = self.in_cluster_head(s);
         let primaries = self.in_arg_types(s);
         let cluster_type = self.in_type(s);
@@ -506,7 +506,7 @@ impl Kernel {
     }
 
     /// InMMLFileObj.In_CCluster
-    fn in_ccluster(&mut self, s: &mut MizXInStream) -> CCluster {
+    pub(crate) fn in_ccluster(&mut self, s: &mut MizXInStream) -> CCluster {
         let (article, abs_nr) = self.in_cluster_head(s);
         let primaries = self.in_arg_types(s);
         let antecedent = self.in_attr_coll(s);
@@ -526,7 +526,7 @@ impl Kernel {
     }
 
     /// InMMLFileObj.In_FCluster
-    fn in_fcluster(&mut self, s: &mut MizXInStream) -> FCluster {
+    pub(crate) fn in_fcluster(&mut self, s: &mut MizXInStream) -> FCluster {
         let (article, abs_nr) = self.in_cluster_head(s);
         let primaries = self.in_arg_types(s);
         let cluster_term = self.in_term(s);

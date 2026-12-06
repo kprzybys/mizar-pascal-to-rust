@@ -303,7 +303,7 @@ Not reproduced (port differs, unreachable on MML):
 
 ## Accommodator
 
-Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)" and "Sub-step 3: the constructors and the requirements (accconstr)" (the prose "Quirks kept:"; sub-step 1 lists none).
+Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)", "Sub-step 3: the constructors and the requirements (accconstr)" and "Sub-step 4: the clusters (accclusters)" (the prose "Quirks kept:"; sub-step 1 lists none).
 
 Reproduced:
 - `ProcessVocabularies` (theorems) — a theorems name always takes an 'A' number, even when it gives 815.
@@ -313,6 +313,10 @@ Reproduced:
 - `ChooseAggregate` — refuses in coAttribute when the primaries or the second test of the type fail.
 - `TransMMLFormula` — takes ikFrmFlexConj only (FlexDisj is RunTimeError 1808, crash); `TransMMLType` does not re-sort the cluster.
 - `RestoreDCOBases` — leaves ImpConstr[ConstructorsBase+1] as it is: with signatures added by .dre, it is the first of them (with its name), its nBase the restored gConstrNbr.
+- `ProcessClusters` — the nAbsNr of an existential cluster in .ecl counts every cluster of its .dcl (lRegNr is incremented for each kind), functor/conditional ones only their kind (silent wrong output).
+- `ProcessClusters` — a cluster with accessible primaries and type counts for gAccRegistrations even when its consequent/antecedent is inaccessible and the cluster is dropped (so no 809/831 for it).
+- `AccessibleFormula` — of a flex conjunction tests only the two original formulas.
+- `ProcessClusters` — a .dcl without clusters is skipped whole (signature unchecked); a missing .dcl gives no error (809 commented out).
 
 Not reproduced (port differs, unreachable on MML):
 - Private dict/<name>.voc — Pascal would leave an uninitialized symbol for an empty or invalid line (silent wrong output); port skips it (`IsValidSymbol` accepts every mml.vct line).

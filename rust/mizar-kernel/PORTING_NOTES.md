@@ -981,3 +981,35 @@ env_178_funct_3, 825 in ReadDCOBases, has .sgl .cho .aco .atr and no
 - RestoreDCOBases leaves ImpConstr[ConstructorsBase+1] as it is: when
   the .dre added signatures, it is the first of them (with its name),
   its nBase the restored gConstrNbr.
+
+### Sub-step 4: the clusters (accclusters)
+
+`accom::accclusters`: ProcessClusters as more methods of ConstrState
+(TransMMLCluster, TransMMLTypeColl, the Accessible* functions, the .dcl
+reader ImpClustersObj.GetClusters with the InMMLFileObj In_?Cluster
+readers of the kernel, now `pub(crate)`). Per registrations directive
+with a non-empty .dcl: CurPos, InitDCOBases on the .dcl signature (its
+RunTimeError 804/825 gives the .err and exit 99, without the .ecl),
+TransMML of every cluster, then the accessibility tests on gChosen, and
+RestoreDCOBases. The .ecl is OutEnvFileObj (`env_file` with
+elRegistrations): the existential, then the functor, then the
+conditional clusters, each in the order of insertion. FunctorCluster is
+an MSortedExtList (CmpFuncCluster) and ConditionalCluster an MCondClList
+in Pascal, but their sort index and attribute index are never read
+here, so the port keeps plain vectors. gAccRegistrations is returned
+(`Clusters::acc_registrations`) for the 809/831 of sub-step 6.
+Quirks kept:
+- the number (nAbsNr) of an existential cluster counts every cluster of
+  its .dcl (lRegNr is incremented for each kind), a functor or
+  conditional cluster only those of its kind; the .dcl's own atAid/atNr
+  are dropped (the article is the directive name);
+- a cluster whose primaries and type are accessible counts for
+  gAccRegistrations even when its consequent (or antecedent) is not, so
+  the cluster is dropped; a functor cluster with an inaccessible explicit
+  type does not count;
+- AccessibleFormula of a flex conjunction tests only the two original
+  formulas; TransMMLCluster does not re-sort the cluster (as
+  TransMMLType);
+- a .dcl without clusters is skipped whole (its signature is not
+  checked), and a missing .dcl gives no error here (809 is commented out
+  in Pascal).

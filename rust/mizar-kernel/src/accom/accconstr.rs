@@ -43,7 +43,7 @@ pub fn library_path(mizfiles: &str, name: &str, ext: &str, loc_files: &mut Vec<S
     std::path::Path::new(&lib).is_file().then_some(lib)
 }
 
-fn lower(name: &[u8]) -> String {
+pub(super) fn lower(name: &[u8]) -> String {
     String::from_utf8_lossy(name).to_lowercase()
 }
 
@@ -64,7 +64,7 @@ struct Dco {
 }
 
 /// GetConstrNames
-fn get_constr_names(s: &mut MizXInStream) -> Vec<Vec<u8>> {
+pub(super) fn get_constr_names(s: &mut MizXInStream) -> Vec<Vec<u8>> {
     xml_assert(s.el_is(EL_SIGNATURE));
     let mut names = Vec::new();
     s.next_element_state();
@@ -164,7 +164,7 @@ pub struct ConstrState {
     /// ConstructorsBase
     constructors_base: usize,
     /// CurPos
-    cur_pos: Position,
+    pub(super) cur_pos: Position,
 }
 
 fn sorted_insert(v: &mut Vec<i32>, x: i32) {
@@ -202,11 +202,11 @@ impl ConstrState {
         }
     }
 
-    fn lib(&mut self, name: &[u8], ext: &str) -> Option<String> {
+    pub(super) fn lib(&mut self, name: &[u8], ext: &str) -> Option<String> {
         library_path(&self.mizfiles.clone(), &lower(name), ext, &mut self.loc_files)
     }
 
-    fn rte(&self, code: i32) -> RunTimeError {
+    pub(super) fn rte(&self, code: i32) -> RunTimeError {
         RunTimeError { code, pos: self.cur_pos }
     }
 
@@ -319,7 +319,7 @@ impl ConstrState {
     }
 
     /// gTrans[c].Value(n)
-    fn tv(&self, c: K, n: i32) -> i32 {
+    pub(super) fn tv(&self, c: K, n: i32) -> i32 {
         usize::try_from(n)
             .ok()
             .and_then(|i| self.trans[c.index()].get(i).copied())
@@ -361,7 +361,7 @@ impl ConstrState {
     }
 
     /// TransMMLType
-    fn trans_type(&self, t: &mut Typ) {
+    pub(super) fn trans_type(&self, t: &mut Typ) {
         for a in &mut t.lower.items {
             a.nr = self.tv(K::Attribute, a.nr);
             for x in &mut a.args {
@@ -428,7 +428,7 @@ impl ConstrState {
     }
 
     /// TransMMLTerm
-    fn trans_term(&self, t: &mut Trm) {
+    pub(super) fn trans_term(&self, t: &mut Trm) {
         match (t.sort, &mut t.kind) {
             (IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_NUMERAL | IK_TRM_IT, _) => {}
             (s @ (IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SELECTOR), TrmKind::Func { nr, args }) => {
@@ -471,7 +471,7 @@ impl ConstrState {
         (1..=self.constr_nbr[c.index()]).contains(&nr)
     }
 
-    fn is_chosen(&self, c: K, nr: i32) -> bool {
+    pub(super) fn is_chosen(&self, c: K, nr: i32) -> bool {
         has(&self.chosen[c.index()], nr)
     }
 
@@ -697,11 +697,11 @@ impl ConstrState {
         (sgl, cho)
     }
 
-    fn env_file(&self, article_id: &[u8]) -> OutVrfFile {
+    pub(super) fn env_file(&self, el: &[u8], article_id: &[u8]) -> OutVrfFile {
         let mut f = OutVrfFile::open_with_xsl(self.mizfiles.as_bytes());
         f.mml = true;
         f.transf = Some(self.chosen.clone());
-        f.o.el_start(EL_CONSTRUCTORS);
+        f.o.el_start(el);
         f.o.attr(AT_AID, article_id);
         f.o.miz_quoted_attr(AT_MIZFILES, self.mizfiles.as_bytes());
         f.o.attr_end();
@@ -710,7 +710,7 @@ impl ConstrState {
 
     /// SaveAConstructors: the .aco
     pub fn save_a_constructors(&self, article_id: &[u8]) -> Vec<u8> {
-        let mut f = self.env_file(article_id);
+        let mut f = self.env_file(EL_CONSTRUCTORS, article_id);
         f.o.el_start0(EL_SIGNATURE_WITH_COUNTS);
         for i in 1..=self.imp_nbr {
             f.o.el_start(EL_CONSTR_COUNTS);
@@ -731,7 +731,7 @@ impl ConstrState {
 
     /// SaveConstructors: the .atr
     pub fn save_constructors(&self, article_id: &[u8]) -> Vec<u8> {
-        let mut f = self.env_file(article_id);
+        let mut f = self.env_file(EL_CONSTRUCTORS, article_id);
         for c in [K::Attribute, K::Functor, K::Mode, K::Predicate, K::StructMode, K::Aggregate, K::Selector] {
             for i in 1..=self.constr_nbr[c.index()] {
                 if self.is_chosen(c, i) {
@@ -747,7 +747,7 @@ impl ConstrState {
     // ProcessRequirements
 
     /// InitDCOBases (with ReadDCOBases)
-    fn init_dco_bases(&mut self, names: &[Vec<u8>]) -> Result<(), RunTimeError> {
+    pub(super) fn init_dco_bases(&mut self, names: &[Vec<u8>]) -> Result<(), RunTimeError> {
         self.constructors_base = self.imp_nbr;
         self.constr_nr = vec![0];
         self.imp_base = self.imp_nbr;
@@ -784,7 +784,7 @@ impl ConstrState {
 
     /// RestoreDCOBases: ImpConstr[ConstructorsBase+1] stays (with its name
     /// when it was added, as in Pascal), its nBase is the old gConstrNbr
-    fn restore_dco_bases(&mut self) {
+    pub(super) fn restore_dco_bases(&mut self) {
         self.imp.truncate(self.constructors_base + 2);
         self.imp_nbr = self.constructors_base;
         self.constr_nbr = self.imp[self.imp_nbr + 1].n_base;
