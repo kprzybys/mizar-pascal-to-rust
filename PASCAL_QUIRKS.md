@@ -341,3 +341,19 @@ Not reproduced (port differs, unreachable on MML):
 - `ProcessIdentify`/`ProcessReductions`/`ProcessProperties` — a RunTimeError leaves the env file opened by OpenFileWithXSL (contents depend on buffering at Halt); the port writes no file.
 - `ProcessNotation` (IncIndex of gNotat) — the overflow (OverflowError, RunError 97, crash) is a panic in the port; limits (1000/400/200/40) far above MML.
 - `ProcessDefinitions`..`ProcessSchemes` — a RunTimeError leaves the env file opened (for .eth/.esh partly written); the port writes no file. MizAssert 2382/2383 (no .dct token for a theorems/schemes name, unreachable) is RunError 98 in Pascal, exit 99 in the port.
+
+## Transfer
+
+Golden: work/harness/transfer_golden.sh (tests/transfer/), cases in work/transfer_golden/edge. Found with the Pascal build (step 0c of work/driver_plan.md); to reproduce in the Rust transfer unless decided otherwise.
+
+- `GetTransfOptions` — the option is read only from ParamStr(2) and must be exactly 2 chars `-p`/`/p` (any case): `transfer -p art` writes flat prel/ (the article name is ParamStr(2)); `-px`, `-z`, a third parameter are ignored silently.
+- `GetMizFileName` — any extension of the name is dropped (`art.xyz` = `art`); the first letter of prel/<x>/ keeps the case of the name given (`COUNTERS -p` -> prel/C/).
+- `GetMizFileName` — an empty argument (`transfer ""`) reads ParamStr(i)[1] of an empty string: access violation, RC 217 (crash).
+- `transfer -p` alone: the name is empty, transfer looks for '.aco' (File not found, RC 1).
+- `Transfer` — needs MIZFILES/mml.ini (librenv) though it never reads the library; without MIZFILES it looks for <program dir>/mml.ini (RC 1).
+- `CreatePREL` — mkdir errors are ignored; a read-only target, `prel` being a file, or a read-only existing prel file end in EInOutError "File not open" printed as "Segmentation fault" plus the FPC exception dump, RC 217, with the files written before left in place (crash).
+- `PRELTransfer` — .dfr is transferred before GetACO, so a missing/empty .aco still leaves prel/<x>/art.dfr; missing .aco: RC 1, empty or truncated .aco/.dco/.dfr: InternalError RC 98.
+- XML readers — a .dfr or .dno cut in half is read without any error: RC 0 and a shorter prel file (silent wrong output).
+- `ProcessTYP` — without .dco the later files are still written, renumbered against the .aco constructors only (silent wrong output).
+- hidden.miz cannot be exported (exporter errors 253/73), so prel/h/hidden.dco/.dno are not made by the chain; they and the .dre/.axm files are shipped as they are.
+- Rebuilt prel vs the distributed work/mizfiles/prel (8.1.15 files): 8591 of 8593 files identical; e/eulrpart.the and f/flexary1.the differ only in some `<Var nr>` numbers. The exporter makes them (same with the pure Pascal work/newbuild and against the distributed prel), not transfer; the transfer golden is the chain output (work/transfer_golden/chain_prel.sums), not the distributed files.
