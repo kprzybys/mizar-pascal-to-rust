@@ -874,7 +874,8 @@ Verified (2026-12-06), build work/newbuild13: `work/harness/regress_2a1.sh`
 (analyzer, exporter, and pattern B: the verifier's .err and exit code on
 the 1862 articles of work/chk_inputs against work/chk_golden_err), and the
 whole MML with tests/mml/run_verifier.sh against work/verifier_golden
-(see the step 3 report for the numbers). The console output (also without
+(work/harness/verify_chk3.sh: 1522 articles, 50770 output files, 0
+differences, 19 min wall in pueue with 8 jobs). The console output (also without
 -q, the carriage-return progress included, times removed), the options
 -s, -u, -c and the crash path (a broken .xml with -c: MizAssert 7506,
 RunTimeError 2037 after two checker errors) equal the Pascal build
