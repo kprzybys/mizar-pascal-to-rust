@@ -1,3 +1,11 @@
+# mizar-pascal-to-rust
+
+This is a fork of [MizarProject/system](https://github.com/MizarProject/system) (GPL-3.0). The official Mizar checker
+is ported from Pascal to Rust one module at a time; every step keeps the Pascal program working through an FFI bridge
+and is verified byte for byte against golden masters on the whole MML. The port lives on the branches
+`numbers-rust` → `scanner-rust` → `parser-rust` → `msm-rust` → `trans-rust` → `analyzer-rust` → `checker-rust`
+(each starts from the previous one); `main` follows upstream. Porting notes: `rust/mizar-kernel/PORTING_NOTES.md` on the branches.
+
 This repository contains the source code of the Mizar system. 
 Mizar is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -11,3 +19,12 @@ GNU General Public License for more details.
 
 Binary distribution for major platforms can be downloaded from the main Mizar website (https://mizar.uwb.edu.pl).
 The source code can be compiled with Free Pascal Compiler (https://www.freepascal.org).
+
+## Mizar project family
+
+| Repository | What it is |
+|---|---|
+| [mizar-workbench](https://github.com/kprzybys/mizar-workbench) | Mizar built from git and checked against the whole MML (`pascal-tests/`), an agent skill for writing Mizar, a cheat sheet, Mizar vs Lean comparisons, formalisations. The other repositories use its Mizar build. |
+| [mizar-lean-translator](https://github.com/kprzybys/mizar-lean-translator) | Lean 4 (Mathlib) → Mizar translator in Rust, with automated proving and fidelity tests. |
+| [mizar-pascal-to-rust](https://github.com/kprzybys/mizar-pascal-to-rust) | Fork of [MizarProject/system](https://github.com/MizarProject/system): the official checker ported module by module from Pascal to Rust, each step verified byte for byte on the whole MML. |
+| [mizar-in-rust](https://github.com/kprzybys/mizar-in-rust) (mir) | Clean-room reimplementation of Mizar in Rust from the documentation only: no Pascal sources, no output of the original programs. |
