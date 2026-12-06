@@ -12,7 +12,9 @@
 #     tests/parser/run_mml.sh prepare work/chk_inputs
 #   EXTS="$E" CHKDRV=dump CHKDUMP_NOCHECK=1 PARSDRV=tests/checker/chkdrv.sh OUTEXTS="cdm err" \
 #     TIMEOUT=3600 tests/parser/run_mml.sh parse work/chk_inputs work/chk_golden_dump
-#   (the preparator alone; with CHKDUMP_ENVONLY=1 as well, the environment
+#   (with CHKDUMP_TRACE=1 instead of CHKDUMP_NOCHECK=1, the checker too, with
+#   its stages -> work/chk_golden_trace; the preparator alone; with
+#   CHKDUMP_ENVONLY=1 as well, the environment
 #   alone -> work/chk_golden_env)
 #   EXTS="$E" PARSDRV=tests/checker/chkdrv.sh OUTEXTS="err" \
 #     TIMEOUT=3600 tests/parser/run_mml.sh parse work/chk_inputs work/chk_golden_err

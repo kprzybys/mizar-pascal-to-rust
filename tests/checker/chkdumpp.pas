@@ -19,6 +19,12 @@
 //          With CHKDUMP_NOCHECK=1 the checker is not run (no verdicts, and
 //          .err has no checker errors): what the preparator alone does,
 //          for a port of the preparator without the checker.
+//          With CHKDUMP_TRACE=1 the check is done by tracechk.pas (a copy
+//          of checker.pas), which also records in Trace the number of
+//          disjuncts (N) and Contr after Equate (E; with EqClassNbr C and
+//          TrmNbr T), PreUnification (P)
+//          and Unification (U) of each: the checker's stages, for a port
+//          of the equalizer before the unifier.
 //          With CHKDUMP_ENVONLY=1 the program ends after Env (exit code 1
 //          if there were errors, else 0): the environment alone.
 //   From   at every scheme justification, before it is checked (as
@@ -52,11 +58,12 @@ type
 implementation
 
 uses sysutils,errhan,mizenv,inout,xml_inout,limits,lexicon,identify,iocorrel,
-     schemhan,checker,pragmas,numbers;
+     schemhan,checker,pragmas,numbers,tracechk;
 
 var gOut: OutVRFFileObj; gOpen: boolean = false;
     gNoCheck: boolean; // CHKDUMP_NOCHECK=1: the checker is not run
     gEnvOnly: boolean; // CHKDUMP_ENVONLY=1: stop after Env
+    gTrace: boolean;   // CHKDUMP_TRACE=1: the stages of each check
 
 procedure OpenOut;
 begin
@@ -238,6 +245,14 @@ begin
  ElEnd('Verdict');
 end;
 
+procedure EmitTrace(aTag: char; aVal: integer);
+begin
+ ElStart('T');
+ Attr('k',aTag);
+ IntAttr('v',aVal);
+ gOut.Out_XElEnd0;
+end;
+
 // Replaces ClassicalChecker (mizprep.pas): records, then checks as it does.
 procedure ChkDump(fBlock:MizPBlockPtr);
  var i: integer;
@@ -253,7 +268,15 @@ begin
  ElEnd('Refs');
  DumpFixedVars(fBlock^.nVarNbr);
  DumpInferConsts;
- if not gNoCheck then
+ if gTrace then
+  begin
+   ElStart0('Trace');
+   tracechk.InferenceChecker(Reference,PremNbr,fBlock^.nVarNbr);
+   ElEnd('Trace');
+   with ChErrNr do for i:=0 to Count-1 do ErrImm(Items^[i].X);
+   Verdict;
+  end
+ else if not gNoCheck then
   begin
    ClassicalChecker(fBlock);
    Verdict;
@@ -355,6 +378,8 @@ end;
 initialization
  gNoCheck:=GetEnvironmentVariable('CHKDUMP_NOCHECK') = '1';
  gEnvOnly:=GetEnvironmentVariable('CHKDUMP_ENVONLY') = '1';
+ gTrace:=GetEnvironmentVariable('CHKDUMP_TRACE') = '1';
+ TraceEvent:=@EmitTrace;
 finalization
  CloseOut; // also after Halt and run-time errors
 end.
