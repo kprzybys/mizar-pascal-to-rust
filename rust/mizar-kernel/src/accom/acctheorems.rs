@@ -9,6 +9,7 @@
 use super::mconsole::{display_line, logln};
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
 use super::accdict::Tokens;
+use super::accdriver::{phase_done, phase_failed, phase_out};
 use super::envhan::{DirectiveKind, EnvironmentDescr};
 use crate::correl::*;
 use crate::enums::{constructor_kind, ConstructorsKind as K};
@@ -284,6 +285,7 @@ impl ConstrState {
             return Ok(None);
         }
         let mut f = self.env_file(EL_THEOREMS, article_id);
+        phase_out(&mut f);
         logln("Theorems");
         let tokens = Tokens::load_dct(dct);
         for d in dirs {
@@ -296,7 +298,9 @@ impl ConstrState {
                 err.error(d.pos, 806);
                 continue;
             }
-            self.init_dco_bases(path.as_deref(), &names)?;
+            if let Err(e) = self.init_dco_bases(path.as_deref(), &names) {
+                return Err(phase_failed(&f, e));
+            }
             for t in &mut items {
                 self.trans_formula(&mut t.frm);
                 if t.def_kind != IK_ERROR {
@@ -306,7 +310,7 @@ impl ConstrState {
             let acc: Vec<bool> = items.iter().map(|t| self.accessible_formula(&t.frm)).collect();
             self.restore_dco_bases();
             let Some((_, tok_nr, tok_str)) = token_of(&tokens, &d.name) else {
-                return Err(self.rte(2382));
+                return Err(phase_failed(&f, self.rte(2382)));
             };
             let (mut def_nr, mut th_nr) = (0, 0);
             for (t, &a) in items.iter().zip(&acc) {
@@ -339,6 +343,7 @@ impl ConstrState {
             }
         }
         f.o.el_end(EL_THEOREMS);
+        phase_done();
         Ok(Some(f.o.into_bytes()))
     }
 
@@ -358,6 +363,7 @@ impl ConstrState {
             return Ok(None);
         }
         let mut f = self.env_file(EL_SCHEMES, article_id);
+        phase_out(&mut f);
         logln("Schemes");
         let tokens = Tokens::load_dct(dct);
         for d in dirs {
@@ -369,7 +375,9 @@ impl ConstrState {
             }
             self.cur_pos = d.pos;
             let mut acc_nbr = 0;
-            self.init_dco_bases(path.as_deref(), &names)?;
+            if let Err(e) = self.init_dco_bases(path.as_deref(), &names) {
+                return Err(phase_failed(&f, e));
+            }
             for sch in &mut items {
                 self.trans_type_coll(&mut sch.types);
                 for p in &mut sch.props {
@@ -380,7 +388,7 @@ impl ConstrState {
                 if self.accessible_type_coll(&sch.types) && sch.props.iter().all(|p| self.accessible_formula(p)) {
                     acc_nbr += 1;
                     let Some((_, tok_nr, tok_str)) = token_of(&tokens, &d.name) else {
-                        return Err(self.rte(2383));
+                        return Err(phase_failed(&f, self.rte(2383)));
                     };
                     f.o.el_start(EL_SCHEME);
                     f.o.int_attr(AT_ARTICLE_NR, *tok_nr);
@@ -401,6 +409,7 @@ impl ConstrState {
             }
         }
         f.o.el_end(EL_SCHEMES);
+        phase_done();
         Ok(Some(f.o.into_bytes()))
     }
 }

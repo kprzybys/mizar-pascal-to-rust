@@ -237,8 +237,10 @@ impl ConstrState {
         (1..=self.imp_nbr).find(|&j| self.imp[j].name == name)
     }
 
-    /// AddConstructorsName
+    /// AddConstructorsName (IncIndex(ImpConstrNbr, ImpSgnIndex): at most
+    /// MaxImpSgnNbr = 400 signatures, OverflowError 922)
     fn add_constructors_name(&mut self, name: &[u8]) {
+        assert!(self.imp_nbr < 400, "OverflowError 922");
         self.imp_nbr += 1;
         self.constr_nr.push(self.imp_nbr);
         let v = ImpConstr { name: name.to_ascii_uppercase(), n_base: [0; 7] };
@@ -327,6 +329,8 @@ impl ConstrState {
             for mut c in dco.constrs {
                 self.trans_constr(&mut c);
                 let ci = c.kind.index();
+                let (limit, code) = constr_limit(c.kind);
+                assert!(self.constr_nbr[ci] < limit, "OverflowError {code}");
                 self.constr_nbr[ci] += 1;
                 self.constrs[ci].push(c);
                 assert!(self.constr_nbr[ci] as usize == self.constrs[ci].len() - 1, "MizAssert 8001");
@@ -341,7 +345,7 @@ impl ConstrState {
         usize::try_from(n)
             .ok()
             .and_then(|i| self.trans[c.index()].get(i).copied())
-            .unwrap_or_else(|| panic!("IntListError coIndexError: gTrans[{c:?}].Value({n})"))
+            .unwrap_or_else(|| panic!("IntListError coIndexError (RunError 213): gTrans[{c:?}].Value({n})"))
     }
 
     /// The TransMML part of ReadConstructors
@@ -936,5 +940,19 @@ impl ConstrState {
             ere.extend_from_slice(format!("{b} \n").as_bytes());
         }
         Ok(ere)
+    }
+}
+
+/// IndexLimit[ConstrIndex(c)] (limits.pas) and the error OverflowError
+/// gives (911 + ord of the index): the number of constructors of a kind
+/// in the environment
+fn constr_limit(c: K) -> (i32, i32) {
+    match c {
+        K::Predicate => (300, 924),
+        K::Functor => (15000, 926),
+        K::Mode => (200, 928),
+        K::Attribute => (1000, 930),
+        K::StructMode | K::Aggregate => (40, 932),
+        K::Selector => (100, 934),
     }
 }

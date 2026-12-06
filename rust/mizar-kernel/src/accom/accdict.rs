@@ -45,11 +45,12 @@ impl Tokens {
                 i += 1;
             }
             let nr = std::str::from_utf8(&text[b..i]).ok().and_then(|s| s.parse().ok()).unwrap_or(0);
-            if i < n && text[i] != b'\n' {
+            if i < n && text[i] != b'\n' && text[i] != b'\r' {
                 i += 1; // Dummy
             }
+            // the string ends at LF or CR (ReadLn then skips CR LF too)
             let b = i;
-            while i < n && text[i] != b'\n' {
+            while i < n && text[i] != b'\n' && text[i] != b'\r' {
                 i += 1;
             }
             t.insert(kind, nr, text[b..i].to_vec());

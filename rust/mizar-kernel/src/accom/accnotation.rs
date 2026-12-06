@@ -183,12 +183,12 @@ struct SymbolNr([Vec<i32>; 16]);
 
 impl SymbolNr {
     /// NatFunc.Value (a number beyond the .dno's vocabularies is not in
-    /// the library)
+    /// the library: NatSetError(coDuplicate), RunError(212 + 5))
     fn value(&self, c: u8, nr: i32) -> i32 {
         usize::try_from(nr)
             .ok()
             .and_then(|i| self.0[(c - b'G') as usize].get(i).copied())
-            .unwrap_or_else(|| panic!("NatFunc.Value: SymbolNr[{}].Value({nr})", c as char))
+            .unwrap_or_else(|| panic!("NatFunc.Value (RunError 217): SymbolNr[{}].Value({nr})", c as char))
     }
 }
 

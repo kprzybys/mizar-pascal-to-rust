@@ -1149,10 +1149,11 @@ and inaccessible constructors, the inaccessible clusters with the
 Accessibility walkers and OunInaccessibility) is kept in memory and written
 at the halt. StopOnError is a hook in `mizar_parser::errhan::Errors`
 (`stop_on_error`), since release builds abort on panic and cannot unwind.
-Halts: 1 after DrawMessage/DrawErrorsMsg/StopOnError, 99 after a
-RunTimeError ('Library Corrupted' for 800/804, 'Connection Fault' 857,
-'Internal Error' otherwise); accom/naccom end with _Halt_(0), which is 1
-when ErrorNbr > 0.
+Halts: 1 after DrawMessage/DrawErrorsMsg/StopOnError, 97/98/99 after an
+OverflowError/MizAssert/RunTimeError ('Library Corrupted' for 800/804,
+'Connection Fault' 857, 'Mizar parameter overflow: N' for 97, 'Internal
+Error' otherwise; see below for the panic hook); accom/naccom end with
+_Halt_(0), which is 1 when ErrorNbr > 0.
 Test: `work/harness/acc_rs_full.sh` (run_mml.sh with RERUN=1, every line of
 the golden: files, console, RC, .fil, .log, the rerun) gives equal 1828 of
 1828; `work/harness/acc_opts.sh` builds a small extra golden from the
@@ -1179,9 +1180,65 @@ Quirks kept:
 - a phase switched off by -v/-f/-P/-e is not called at all, so its env
   files from an earlier run are neither rewritten nor erased (with -f/-P
   the .frm comes from ProcessFormatsFrom, the .eno/.nol/.ano stay stale).
+Fixed after the Fable reviews (work/accom_fable_review.md; checked side
+by side with the Pascal binaries on its cases, not by a golden):
+- D1: in mml.vct, mizar.dct, a private .voc, mml.ini and the .fil a line
+  ends at LF, CR LF or a lone CR (FPC ReadLn); a private .voc is read with
+  SeekEof (blanks and line ends skipped before each line);
+- D2: with MIZFILES unset, MizFiles is the directory of the program with
+  symbolic links resolved (`current_exe().canonicalize()`, FPC ParamStr(0));
+- D3: the priority of a private .voc and the counts of mml.vct are FPC Val
+  (`dicthan::val_signed`/`val_unsigned`: $hex, 0x, &oct, %bin, overflow to
+  Int64/QWord), stored into a byte (300 -> 44, 0 -> 64 as before);
+- D4: file times are LongInt (mtime truncated to i32) in the .fil and when
+  compared with it;
+- D9: LoadFIL reads the time with Readln of a LongInt, so blank lines
+  before it are skipped;
+- D5, E1, E3: the run-time errors halt from a panic hook
+  (`accdriver::install_panic_hook`): "OverflowError N" exit 97 ('Mizar
+  parameter overflow: N'), "MizAssert N" 98, "RunTimeError N" 99 (message as
+  for a RunTimeError), and a panic naming "RunError N" (mobjects' list
+  errors: gTrans.Value out of range 213 'Collection Index out of range',
+  NatFunc.Value of SymbolNr 217 'Segmentation fault') exit N with the error
+  1000 + N; the error goes to the .err at CurPos (the phase's, or the end of
+  ReadEnvironment before Accomodate), the .log is written. ReadConstructors
+  checks IndexLimit[ConstrIndex] (924..934) and AddConstructorsName
+  MaxImpSgnNbr (922). The phases that open their file at their start
+  (.eid, .erd, .epr, .dfs, .dfe, .dfx, .eth, .esh, when their directive is
+  there) leave it with what its 16 KB buffer had flushed, also at a halt by
+  StopOnError.
+Not reproduced (documented differences):
+- D6: SIGINT/SIGTERM (Pascal RunTimeError 1255 'User break', exit 99): the
+  Rust programs die from the signal;
+- D7: FileExam of an unreadable article or a directory says 'File not
+  found' (Pascal 'Disk read error' and others);
+- D8: unwritable files (read-only directory, .log, output files,
+  unreadable prel files): Pascal ends with its I/O messages or 217, Rust
+  with stderr or exit 1, or ignores the write error (U5: `let _ =` on the
+  .err, .log and phase files);
+- D9 (c5a): a time that is not a number ("abc") in the .fil: Pascal halts
+  with 217, Rust reads 0 (and accommodates again);
+- D10: "makeenv .miz" (Rust runs with an empty name), an empty argument
+  (Pascal 217), a non-UTF-8 argument (Rust panics in std::env::args);
+- D11: DrawMessage of more than 255 characters (Pascal's byte length
+  wraps the padding);
+- D12: mml.ini numbers are decimal (Pascal's Val also takes $8, 0x2);
+- E2: a requirement kind outside K G U M L R V in a .dre: Pascal carries
+  the previous constructor number over, Rust takes the rank of the kind;
+- U2: GetFileTime is -1 for every non-regular file (FIFO, device); not
+  compared with FPC's FileAge;
+- U3: other signed/tab forms of a .voc priority beyond those checked
+  (v1: decimal, sign, blank, tab, $hex, 0x, overflow);
+- U4: limits other than the constructor counts, ImpSgn and the notation
+  counts are not checked;
+- U6: -f/-P with a local prel/ or with errors are not covered;
+- panics with no errhan number (Accessibility's Constr[c].Items^[nr] out
+  of range, ImpConstr[0] nil in ImpConstrNr, "MizAssert errElRedundant",
+  unwrap of a malformed file) abort (exit 134) where Pascal reads past an
+  array or dereferences nil.
 Not covered by a golden: -p (the same branch of GetAccOptions as -f),
-MIZFILES unset (the program's directory), I/O errors other than a missing
-file, unwritable .err ('Can't open errors file'), Ctrl+C.
+I/O errors other than a missing file, unwritable .err ('Can't open errors
+file').
 
 ### Closing the stage: the Rust programs in bin/
 

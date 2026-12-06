@@ -11,14 +11,23 @@
 //! DrawMessage, DrawErrorsMsg or StopOnError, with 99 after a
 //! RunTimeError (the error at CurPos and 'Library Corrupted' for 800 and
 //! 804, 'Connection Fault' for 857, 'Internal Error' otherwise).
+//! The run-time errors that end the Pascal program with RunError (the
+//! panics "OverflowError N", "MizAssert N", "RunTimeError N" and
+//! "RunError N" here) halt the same way from the panic hook
+//! (`install_panic_hook`): exit 97, 98 or 99 with the error N, or exit N
+//! with the error 1000 + N. A phase that opens its file at its start
+//! (.eid .. .esh) leaves on disk what the file's buffer had flushed.
 
 use super::accconstr::{ConstrState, RunTimeError};
 use super::accdict::{process_vocabularies, DictFiles};
 use super::envhan::{DirectiveKind, EnvironmentDescr};
+use super::dicthan::{lines, val_signed};
 use super::mconsole::*;
 use crate::driver::Article;
+use crate::iocorrel::OutVrfFile;
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
+use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::Mutex;
 
 /// The options of the accommodator (mconsole: InitAccOptions,
@@ -193,13 +202,68 @@ pub fn halt(err: Option<&Errors>, code: i32) -> ! {
 
 /// Error with StopOnError
 fn stop_on_error(err: &Errors) {
+    write_phase_file();
     draw_message("Stopped on first error", "");
     halt(Some(err), 1);
 }
 
-/// The halt of a RunTimeError (monitor._Halt_ for 97..99): ErrImm at
-/// CurPos, the message, exit 99
-fn run_time_error(e: RunTimeError, err: &mut Errors) -> ! {
+/// InOutFileBuffSize: the buffer of an XML output file (written in
+/// chunks of this size)
+const IN_OUT_FILE_BUFF_SIZE: usize = 0x4000;
+
+/// The file a phase opened at its start (OpenFileWithXSL of .eid ..
+/// .esh), while the phase runs
+static PHASE_FILE: Mutex<Option<String>> = Mutex::new(None);
+/// The output of ProcessTheorems or ProcessSchemes, while it is written
+static PHASE_OUT: AtomicPtr<OutVrfFile> = AtomicPtr::new(std::ptr::null_mut());
+/// That output when the phase ends with a RunTimeError
+static PHASE_BYTES: Mutex<Option<Vec<u8>>> = Mutex::new(None);
+
+/// The output of the phase is `f` from now on
+pub(super) fn phase_out(f: &mut OutVrfFile) {
+    PHASE_OUT.store(f, Ordering::SeqCst);
+}
+
+/// The phase writing `f` ends with the RunTimeError `e`
+pub(super) fn phase_failed(f: &OutVrfFile, e: RunTimeError) -> RunTimeError {
+    PHASE_OUT.store(std::ptr::null_mut(), Ordering::SeqCst);
+    *PHASE_BYTES.lock().unwrap() = Some(f.o.bytes().to_vec());
+    e
+}
+
+/// The phase is done with its output
+pub(super) fn phase_done() {
+    PHASE_OUT.store(std::ptr::null_mut(), Ordering::SeqCst);
+}
+
+fn set_phase_file(name: Option<String>) {
+    *PHASE_FILE.lock().unwrap() = name;
+    *PHASE_BYTES.lock().unwrap() = None;
+}
+
+/// At a halt during a phase: its file keeps what its buffer had flushed
+/// (whole chunks of InOutFileBuffSize; nothing, when the phase had not
+/// written its output yet)
+fn write_phase_file() {
+    let Some(name) = PHASE_FILE.lock().unwrap().take() else {
+        return;
+    };
+    let p = PHASE_OUT.swap(std::ptr::null_mut(), Ordering::SeqCst);
+    let bytes = if p.is_null() {
+        PHASE_BYTES.lock().unwrap().take().unwrap_or_default()
+    } else {
+        // SAFETY: the output lives in the phase's frame until the process
+        // ends here; the phase does not run again.
+        unsafe { (*p).o.bytes().to_vec() }
+    };
+    let _ = std::fs::write(&name, &bytes[..bytes.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE]);
+}
+
+/// The halt of a run-time error (monitor._Halt_): `exit` is the exit
+/// code of RunError, `nr` the error reported at `pos` (CurPos):
+/// RTErrorCode for 97..99, 1000 + the exit code otherwise
+fn run_error_halt(exit: i32, nr: i32, pos: Position, err: &mut Errors) -> ! {
+    write_phase_file();
     // With StopOnError the ErrImm of the exit procedure halts again: the
     // message is 'Stopped on first error', the exit code 1, and the
     // error line, written to the text buffer inside the exit chain, never
@@ -209,13 +273,71 @@ fn run_time_error(e: RunTimeError, err: &mut Errors) -> ! {
         draw_message("Stopped on first error", "");
         halt(None, 1);
     }
-    err.error(e.pos, e.code);
-    match e.code {
-        800 | 804 => draw_message("Library Corrupted", ""),
-        857 => draw_message("Connection Fault", ""),
-        _ => draw_message("Internal Error", ""),
+    err.error(pos, nr);
+    let msg = match (exit, nr) {
+        (97..=99, 800 | 804) => "Library Corrupted".to_string(),
+        (97..=99, 857) => "Connection Fault".to_string(),
+        (97..=99, 1255) => "User break".to_string(),
+        (97, _) => format!("Mizar parameter overflow: {nr}"),
+        (213, _) => "Collection Index out of range".to_string(),
+        (214, _) => "Collection overflow error".to_string(),
+        (215, _) => "Arithmetic overflow error".to_string(),
+        (216, _) => "General Protection fault".to_string(),
+        (217, _) => "Segmentation fault".to_string(),
+        _ => "Internal Error".to_string(),
+    };
+    draw_message(&msg, "");
+    halt(Some(err), exit)
+}
+
+/// The halt of a RunTimeError (RunError(99))
+fn run_time_error(e: RunTimeError, err: &mut Errors) -> ! {
+    run_error_halt(99, e.code, e.pos, err)
+}
+
+/// The errors, for the panic hook
+static ERRORS: AtomicPtr<Errors> = AtomicPtr::new(std::ptr::null_mut());
+/// The state of Accomodate (CurPos), for the panic hook
+static CONSTR: AtomicPtr<ConstrState> = AtomicPtr::new(std::ptr::null_mut());
+/// CurPos after ReadEnvironment, for the panic hook before Accomodate
+static ENV_POS: Mutex<Option<Position>> = Mutex::new(None);
+
+/// The exit code and the reported error of a panic "OverflowError N",
+/// "MizAssert N", "RunTimeError N" (RunError 97, 98, 99 with RTErrorCode
+/// N) or one naming "RunError N" (the error 1000 + N)
+fn crash_code(msg: &str) -> Option<(i32, i32)> {
+    if let Some((_, rest)) = msg.split_once("RunError ") {
+        let n: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        return n.parse().ok().map(|n: i32| (n, 1000 + n));
     }
-    halt(Some(err), 99)
+    crate::driver::run_error(msg)
+}
+
+/// The run-time errors of errhan and mobjects end with RunError and the
+/// exit procedure (monitor._Halt_) reports them at CurPos. The release
+/// profile aborts on panics, so this is done in the panic hook; other
+/// panics are left to the default hook.
+fn install_panic_hook() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Some((exit, nr)) = info.payload_as_str().and_then(crash_code) {
+            let e = ERRORS.swap(std::ptr::null_mut(), Ordering::SeqCst);
+            if !e.is_null() {
+                let cs = CONSTR.swap(std::ptr::null_mut(), Ordering::SeqCst);
+                let pos = if cs.is_null() {
+                    ENV_POS.lock().unwrap().unwrap_or_default()
+                } else {
+                    // SAFETY: the state lives in Accomodate's frame until
+                    // the process ends here; the panicking code does not
+                    // run again.
+                    unsafe { (*cs).cur_pos }
+                };
+                // SAFETY: as above, for the errors of the program
+                run_error_halt(exit, nr, pos, unsafe { &mut *e });
+            }
+        }
+        default_hook(info)
+    }));
 }
 
 /// DrawIOResult(name, 2) (file not found) and Halt(1)
@@ -248,9 +370,11 @@ fn read_exam(name: &str, err: Option<&Errors>) -> Vec<u8> {
 fn mizfiles() -> String {
     let mut m = std::env::var("MIZFILES").unwrap_or_default();
     if m.is_empty() {
-        m = std::env::args()
-            .next()
-            .and_then(|p| std::path::Path::new(&p).parent().map(|d| d.to_string_lossy().into_owned()))
+        // ParamStr(0) of FPC: the program itself, symbolic links resolved
+        m = std::env::current_exe()
+            .and_then(|p| p.canonicalize())
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.to_string_lossy().into_owned()))
             .unwrap_or_default();
     }
     if !m.is_empty() && !m.ends_with('/') {
@@ -275,8 +399,8 @@ fn check_compatibility(mizfiles: &str) {
     file_exam(&ini, None);
     let text = std::fs::read(&ini).unwrap_or_default();
     let (mut rel, mut ver, mut var) = (-1, -1, -1);
-    for line in String::from_utf8_lossy(&text).lines() {
-        let mut l = line.to_string();
+    for line in lines(&text) {
+        let mut l = String::from_utf8_lossy(line).into_owned();
         for (key, v) in [
             ("MizarReleaseNbr=", &mut rel),
             ("MizarVersionNbr=", &mut ver),
@@ -341,12 +465,12 @@ fn get_article_name(mizfiles: String) -> Article {
 // ---------------------------------------------------------------------
 // The .fil
 
-/// GetFileTime (FileAge: -1 when there is no such file)
-fn file_time(name: &str) -> i64 {
+/// GetFileTime (FileAge: -1 when there is no such file); a LongInt
+fn file_time(name: &str) -> i32 {
     match std::fs::metadata(name) {
         Ok(m) if m.is_file() => {
             use std::os::unix::fs::MetadataExt;
-            m.mtime()
+            m.mtime() as i32
         }
         _ => -1,
     }
@@ -382,17 +506,7 @@ fn check_evl(art: &Article, old: &EnvironmentDescr, env: &EnvironmentDescr) -> b
     let Ok(text) = std::fs::read(&fil) else {
         return true;
     };
-    // LoadFIL: pairs of lines name, time (sorted, without duplicates)
-    let text = String::from_utf8_lossy(&text);
-    let lines: Vec<&str> = text.lines().collect();
-    let mut entries: Vec<(String, i64)> = Vec::new();
-    for p in lines.chunks(2) {
-        let name = p[0].to_string();
-        let time = p.get(1).map_or(0, |t| t.trim().parse().unwrap_or(0));
-        if let Err(i) = entries.binary_search_by(|e| e.0.as_str().cmp(&name)) {
-            entries.insert(i, (name, time));
-        }
-    }
+    let entries = load_fil(&text);
     let fil_time = file_time(&fil);
     let evl_time = file_time(&format!("{}.evl", art.env_file_name));
     if evl_time > fil_time {
@@ -414,6 +528,45 @@ fn check_evl(art: &Article, old: &EnvironmentDescr, env: &EnvironmentDescr) -> b
     false
 }
 
+/// LoadFIL: while not eof, Readln(name) and Readln(time) (sorted,
+/// without duplicates). A line ends at LF, CR or CR LF; the number is
+/// read after any white space, line ends included, up to the next
+/// white space (Val of a LongInt; 0 for what is not a number, where the
+/// Pascal halts), the rest of its line skipped.
+fn load_fil(text: &[u8]) -> Vec<(String, i32)> {
+    let n = text.len();
+    let mut pos = 0;
+    // Readln: the rest of the line, and the position after its end
+    let readln = |pos: &mut usize| -> Vec<u8> {
+        let b = *pos;
+        while *pos < n && text[*pos] != b'\n' && text[*pos] != b'\r' {
+            *pos += 1;
+        }
+        let l = text[b..*pos].to_vec();
+        if *pos < n {
+            *pos += if text[*pos] == b'\r' && text.get(*pos + 1) == Some(&b'\n') { 2 } else { 1 };
+        }
+        l
+    };
+    let mut entries: Vec<(String, i32)> = Vec::new();
+    while pos < n {
+        let name = String::from_utf8_lossy(&readln(&mut pos)).into_owned();
+        while pos < n && matches!(text[pos], b' ' | b'\t' | b'\n' | b'\r') {
+            pos += 1;
+        }
+        let b = pos;
+        while pos < n && text[pos] > b' ' {
+            pos += 1;
+        }
+        let time = val_signed(&text[b..pos], 4).map_or(0, |v| v as i32);
+        readln(&mut pos);
+        if let Err(i) = entries.binary_search_by(|e| e.0.as_str().cmp(&name)) {
+            entries.insert(i, (name, time));
+        }
+    }
+    entries
+}
+
 // ---------------------------------------------------------------------
 // Accomodate
 
@@ -433,6 +586,8 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
     write(".evl", &env.store_evl(aid));
     let mut cs = ConstrState::new(&art.mizfiles);
     cs.localization = localization;
+    cs.cur_pos = line1;
+    CONSTR.store(&mut cs, Ordering::SeqCst);
     macro_rules! rte {
         ($e:expr) => {
             match $e {
@@ -518,8 +673,10 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
             if regs > 0 {
                 cs.cur_pos = line1;
                 init_display_line(comment);
+                set_phase_file(Some(ef(ext)));
             }
             let r = rte!(f(&mut cs, env, &mut acc_registrations, aid));
+            set_phase_file(None);
             out_or_erase(ext, r);
             if regs > 0 {
                 display_line(cs.cur_pos.line, err.error_nbr);
@@ -543,8 +700,10 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
             if n > 0 {
                 cs.cur_pos = line1;
                 init_display_line(comment);
+                set_phase_file(Some(ef(ext)));
             }
             let r = rte!(f(&mut cs, env, aid, err));
+            set_phase_file(None);
             out_or_erase(ext, r);
             if n > 0 {
                 display_line(cs.cur_pos.line, err.error_nbr);
@@ -566,7 +725,11 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
                 init_display_line(comment);
             }
             let dct = crate::driver::read(&ef(".dct"));
+            if n > 0 {
+                set_phase_file(Some(ef(ext)));
+            }
             let r = rte!(f(&mut cs, env, aid, &dct, err));
+            set_phase_file(None);
             out_or_erase(ext, r);
             if n > 0 {
                 display_line(cs.cur_pos.line, err.error_nbr);
@@ -574,6 +737,7 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
         }
     }
     out("\n");
+    CONSTR.store(std::ptr::null_mut(), Ordering::SeqCst);
     loc_files(&art.mizfiles, &cs, &dict.loc_files)
 }
 
@@ -592,7 +756,9 @@ fn start(title: &str) -> Article {
 fn read_env(art: &Article, sw: &Switches, insert_hidden_files: bool, err: &mut Errors) -> EnvironmentDescr {
     let dct = read_exam(&format!("{}mizar.dct", art.mizfiles), Some(err));
     let source = read_exam(&format!("{}{}", art.miz_file_name, art.article_ext), Some(err));
-    EnvironmentDescr::read_environment(source, dct, sw.long_lines, insert_hidden_files, err)
+    let env = EnvironmentDescr::read_environment(source, dct, sw.long_lines, insert_hidden_files, err);
+    *ENV_POS.lock().unwrap() = Some(env.end_pos);
+    env
 }
 
 /// makeenv
@@ -600,6 +766,8 @@ pub fn makeenv() -> ! {
     let art = start("Make Environment");
     open_errors(&format!("{}.err", art.miz_file_name));
     let mut err = Errors::default();
+    ERRORS.store(&mut err, Ordering::SeqCst);
+    install_panic_hook();
     let o = AccOptions::init();
     let mut sw = Switches::default();
     get_me_options(&mut sw);
@@ -642,6 +810,8 @@ pub fn accom(naccom: bool) -> ! {
     out(&format!("Processing: {}{}\n", art.miz_file_name, art.article_ext));
     open_errors(&format!("{}.err", art.miz_file_name));
     let mut err = Errors::default();
+    ERRORS.store(&mut err, Ordering::SeqCst);
+    install_panic_hook();
     open_log(&format!("{}.log", art.miz_file_name));
     let mut sw = Switches::default();
     let o = get_acc_options(&mut sw);

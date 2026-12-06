@@ -67,6 +67,9 @@ pub struct ImpArticleId {
 pub struct EnvironmentDescr {
     pub erroneous: bool,
     pub directive: [Vec<ImpArticleId>; 10],
+    /// CurPos at the end of ReadEnvironment (the scanner's position after
+    /// its last token), for a run-time error before Accomodate
+    pub end_pos: Position,
 }
 
 impl EnvironmentDescr {
@@ -132,6 +135,7 @@ impl EnvironmentDescr {
                 }
             }
         }
+        env.end_pos = r.scan.cur_pos;
         env
     }
 

@@ -34,7 +34,7 @@ const IN_OUT_FILE_BUFF_SIZE: usize = 0x4000;
 
 /// The exit code and RTErrorCode of a panic "OverflowError N",
 /// "MizAssert N" or "RunTimeError N" (the errhan procedures)
-fn run_error(msg: &str) -> Option<(i32, i32)> {
+pub(crate) fn run_error(msg: &str) -> Option<(i32, i32)> {
     let mut w = msg.split([' ', ':']);
     let code = match w.next()? {
         "OverflowError" => 97,
