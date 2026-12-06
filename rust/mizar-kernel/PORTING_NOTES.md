@@ -1047,3 +1047,38 @@ Quirks kept:
   the 'G' symbols.
 Not reproduced: the IncIndex overflow of gNotat (OverflowError, RunError
 97) is a panic; no input comes near the limits (MaxFuncPattNbr 1000 etc.).
+
+### Sub-step 6: identify, reductions, properties (accidentify)
+
+`accom::accidentify`: ProcessIdentify, ProcessReductions and
+ProcessProperties as `ConstrState::process_identify/_reductions/
+_properties` (one generic body: the three procedures differ only in the
+extension, the root element and the TransMML/Accesible/Out functions),
+with the readers GetIdentify/GetReductions/GetProperties (`read_lib`, the
+kernel's In_Identify, In_Reduction and In_PropertyReg on a
+`MizXInStream::open_mml` stream, now `pub(crate)`), and the 809/831 loop
+of Accomodate (`unused_registrations`). Per registrations directive with
+a non-empty library file: CurPos, InitDCOBases (RunTimeError 804/825),
+TransMML of every item, the accessibility test on gChosen, then
+RestoreDCOBases; an accessible item sets the directive's flag in
+gAccRegistrations (started by ProcessClusters). The items keep the .did's
+own atAid/atNr (unlike the clusters). The env files are OutEnvFileObj
+(`env_file`, Transf). Without a registrations directive the file is
+erased (OpenFileWithXSL + EraseFile): the port writes nothing and
+removes an old file. Then a directive with no flag gives 809 when none of
+.dcl .did .drd .dpr is found by LibraryPath (in this order, short-circuit:
+the lookups stop at the first found file), else 831, at the directive.
+The inputs exercise both: 809 in env_186_real and env_210_osalg_2, 831
+in env_023_altcat_2.
+Quirks kept:
+- TransMMLProperty and AccesibleProperty look at the object type only
+  for sethood, but Out_PropertyReg writes it always (through Transf): the
+  object of another property kind would be written untranslated (the
+  library has only sethood);
+- the per-phase "empty directive" 831 and the per-phase 809 are
+  commented out in Pascal; only the final loop raises them.
+Not reproduced: a RunTimeError inside these phases leaves in Pascal the
+file already opened by OpenFileWithXSL (its contents depend on the
+buffering at Halt); the port writes no file. No input reaches it. An
+ErrorIdentify/ErrorReduction item (nil in Pascal, then a crash in
+TransMML) is an assertion in the reader, as for the verifier.

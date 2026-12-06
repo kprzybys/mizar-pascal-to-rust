@@ -379,7 +379,7 @@ impl ConstrState {
     }
 
     /// TransMMLFormula
-    fn trans_formula(&self, f: &mut Frm) {
+    pub(super) fn trans_formula(&self, f: &mut Frm) {
         match (f.sort, &mut f.kind) {
             (IK_FRM_NEG, FrmKind::Neg { arg }) => self.trans_formula(arg),
             (IK_FRM_CONJ, FrmKind::Conj { conjuncts }) => {

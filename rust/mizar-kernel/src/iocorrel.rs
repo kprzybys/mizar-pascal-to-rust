@@ -550,7 +550,7 @@ impl Kernel {
     }
 
     /// In_PropertyReg (In_ArgList does not set LocArgTyp)
-    fn in_property_reg(&mut self, s: &mut MizXInStream) -> PropertyReg {
+    pub(crate) fn in_property_reg(&mut self, s: &mut MizXInStream) -> PropertyReg {
         xml_assert(s.el_is(EL_PROPERTY));
         let article = s.get_attr(AT_AID);
         let abs_nr = s.get_int_attr(AT_NR);
@@ -687,7 +687,7 @@ impl Kernel {
 
     /// In_Identify (In_TypeColl does not set LocArgTyp); an
     /// ErrorIdentify (a nil identification in Pascal) is not supported
-    fn in_identify(&mut self, s: &mut MizXInStream) -> Identify {
+    pub(crate) fn in_identify(&mut self, s: &mut MizXInStream) -> Identify {
         xml_assert(s.el_is(EL_IDENTIFY));
         let article = s.get_attr(AT_AID);
         let abs_nr = s.get_int_attr(AT_NR);
@@ -726,7 +726,7 @@ impl Kernel {
 
     /// In_Reduction; an ErrorReduction (a nil reduction in Pascal) is not
     /// supported
-    fn in_reduction(&mut self, s: &mut MizXInStream) -> Reduction {
+    pub(crate) fn in_reduction(&mut self, s: &mut MizXInStream) -> Reduction {
         xml_assert(s.el_is(EL_REDUCTION));
         let article = s.get_attr(AT_AID);
         let abs_nr = s.get_int_attr(AT_NR);

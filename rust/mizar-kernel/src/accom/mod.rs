@@ -4,6 +4,7 @@
 pub mod accclusters;
 pub mod accconstr;
 pub mod accdict;
+pub mod accidentify;
 pub mod accnotation;
 pub mod dicthan;
 pub mod envhan;

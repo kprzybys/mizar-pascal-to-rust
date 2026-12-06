@@ -2,7 +2,10 @@
 //! the environ section (ReadEnvironment) and does the first phases of
 //! Accomodate: article.evl (StoreEvl), the vocabularies (.dct .dcx
 //! .vcl), the constructors (.sgl .cho .aco .atr), the requirements (.ere),
-//! the clusters (.ecl) and the notations (.frm .eno .nol .ano .prf). With errors in the environ it writes only article.err and exits
+//! the clusters (.ecl), the notations (.frm .eno .nol .ano .prf), the
+//! identifications, reductions and properties (.eid .erd .epr; erased
+//! without a registrations directive) and the unused registrations
+//! (809/831). With errors in the environ it writes only article.err and exits
 //! with 1, as makeenv does; with errors later it writes the files of these
 //! phases, the errors so far, and exits with 1. A RunTimeError (as 825,
 //! a signature name not among the imported ones) is recorded at its
@@ -73,10 +76,13 @@ fn main() -> ExitCode {
         Err(e) => return rte(e, &mut err),
     }
     // ProcessClusters
-    match cs.process_clusters(&env, aid) {
-        Ok(cl) => write(&ef(".ecl"), &cl.ecl),
+    let mut acc_registrations = match cs.process_clusters(&env, aid) {
+        Ok(cl) => {
+            write(&ef(".ecl"), &cl.ecl);
+            cl.acc_registrations
+        }
         Err(e) => return rte(e, &mut err),
-    }
+    };
     // ProcessNotation, SaveFRM, OutNotations, PrintPRF
     match cs.process_notation(&env, &mut dict, aid, art.article_name.as_bytes(), &mut err) {
         Ok(n) => {
@@ -88,6 +94,27 @@ fn main() -> ExitCode {
         }
         Err(e) => return rte(e, &mut err),
     }
+    // ProcessIdentify, ProcessReductions, ProcessProperties
+    let out_or_erase = |ext: &str, r: Option<Vec<u8>>| match r {
+        Some(b) => write(&ef(ext), &b),
+        None => {
+            let _ = std::fs::remove_file(ef(ext));
+        }
+    };
+    match cs.process_identify(&env, &mut acc_registrations, aid) {
+        Ok(r) => out_or_erase(".eid", r),
+        Err(e) => return rte(e, &mut err),
+    }
+    match cs.process_reductions(&env, &mut acc_registrations, aid) {
+        Ok(r) => out_or_erase(".erd", r),
+        Err(e) => return rte(e, &mut err),
+    }
+    match cs.process_properties(&env, &mut acc_registrations, aid) {
+        Ok(r) => out_or_erase(".epr", r),
+        Err(e) => return rte(e, &mut err),
+    }
+    // 809/831: the registrations directives with nothing accessible
+    cs.unused_registrations(&env, &acc_registrations, &mut err);
     write(&format!("{}.err", art.miz_file_name), &err.text);
     if err.error_nbr > 0 {
         return ExitCode::from(1);

@@ -63,7 +63,7 @@ impl ConstrState {
         }
     }
 
-    fn trans_type_coll(&self, l: &mut [Typ]) {
+    pub(super) fn trans_type_coll(&self, l: &mut [Typ]) {
         for t in l {
             self.trans_type(t);
         }
@@ -73,7 +73,7 @@ impl ConstrState {
         l.iter().all(|t| self.accessible_term(t))
     }
 
-    fn accessible_type_coll(&self, l: &[Typ]) -> bool {
+    pub(super) fn accessible_type_coll(&self, l: &[Typ]) -> bool {
         l.iter().all(|t| self.accessible_type(t))
     }
 
@@ -98,7 +98,7 @@ impl ConstrState {
 
     /// AccessibleFormula (of a flex conjunction only the two original
     /// formulas)
-    fn accessible_formula(&self, f: &Frm) -> bool {
+    pub(super) fn accessible_formula(&self, f: &Frm) -> bool {
         match (f.sort, &f.kind) {
             (IK_FRM_NEG, FrmKind::Neg { arg }) => self.accessible_formula(arg),
             (IK_FRM_CONJ, FrmKind::Conj { conjuncts }) => conjuncts.iter().all(|c| self.accessible_formula(c)),
@@ -125,7 +125,7 @@ impl ConstrState {
     }
 
     /// AccessibleTerm
-    fn accessible_term(&self, t: &Trm) -> bool {
+    pub(super) fn accessible_term(&self, t: &Trm) -> bool {
         match (t.sort, &t.kind) {
             (IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_NUMERAL | IK_TRM_IT, _) => true,
             (IK_TRM_SCH_FUNC, TrmKind::Func { args, .. }) => self.accessible_term_list(args),
