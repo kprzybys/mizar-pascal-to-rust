@@ -334,6 +334,10 @@ Reproduced:
 - `RunTimeError` with -s — ErrImm in the exit procedure hits StopOnError: 'Stopped on first error', exit 1, the error never reaches the .err (silent wrong output).
 - `InitDisplayLine` — -q suppresses only DisplayLine; the phase names are still written.
 - `GetAccOptions` -v/-f/-P/-e — the phases switched off are not called, so their env files from an earlier run stay (stale .eno/.nol/.ano with -f/-P, identify .. schemes with -e) (silent wrong output).
+- `CatchSignal` (monitor) — installed by monitor's initialization, after librenv's (which reads mml.ini): a SIGINT/SIGQUIT/SIGTERM while mml.ini is read kills the program (exit 130/131/143); after it RunTimeError(1255): "line col 1255" at CurPos in the .err, "User break", exit 99; with -s "Stopped on first error", an empty .err, exit 1; before InitExitProc FPC's "Runtime error 99 at $..." with a backtrace, exit 99 (work/harness/acc_sig.sh, work/acc_sig_pascal.txt).
+- `ProcessVocabularies` — CurPos is the vocabulary being read (a signal there reports e.g. 17 37), the other phases start at 1 1, before Accomodate it is the end of the environ.
+- `MFileExists`/`GetFileTime` (FPC FileExists/FileAge) — anything but a directory exists: a FIFO named prel/x.dno is opened (and blocks) rather than skipped.
+- `ReportTime` (mtime) — the seconds are rounded from hundredths without a carry into the minutes: 59.5 s prints " 0:60".
 
 Not reproduced (port differs, unreachable on MML):
 - Private dict/<name>.voc — Pascal would leave an uninitialized symbol for an empty or invalid line (silent wrong output); port skips it (`IsValidSymbol` accepts every mml.vct line).
@@ -357,3 +361,17 @@ Golden: work/harness/transfer_golden.sh (tests/transfer/), cases in work/transfe
 - `ProcessTYP` — without .dco the later files are still written, renumbered against the .aco constructors only (silent wrong output).
 - hidden.miz cannot be exported (exporter errors 253/73), so prel/h/hidden.dco/.dno are not made by the chain; they and the .dre/.axm files are shipped as they are.
 - Rebuilt prel vs the distributed work/mizfiles/prel (8.1.15 files): 8591 of 8593 files identical; e/eulrpart.the and f/flexary1.the differ only in some `<Var nr>` numbers. The exporter makes them (same with the pure Pascal work/newbuild and against the distributed prel), not transfer; the transfer golden is the chain output (work/transfer_golden/chain_prel.sums), not the distributed files.
+
+## Drivers: verifier and exporter start-up (step 0 golden, work/vrf_golden_opts, work/exp_golden_opts)
+
+Observed on the main build (work/newbuild16) by tests/verifier/run_opts.sh; to reproduce in the Rust drivers.
+- `GetMizFileName`/`GetEnvironName` — an empty argument ("") reads ParamStr(i)[1] of an empty string: Access violation, exit 217 (crash).
+- `GetOptions` — an unknown option letter ends the parsing of that argument (`else break`): `-zq` is not quiet, `-q -z` is.
+- `GetOptions` — option letters only, no argument check: `-ac` runs no pass at all (CheckerOnly skips parsing/analysis, AnalyzerOnly the checker), exit 0.
+- `-c` after `-a` — the checker reopens the .err, so the analyzer's errors are lost and the exit code reflects only the checker's errors (8 of 116 sample articles exit 1 instead of 1/98; mut_032_robbins5 ends 216).
+- Options-only command line (`-q`, `-`): no "Empty Parameter List", FileExam('') prints "Can't open ' .miz '", exit 1; the exporter has no EmptyParameterList at all (no argument -> the same message, exit 1, no "Processing:" line since it calls FileExam before DrawArticleName).
+- A second (environ) name: unusable. Main build: the parser writes <env>.frx/.idx, then opens <article>.dct and dies with I/O error 2 reported as 101 "Disk write error" (exit 101). Pure Pascal (work/newbuild): EInOutError "File not found", exit 217. Golden = main build.
+- `DrawIOResult`/`_Halt_` — exit code 2 (file not found when the parser opens a missing .prf/.xml) is printed as "I/O error / File not found" with exit 2, other missing env files exit 1.
+- MIZFILES unset or empty — the library is the program's directory, the message box pads "File not found" to the length of the path.
+- .axm articles (AxiomsAllowed) and `-x`: tarski_0 gets the same .err (*4 on each of the 6 axioms) as without them; only the .wsx/.msx differ (an axiom is not exempt from checking).
+- SIGINT/SIGTERM/SIGQUIT — "User break", 1255 in the .err, exit 99 (verifier and exporter).
