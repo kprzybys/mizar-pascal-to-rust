@@ -20,6 +20,8 @@
 #   ARTICLES  file with article names (prepare; run: instead of all .miz)
 #   RUNNER, PUEUE_WINDOW, JOBS   how the tasks run, see tests/mml/run_each.sh
 #   TIMEOUT   seconds allowed per program run (default 600)
+#   KEEP      extensions (e.g. "err") of files also kept, normalized, as
+#             OUT/keep/<file> (the first run's files, before the rerun)
 # OUT/<a>.txt lists, sorted, "<file> <sha256>" of each file but the .miz,
 # then "console <sha256>" and "RC <n>" (and the same for the rerun). Before
 # hashing, the MIZFILES path and the article directory are replaced by fixed
@@ -48,6 +50,7 @@ run_one() {
   {
     (cd "$d" && find . -type f ! -name "$a.miz" -printf '%P\n' | sort) | while read -r f; do
       echo "$f $(norm "$d/$f" "$d" | sha256sum | cut -d' ' -f1)"
+      case " $KEEP " in *" ${f##*.} "*) norm "$d/$f" "$d" > "$OUT/keep/$f" ;; esac
     done
     echo "console $(norm "$OUT/tmp/$a.out" "$d" | sha256sum | cut -d' ' -f1)"
     echo "RC $rc"
@@ -76,9 +79,9 @@ case "${1:-}" in
     OUT=$(mkdir -p "$3" && cd "$3" && pwd)
     PROG=${PROG:-makeenv}
     [ "$PROG" = makeenv ] && RERUN=${RERUN:-1} || RERUN=${RERUN:-0}
-    rm -rf "$OUT"/*.txt "$OUT/tmp"
-    mkdir -p "$OUT/tmp"
-    export INPUTS OUT MIZFILES PROG RERUN TIMEOUT OPTS=${OPTS:-} BIN=${BIN:-$ROOT/bin}
+    rm -rf "$OUT"/*.txt "$OUT/tmp" "$OUT/keep"
+    mkdir -p "$OUT/tmp" "$OUT/keep"
+    export INPUTS OUT MIZFILES PROG RERUN TIMEOUT OPTS=${OPTS:-} KEEP=${KEEP:-} BIN=${BIN:-$ROOT/bin}
     if [ -n "${ARTICLES:-}" ]; then
       cp "$ARTICLES" "$OUT/tmp/articles.txt"
     else

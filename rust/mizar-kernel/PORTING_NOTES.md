@@ -925,3 +925,24 @@ Result: .evl equal on the 1567 inputs where makeenv gets past the
 environ, .err and RC equal on the 261 where it stops there (compare.sh
 work/acc_golden OUT evl; ACC_EVL_CHECK=1 also checked the LoadEvl round
 trip on every .evl).
+
+### Sub-step 2: the vocabularies (accdict, dicthan)
+
+`accom::dicthan` (TSymbol, IsValidSymbol, GetPrivateVoc, GetPublicVoc)
+and `accom::accdict` (ProcessVocabularies, PrintVocabulariesList, and
+TokensCollection's LoadDct/CollectToken/SaveDct/SaveXDct): .dct, .dcx,
+.vcl; the state left for later phases is `DictState` (DictBase,
+gSymBase, the gPriority.Assign calls, the private vocabularies for .fil).
+TokensCollection is an MSortedStrList: .dct lists the tokens in the order
+of insertion (mizar.dct first), a spelling met again (of any kind) is not
+added and gives 815. Quirks kept: a theorems name always takes an 'A'
+number, even when it gives 815; a schemes name already present is
+skipped silently. A private dict/<name>.voc keeps only the lines
+IsValidSymbol accepts (in mml.vct every line is taken; an empty or
+invalid one would leave an uninitialized symbol in Pascal - skipped
+here). Val reads decimal only (Pascal also takes $hex, %bin, &oct).
+From this sub-step on the .err is compared as a prefix of the Pascal
+.err: `KEEP=err` in run_mml.sh keeps the normalized files, the Pascal
+texts of the 284 inputs with RC != 0 are in work/acc_golden_err
+(work/harness/acc_golden_err.sh), and `ERR_GOLDEN=work/acc_golden_err
+compare.sh ...` checks the prefix (work/harness/acc_rs.sh runs both).

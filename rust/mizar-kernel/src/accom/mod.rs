@@ -1,4 +1,6 @@
 //! Port of the accommodator (makeenv/accom: kernel/envhan, acc_han and the
 //! units they use). Built sub-step by sub-step, see PORTING_NOTES.md.
 
+pub mod accdict;
+pub mod dicthan;
 pub mod envhan;
