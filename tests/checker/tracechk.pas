@@ -19,6 +19,21 @@ interface
 uses mobjects,justhan;
 
 var TraceEvent: procedure(aTag: char; aVal: integer);
+    // also the records F (after T, when Contr = 0: EqFingerprint) and B
+    // (after P: NegBas.Count)
+    TraceFB: boolean = false;
+
+// An order-sensitive hash of the equivalence classes after Equate: for
+// each slot ii = 1..TrmNbr with an EqClass, in slot order: ii, the VarNr
+// of its EqConst, NumValue.Determined; each member of EqClass in list
+// order: its sort, then for functor-like members (K, U, G, F, H) FuncNr and
+// each argument, for InfConst and Numeral (I, N) VarNr; SuperCluster.Count
+// and for each attribute fAttrNr, fNeg and each argument; XTypClass.Count
+// and for each type its sort, ModNr and UpperCluster.Count. An argument
+// counts as its VarNr if it is an EqConst, else as -ord(sort).
+// Mix(h, v) = ((h xor (v and $7FFFFFFF)) * 16777619) and $7FFFFFFF, from
+// h = 2166136261 and $7FFFFFFF.
+function EqFingerprint: integer;
 
 procedure InferenceChecker(const aInference:RefSntArr; aInfNbr:integer; aVarNbr:integer);
 
@@ -30,6 +45,61 @@ uses errhan,builtin,lexicon,correl,enums,prechecker,equalizer,unifier,mscanner,c
 //MiniProfiler.SectionEnd;
 {$ENDIF}
 {$IFDEF MDEBUG},info,outinfo{$ENDIF};
+
+
+var gFP: int64;
+
+procedure Mix(v: int64);
+begin gFP:=((gFP xor (v and $7FFFFFFF)) * 16777619) and $7FFFFFFF end;
+
+procedure MixArgs(aArgs: TrmList);
+begin
+ while aArgs <> nil do
+  begin
+   if aArgs^.XTrmPtr^.TrmSort = ikTrmEqConst then
+    Mix(VarTrmPtr(aArgs^.XTrmPtr)^.VarNr)
+   else Mix(-ord(aArgs^.XTrmPtr^.TrmSort));
+   aArgs:=aArgs^.NextTrm;
+  end;
+end;
+
+function EqFingerprint: integer;
+ var ii,z: integer; lTL: TrmList;
+begin
+ gFP:=2166136261 and $7FFFFFFF;
+ for ii:=1 to TrmNbr do
+  with TrmS[ii] do
+   if EqClass <> nil then
+    begin
+     Mix(ii);
+     Mix(VarTrmPtr(Term)^.VarNr);
+     Mix(ord(NumValue.Determined));
+     lTL:=EqClass;
+     while lTL <> nil do
+      with lTL^.XTrmPtr^ do
+       begin
+        Mix(ord(TrmSort));
+        case TrmSort of
+         ikTrmFunctor,ikTrmSelector,ikTrmAggreg,ikTrmSchFunc,ikTrmPrivFunc:
+          begin
+           Mix(FuncTrmPtr(lTL^.XTrmPtr)^.FuncNr);
+           MixArgs(FuncTrmPtr(lTL^.XTrmPtr)^.FuncArgs);
+          end;
+         ikTrmInfConst,ikTrmNumeral: Mix(VarTrmPtr(lTL^.XTrmPtr)^.VarNr);
+        end;
+        lTL:=lTL^.NextTrm;
+       end;
+     Mix(SuperCluster^.Count);
+     for z:=0 to SuperCluster^.Count-1 do
+      with AttrPtr(SuperCluster^.Items^[z])^ do
+       begin Mix(fAttrNr); Mix(fNeg); MixArgs(fAttrArgs) end;
+     Mix(XTypClass.Count);
+     for z:=0 to XTypClass.Count-1 do
+      with TypPtr(XTypClass.Items^[z])^ do
+       begin Mix(ord(TypSort)); Mix(ModNr); Mix(UpperCluster^.Count) end;
+    end;
+ EqFingerprint:=gFP;
+end;
 
 procedure ChError(E:integer);
 begin
@@ -385,12 +455,14 @@ InfoEval(NatFuncPtr(lNormalForm.Items^[i]),Basic);
      TraceEvent('E',Contr);
      TraceEvent('C',EqClassNbr);
      TraceEvent('T',TrmNbr);
+     if TraceFB and (Contr = 0) then TraceEvent('F',EqFingerprint);
      if Contr > 0 then
       DispEqClassInTrms
      else
       begin
        PreUnification;
        TraceEvent('P',Contr);
+       if TraceFB then TraceEvent('B',NegBas.Count);
        if Contr > 0 then
         DispEqClassInTrms
        else

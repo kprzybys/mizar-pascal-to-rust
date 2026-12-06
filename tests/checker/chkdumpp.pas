@@ -24,7 +24,9 @@
 //          disjuncts (N) and Contr after Equate (E; with EqClassNbr C and
 //          TrmNbr T), PreUnification (P)
 //          and Unification (U) of each: the checker's stages, for a port
-//          of the equalizer before the unifier.
+//          of the equalizer before the unifier. CHKDUMP_TRACEFB=1 adds the
+//          records F (a fingerprint of the classes after Equate) and B
+//          (NegBas.Count after PreUnification), see tracechk.pas.
 //          With CHKDUMP_ENVONLY=1 the program ends after Env (exit code 1
 //          if there were errors, else 0): the environment alone.
 //   From   at every scheme justification, before it is checked (as
@@ -379,6 +381,7 @@ initialization
  gNoCheck:=GetEnvironmentVariable('CHKDUMP_NOCHECK') = '1';
  gEnvOnly:=GetEnvironmentVariable('CHKDUMP_ENVONLY') = '1';
  gTrace:=GetEnvironmentVariable('CHKDUMP_TRACE') = '1';
+ TraceFB:=GetEnvironmentVariable('CHKDUMP_TRACEFB') = '1';
  TraceEvent:=@EmitTrace;
 finalization
  CloseOut; // also after Halt and run-time errors
