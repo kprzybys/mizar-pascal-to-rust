@@ -1182,3 +1182,13 @@ Quirks kept:
 Not covered by a golden: -p (the same branch of GetAccOptions as -f),
 MIZFILES unset (the program's directory), I/O errors other than a missing
 file, unwritable .err ('Can't open errors file'), Ctrl+C.
+
+### Closing the stage: the Rust programs in bin/
+
+The Makefile builds bin/makeenv, bin/accom and bin/naccom from Rust
+(`RUST_EXE`, target `rust_bin` copies them from rust/target/release); the
+kernel/{makeenv,accom,naccom}.dpr are no longer compiled but stay as the
+reference for the accommodator golden (work/harness/acc_golden.sh).
+Check: a build with them (work/newbuild15) on the full MML (makeenv +
+verifier, tests/mml/run_verifier.sh) against work/verifier_golden (all
+Pascal makeenv): 1522 articles, 50770 files, 0 differences; test.sh passes.

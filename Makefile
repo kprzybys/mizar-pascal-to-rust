@@ -40,15 +40,22 @@ USRDPR = $(wildcard $(MIZSRC)/usrtools/*.dpr)
 
 ADD_EXE = $(basename $(ADDDPR))
 BASE_EXE = $(basename $(BASEDPR))
-KERNEL_EXE = $(basename $(KERNELDPR))
+# Programs built from Rust (rust/mizar-kernel/src/bin) instead of their
+# kernel/*.dpr; the Pascal sources stay as the reference for the tests.
+RUST_EXE = makeenv accom naccom
+
+KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
 LIB_EXE = $(basename $(LIBDPR))
 USR_EXE = $(basename $(USRDPR))
 
-.PHONY: all rust
-all: dirs rust fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
+.PHONY: all rust rust_bin
+all: dirs rust rust_bin fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
 
 rust:
 	cd $(RUSTDIR) && $(CARGO)
+
+rust_bin: rust
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean
