@@ -41,6 +41,7 @@ pub mod runtime;
 pub mod schemes;
 pub mod schemhan;
 pub mod stdprep;
+pub mod transfer;
 pub mod unifier;
 pub mod xmldict;
 

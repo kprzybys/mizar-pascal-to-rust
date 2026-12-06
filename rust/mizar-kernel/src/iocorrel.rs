@@ -1030,6 +1030,10 @@ pub struct OutVrfFile {
     /// written as its rank there plus one (0 when not chosen). None:
     /// the identity of OutVRFFileObj/OutMMLFileObj.
     pub transf: Option<[Vec<i32>; 7]>,
+    /// OutMMLFileObj.Transf with DoCtrans set (the transferer): gTrans,
+    /// per constructor kind (index) the table of new numbers (an
+    /// IntSequence: a number outside it is RunError 213). None: not set.
+    pub gtrans: Option<Box<[Vec<i32>; 7]>>,
 }
 
 impl OutVrfFile {
@@ -1041,6 +1045,7 @@ impl OutVrfFile {
             expand_infer_consts: true,
             infer_const_def: Vec::new(),
             transf: None,
+            gtrans: None,
         }
     }
 
@@ -1054,6 +1059,7 @@ impl OutVrfFile {
             expand_infer_consts: true,
             infer_const_def: Vec::new(),
             transf: None,
+            gtrans: None,
         }
     }
 
@@ -1068,6 +1074,13 @@ impl OutVrfFile {
 
     /// Transf
     pub(crate) fn tr(&self, kind: ConstructorsKind, nr: i32) -> i32 {
+        if let Some(g) = &self.gtrans {
+            let t = &g[kind.index()];
+            if nr < 0 || nr as usize >= t.len() {
+                panic!("RunError 213: gTrans[{}].Value({nr})", kind.index());
+            }
+            return t[nr as usize];
+        }
         match &self.transf {
             None => nr,
             Some(t) => t[kind.index()].binary_search(&nr).map_or(0, |i| i as i32 + 1),
@@ -2046,8 +2059,8 @@ impl OutVrfFile {
         self.o.int_attr(AT_NR, p.abs_nr);
         self.o.attr(AT_AID, &p.article);
         self.o.attr(AT_CONSTR_KIND, &[p.rconstr_kind]);
-        constructor_kind(p.rconstr_kind);
-        self.o.int_attr(AT_CONSTR_NR, p.rconstr_nr);
+        let nr = self.tr(constructor_kind(p.rconstr_kind), p.rconstr_nr);
+        self.o.int_attr(AT_CONSTR_NR, nr);
         if p.antonymic {
             self.o.attr(AT_ANTONYMIC, b"true");
         }
