@@ -946,3 +946,38 @@ From this sub-step on the .err is compared as a prefix of the Pascal
 texts of the 284 inputs with RC != 0 are in work/acc_golden_err
 (work/harness/acc_golden_err.sh), and `ERR_GOLDEN=work/acc_golden_err
 compare.sh ...` checks the prefix (work/harness/acc_rs.sh runs both).
+
+### Sub-step 3: the constructors and the requirements (accconstr)
+
+`accom::accconstr::ConstrState`: ProcessConstructors (GetSignature,
+ReadConstructors with the TransMML walkers), ChooseConstrutors (with
+ChooseConstr1/ChooseAggregate/ChooseStructMode and the Chosen*
+functions), OutConstructorsList (.sgl, .cho; the .log is not written),
+SaveAConstructors (.aco), SaveConstructors (.atr), ProcessRequirements
+(InitDCOBases, ReadDCOBases, RestoreDCOBases; .ere). The .dco/.dre are
+read with the kernel readers on a `MizXInStream::open_mml` stream: the
+`mml` flag makes In_AttrColl keep the file order (InMMLFileObj's
+AtInsert) instead of the sorted insertion of InEnvFileObj. The .aco/.atr
+writer is OutVrfFile with `mml` and `transf` (OutEnvFileObj.Transf: the
+rank in gChosen + 1, 0 when not chosen), applied at the Transf sites of
+Out_Attr, Out_TypeWithId, Out_PredFormula, Out_FuncTerm and
+Out_Constructor (the struct-loci and definiens sites are left for the
+later sub-steps). gMarked is "1..gConstrNbr" (Localization is false in
+makeenv, and the ranges of the signatures are contiguous). A
+RunTimeError (ConnectionFault 804/808/825) is returned as
+`RunTimeError {code, pos}`: makeenv records it at CurPos (the directive)
+in the .err and exits with 99, without the later files (golden:
+env_178_funct_3, 825 in ReadDCOBases, has .sgl .cho .aco .atr and no
+.ere). Quirks kept:
+- Out_TypeWithId translates a structure type ('G') by
+  ConstructorKind('G') = coAggregate, though TransMMLType and
+  ChosenType take it as coStructMode;
+- Out_Constructor translates fStructModeAggrNr by coStructMode (the
+  constructor's kind), though TransMML took it as coAggregate;
+- ChooseAggregate refuses in coAttribute when the primaries or the
+  second test of the type fail;
+- TransMMLFormula takes ikFrmFlexConj only (FlexDisj is RunTimeError
+  1808); TransMMLType does not re-sort the cluster;
+- RestoreDCOBases leaves ImpConstr[ConstructorsBase+1] as it is: when
+  the .dre added signatures, it is the first of them (with its name),
+  its nBase the restored gConstrNbr.

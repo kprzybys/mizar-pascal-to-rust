@@ -1,12 +1,17 @@
 //! The Rust makeenv (kernel/makeenv.dpr), in the making: so far it reads
 //! the environ section (ReadEnvironment) and does the first phases of
-//! Accomodate: article.evl (StoreEvl), then the vocabularies (.dct .dcx
-//! .vcl). With errors in the environ it writes only article.err and exits
+//! Accomodate: article.evl (StoreEvl), the vocabularies (.dct .dcx
+//! .vcl), the constructors (.sgl .cho .aco .atr) and the requirements
+//! (.ere). With errors in the environ it writes only article.err and exits
 //! with 1, as makeenv does; with errors later it writes the files of these
-//! phases, the errors so far, and exits with 1.
+//! phases, the errors so far, and exits with 1. A RunTimeError (as 825,
+//! a signature name not among the imported ones) is recorded at its
+//! position in article.err, and makeenv exits with 99 without the later
+//! files.
 //!   makeenv article
 //! ACC_EVL_CHECK=1: also checks that LoadEvl of the .evl gives it back.
 
+use mizar_kernel::accom::accconstr::{ConstrState, RunTimeError};
 use mizar_kernel::accom::accdict::{process_vocabularies, DictFiles};
 use mizar_kernel::accom::envhan::EnvironmentDescr;
 use mizar_kernel::driver::{read, write, Article};
@@ -45,6 +50,28 @@ fn main() -> ExitCode {
     write(&format!("{}.dct", art.env_file_name), &out.dct);
     write(&format!("{}.dcx", art.env_file_name), &out.dcx);
     write(&format!("{}.vcl", art.env_file_name), &out.vcl);
+    // ProcessConstructors .. ProcessRequirements
+    let ef = |ext: &str| format!("{}{}", art.env_file_name, ext);
+    let aid = art.article_id.as_bytes();
+    let rte = |e: RunTimeError, err: &mut Errors| {
+        err.error(e.pos, e.code);
+        write(&format!("{}.err", art.miz_file_name), &err.text);
+        ExitCode::from(99)
+    };
+    let mut cs = ConstrState::new(&art.mizfiles);
+    if let Err(e) = cs.process_constructors(&env, &mut err) {
+        return rte(e, &mut err);
+    }
+    cs.choose_constructors();
+    let (sgl, cho) = cs.out_constructors_list();
+    write(&ef(".sgl"), &sgl);
+    write(&ef(".cho"), &cho);
+    write(&ef(".aco"), &cs.save_a_constructors(aid));
+    write(&ef(".atr"), &cs.save_constructors(aid));
+    match cs.process_requirements(&env, &mut err) {
+        Ok(ere) => write(&ef(".ere"), &ere),
+        Err(e) => return rte(e, &mut err),
+    }
     write(&format!("{}.err", art.miz_file_name), &err.text);
     if err.error_nbr > 0 {
         return ExitCode::from(1);

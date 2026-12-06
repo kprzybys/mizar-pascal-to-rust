@@ -100,7 +100,12 @@ impl Kernel {
         s.next_element_state();
         while !s.at_end() {
             let a = self.in_attr(s);
-            c.insert(&self.tabs, a);
+            if s.mml {
+                // InMMLFileObj.In_AttrColl: AtInsert(Count)
+                c.items.push(a);
+            } else {
+                c.insert(&self.tabs, a);
+            }
         }
         s.next_element_state();
         c
@@ -1020,6 +1025,11 @@ pub struct OutVrfFile {
     /// for an InfConst when expand_infer_consts is set; the caller keeps
     /// it up to date (a global in Pascal, as FixedVar[i].nIdent)
     pub infer_const_def: Vec<Trm>,
+    /// OutEnvFileObj.Transf (the accommodator's .aco/.atr writer): per
+    /// constructor kind (index) the sorted gChosen set; a number is
+    /// written as its rank there plus one (0 when not chosen). None:
+    /// the identity of OutVRFFileObj/OutMMLFileObj.
+    pub transf: Option<[Vec<i32>; 7]>,
 }
 
 impl OutVrfFile {
@@ -1030,6 +1040,7 @@ impl OutVrfFile {
             mml: false,
             expand_infer_consts: true,
             infer_const_def: Vec::new(),
+            transf: None,
         }
     }
 
@@ -1042,6 +1053,7 @@ impl OutVrfFile {
             mml: true,
             expand_infer_consts: true,
             infer_const_def: Vec::new(),
+            transf: None,
         }
     }
 
@@ -1052,6 +1064,14 @@ impl OutVrfFile {
         f.o.out_string(miz_files);
         f.o.out_string(b"miz.xml\"?>\n");
         f
+    }
+
+    /// Transf
+    fn tr(&self, kind: ConstructorsKind, nr: i32) -> i32 {
+        match &self.transf {
+            None => nr,
+            Some(t) => t[kind.index()].binary_search(&nr).map_or(0, |i| i as i32 + 1),
+        }
     }
 
     /// Out_PosAsAttrs
@@ -1175,7 +1195,7 @@ impl OutVrfFile {
     /// Out_Attr
     pub fn out_attr(&mut self, a: &Attr) {
         self.o.el_start(EL_ADJECTIVE);
-        self.o.int_attr(AT_NR, a.nr);
+        self.o.int_attr(AT_NR, self.tr(ConstructorsKind::Attribute, a.nr));
         if a.neg == 0 {
             self.o.attr(AT_VALUE, b"false");
         }
@@ -1220,8 +1240,9 @@ impl OutVrfFile {
         match t.sort {
             IK_TYP_MODE | IK_TYP_STRUCT => {
                 self.o.attr(AT_KIND, &[t.sort]);
-                constructor_kind(t.sort);
-                self.o.int_attr(AT_NR, t.mod_nr);
+                // ConstructorKind of 'G' (a structure type) is coAggregate
+                let nr = self.tr(constructor_kind(t.sort), t.mod_nr);
+                self.o.int_attr(AT_NR, nr);
                 if t.patt_nr != 0 {
                     self.o.int_attr(AT_PID, t.patt_nr);
                 }
@@ -1249,8 +1270,9 @@ impl OutVrfFile {
     fn out_mml_type_with_id(&mut self, t: &Typ, var_id: i32) {
         self.o.el_start(EL_TYP);
         self.o.attr(AT_KIND, &[t.sort]);
-        constructor_kind(t.sort);
-        self.o.int_attr(AT_NR, t.mod_nr);
+        // ConstructorKind of 'G' (a structure type) is coAggregate
+        let nr = self.tr(constructor_kind(t.sort), t.mod_nr);
+        self.o.int_attr(AT_NR, nr);
         if t.patt_nr != 0 {
             self.o.int_attr(AT_PID, t.patt_nr);
         }
@@ -1290,10 +1312,8 @@ impl OutVrfFile {
             {
                 self.o.el_start(EL_PRED);
                 self.o.attr(AT_KIND, &[f.sort]);
-                if f.sort != IK_FRM_SCH_PRED {
-                    constructor_kind(f.sort);
-                }
-                self.o.int_attr(AT_NR, *nr);
+                let nr = if f.sort != IK_FRM_SCH_PRED { self.tr(constructor_kind(f.sort), *nr) } else { *nr };
+                self.o.int_attr(AT_NR, nr);
                 if f.patt_nr != 0 {
                     self.o.int_attr(AT_PID, f.patt_nr);
                 }
@@ -1397,9 +1417,7 @@ impl OutVrfFile {
                 let (nr, args) = t.func();
                 self.o.el_start(EL_FUNC);
                 self.o.attr(AT_KIND, &[t.sort]);
-                if t.sort != IK_TRM_SCH_FUNC {
-                    constructor_kind(t.sort);
-                }
+                let nr = if t.sort != IK_TRM_SCH_FUNC { self.tr(constructor_kind(t.sort), nr) } else { nr };
                 self.o.int_attr(AT_NR, nr);
                 if t.patt_nr != 0 {
                     self.o.int_attr(AT_PID, t.patt_nr);
@@ -1555,7 +1573,8 @@ impl OutVrfFile {
         match c.kind {
             ConstructorsKind::StructMode => {
                 let st = c.structure.as_ref().unwrap();
-                self.o.int_attr(AT_STRUCT_MODE_AGGR_NR, st.struct_mode_aggr_nr);
+                // Transf(fConstrKind, ..): by the structure modes, not the aggregates
+                self.o.int_attr(AT_STRUCT_MODE_AGGR_NR, self.tr(c.kind, st.struct_mode_aggr_nr));
                 self.o.attr_end();
                 self.out_constr_types(c);
                 self.out_type_list(&st.prefixes);
@@ -1570,7 +1589,7 @@ impl OutVrfFile {
             }
             _ => {
                 if c.which_constr_nr > 0 {
-                    self.o.int_attr(AT_REDEF_NR, c.which_constr_nr);
+                    self.o.int_attr(AT_REDEF_NR, self.tr(c.kind, c.which_constr_nr));
                     self.o.int_attr(AT_SUPERFLUOUS, c.superfluous as i32);
                 }
                 self.o.attr_end();
@@ -1604,7 +1623,7 @@ impl OutVrfFile {
         self.o.el_start0(EL_FIELDS);
         for &f in fields {
             self.o.el_start(EL_FIELD);
-            self.o.int_attr(AT_NR, f);
+            self.o.int_attr(AT_NR, self.tr(ConstructorsKind::Selector, f));
             self.o.el_end0();
         }
         self.o.el_end(EL_FIELDS);
@@ -1935,9 +1954,15 @@ impl OutVrfFile {
         self.o.el_end(EL_SIGNATURE);
     }
 
-    /// OutMMLFileObj.OutConstrCounts (with OutConstrCounts1)
+    /// OutMMLFileObj.OutConstrCounts
     pub fn out_constr_counts(&mut self, counts: &[i32; 7]) {
         self.o.el_start0(EL_CONSTR_COUNTS);
+        self.out_constr_counts1(counts);
+        self.o.el_end(EL_CONSTR_COUNTS);
+    }
+
+    /// OutMMLFileObj.OutConstrCounts1
+    pub fn out_constr_counts1(&mut self, counts: &[i32; 7]) {
         for c in crate::enums::ALL_CONSTRUCTORS_KINDS {
             if counts[c.index()] != 0 {
                 self.o.el_start(EL_CONSTR_COUNT);
@@ -1946,7 +1971,6 @@ impl OutVrfFile {
                 self.o.el_end0();
             }
         }
-        self.o.el_end(EL_CONSTR_COUNTS);
     }
 
     /// OutMMLFileObj.Out_VocItem
