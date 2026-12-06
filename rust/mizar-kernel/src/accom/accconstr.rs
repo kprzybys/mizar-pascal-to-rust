@@ -8,6 +8,7 @@
 //! marked.
 
 use super::envhan::{DirectiveKind, EnvironmentDescr};
+use crate::runtime::mizenv::file_exists;
 use crate::builtin::{initial_builtin, REQUIREMENT_COUNT};
 use crate::correl::*;
 use crate::enums::{constructor_kind, constructor_repr, ConstructorsKind as K, ALL_CONSTRUCTORS_KINDS};
@@ -16,7 +17,7 @@ use crate::iocorrel::OutVrfFile;
 use crate::lexicon::*;
 use crate::xmldict::*;
 use crate::Kernel;
-use super::mconsole::{logln, logln_bytes};
+use crate::runtime::console::{logln, logln_bytes};
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
 
@@ -30,10 +31,10 @@ pub struct RunTimeError {
 
 /// LibraryPath(fName, fExt): prel/fName.fExt in the current directory
 /// (then also inserted into LocFilesCollection), else
-/// MizFiles/prel/<first letter>/fName.fExt, else None
+/// MizFiles/prel/<first letter>/fName.fExt, else None (MFileExists)
 pub fn library_path(mizfiles: &str, name: &str, ext: &str, loc_files: &mut Vec<String>) -> Option<String> {
     let local = format!("prel/{name}{ext}");
-    if std::path::Path::new(&local).is_file() {
+    if file_exists(&local) {
         if !loc_files.contains(&local) {
             loc_files.push(local.clone());
         }
@@ -41,7 +42,7 @@ pub fn library_path(mizfiles: &str, name: &str, ext: &str, loc_files: &mut Vec<S
     }
     let first = name.chars().next().map(String::from).unwrap_or_default();
     let lib = format!("{mizfiles}prel/{first}/{name}{ext}");
-    std::path::Path::new(&lib).is_file().then_some(lib)
+    file_exists(&lib).then_some(lib)
 }
 
 pub(super) fn lower(name: &[u8]) -> String {

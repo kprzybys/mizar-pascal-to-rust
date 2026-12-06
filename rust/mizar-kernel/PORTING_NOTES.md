@@ -1131,7 +1131,7 @@ schemes name; unreachable, ProcessVocabularies always adds one) is RunError
 
 ### Sub-step 8: the driver
 
-`accom::accdriver` with `accom::mconsole` and `accom::accaccess`: the
+`accom::accdriver` with `accom::mconsole` (now `runtime::console`) and `accom::accaccess`: the
 programs makeenv (src/bin/makeenv.rs), accom and naccom (src/bin/accom.rs,
 src/bin/naccom.rs; naccom is accom with Localization). The start of librenv
 (MizFiles from $MIZFILES else the program's directory, CheckCompatibility
@@ -1195,7 +1195,7 @@ by side with the Pascal binaries on its cases, not by a golden):
 - D9: LoadFIL reads the time with Readln of a LongInt, so blank lines
   before it are skipped;
 - D5, E1, E3: the run-time errors halt from a panic hook
-  (`accdriver::install_panic_hook`): "OverflowError N" exit 97 ('Mizar
+  (`runtime::monitor::install_panic_hook`): "OverflowError N" exit 97 ('Mizar
   parameter overflow: N'), "MizAssert N" 98, "RunTimeError N" 99 (message as
   for a RunTimeError), and a panic naming "RunError N" (mobjects' list
   errors: gTrans.Value out of range 213 'Collection Index out of range',
@@ -1207,9 +1207,10 @@ by side with the Pascal binaries on its cases, not by a golden):
   (.eid, .erd, .epr, .dfs, .dfe, .dfx, .eth, .esh, when their directive is
   there) leave it with what its 16 KB buffer had flushed, also at a halt by
   StopOnError.
+- D6 (driver stage step 1, `runtime::monitor`): SIGINT, SIGQUIT and
+  SIGTERM halt as monitor.pas CatchSignal does (see "The run-time of the
+  stand-alone programs" below);
 Not reproduced (documented differences):
-- D6: SIGINT/SIGTERM (Pascal RunTimeError 1255 'User break', exit 99): the
-  Rust programs die from the signal;
 - D7: FileExam of an unreadable article or a directory says 'File not
   found' (Pascal 'Disk read error' and others);
 - D8: unwritable files (read-only directory, .log, output files,
@@ -1225,8 +1226,9 @@ Not reproduced (documented differences):
 - D12: mml.ini numbers are decimal (Pascal's Val also takes $8, 0x2);
 - E2: a requirement kind outside K G U M L R V in a .dre: Pascal carries
   the previous constructor number over, Rust takes the rank of the kind;
-- U2: GetFileTime is -1 for every non-regular file (FIFO, device); not
-  compared with FPC's FileAge;
+- U2 (fixed in driver stage step 1): GetFileTime and MFileExists take
+  anything but a directory, as FPC's FileAge and FileExists (a FIFO in
+  prel/ is opened, and blocks, as in Pascal);
 - U3: other signed/tab forms of a .voc priority beyond those checked
   (v1: decimal, sign, blank, tab, $hex, 0x, overflow);
 - U4: limits other than the constructor counts, ImpSgn and the notation
@@ -1249,3 +1251,51 @@ reference for the accommodator golden (work/harness/acc_golden.sh).
 Check: a build with them (work/newbuild15) on the full MML (makeenv +
 verifier, tests/mml/run_verifier.sh) against work/verifier_golden (all
 Pascal makeenv): 1522 articles, 50770 files, 0 differences; test.sh passes.
+
+## The run-time of the stand-alone programs (driver stage step 1)
+
+`runtime/` holds what every stand-alone program (makeenv, accom, naccom;
+next verifier, exporter, transfer) takes from base/: pcmizver
+(`version`), mtime (`mtime`: TimeMark, ReportTime in hundredths), the
+console and the log of mconsole/inlibr (`console`), GetOptions and
+GetTransfOptions (`options`), mizenv (`mizenv`: Article, GetArticleName,
+FileExam, EnvFileExam, MFileExists, GetFileTime), librenv's start
+(`librenv`: MizFiles, CheckCompatibility) and monitor/errhan's halts
+(`monitor`). The accommodator keeps its options (GetAccOptions,
+GetMEOptions), the .fil and the phase files in accom/accdriver.
+
+The start follows the Pascal order: librenv's initialization
+(`init_libr_env`, mml.ini) before monitor's (`init_ctrl`, the signal
+handlers), then the banner, the name, FileExam of the article,
+`init_exit_proc` (InitExitProc), `open_errors`. A program registers its
+Errors (`register_errors`), its CurPos when it keeps one itself
+(`set_cur_pos_fn`; else the global `set_cur_pos`) and its work at a halt
+(`set_at_halt`: accom writes the flushed part of the phase file).
+`halt(err, code)` is Halt with the exit procedure: code > 1 is reported by
+_Halt_ (ErrImm at CurPos and the message), code 0 with errors exits 1;
+`run_error`/`run_time_error` and the panic hook are RunError.
+
+Signals (CatchSignal, RunTimeError(1255)): the handler runs on the
+interrupted thread and ends the process there without allocating and
+without waiting for a lock: "line col 1255" appended to the .err text
+(written whole), "User break" on the console (written with write(2)),
+the log written, exit 99; with -s "Stopped on first error", an empty
+.err, exit 1 (as Pascal's ErrImm in the exit procedure hits
+StopOnError); before InitExitProc FPC's "Runtime error 99 at $..."
+(Rust prints address 0 and no backtrace), exit 99; before init_ctrl (the
+mml.ini read) the signal kills the process (exit 128+n), as in Pascal.
+What a lock held by the interrupted code guards (the log being appended
+to, the phase file being switched) is not written then. Checked with
+work/harness/acc_sig.sh (FIFOs block the programs at mml.ini, mml.vct, a
+private .voc, a prel .dno, the article; SIGINT/QUIT/TERM, -s, -q) against
+the Pascal binaries (work/acc_sig_pascal.txt): equal except the FPC
+address and backtrace of the article case.
+
+For the verifier, exporter and transfer ports: `options::Options::get`
+reproduces GetOptions with `else break`, .axm sets AxiomsAllowed;
+`runtime::empty_parameter_list` is mconsole's (Halt(2): exit 2 before
+InitExitProc; after it _Halt_(2) would add 'I/O error / File not found'
+and ErrImm 1002);
+`console::draw_verifier_exit` and `mtime::report_time` give "Time of
+mizaring"; ReportTime rounds the seconds without a carry (59.5 s gives
+" 0:60"), kept.

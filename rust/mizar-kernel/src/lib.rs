@@ -37,6 +37,7 @@ pub mod prechecker;
 pub mod prepobj;
 pub mod propcoll;
 pub mod roundcl;
+pub mod runtime;
 pub mod schemes;
 pub mod schemhan;
 pub mod stdprep;
