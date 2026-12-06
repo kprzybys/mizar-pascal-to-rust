@@ -1,0 +1,29 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 73 3 5 1 x
+T 61 1 5 3 =
+T 73 4 5 5 y
+T 59 0 5 6 ;
+T 73 3 6 1 x
+T 32 0 8 1 $N pragma one
+T 32 0 9 1 $C   pragma with trailing spaces
+T 32 0 10 1 $
+T 73 3 11 1 x
+T 73 5 13 1 a
+T 58 0 14 1 :
+T 73 4 15 1 y
+T 59 0 15 2 ;
+T 33 0 15 4 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="COMMENTS" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="x"/>
+ <Symbol kind="I" nr="4" name="y"/>
+ <Symbol kind="I" nr="5" name="a"/>
+</Symbols>

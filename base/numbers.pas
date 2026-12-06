@@ -9,9 +9,12 @@ unit numbers;
 // This unit provides basic arithmetic operations on arbitrarily long
 // signed integers (represented as strings with or without a leading '-')
 // and rational complex numbers.
+// The computation is done in Rust (rust/mizar-numbers, a line-by-line port
+// of the former Pascal implementation); this unit only converts the
+// arguments and results. Programs using it link rust/target/release
+// (fpc -Fl<that directory>), which `make` builds first.
 // *Note1: All _XXX functions presuppose that arguments are positive.
 // *Note2: There''s no check whether the parameters contain only digits and '-'.
-// *Note3: DEBUGNUM conditional variable can be used (with DEBUG) for testing.
    
 interface
 
@@ -75,718 +78,358 @@ function CompareComplex(const z1,z2: RComplex): Integer;
 implementation
 
 uses mizenv
-{$IFDEF CH_REPORT},req_info,prephan,builtin{$ENDIF}      
+{$IFDEF CH_REPORT},req_info,prephan,builtin{$ENDIF}
 {$IFDEF MDEBUG},info{$ENDIF};
 
-function trimlz(a :string ):string;
-var i : integer;
+// Rust static library and the system libraries it needs
+// (cargo rustc -- --print native-static-libs).
+{$linklib mizar_ffi}
+{$linklib gcc_s}
+{$linklib util}
+{$linklib rt}
+{$linklib pthread}
+{$linklib m}
+{$linklib dl}
+{$linklib c}
+
+// rust/mizar-numbers/src/ffi.rs
+type
+  MzRational = record Num, Den: PChar end;
+  MzComplex = record Re, Im: MzRational end;
+  PMzRational = ^MzRational;
+  PMzComplex = ^MzComplex;
+
+procedure mz_num_free(p: PChar); cdecl; external;
+function mz_num_add(a, b: PChar): PChar; cdecl; external;
+function mz_num_sub(a, b: PChar): PChar; cdecl; external;
+function mz_num_mul(a, b: PChar): PChar; cdecl; external;
+function mz_num_diva(a, b: PChar): PChar; cdecl; external;
+function mz_num_div_pos(a, b: PChar): PChar; cdecl; external;
+function mz_num_mod_pos(a, b: PChar): PChar; cdecl; external;
+function mz_num_gcd(a, b: PChar): PChar; cdecl; external;
+function mz_num_lcm(a, b: PChar): PChar; cdecl; external;
+function mz_num_abs(a: PChar): PChar; cdecl; external;
+function mz_num_is_prime(a: PChar): byte; cdecl; external;
+function mz_num_divides(a, b: PChar): byte; cdecl; external;
+function mz_num_compare_int_str(a, b: PChar): longint; cdecl; external;
+function mz_num_compare_int(x1, x2: longint): longint; cdecl; external;
+procedure mz_num_rational_reduce(r, res: PMzRational); cdecl; external;
+procedure mz_num_rational_add(r1, r2, res: PMzRational); cdecl; external;
+procedure mz_num_rational_sub(r1, r2, res: PMzRational); cdecl; external;
+procedure mz_num_rational_mult(r1, r2, res: PMzRational); cdecl; external;
+procedure mz_num_rational_div(r1, r2, res: PMzRational); cdecl; external;
+procedure mz_num_rational_neg(r, res: PMzRational); cdecl; external;
+procedure mz_num_rational_inv(r, res: PMzRational); cdecl; external;
+function mz_num_rational_eq(r1, r2: PMzRational): byte; cdecl; external;
+function mz_num_rational_le(r1, r2: PMzRational): byte; cdecl; external;
+function mz_num_rational_gt(r1, r2: PMzRational): byte; cdecl; external;
+function mz_num_is_integer_number(z: PMzComplex): byte; cdecl; external;
+function mz_num_is_natural_number(z: PMzComplex): byte; cdecl; external;
+function mz_num_is_prime_number(z: PMzComplex): byte; cdecl; external;
+function mz_num_are_eq_complex(z1, z2: PMzComplex): byte; cdecl; external;
+function mz_num_is_rational_le(z1, z2: PMzComplex): byte; cdecl; external;
+function mz_num_is_rational_gt(z1, z2: PMzComplex): byte; cdecl; external;
+function mz_num_is_eq_with_int(z: PMzComplex; n: longint): byte; cdecl; external;
+function mz_num_compare_complex(z1, z2: PMzComplex): longint; cdecl; external;
+procedure mz_num_int_to_complex(x: longint; res: PMzComplex); cdecl; external;
+procedure mz_num_complex_add(z1, z2, res: PMzComplex); cdecl; external;
+procedure mz_num_complex_sub(z1, z2, res: PMzComplex); cdecl; external;
+procedure mz_num_complex_mult(z1, z2, res: PMzComplex); cdecl; external;
+procedure mz_num_complex_div(z1, z2, res: PMzComplex); cdecl; external;
+procedure mz_num_complex_neg(z, res: PMzComplex); cdecl; external;
+procedure mz_num_complex_norm(z: PMzComplex; res: PMzRational); cdecl; external;
+
+// Copies a string returned by Rust and releases it there.
+function Take(p: PChar): string;
 begin
-   if (a='0') or (a='') then trimlz:=a else
-   begin
-   i:=0;
-   repeat
-   i:=i+1;
-   if a[i]<>'0' then break;
-   until i=length(a);
-   trimlz:=copy(a,i,length(a));
-   end;
+ Take := p;
+ mz_num_free(p);
 end;
 
-procedure checkzero(var a,b :string);
-var a1,b1 : string;
+// The arguments are only borrowed: the records point into the Pascal
+// strings, which must outlive the call.
+function InR(const r: Rational): MzRational;
 begin
-   if copy(a,1,2)='-0' then
-   begin
-      {$IFDEF DEBUGNUM}
-      writeln(infofile,'a=-0');
-      {$ENDIF}
-      a:='0';
-   end;
-   if copy(b,1,2)='-0' then
-   begin
-      {$IFDEF DEBUGNUM}
-      writeln(infofile,'b=-0');
-      {$ENDIF}
-      b:='0';
-   end;
-   a1:=trimlz(a); if a1<>a then
-   begin
-      {$IFDEF DEBUGNUM}
-      writeln(infofile,'ZEROS1:',a);
-      {$ENDIF}
-      a:=a1;
-   end;
-   b1:=trimlz(b); if b1<>b then
-   begin
-      {$IFDEF DEBUGNUM}
-      writeln(infofile,'ZEROS2:',b);
-      {$ENDIF}
-      b:=b1;
-   end;
+ InR.Num := PChar(r.Num);
+ InR.Den := PChar(r.Den);
 end;
 
-function Abs(a :string ):string;
+function InC(const z: RComplex): MzComplex;
 begin
-   if length(a)>0 then if a[1]='-' then delete(a,1,1);
-   Abs:=a;
+ InC.Re := InR(z.Re);
+ InC.Im := InR(z.Im);
 end;
 
-function _leq(a,b :string):boolean;
-var i,x,y,z:integer;
+function TakeR(var r: MzRational): Rational;
 begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'_leq(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if length(a)<length(b) then _leq:=true
-   else if length(a)>length(b) then _leq:=false
-   else begin
-      for i:=1 to length(a) do
-      begin val(a[i],x,z);val(b[i],y,z);
-	 if x>y then begin _leq:=false; exit; end;
-	 if x<y then begin _leq:=true; exit; end;
-      end;
-      _leq:=true;
-   end;
+ TakeR.Num := Take(r.Num);
+ TakeR.Den := Take(r.Den);
 end;
 
-function leq(a,b :string):boolean;
+function TakeC(var z: MzComplex): RComplex;
 begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'leq(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if a=b then leq:=true else
-      begin
-	 if (a[1]='-') and (b[1]<>'-') then leq:=true;
-	 if (a[1]='-') and (b[1]='-') then leq:=not _leq(abs(a),abs(b));
-	 if (a[1]<>'-') and (b[1]='-') then leq:=false;
-	 if (a[1]<>'-') and (b[1]<>'-') then leq:=_leq(a,b);
-      end;
+ TakeC.Re := TakeR(z.Re);
+ TakeC.Im := TakeR(z.Im);
 end;
 
-function geq(a,b :string):boolean;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'geq(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   geq:=(not leq(a,b)) or (a=b);
-end;
+function Add(a,b: string): string;
+begin Add := Take(mz_num_add(PChar(a), PChar(b))); end;
 
-function le(a,b :string):boolean;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'le(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   le:=(a<>b) and (leq(a,b));
-end;
+function Sub(a,b: string): string;
+begin Sub := Take(mz_num_sub(PChar(a), PChar(b))); end;
 
-function gt(a,b :string):boolean;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'gt(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   gt:= not leq(a,b);
-end;
+function Mul(a,b: string): string;
+begin Mul := Take(mz_num_mul(PChar(a), PChar(b))); end;
 
-function _Add(a,b :string):string;
-var c,x,y,z,v : integer;i:integer; a1,b1,s,r : string;
-begin
-   a1:=a; b1:=b;
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'_Add(',a1,',',b1,')');
-   {$ENDIF}
-   checkzero(a1,b1);
-   if length(a1)<length(b1) then begin s:=b1; b1:=a1; a1:=s; end;
-   r:='';
-   c:=0;
-   begin
-      for i:=0 to length(b1)-1 do
-      begin
-	 val(a1[length(a1)-i],x,z);
-	 val(b1[length(b1)-i],y,z);
-	 if x+y+c>9 then begin v:=(x+y+c)-10; c:=1; end else begin v:=x+y+c; c:=0; end;
-	 str(v,s);
-	 r:=s+r;
-      end;
-      for i:=length(b1) to length(a1)-1 do
-      begin
-	 val(a1[length(a1)-i],x,z);
-	 if x+c>9 then begin v:=(x+c)-10; c:=1; end else begin v:=x+c; c:=0; end;
-	 str(v,s);
-	 r:=s+r;
-      end;
-      if c=1 then r:='1'+r;
-   end;
-   _add:=trimlz(r);
-end;
+function Diva(a,b: string): string;
+begin Diva := Take(mz_num_diva(PChar(a), PChar(b))); end;
 
-function _Sub(a,b :string):string;
-var x,y,z,v : integer;i:integer; a1,b1,s,r : string;
+function _Div(a,b: string): string;
+begin _Div := Take(mz_num_div_pos(PChar(a), PChar(b))); end;
 
-   procedure Borrow(k :integer);
-   var xx,zz : integer;sx:string;
-   begin
-      val(a1[k-1],xx,zz);
-      if xx>=1 then begin xx:=xx-1; str(xx,sx); a1[k-1]:=sx[1]; end
-      else begin a1[k-1]:='9'; borrow(k-1); end;
-   end;
+function _Mod(a,b: string): string;
+begin _Mod := Take(mz_num_mod_pos(PChar(a), PChar(b))); end;
 
-begin
-   a1:=a; b1:=b;
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'_Sub(',a1,',',b1,')');
-   {$ENDIF}
-   checkzero(a1,b1);
-   if not _leq(b1,a1) then begin s:=b1; b1:=a1; a1:=s; end;
-   r:='';
-   begin
-      for i:=0 to length(b1)-1 do
-      begin
-	 val(a1[length(a1)-i],x,z);
-	 val(b1[length(b1)-i],y,z);
-	 if x<y then
-	    begin
-	       borrow(length(a1)-i);
-	       x:=x+10;
-	    end;
-	 v:=x-y;
-	 str(v,s);
-	 r:=s+r;
-      end;
-      for i:=length(a1)-length(b1) downto 1 do
-      begin
-	 r:=a1[i]+r;
-      end;
-   end;
-   _sub:=trimlz(r);
-end;
+function GCD(a,b: string): string;
+begin GCD := Take(mz_num_gcd(PChar(a), PChar(b))); end;
 
-function _Mul1(a:string ;y :integer ):string;
-var c,x,z,v : integer;i:integer; s,r : string;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'_Mul1(',a,',',y,')');
-   {$ENDIF}
-   r:='';
-   c:=0;
-   begin
-      for i:=0 to length(a)-1 do
-      begin
-	 val(a[length(a)-i],x,z);
-	 if x*y+c>9 then begin v:=(x*y+c) mod 10; c:=(x*y+c) div 10; end else begin v:=x*y+c; c:=0; end;
-	 str(v,s);
-	 r:=s+r;
-      end;
-      if c<>0 then
-      begin
-	 str(c,s);
-	 r:=s+r;
-      end;
-   end;
-   _mul1:=trimlz(r);
-end;
+function LCM(a,b: string): string;
+begin LCM := Take(mz_num_lcm(PChar(a), PChar(b))); end;
 
-function _Mul(a,b :string):string;
-var y,z : integer;i,j:integer; a1,b1,s,r : string;
-begin
-   a1:=a;b1:=b;
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'_Mul(',a1,',',b1,')');
-   {$ENDIF}
-   checkzero(a1,b1);
-   if length(a1)<length(b1) then begin s:=b1; b1:=a1; a1:=s; end;
-   r:='0';
-   for i:=0 to length(b1)-1 do
-   begin
-      val(b1[length(b1)-i],y,z);
-      s:=_mul1(a1,y);
-      for j:=0 to i-1 do s:=s+'0';
-      r:=_add(r,s);
-   end;
-   _mul:=trimlz(r);
-end;
-
-function _Div1(a,b : string):string;
-var i:integer; r : string;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'_Div1(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if not _leq(b,a) then _div1:='0'
-   else
-      for i:=9 downto 1 do
-      begin
-	 str(i,r);
-	 if _leq(_mul(b,r),a) then
-	 begin
-	    _div1:=trimlz(r);
-	    exit;
-	 end;
-      end;
-end;
-
-function _Div(a,b : string):string;
-var z,c,i:integer; s,r,rs : string;b_GPC:boolean;
-
-   procedure gets;
-   var j : integer;
-   begin
-      c:=1;
-      s:=_sub(s,_mul(rs,b));
-      if (s='0') and (trimlz(copy(a,z+c,length(a)))='0') then
-      begin
-	 {$IFDEF DEBUGNUM}
-	 writeln(infofile,'Rewriting zeros:',copy(a,z+c,length(a)));
-	 {$ENDIF}
-	 r:=r+copy(a,z+c,length(a)); exit;
-      end;
-      if z+1<=length(a) then begin s:=s+a[z+1]; inc(c); if (not _leq(b,s)) then r:=r+'0'; end;
-      while (not _leq(b,s)) and (z+c<=length(a)) do
-      begin
-	 s:=s+a[z+c];
-	 inc(c);
-	 if (not _leq(b,s)) then r:=r+'0';
-      end;
-      z:=z+c-1;
-   end; { gets }
-
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'_Div(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if b='0' then _div:='0' else
-   if a=b then _div:='1' else
-   if not _leq(b,a) then _div:='0' else
-   begin
-      s:='';r:='';z:=1;
-      for i:=1 to length(b) do s:=s+a[i];
-      if not _leq(b,s) then
-      begin
-	 s:=s+a[length(b)+1];
-	 z:=length(b)+1;
-      end
-      else
-      begin
-	 z:=length(b);
-      end;
-      repeat
-         rs:=_div1(s,b);
-         r:=r+rs;
-	 gets;
-	 b_GPC:= _leq(b,s);
-      until not b_GPC;
-      _div:=trimlz(r);
-   end;
-end;
-
-function _Mod(a,b : string):string;
-var r : string;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'_Mod(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if le(a,b) then r:=a
-   else r:=_sub(a,_mul(b,_div(a,b)));
-   _Mod:=trimlz(r);
-   {$IFDEF DEBUGNUM}
-    writeln(infofile,'End _Mod:',r);
-   {$ENDIF}
-end;
-
-function GCD(a,b:string):string;
-label ex;var a1,b1,p,r:string;
- begin
-   a1:=a; b1:=b;
-   {$IFDEF DEBUGNUM}
-    writeln(infofile,'GCD(',a1,',',b1,')');
-   {$ENDIF}
-    checkzero(a1,b1);
-    a1:=abs(a1);b1:=abs(b1);
-    if (a1='1') or (b1='1') then begin r:='1'; goto ex; end;
-    if (a1='0') and (b1<>'0') then begin r:=b1; goto ex; end;
-    if (b1='0') and (a1<>'0') then begin r:=a1; goto ex; end;
-    if a1=b1 then begin GCD:=a1; r:=a1; goto ex; end;
-    while gt(b1,'0') do begin p:=b1; b1:= _mod(a1,b1); a1:=p end;
-    r:=a1;
-    ex:
-    GCD:=r;
-   {$IFDEF DEBUGNUM}
-    writeln(infofile,'End GCD:',r);
-   {$ENDIF}
-end;
-
-function LCM(a,b:string):string;
-var a1,b1,r:string;
- begin
-   a1:=a; b1:=b;
-   {$IFDEF DEBUGNUM}
-    writeln(infofile,'LCM(',a1,',',b1,')');
-   {$ENDIF}
-    checkzero(a1,b1);
-    a1:=abs(a1);b1:=abs(b1);
-    if (a1='0') or (b1='0') then r:='0' else
-    r:=Diva(Mul(a1,b1),GCD(a1,b1));
-    LCM:=r;
-   {$IFDEF DEBUGNUM}
-    writeln(infofile,'End LCM:',r);
-   {$ENDIF}
-end;
-
-function Add(a,b :string ):string;
-label ex; var r : string;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'Add(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if (a[1]='-') and (b[1]='-') then begin r:='-'+_Add(abs(a),abs(b)); if r='-0' then r:='0'; goto ex; end;
-   if (a[1]<>'-') and (b[1]<>'-') then begin r:=_Add(a,b); goto ex; end;
-   if (a[1]='-') and (b[1]<>'-') then
-      if gt(abs(a),b) then begin r:='-'+_Sub(abs(a),b); if r='-0' then r:='0'; goto ex; end
-      else begin r:=_Sub(abs(a),b); goto ex; end;
-   if (a[1]<>'-') and (b[1]='-') then
-      if gt(abs(b),a) then begin r:='-'+_Sub(abs(b),a); if r='-0' then r:='0'; goto ex; end
-      else begin r:=_Sub(abs(b),a); goto ex; end;
-   ex:
-   Add:=r;
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'End Add:',r);
-   {$ENDIF}
-end;
-
-function Sub(a,b :string ):string;
-label ex; var r : string;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'Sub(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if (a[1]='-') and (b[1]<>'-') then begin r:='-'+_Add(abs(a),b); if r='-0' then r:='0'; goto ex; end;
-   if (a[1]<>'-') and (b[1]='-') then begin r:=_Add(a,abs(b)); goto ex; end;
-   if (a[1]='-') and (b[1]='-') then
-      if gt(abs(a),abs(b)) then begin r:='-'+_Sub(abs(a),abs(b)); if r='-0' then r:='0'; goto ex; end
-      else begin r:=_Sub(abs(a),abs(b)); goto ex; end;
-   if (a[1]<>'-') and (b[1]<>'-') then
-      if gt(b,a) then begin r:='-'+_Sub(b,a); if r='-0' then r:='0'; goto ex; end
-      else begin r:=_Sub(a,b); goto ex; end;
-   ex:
-   Sub:=r;
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'End Sub:',r);
-   {$ENDIF}
-end;
-
-function Mul(a,b :string ):string;
-label ex; var r : string;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'Mul(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if ((a[1]='-') and (b[1]<>'-')) or ((a[1]<>'-') and (b[1]='-'))
-      then
-      begin
-	 r:='-'+_Mul(abs(a),abs(b));
-	 if r='-0' then r:='0';
-      end
-   else r:=_Mul(abs(a),abs(b));
-   ex:
-   Mul:=r;
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'End Mul:',r);
-   {$ENDIF}
-end;
-
-function DivA(a,b :string ):string;
-label ex; var r : string;
-begin
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'DivA(',a,',',b,')');
-   {$ENDIF}
-   checkzero(a,b);
-   if ((a[1]='-') and (b[1]<>'-')) or ((a[1]<>'-') and (b[1]='-'))
-      then
-      begin
-	 r:='-'+_Div(abs(a),abs(b));
-	 if r='-0' then r:='0';
-      end
-   else r:=_Div(abs(a),abs(b));
-   ex:
-   DivA:=r;
-   {$IFDEF DEBUGNUM}
-   writeln(infofile,'End DivA:',r);
-   {$ENDIF}
-end;
+function Abs(a: string): string;
+begin Abs := Take(mz_num_abs(PChar(a))); end;
 
 function IsPrime(a: string): boolean;
-var i: string;
-r: boolean;
-begin
-    if leq('2',a) then 
-	begin
-	    r:=true;
-	    i:='2';
-	    while leq(Mul(i,i),a) do
-	    begin
-		if GCD(a,i)=i then
-		begin
-		    r:=false;
-		    break;
-		end;
-		i:=Add(i,'1');
-	    end;
-	end
-    else r:=false;
-    IsPrime:=r;
-end;
+begin IsPrime := mz_num_is_prime(PChar(a)) <> 0; end;
 
 function Divides(a,b: string): boolean;
-var r: boolean;
-begin
-    r:=GCD(a,b)=abs(a);
-    Divides:=r;
-end;
+begin Divides := mz_num_divides(PChar(a), PChar(b)) <> 0; end;
 
 procedure RationalReduce(var r: Rational);
- var lGcd:string;
+var lIn, lOut: MzRational;
 begin
- lGcd := gcd(r.Num,r.Den);
- r.Num := diva(r.Num,lGcd);
- r.Den := diva(r.Den,lGcd);
+ lIn := InR(r);
+ mz_num_rational_reduce(@lIn, @lOut);
+ r := TakeR(lOut);
 end;
 
 function RationalAdd(const r1,r2: Rational): Rational;
-var lRes: Rational;
+var l1, l2, lOut: MzRational;
 begin
- lRes.Num := Add(Mul(r1.Num,r2.Den),Mul(r1.Den,r2.Num));
- lRes.Den := Mul(r1.Den,r2.Den);
- RationalReduce(lRes);
- RationalAdd:=lRes;
+ l1 := InR(r1); l2 := InR(r2);
+ mz_num_rational_add(@l1, @l2, @lOut);
+ RationalAdd := TakeR(lOut);
 end;
 
 function RationalSub(const r1,r2: Rational): Rational;
-var lRes: Rational;
+var l1, l2, lOut: MzRational;
 begin
- lRes.Num := Sub(Mul(r1.Num,r2.Den),Mul(r1.Den,r2.Num));
- lRes.Den := Mul(r1.Den,r2.Den);
- RationalReduce(lRes);
- RationalSub:= lRes;
+ l1 := InR(r1); l2 := InR(r2);
+ mz_num_rational_sub(@l1, @l2, @lOut);
+ RationalSub := TakeR(lOut);
 end;
 
 function RationalNeg(const r1: Rational): Rational;
-var lRes: Rational;
+var l1, lOut: MzRational;
 begin
- lRes.Num:= Mul('-1',r1.Num);
- lRes.Den:= r1.Den;
- RationalNeg := lRes;
+ l1 := InR(r1);
+ mz_num_rational_neg(@l1, @lOut);
+ RationalNeg := TakeR(lOut);
 end;
 
 function RationalMult(const r1,r2: Rational): Rational;
-var lRes: Rational;
+var l1, l2, lOut: MzRational;
 begin
- lRes.Num := Mul(r1.Num,r2.Num);
- lRes.Den := Mul(r1.Den,r2.Den);
- RationalReduce(lRes);
- RationalMult:= lRes;
+ l1 := InR(r1); l2 := InR(r2);
+ mz_num_rational_mult(@l1, @l2, @lOut);
+ RationalMult := TakeR(lOut);
 end;
 
 function RationalInv(const r: Rational): Rational;
-var lRes: Rational;
+var l1, lOut: MzRational;
 begin
- if r.Num <> '0' then
- begin
-  if le(r.Num,'0') then
-   lRes.Num := Mul('-1',r.Den)
-  else lRes.Num := r.Den;
-  lRes.Den := Abs(r.Num);
- end
- else lRes := RZero;
- RationalInv:= lRes;
+ l1 := InR(r);
+ mz_num_rational_inv(@l1, @lOut);
+ RationalInv := TakeR(lOut);
 end;
 
 function RationalDiv(const r1,r2: Rational): Rational;
+var l1, l2, lOut: MzRational;
 begin
- RationalDiv := RationalMult(r1,RationalInv(r2));
+ l1 := InR(r1); l2 := InR(r2);
+ mz_num_rational_div(@l1, @l2, @lOut);
+ RationalDiv := TakeR(lOut);
 end;
 
 function RationalEq(const r1,r2: Rational): boolean;
+var l1, l2: MzRational;
 begin
- RationalEq := (r1.Num = r2.Num) and (r1.Den = r2.Den);
+ l1 := InR(r1); l2 := InR(r2);
+ RationalEq := mz_num_rational_eq(@l1, @l2) <> 0;
 end;
 
 function RationalLE(const r1,r2: Rational): boolean;
+var l1, l2: MzRational;
 begin
- RationalLE := leq(Mul(r1.Num,r2.Den),Mul(r1.Den,r2.Num));
+ l1 := InR(r1); l2 := InR(r2);
+ RationalLE := mz_num_rational_le(@l1, @l2) <> 0;
 end;
 
 function RationalGT(const r1,r2: Rational): boolean;
+var l1, l2: MzRational;
 begin
- RationalGT := not RationalLE(r1,r2);
+ l1 := InR(r1); l2 := InR(r2);
+ RationalGT := mz_num_rational_gt(@l1, @l2) <> 0;
 end;
 
 function IsIntegerNumber(const z: RComplex): boolean;
+var l: MzComplex;
 begin
- IsIntegerNumber := (z.Im.Num = '0') and (z.Re.Den = '1');
+ l := InC(z);
+ IsIntegerNumber := mz_num_is_integer_number(@l) <> 0;
 end;
 
 function IsNaturalNumber(const z: RComplex): boolean;
+var l: MzComplex;
 begin
- IsNaturalNumber := (z.Im.Num = '0') and (z.Re.Den = '1') and (geq(z.Re.Num,'0'));
+ l := InC(z);
+ IsNaturalNumber := mz_num_is_natural_number(@l) <> 0;
 end;
 
 function IsPrimeNumber(const z: RComplex): boolean;
+var l: MzComplex;
 begin
-    if IsNaturalNumber(z) and IsPrime(z.Re.Num) then IsPrimeNumber := true
-    else IsPrimeNumber := false;
+ l := InC(z);
+ IsPrimeNumber := mz_num_is_prime_number(@l) <> 0;
 end;
 
 function AreEqComplex(const z1,z2: RComplex): boolean;
+var l1, l2: MzComplex;
 begin
- AreEqComplex := RationalEq(z1.Re,z2.Re) and RationalEq(z1.Im,z2.Im);
+ l1 := InC(z1); l2 := InC(z2);
+ AreEqComplex := mz_num_are_eq_complex(@l1, @l2) <> 0;
 end;
 
 function IsEqWithInt(const z: RComplex; n: longint): boolean;
-var s : string;
+var l: MzComplex;
 begin
-   str(n,s);
-   IsEqWithInt := (z.Im.Num = '0') and (z.Re.Num = s) and (z.Re.Den = '1');
+ l := InC(z);
+ IsEqWithInt := mz_num_is_eq_with_int(@l, n) <> 0;
 end;
 
 function IsRationalLE(const z1,z2 : RComplex): boolean;
+var l1, l2: MzComplex;
 begin
- IsRationalLE := (z1.Im.Num = '0') and (z2.Im.Num = '0') and RationalLE(z1.Re,z2.Re);
+ l1 := InC(z1); l2 := InC(z2);
+ IsRationalLE := mz_num_is_rational_le(@l1, @l2) <> 0;
 end;
 
 function IsRationalGT(const z1,z2 : RComplex): boolean;
+var l1, l2: MzComplex;
 begin
- IsRationalGT := (z1.Im.Num = '0') and (z2.Im.Num = '0') and RationalGT(z1.Re,z2.Re);
+ l1 := InC(z1); l2 := InC(z2);
+ IsRationalGT := mz_num_is_rational_gt(@l1, @l2) <> 0;
 end;
 
 function IntToComplex(x: integer): RComplex;
-var lRes:RComplex;
+var lOut: MzComplex;
 begin
- lRes:=COne;
- lRes.Re.Num:=IntToStr(x);
- IntToComplex:= lRes;
+ mz_num_int_to_complex(x, @lOut);
+ IntToComplex := TakeC(lOut);
 end;
 
 function ComplexAdd(const z1,z2 : RComplex): RComplex;
-var lRes:RComplex;
+var l1, l2, lOut: MzComplex; lRes: RComplex;
 begin
- lRes.Re := RationalAdd(z1.Re,z2.Re);
- lRes.Im := RationalAdd(z1.Im,z2.Im);
+ l1 := InC(z1); l2 := InC(z2);
+ mz_num_complex_add(@l1, @l2, @lOut);
+ lRes := TakeC(lOut);
 {$IFDEF CH_REPORT}
  CHReport.Out_NumReq3(rqRealAdd, z1, z2, lRes);
-{$ENDIF} 
- ComplexAdd:= lRes;
+{$ENDIF}
+ ComplexAdd := lRes;
 end;
 
 function ComplexSub(const z1,z2: RComplex): RComplex;
-var lRes:RComplex;
+var l1, l2, lOut: MzComplex; lRes: RComplex;
 begin
- lRes.Re := RationalSub(z1.Re,z2.Re);
- lRes.Im := RationalSub(z1.Im,z2.Im);
+ l1 := InC(z1); l2 := InC(z2);
+ mz_num_complex_sub(@l1, @l2, @lOut);
+ lRes := TakeC(lOut);
 {$IFDEF CH_REPORT}
-   CHReport.Out_NumReq3(rqRealDiff, z1, z2, lRes);
-{$ENDIF}  
- ComplexSub:= lRes;
+ CHReport.Out_NumReq3(rqRealDiff, z1, z2, lRes);
+{$ENDIF}
+ ComplexSub := lRes;
 end;
 
 function ComplexNeg(const z: RComplex): RComplex;
-var lRes:RComplex;
+var l, lOut: MzComplex; lRes: RComplex;
 begin
- lRes.Re := RationalNeg(z.Re);
- lRes.Im := RationalNeg(z.Im);
+ l := InC(z);
+ mz_num_complex_neg(@l, @lOut);
+ lRes := TakeC(lOut);
 {$IFDEF CH_REPORT}
-   CHReport.Out_NumReq2(rqRealNeg, z, lRes);
-{$ENDIF}  
- ComplexNeg:=lRes;
+ CHReport.Out_NumReq2(rqRealNeg, z, lRes);
+{$ENDIF}
+ ComplexNeg := lRes;
 end;
 
+// The former Pascal code reported a product by -1 as a negation; the
+// report keeps doing so, the result comes from Rust either way.
 function ComplexMult(const z1,z2 : RComplex): RComplex;
-var lRes:RComplex;
+var l1, l2, lOut: MzComplex; lRes: RComplex;
 begin
- if IsEqWithInt(z1, -1) then ComplexMult:= ComplexNeg(z2) else
-  if IsEqWithInt(z2, -1) then ComplexMult:= ComplexNeg(z1) else
- begin
- lRes.Re := RationalSub(RationalMult(z1.Re,z2.Re),RationalMult(z1.Im,z2.Im));
- lRes.Im := RationalAdd(RationalMult(z1.Re,z2.Im),RationalMult(z1.Im,z2.Re));
- ComplexMult:=lRes;
+{$IFDEF CH_REPORT}
+ if IsEqWithInt(z1, -1) then begin ComplexMult := ComplexNeg(z2); exit end;
+ if IsEqWithInt(z2, -1) then begin ComplexMult := ComplexNeg(z1); exit end;
+{$ENDIF}
+ l1 := InC(z1); l2 := InC(z2);
+ mz_num_complex_mult(@l1, @l2, @lOut);
+ lRes := TakeC(lOut);
 {$IFDEF CH_REPORT}
  CHReport.Out_NumReq3(rqRealMult, z1, z2, lRes);
-{$ENDIF}  
- end;
+{$ENDIF}
+ ComplexMult := lRes;
 end;
 
 function ComplexDiv(const z1,z2: RComplex) : RComplex;
- var lDenom : Rational;
- lRes:RComplex;
+var l1, l2, lOut: MzComplex; lRes: RComplex;
 begin
- lRes:=CZero;
- with z2 do
-  lDenom := RationalAdd(RationalMult(Re,Re),RationalMult(Im,Im));
- if lDenom.Num = '0' then
-  begin
-//        writeln('******** function Cdiv ********');
-//        writeln('******* DIVISION BY ZERO ******');
-//        halt
-  end
- else
-  begin
-   lRes.Re := RationalDiv(RationalAdd(RationalMult(z1.Re,z2.Re),
-                                        RationalMult(z1.Im,z2.Im)),
-                            lDenom);
-   lRes.Im := RationalDiv(RationalSub(RationalMult(z1.Im,z2.Re),
-                                         RationalMult(z1.Re,z2.Im)),
-                            lDenom);
+ l1 := InC(z1); l2 := InC(z2);
+ mz_num_complex_div(@l1, @l2, @lOut);
+ lRes := TakeC(lOut);
 {$IFDEF CH_REPORT}
-   CHReport.Out_NumReq3(rqRealDiv, z1, z2, lRes);
-{$ENDIF}     
-  end;
- ComplexDiv:=lRes;
+ // as before: division by zero (result 0) is not reported
+ if ComplexNorm(z2).Num <> '0' then
+  CHReport.Out_NumReq3(rqRealDiv, z1, z2, lRes);
+{$ENDIF}
+ ComplexDiv := lRes;
 end;
 
 function ComplexInv(const z: RComplex): RComplex;
 begin
- ComplexInv:=ComplexDiv(COne,z);
+ ComplexInv := ComplexDiv(COne, z);
 end;
 
 function ComplexNorm(const z: RComplex): Rational;
+var l: MzComplex; lOut: MzRational;
 begin
- ComplexNorm:=RationalAdd(RationalMult(Z.Re,Z.Re),RationalMult(Z.Im,Z.Im));
+ l := InC(z);
+ mz_num_complex_norm(@l, @lOut);
+ ComplexNorm := TakeR(lOut);
 end;
 
 function CompareInt(X1, X2: Longint): Integer;
-begin
- if X1 = X2 then CompareInt := 0
- else if X1 > X2 then CompareInt := 1
- else CompareInt := -1;
-end;
+begin CompareInt := mz_num_compare_int(X1, X2); end;
 
 function CompareIntStr(X1, X2: String): Integer;
-begin
- if X1 = X2 then CompareIntStr := 0
- else if gt(X1,X2) then CompareIntStr := 1
- else CompareIntStr := -1;
-end;
+begin CompareIntStr := mz_num_compare_int_str(PChar(X1), PChar(X2)); end;
 
 function CompareComplex(const z1,z2: RComplex): Integer;
- var lInt: integer;
+var l1, l2: MzComplex;
 begin
-  lInt:=CompareIntStr(z1.Re.Num,z2.Re.Num);
-  if lInt <> 0 then begin CompareComplex:=lInt; exit end;
-  lInt:=CompareIntStr(z1.Re.Den,z2.Re.Den);
-  if lInt <> 0 then begin CompareComplex:=lInt; exit end;
-  lInt:=CompareIntStr(z1.Im.Num,z2.Im.Num);
-  if lInt <> 0 then begin CompareComplex:=lInt; exit end;
-  CompareComplex:=CompareIntStr(z1.Im.Den,z2.Im.Den);
+ l1 := InC(z1); l2 := InC(z2);
+ CompareComplex := mz_num_compare_complex(@l1, @l2);
 end;
 
 end.

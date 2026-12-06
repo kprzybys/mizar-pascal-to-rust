@@ -1,0 +1,15 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 73 3 8 1 x
+T 33 3 10 2 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="BLANK_LINES" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="x"/>
+</Symbols>

@@ -1,0 +1,34 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 215 0 4 7 reserve
+T 73 3 4 9 x
+T 44 0 4 10 ,
+T 73 4 4 11 y
+T 157 0 4 15 for
+T 224 1 4 19 set
+T 59 0 4 20 ;
+T 236 0 5 7 theorem
+T 73 5 5 10 T1
+T 58 0 5 11 :
+T 73 3 5 13 x
+T 61 1 5 15 =
+T 73 4 5 17 y
+T 243 0 5 25 implies
+T 73 4 5 27 y
+T 61 1 5 29 =
+T 73 3 5 31 x
+T 59 0 5 32 ;
+T 33 0 5 34 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="BASIC" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="x"/>
+ <Symbol kind="I" nr="4" name="y"/>
+ <Symbol kind="I" nr="5" name="T1"/>
+</Symbols>

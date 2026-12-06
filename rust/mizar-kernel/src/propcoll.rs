@@ -1,0 +1,225 @@
+//! Port of kernel/propcoll.pas: the propositions available to the
+//! checker stage (PrepProposObj in MPropList Propositions).
+
+use crate::correl::{new_incor_frm, Frm};
+use mizar_parser::Position;
+
+/// PropositionKind
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PropositionKind {
+    Unknown,
+    Assumption,
+    ExistentialAssumption,
+    ExistentialAssumptionResult,
+    ChoiceJustification,
+    ChoiceResult,
+    ReconsideringJustification,
+    Case,
+    Suppose,
+    PerCasesJustification,
+    NormalLemma,
+    Theorem,
+    DefTheorem,
+    UnexpectedProperty,
+    SymmetryProperty,
+    ReflexivityProperty,
+    IrreflexivityProperty,
+    AssociativityProperty,
+    TransitivityProperty,
+    CommutativityProperty,
+    ConnectednessProperty,
+    AsymmetryProperty,
+    IdempotenceProperty,
+    InvolutivenessProperty,
+    ProjectivityProperty,
+    SethoodProperty,
+    CorrCondUnknown,
+    CorrCondCoherence,
+    CorrCondCompatibility,
+    CorrCondConsistency,
+    CorrCondCxistence,
+    CorrCondUniqueness,
+    CorrCondReducibility,
+    CorrectnessConjunction,
+    SchemeThesis,
+    SchemePremise,
+    DiffuseResult,
+    IterStep,
+    IterResult,
+}
+
+impl PropositionKind {
+    /// `in UnquotablePropKinds`
+    pub fn is_unquotable(self) -> bool {
+        use PropositionKind::*;
+        matches!(
+            self,
+            ExistentialAssumption
+                | ChoiceJustification
+                | ReconsideringJustification
+                | PerCasesJustification
+                | UnexpectedProperty
+                | SymmetryProperty
+                | ReflexivityProperty
+                | IrreflexivityProperty
+                | AssociativityProperty
+                | TransitivityProperty
+                | CommutativityProperty
+                | ConnectednessProperty
+                | AsymmetryProperty
+                | IdempotenceProperty
+                | InvolutivenessProperty
+                | ProjectivityProperty
+                | SethoodProperty
+                | CorrCondUnknown
+                | CorrCondCoherence
+                | CorrCondCompatibility
+                | CorrCondConsistency
+                | CorrCondCxistence
+                | CorrCondUniqueness
+                | CorrCondReducibility
+                | CorrectnessConjunction
+                | SchemeThesis
+                | IterStep
+        )
+    }
+}
+
+/// PrepProposObj (PropositionObj with nKind; nSimpleJustif and
+/// nUserData are never read)
+#[derive(Clone, Debug)]
+pub struct PrepPropos {
+    pub lab_nr: i32,
+    pub sentence: Frm,
+    pub pos: Position,
+    pub kind: PropositionKind,
+}
+
+impl PrepPropos {
+    /// PrepProposObj.Init
+    pub fn new(lab_nr: i32, sentence: Frm, pos: Position, kind: PropositionKind) -> PrepPropos {
+        PrepPropos {
+            lab_nr,
+            sentence,
+            pos,
+            kind,
+        }
+    }
+}
+
+/// gUndefinedLab
+pub const UNDEFINED_LAB: i32 = -1;
+
+/// MPropList: the accessible propositions in their order; `labeled[i]`
+/// is the index in `items` of the proposition with the label i
+/// (gUndefinedLab for the 0th and for the reserved labels of blocks).
+#[derive(Debug)]
+pub struct PropList {
+    pub items: Vec<PrepPropos>,
+    pub labeled: Vec<i32>,
+    /// gIncorrectProp
+    incorrect: PrepPropos,
+}
+
+impl Default for PropList {
+    fn default() -> Self {
+        PropList::new()
+    }
+}
+
+impl PropList {
+    /// MPropList.Init
+    pub fn new() -> PropList {
+        PropList {
+            items: Vec::new(),
+            labeled: vec![UNDEFINED_LAB],
+            incorrect: PrepPropos::new(
+                0,
+                new_incor_frm(),
+                Position { line: 0, col: 0 },
+                PropositionKind::Unknown,
+            ),
+        }
+    }
+
+    /// Count
+    pub fn count(&self) -> i32 {
+        self.items.len() as i32
+    }
+
+    /// InsertUnlabeled
+    pub fn insert_unlabeled(&mut self, p: PrepPropos) {
+        self.items.push(p);
+    }
+
+    /// InsertLabeled
+    pub fn insert_labeled(&mut self, p: PrepPropos) {
+        self.insert_unlabeled(p);
+        self.labeled.push(self.count() - 1);
+    }
+
+    /// SkipBlockLabel
+    pub fn skip_block_label(&mut self) {
+        self.labeled.push(UNDEFINED_LAB);
+    }
+
+    /// ExtractCurrent
+    pub fn extract_current(&mut self) -> PrepPropos {
+        let p = self.items.pop().expect("MList.At: index out of range (RunError 213)");
+        if *self.labeled.last().expect("IntSequence.Value: index out of range") == self.count() {
+            self.labeled.pop();
+        }
+        p
+    }
+
+    /// GetByOrder (MList.At)
+    fn get_by_order(&self, i: i32) -> &PrepPropos {
+        usize::try_from(i)
+            .ok()
+            .and_then(|i| self.items.get(i))
+            .expect("MList.At: index out of range (RunError 213)")
+    }
+
+    /// GetLabeled
+    pub fn get_labeled(&self, lab: i32) -> &PrepPropos {
+        if lab == 0 {
+            return &self.incorrect;
+        }
+        let i = usize::try_from(lab)
+            .ok()
+            .and_then(|i| self.labeled.get(i))
+            .expect("IntSequence.Value: index out of range");
+        self.get_by_order(*i)
+    }
+
+    /// GetLastLab
+    pub fn get_last_lab(&self) -> i32 {
+        self.labeled.len() as i32 - 1
+    }
+
+    /// GetPrevProp
+    pub fn get_prev_prop(&self) -> &PrepPropos {
+        self.get_by_order(self.count() - 2)
+    }
+
+    /// GetCurrProp
+    pub fn get_curr_prop(&self) -> &PrepPropos {
+        self.get_by_order(self.count() - 1)
+    }
+
+    /// FreePropsAndLabs: the propositions from `index` and the labels
+    /// from `lab` are dropped (Labeled.fCount := aLab)
+    pub fn free_props_and_labs(&mut self, index: i32, lab: i32) {
+        free_items_from(&mut self.items, index);
+        let lab = usize::try_from(lab).expect("FreePropsAndLabs: negative label count");
+        assert!(lab <= self.labeled.len(), "FreePropsAndLabs: Labeled.fCount enlarged");
+        self.labeled.truncate(lab);
+    }
+}
+
+/// MList.FreeItemsFrom: disposes the items from `index` on
+pub fn free_items_from<T>(v: &mut Vec<T>, index: i32) {
+    let index = usize::try_from(index).expect("FreeItemsFrom: negative index");
+    assert!(index <= v.len(), "FreeItemsFrom: index out of range");
+    v.truncate(index);
+}

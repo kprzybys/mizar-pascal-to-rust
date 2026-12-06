@@ -1,0 +1,7 @@
+# Articles skipped by run_chktest.sh (one per line, '#' starts a comment).
+# They stay covered by the verifier's file-level golden master.
+#
+# xprimet1: theses are disjunctions of 100+ equalities (p = 191 or p = 193 ...);
+#   the PT mutation turns such a thesis into a premise with 100+ disjuncts,
+#   each checked separately, so chktest needs > 2 h (verifier: ~250 s).
+xprimet1

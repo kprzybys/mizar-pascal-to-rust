@@ -16,8 +16,13 @@ FPCOBJ=obj
 # Path to Mizar units
 MIZ_UNITS =base kernel usrtools libtools addtools 
 
+# Rust libraries linked into the Pascal units (rust/, see base/numbers.pas)
+RUSTDIR=$(MIZSRC)/rust
+RUSTLIB=$(RUSTDIR)/target/release
+CARGO = cargo build --release --locked -j 8
+
 # Compilers
-FPC = fpc -Sdg -FE$(FPCBIN) -FU$(FPCOBJ) \
+FPC = fpc -Sdg -FE$(FPCBIN) -FU$(FPCOBJ) -Fl$(RUSTLIB) \
 	$(addprefix -Fu$(MIZSRC)/,$(MIZ_UNITS)) 
 
 FPCFLAGS =
@@ -39,10 +44,14 @@ KERNEL_EXE = $(basename $(KERNELDPR))
 LIB_EXE = $(basename $(LIBDPR))
 USR_EXE = $(basename $(USRDPR))
 
-.PHONY: all
-all: dirs fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
+.PHONY: all rust
+all: dirs rust fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
+
+rust:
+	cd $(RUSTDIR) && $(CARGO)
 
 clean: fpc_clean
+	cd $(RUSTDIR) && cargo clean
 fpc_clean: fpc_obj_clean fpc_bin_clean
 
 dirs:

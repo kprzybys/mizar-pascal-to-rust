@@ -10,9 +10,7 @@ interface
 
 uses errhan,mizprep;
 
-procedure MSMVerifyArticle(const aProgName: string; aError: ErrorReport
-{$IFNDEF PDEBUG} {$IFNDEF ADEBUG}; aChecker: Procedure0{$ENDIF} {$ENDIF}
- );
+procedure MSMVerifyArticle(const aProgName: string; aError: ErrorReport);
 
 procedure ReviewArticle(const aName:string; aChkInf: Procedure0; aPBloc: MizPBlockPtr);
 
@@ -22,9 +20,9 @@ implementation
 
 uses
   mizenv,pcmizver,monitor,mconsole,mtime,_formats, parser, mscanner,
-  parseraddition, wsmarticle ,first_identification, trans2analyzer
-  {$IFNDEF PDEBUG}, analyzer
-   {$IFNDEF ADEBUG}, prepobj, prephan,  schemes
+  parseraddition, wsmarticle, rsparser, first_identification, trans2analyzer
+  {$IFNDEF PDEBUG}, rsanalyzer
+   {$IFNDEF ADEBUG}, prepobj, prephan,  schemes, rschecker
    {$ENDIF}
   {$ENDIF}
   {$IFDEF MDEBUG} ,info {$ENDIF};
@@ -97,17 +95,10 @@ begin
   if not CheckerOnly then
    begin
     InitPass('Parser  ');
-    FileExam(EnvFileName+'.dct');
-    InitScanning(MizFileName+ArticleExt,EnvFileName);
-    InitWSMizarArticle;
-    Parse;
-    gFormatsColl.StoreFormats(EnvFileName+'.frx');
-    gFormatsColl.Done;
-    FinishScanning;
-    Write_WSMizArticle(gWSTextProper,EnvFileName+'.wsx');
+    ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
     FollowingPass('MSM     ');
-    MSMAnalyzer;
-    Transfer2Analyzer;
+    MSMArticle;
+    TransferToAnalyzer;
    end;
   {$IFNDEF PDEBUG}
   if not ParserOnly then
@@ -116,8 +107,7 @@ begin
     if not CheckerOnly then
      begin
       FollowingPass('Analyzer');
-      Analyze;
-      DisposeAnalyze;
+      AnalyzeArticle;
      end;
 {------------------ Checker ------------------------}
     {$IFNDEF ADEBUG}
@@ -126,10 +116,7 @@ begin
       if CheckerOnly then
        InitPass('Checker ')
       else FollowingPass('Checker ');
-      ChkInference:=aChecker;
-      gPrBlockPtr:=new(MizPBlockPtr,Init(blMain));
-      MizPBlockPtr(gPrBlockPtr)^.InitPrepData;
-      Prepare;
+      CheckArticle;
      end;
     {$ENDIF}
    end;
@@ -150,21 +137,13 @@ begin
  OpenErrors(MizFileName);
 
  InitDisplayLine('Parser  ');
- FileExam(EnvFileName+'.dct');
- InitScanning(MizFileName+ArticleExt,EnvFileName);
- InitWSMizarArticle;
- Parse;
- gFormatsColl.StoreFormats(EnvFileName+'.frx');
- gFormatsColl.Done;
- FinishScanning;
- Write_WSMizArticle(gWSTextProper,EnvFileName+'.wsx');
+ ParseArticle(EnvFileName+'.frx',EnvFileName+'.wsx');
  InitDisplayLine('MSM     ');
- MSMAnalyzer;
- Transfer2Analyzer;
+ MSMArticle;
+ TransferToAnalyzer;
 
  InitDisplayLine('Analyser');
- Analyze;
- DisposeAnalyze;
+ AnalyzeArticle;
  DisplayLine(CurPos.Line,ErrorNbr);
  CurPos.Line:=1;
 

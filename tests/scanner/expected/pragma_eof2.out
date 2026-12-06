@@ -1,0 +1,20 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 73 3 4 1 x
+T 61 1 4 3 =
+T 73 4 4 5 y
+T 59 0 4 6 ;
+T 32 0 5 1 $EOF and more text
+T 33 0 5 1 ::$EOF and more text 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="PRAGMA_EOF2" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="x"/>
+ <Symbol kind="I" nr="4" name="y"/>
+</Symbols>

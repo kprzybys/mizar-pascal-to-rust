@@ -1,0 +1,17 @@
+[package]
+name = "mizar-ffi"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The one static library the Pascal programs link: the C interfaces of the ported modules"
+
+[dependencies]
+mizar-kernel = { path = "../mizar-kernel" }
+mizar-numbers = { path = "../mizar-numbers" }
+mizar-parser = { path = "../mizar-parser" }
+mizar-scanner = { path = "../mizar-scanner" }
+
+[lib]
+# A single static library: two Rust static libraries in one program would
+# each carry the Rust standard library.
+crate-type = ["staticlib"]

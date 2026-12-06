@@ -1,0 +1,5 @@
+environ
+ vocabularies TEST;
+begin
+reserve x,y for set;
+theorem T1: x = y implies y = x;

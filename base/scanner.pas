@@ -40,47 +40,22 @@ type
     constructor Init(aKind:char; aNr:integer; const aSpelling: string; const aPos: Position);
  end;
 
- MTokeniser = object(MTokenObj)
-
-     fPhrase: string;
-     fPhrasePos: Position;
-
-     fTokensBuf: MCollection;
-
-     fTokens,fIdents: TokensCollection;
-
-    constructor Init;
-    destructor Done; virtual;
-
-    procedure SliceIt; virtual;
-    procedure GetToken; virtual;
-
-    procedure GetPhrase;  virtual;
-    function EndOfText: boolean; virtual;
-
-    function IsIdentifierLetter(ch: char): boolean; virtual;
-    function IsIdentifierFirstLetter(ch: char): boolean; virtual;
-
-    function Spelling(const aToken: LexemRec): string; virtual;
-
- end;
-
+ // The scanner. The tokenising is done in Rust (rust/mizar-scanner, a
+ // line-by-line port); this object keeps the interface the rest of Mizar
+ // uses: the current token (fLexem, fStr, fPos), Allowed, read by the Rust
+ // scanner at every GetToken, and fIdents, the identifiers met so far.
  MScannPtr = ^MScannObj;
- MScannObj = object(MTokeniser)
+ MScannObj = object(MTokenObj)
     Allowed: ASCIIArr;
-     fSourceBuff: pointer;
-     fSourceBuffSize: word;
-     fSourceFile: text;
-     fCurrentLine: string;
-//     fVirtualEOF: boolean;
+     fIdents: TokensCollection;
+     fScanner: pointer;
 
     constructor InitScanning(const aFileName,aDctFileName:string);
     destructor Done; virtual;
 
-    procedure GetPhrase; virtual;
-    procedure ProcessComment(fLine, fStart: integer; cmt: string); virtual;
-    function EndOfText: boolean; virtual;
-
+    procedure GetToken; virtual;
+    // Only kept for the descendants that override it: the Rust scanner
+    // consults Allowed, which is what this returns.
     function IsIdentifierLetter(ch: char): boolean; virtual;
  end;
 
@@ -207,332 +182,77 @@ begin
  fPos:=aPos;
 end;
 
-const
- Numeral = 'N';
- Identifier = 'I';
- ErrorSymbol = '?';
- EOT = '!';
+{$linklib mizar_ffi}
+{$linklib gcc_s}
+{$linklib util}
+{$linklib rt}
+{$linklib pthread}
+{$linklib m}
+{$linklib dl}
+{$linklib c}
 
-function MTokeniser.Spelling(const aToken: LexemRec): string;
- var i: integer; s: string;
-begin Spelling:='';
- if aToken.Kind = Numeral then
-  begin
-   Str(aToken.Nr,s);
-   Spelling:=s;
-  end else
- if aToken.Kind = Identifier then
-  begin
-   for i:=0 to fIdents.Count-1 do
-    with TokenPtr(fIdents.Items^[i])^ do
-     if fLexem.Nr = aToken.Nr then
-      begin Spelling:=fStr; exit end;
-  end
- else
-  begin
-   for i:=0 to fTokens.Count-1 do
-    with TokenPtr(fTokens.Items^[i])^ do
-     if (fLexem.Kind = aToken.Kind) and (fLexem.Nr = aToken.Nr) then
-      begin Spelling:=fStr; exit end;
-  end;
-end;
+// rust/mizar-scanner/src/ffi.rs
+type
+ MzToken = record
+   Kind: byte;
+   Nr, Line, Col: longint;
+   Spelling: PAnsiChar;
+   Len: longint;
+ end;
 
-constructor MTokeniser.Init;
+function mz_scan_open(aSource, aDct: PAnsiChar; aLongLines: byte): pointer; cdecl; external;
+procedure mz_scan_close(aScanner: pointer); cdecl; external;
+procedure mz_scan_next(aScanner: pointer; aAllowed: pointer); cdecl; external;
+procedure mz_scan_token(aScanner: pointer; var aToken: MzToken); cdecl; external;
+function mz_scan_ident_count(aScanner: pointer): longint; cdecl; external;
+procedure mz_scan_ident(aScanner: pointer; aIndex: longint; var aToken: MzToken); cdecl; external;
+
+// Copies the current token and the identifiers met since the last call.
+procedure ReadScanner(var aScan: MScannObj);
+ var lToken: MzToken; s: string;
 begin
- fPos.Line:=0;
- fLexem.Kind:=' ';
- fPhrase:='  ';
- fPhrasePos.Line:=0;
- fPhrasePos.Col:=0;
- fTokensBuf.Init(80,8);
- fTokens.Init(0);
- fIdents.Init(100);
-end;
-
-destructor MTokeniser.Done;
-begin
- fPhrase:='';
- fTokensBuf.Done;
- fTokens.Done;
- fIdents.Done;
-end;
-
-procedure MTokeniser.SliceIt;
-var
-  lCurrChar,EndOfPhrase, lIndex, EndOfSymbol, EndOfIdent, IdentLength,
-  lToken, lFailed, I: integer;
-  lNumber,J: Int64;
-  FoundToken, lIdent: TokenPtr;
-  lSpelling: string;
-  lPos:Position;
-begin
- mizassert(2333,fTokensBuf.Count=0);
- lCurrChar:=1;
- lPos:=fPhrasePos;
- if (lPos.Col = 1) and (Pos('::$',fPhrase) = 1) then
-  begin
-   fTokensBuf.Insert(new(MTokenPtr,Init(' ',0,
-                      copy(fPhrase,3,length(fPhrase)-3),lPos)));
-   if copy(fPhrase,1,6)='::$EOF' then
-    fTokensBuf.Insert(new(MTokenPtr,Init(EOT,0,fPhrase,lPos)));
-   exit
-  end;
- while fPhrase[lCurrChar]<>' ' do
+ with aScan do
  begin
-   EndOfIdent:=lCurrChar;
-   { 1. proba wyznaczenia identyfikatora }
-   if IsIdentifierFirstLetter(fPhrase[EndOfIdent]) then
-    while (EndOfIdent< length(fPhrase)) and
-     IsIdentifierLetter(fPhrase[EndOfIdent]) do inc(EndOfIdent);
-   IdentLength:=EndOfIdent-lCurrChar;
-   if fPhrase[EndOfIdent] <= chr(31) then
-    begin lPos.Col:=fPhrasePos.Col+EndOfIdent-1;
-     if fPhrase[EndOfIdent] = chr(30) then
-      fTokensBuf.Insert(new(MTokenPtr,Init(ErrorSymbol,200,'',lPos)))
-     else
-      fTokensBuf.Insert(new(MTokenPtr,Init(ErrorSymbol,201,'',lPos)));
-     lCurrChar:=EndOfIdent+1;
-     continue;
-    end;
-   dec(EndOfIdent);
-   { 2. proba znalezienia symbolu slownikowego }
-   EndOfPhrase:=lCurrChar; FoundToken:=nil;
-   EndOfSymbol:=EndOfPhrase-1; { inicjalizowany dla porownania }
-   { indeks poczateku listy symboli zaczynajacych sie na dana litere
-     Symbole sa posortowane leksykograficznie
-   }
-   lToken:=fTokens.fFirstChar[fPhrase[EndOfPhrase]];
-   inc(EndOfPhrase);
-   if (lToken >= 0) then
-   with fTokens do
-    begin
-     lIndex:=2;
-     repeat
-      if lIndex>length(TokenPtr(Items^[fIndex^[lToken]])^.fStr) then
-       begin
-        FoundToken:=Items^[fIndex^[lToken]];
-        EndOfSymbol:=EndOfPhrase-1;
-       end;
-      if fPhrase[EndOfPhrase] = ' ' then break;
-      if (lIndex<=length(TokenPtr(Items^[fIndex^[lToken]])^.fStr)) and
-         (TokenPtr(Items^[fIndex^[lToken]])^.fStr[lIndex] = fPhrase[EndOfPhrase])
-       then
-       begin
-        inc(lIndex);
-        inc(EndOfPhrase)
-       end
-      else if (lToken < Count-1) then
-        begin
-         if (copy(TokenPtr(Items^[fIndex^[lToken]])^.fStr,1,lIndex-1)=
-             copy(TokenPtr(Items^[fIndex^[lToken+1]])^.fStr,1,lIndex-1))
-         then inc(lToken)
-         else break;
-        end
-      else break;
-     until false;
-    end;
-   if EndOfSymbol < EndOfIdent then
-    begin
-     { sprawdzenie czy idntyfikator nie jest liczba }
-     lSpelling:=copy(fPhrase,lCurrChar,IdentLength);
-     lPos.Col:=fPhrasePos.Col+EndOfIdent-1;
-     if (ord(fPhrase[lCurrChar])>ord('0')) and
-        (ord(fPhrase[lCurrChar])<=ord('9')) then
-      begin
-       lFailed:=0;
-       for I:=1 to IdentLength-1 do
-        if (ord(fPhrase[lCurrChar+I])<ord('0')) or
-           (ord(fPhrase[lCurrChar+I])>ord('9')) then
-         begin
-          lFailed:=I+1;
-          break;
-         end;
-       if lFailed=0 then
-        begin
-         if IdentLength > length(IntToStr(MaxConstInt)) then
-          begin
-           fTokensBuf.Insert(new(MTokenPtr,Init(ErrorSymbol,202,lSpelling,lPos)));
-           lCurrChar:=EndOfIdent+1;
-           continue;
-          end;
-         lNumber:=0;
-         J:=1;
-         for I:=IdentLength-1 downto 0 do
-          begin
-           lNumber:=lNumber+(ord(fPhrase[lCurrChar+I])-ord('0'))*J;
-           J:=J*10;
-          end;
-         if lNumber > MaxConstInt then
-          begin
-           fTokensBuf.Insert(new(MTokenPtr,Init(ErrorSymbol,202,lSpelling,lPos)));
-           lCurrChar:=EndOfIdent+1;
-           continue;
-          end;
-         fTokensBuf.Insert(new(MTokenPtr,Init(Numeral,lNumber,lSpelling,lPos)));
-         lCurrChar:=EndOfIdent+1;
-         continue;
-        end;
-      end;
-     lIdent:=new(TokenPtr,Init(Identifier,fIdents.Count+1,lSpelling));
-     if fIdents.Search(lIdent,I)
-      then dispose(lIdent,Done)
-      else fIdents.Insert(lIdent);
-     fTokensBuf.Insert(new(MTokenPtr,
-         Init(Identifier,TokenPtr(fIdents.Items^[I])^.fLexem.Nr,lSpelling,lPos)));
-     lCurrChar:=EndOfIdent+1;
-     continue;
-    end;
-   if FoundToken <> nil then
-   with FoundToken^ do
-    begin
-     lPos.Col:=fPhrasePos.Col+EndOfSymbol-1;
-     fTokensBuf.Insert(new(MTokenPtr,Init(fLexem.Kind,fLexem.Nr,fStr,lPos)));
-     lCurrChar:=EndOfSymbol+1;
-     continue;
-    end;
-   lPos.Col:=fPhrasePos.Col+lCurrChar-1;
-   fTokensBuf.Insert(new(MTokenPtr,Init(ErrorSymbol,203,fPhrase[lCurrChar],lPos)));
-   inc(lCurrChar);
+  mz_scan_token(fScanner,lToken);
+  fLexem.Kind:=char(lToken.Kind);
+  fLexem.Nr:=lToken.Nr;
+  SetString(fStr,lToken.Spelling,lToken.Len);
+  fPos.Line:=lToken.Line;
+  fPos.Col:=lToken.Col;
+  while fIdents.Count < mz_scan_ident_count(fScanner) do
+   begin
+    mz_scan_ident(fScanner,fIdents.Count,lToken);
+    SetString(s,lToken.Spelling,lToken.Len);
+    fIdents.Insert(new(TokenPtr,Init(char(lToken.Kind),lToken.Nr,s)));
+   end;
  end;
 end;
 
-procedure MTokeniser.GetPhrase;
-begin Abstract1; end;
-
-function MTokeniser.EndOfText: boolean;
-begin Abstract1; EndOfText:= false; end;
-
-function MTokeniser.IsIdentifierLetter(ch: char): boolean;
-begin Abstract1; IsIdentifierLetter:= false; end;
-
-procedure MTokeniser.GetToken;
+constructor MScannObj.InitScanning(const aFileName,aDctFileName:string);
 begin
- if fLexem.Kind = EOT then exit;
- if fTokensBuf.Count > 0 then
-  begin
-   fLexem:=MTokenPtr(fTokensBuf.Items^[0])^.fLexem;
-   fStr:=MTokenPtr(fTokensBuf.Items^[0])^.fStr;
-   fPos:=MTokenPtr(fTokensBuf.Items^[0])^.fPos;
-   fTokensBuf.AtFree(0);
-   exit;
-  end;
- GetPhrase;
- if EndOfText then
-  begin fLexem.Kind:=EOT;
-   fStr:='';
-   fPos:=fPhrasePos;
-   inc(fPos.Col);
-   exit;
-  end;
- SliceIt;
- fLexem:=MTokenPtr(fTokensBuf.Items^[0])^.fLexem;
- fStr:=MTokenPtr(fTokensBuf.Items^[0])^.fStr;
- fPos:=MTokenPtr(fTokensBuf.Items^[0])^.fPos;
- fTokensBuf.AtFree(0);
+ Allowed:=DefaultAllowed;
+ fIdents.Init(100);
+ fScanner:=mz_scan_open(PAnsiChar(aFileName),PAnsiChar(aDctFileName+'.dct'),ord(LongLines));
+ if fScanner = nil then RunError(2); { File not found, as reset did }
+ ReadScanner(self);
 end;
 
-function MTokeniser.IsIdentifierFirstLetter(ch: char): boolean;
+destructor MScannObj.Done;
 begin
- IsIdentifierFirstLetter:=IsIdentifierLetter(ch);
+ mz_scan_close(fScanner);
+ fIdents.Done;
+ inherited Done;
 end;
 
-procedure MScannObj.GetPhrase;
- const
-  Prohibited: ASCIIArr =
-   (1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
-    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1);
- var i,k: integer;
+procedure MScannObj.GetToken;
 begin
- fPhrasePos.Col:=fPhrasePos.Col+length(fPhrase)-1;
- { uzyskanie pierwszego znaczacego znaku }
- while fCurrentLine[fPhrasePos.Col] = ' ' do
-  begin
-   if fPhrasePos.Col >= length(fCurrentLine) then
-    begin
-     if EndOfText then exit;
-     inc(fPos.Line);
-     inc(fPhrasePos.Line);
-     readln(fSourceFile,fCurrentLine);
-     k:=Pos('::$',fCurrentLine);
-     if (k = 1) then
-      begin
-       ProcessComment(fPhrasePos.Line, 1, copy(fCurrentLine, 1, length(fCurrentLine)));
-       k:=length(fCurrentLine);
-       while (k > 0) and (fCurrentLine[k] = ' ') do dec(k);
-       delete(fCurrentLine,k+1,length(fCurrentLine));
-       fCurrentLine:=fCurrentLine+' ';
-       fPhrase:=Copy(fCurrentLine,1,length(fCurrentLine));
-       fPhrasePos.Col:=1;
-       fPos.Col:=0;
-       exit
-      end;
-     k:=Pos('::',fCurrentLine);
-     if (k <> 0) then
-      begin
-       ProcessComment(fPhrasePos.Line, k, copy(fCurrentLine, k, length(fCurrentLine)));
-       delete(fCurrentLine,k+1,length(fCurrentLine));
-       fCurrentLine[k]:=' ';
-      end;
-     k:=length(fCurrentLine);
-     while (k > 0) and (fCurrentLine[k] = ' ') do dec(k);
-     delete(fCurrentLine,k+1,length(fCurrentLine));
-     for k:=1 to length(fCurrentLine)-1 do
-      if Prohibited[fCurrentLine[k]]>0 then fCurrentLine[k]:=chr(31);
-     fCurrentLine:=fCurrentLine+' ';
-     if not LongLines then
-     if length(fCurrentLine) > MaxLineLength then
-      begin delete(fCurrentLine,MaxLineLength+1,length(fCurrentLine));
-       fCurrentLine[MaxLineLength-1]:=chr(30); fCurrentLine[MaxLineLength]:=' ';
-      end;
-     fPhrasePos.Col:=0;
-     fPos.Col:=0;
-    end;
-   inc(fPhrasePos.Col);
-  end;
- for i:=fPhrasePos.Col to length(fCurrentLine) do
-  if fCurrentLine[i] =  ' ' then break;
- fPhrase:=Copy(fCurrentLine,fPhrasePos.Col,i-fPhrasePos.Col+1);
-end;
-
-procedure MScannObj.ProcessComment(fLine, fStart: integer; cmt: string);
-begin end;
-
-function MScannObj.EndOfText: boolean;
-begin
- EndOfText := (fPhrasePos.Col >= length(fCurrentLine)) and eof(fSourceFile);
+ mz_scan_next(fScanner,@Allowed);
+ ReadScanner(self);
 end;
 
 function MScannObj.IsIdentifierLetter(ch: char): boolean;
 begin
  IsIdentifierLetter:=Allowed[ch]<>0;
-end;
-
-constructor MScannObj.InitScanning(const aFileName,aDctFileName:string);
-begin
- inherited Init;
- Allowed:=DefaultAllowed;
- fTokens.LoadDct(aDctFileName);
- assign(fSourceFile,aFileName);
- fSourceBuffSize:=$4000;
- getmem(fSourceBuff,fSourceBuffSize);
- settextbuf(fSourceFile,fSourceBuff^,$4000);
- reset(fSourceFile);
- fCurrentLine:=' ';
- GetToken;
-end;
-
-destructor MScannObj.Done;
-begin 
- close(fSourceFile);
- FreeMem(fSourceBuff,fSourceBuffSize);
- fCurrentLine:='';
- inherited Done;
 end;
 
 end.

@@ -1,0 +1,15 @@
+environ
+ vocabularies TEST;
+begin
+:: a whole line comment
+x = y; :: trailing comment
+x:: no space
+  :: indented comment
+::$N pragma one
+::$C   pragma with trailing spaces   
+::$
+x ::$N not at column one
+ ::$N indented pragma
+a :::: b
+: :: x
+y;

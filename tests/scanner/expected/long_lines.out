@@ -1,0 +1,78 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 73 3 4 79 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+E 5 79 200
+T 63 200 5 79 
+E 6 79 200
+T 63 200 6 79 
+T 73 4 7 1 a
+T 61 1 7 3 =
+T 73 5 7 5 b
+T 59 0 7 6 ;
+T 73 4 7 8 a
+T 61 1 7 10 =
+T 73 5 7 12 b
+T 59 0 7 13 ;
+T 73 4 7 15 a
+T 61 1 7 17 =
+T 73 5 7 19 b
+T 59 0 7 20 ;
+T 73 4 7 22 a
+T 61 1 7 24 =
+T 73 5 7 26 b
+T 59 0 7 27 ;
+T 73 4 7 29 a
+T 61 1 7 31 =
+T 73 5 7 33 b
+T 59 0 7 34 ;
+T 73 4 7 36 a
+T 61 1 7 38 =
+T 73 5 7 40 b
+T 59 0 7 41 ;
+T 73 4 7 43 a
+T 61 1 7 45 =
+T 73 5 7 47 b
+T 59 0 7 48 ;
+T 73 4 7 50 a
+T 61 1 7 52 =
+T 73 5 7 54 b
+T 59 0 7 55 ;
+T 73 4 7 57 a
+T 61 1 7 59 =
+T 73 5 7 61 b
+T 59 0 7 62 ;
+T 73 4 7 64 a
+T 61 1 7 66 =
+T 73 5 7 68 b
+T 59 0 7 69 ;
+T 73 4 7 71 a
+T 61 1 7 73 =
+T 73 5 7 75 b
+T 59 0 7 76 ;
+E 7 79 200
+T 63 200 7 79 
+E 8 79 200
+T 63 200 8 79 
+E 9 79 200
+T 63 200 9 79 
+E 10 79 200
+T 63 200 10 79 
+T 73 6 11 70 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+T 73 7 12 4 last
+T 59 0 12 5 ;
+T 33 0 12 7 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="LONG_LINES" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"/>
+ <Symbol kind="I" nr="4" name="a"/>
+ <Symbol kind="I" nr="5" name="b"/>
+ <Symbol kind="I" nr="6" name="nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"/>
+ <Symbol kind="I" nr="7" name="last"/>
+</Symbols>

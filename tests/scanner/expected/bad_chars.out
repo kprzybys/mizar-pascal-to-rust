@@ -1,0 +1,62 @@
+T 176 0 1 7 environ
+T 73 1 2 13 vocabularies
+T 73 2 2 18 TEST
+T 59 0 2 19 ;
+T 178 0 3 5 begin
+T 63 201 4 2 
+T 73 3 4 3 y
+T 73 4 5 1 a
+T 61 1 5 3 =
+T 73 5 5 5 b
+T 59 0 5 6 ;
+T 73 6 6 1 c
+T 61 1 6 3 =
+T 73 7 6 5 d
+T 59 0 6 6 ;
+T 63 201 7 1 
+T 63 201 7 3 
+T 73 8 7 7 caf
+T 63 203 7 8 é
+T 63 201 8 2 
+T 73 3 8 3 y
+T 63 201 8 5 
+T 73 9 8 7 z
+T 63 203 9 1 ~
+T 63 203 9 3 `
+T 63 203 9 5 @
+T 63 203 9 7 ?
+T 63 203 9 9 !
+T 63 203 9 11 %
+T 73 10 10 1 x
+T 63 203 10 2 ~
+T 73 3 10 3 y
+T 73 4 10 5 a
+T 63 203 10 6 @
+T 73 5 10 7 b
+T 63 201 11 1 
+T 63 201 11 3 
+T 62 0 11 7 end
+T 63 201 12 1 
+T 73 11 12 7 indent
+T 73 12 13 8 trailing
+T 63 201 13 13 
+T 73 10 14 1 x
+T 63 203 14 2 ÿ
+T 33 203 14 4 
+RC 0
+IDX
+<?xml version="1.0"?>
+<Symbols aid="BAD_CHARS" mizfiles="MIZFILES/">
+ <Symbol kind="I" nr="1" name="vocabularies"/>
+ <Symbol kind="I" nr="2" name="TEST"/>
+ <Symbol kind="I" nr="3" name="y"/>
+ <Symbol kind="I" nr="4" name="a"/>
+ <Symbol kind="I" nr="5" name="b"/>
+ <Symbol kind="I" nr="6" name="c"/>
+ <Symbol kind="I" nr="7" name="d"/>
+ <Symbol kind="I" nr="8" name="caf"/>
+ <Symbol kind="I" nr="9" name="z"/>
+ <Symbol kind="I" nr="10" name="x"/>
+ <Symbol kind="I" nr="11" name="indent"/>
+ <Symbol kind="I" nr="12" name="trailing"/>
+</Symbols>

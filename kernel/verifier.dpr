@@ -9,12 +9,9 @@
 {$ENDIF}
 program MizarVerifier;
 
-uses errhan,verfinit
-{$IFNDEF PDEBUG}{$IFNDEF ADEBUG},mizprep{$ENDIF} {$ENDIF};
+uses errhan,verfinit;
 
 begin
- MSMVerifyArticle('Verifier based on More Strict Mizar Processor', VerifierError
- {$IFNDEF PDEBUG} {$IFNDEF ADEBUG},ClassicalChecker{$ENDIF} {$ENDIF}
- );
+ MSMVerifyArticle('Verifier based on More Strict Mizar Processor', VerifierError);
 end.
 

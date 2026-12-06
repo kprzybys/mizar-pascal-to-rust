@@ -28,3 +28,15 @@ The source code can be compiled with Free Pascal Compiler (https://www.freepasca
 | [mizar-lean-translator](https://github.com/kprzybys/mizar-lean-translator) | Lean 4 (Mathlib) → Mizar translator in Rust, with automated proving and fidelity tests. |
 | [mizar-pascal-to-rust](https://github.com/kprzybys/mizar-pascal-to-rust) | Fork of [MizarProject/system](https://github.com/MizarProject/system): the official checker ported module by module from Pascal to Rust, each step verified byte for byte on the whole MML. |
 | [mizar-in-rust](https://github.com/kprzybys/mizar-in-rust) (mir) | Clean-room reimplementation of Mizar in Rust from the documentation only: no Pascal sources, no output of the original programs. |
+
+## Building and tests
+
+The system is being migrated to Rust step by step: parts already ported live
+in `rust/` and are linked into the Pascal programs, so the build also needs
+Rust (`cargo`, https://www.rust-lang.org). `make` builds the Rust libraries
+first (`make rust`), then the Pascal programs. The programs then depend on
+the system C library (libc, libm, libgcc_s). This build is set up for Linux.
+
+Tests: `./test.sh` (unit and characterization tests), `cargo test` in `rust/`,
+and the MML golden masters in `tests/mml/` (`run_verifier.sh`,
+`run_chktest.sh`).
