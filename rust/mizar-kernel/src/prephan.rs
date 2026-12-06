@@ -122,7 +122,7 @@ fn definiens_item(sym: u8, redef: bool, expand: bool) -> ItemKind {
         (false, b'R') => ItemKind::DefPred,
         (false, b'K') => ItemKind::DefFunc,
         (false, b'G') => ItemKind::DefStruct,
-        (_, s) => panic!("UnexpectedKind 7005: {}", s as char),
+        (_, s) => panic!("RunTimeError 7005: UnexpectedKind {}", s as char),
     }
 }
 
@@ -298,7 +298,7 @@ impl Prep<'_> {
         self.cur_kind = b'E';
         self.cur_nr = opt_nr(&self.src, AT_NR);
         if !self.block().kind.is_quotable() && self.cur_nr != 0 {
-            panic!("UnexpectedNumber 7005: {}", self.cur_nr);
+            panic!("RunTimeError 7005: UnexpectedNumber {}", self.cur_nr);
         }
         self.process_block_label();
     }

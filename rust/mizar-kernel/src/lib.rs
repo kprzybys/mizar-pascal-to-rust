@@ -96,6 +96,9 @@ pub struct Kernel {
     /// StopOnError (mconsole): errhan's Error halts the program at the
     /// first error; here it panics "StopOnError" after recording it
     pub stop_on_error: bool,
+    /// SwitchOffUnifier (mconsole, the verifier's option -u): Unification
+    /// skips the unifier proper (the pairs of universal formulas)
+    pub switch_off_unifier: bool,
     /// CurPos (errhan), set by InFile.InPos
     pub cur_pos: Position,
     /// InFile (inout): the .par file
@@ -237,6 +240,7 @@ impl Kernel {
             properties_list: Vec::new(),
             err: Errors::default(),
             stop_on_error: false,
+            switch_off_unifier: false,
             cur_pos: Position { line: 1, col: 1 },
             infile: None,
             term_scope: 0,

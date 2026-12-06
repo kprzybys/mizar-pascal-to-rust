@@ -31,7 +31,7 @@ compared with `work/env_golden` using `diff -r`.
 | `formats` | formats.pas | `Out_Format` (on `MizXOutStream`) |
 | `schemhan` | schemhan.pas | `SchRefItem`, `SchemeStateKind` (data only) |
 | `stdprep` | stdprep.pas | `StdBlockObj.InitPrepData`, `InLibraries`, `CollectFuncInTrm`, `CollectConstInEnvConstructors`; the `StdBlockObj`/`StdItemObj` handlers (methods of `Prep`), `FreeConstDef`, `RoundUpFurther` |
-| `mizprep` | mizprep.pas | `MizPBlockObj.InitPrepData` (.ref); the `Checker` trait (`ChkInference`); `FinishSimpleJustification`, `FinishIterEquality`, `Justify`, `SchemeInfer` |
+| `mizprep` | mizprep.pas | `MizPBlockObj.InitPrepData` (.ref); the `Checker` trait (`ChkInference`, `DisplayLine`); `FinishSimpleJustification`, `FinishIterEquality`, `Justify`, `SchemeInfer` (`ClassicalChecker` is in `ffi`) |
 | `prephan` | prephan.pas | `MPrepParser` and `Prepare` (the `Prep` state: block stack, `nLast*`) |
 | `prepobj` | prepobj.pas | `BlockKind`, `ItemKind`, the block and item records |
 | `propcoll` | propcoll.pas | `PropositionKind`, `PrepProposObj`, `MPropList` |
@@ -39,6 +39,7 @@ compared with `work/env_golden` using `diff -r`.
 | `prechecker` | prechecker.pas, ellipses.pas (the checker part) | `PreInstCollection` (`PreInst`, the evaluations as `Eval`), `PreCheck` and what it calls, `ExpandFlexAsTrue/False`, `ExpandFlex` |
 | `checker` | checker.pas | `InferenceChecker` up to the equalizer (the trace of the test driver) |
 | `driver` | verfinit.pas, monitor.pas | the pipeline up to `Analyze` and the run-time error exit, shared by `anadrv` and `chkdump` |
+| `ffi` | (kernel/rsanalyzer.pas, kernel/rschecker.pas) | the C interface the verifier and the exporter call: `mz_analyze*` (the analyzer stage), `mz_check` (the checker stage with `ClassicalChecker`); see "The verifier's checker stage in Rust (step 3)" |
 
 The Pascal globals are the fields of `Kernel` (lib.rs). Procedures that only
 read the constructor tables and `gBuiltIn` take `&Tables`. The `Es*`
@@ -813,3 +814,68 @@ the exit codes equal to work/chk_golden on the 150 articles of
 work/harness/chk_sample_checker.txt and on all 1521 articles of the
 golden (7103640 records; wall time 1 h 48 min, sum of the article times
 13.6 h against 71.8 h of the Pascal golden run).
+
+## The verifier's checker stage in Rust (step 3)
+
+The verifier (kernel/verifier.dpr, `MSMVerifyArticle` of verfinit.pas)
+runs the checker stage in Rust: `CheckArticle` of kernel/rschecker.pas
+replaces `ChkInference:=ClassicalChecker`, the main `MizPBlockObj`, its
+`InitPrepData` and `Prepare`. It calls `ffi::mz_check`, which does what
+`chktest`/`chkdump` do after the analyzer: a fresh `Kernel` (with
+StopOnError, SwitchOffUnifier, CurPos and the two pragma tables from the
+Pascal), `MarkTermsInTTColl` of the main block, `init_prep_data`,
+`prepare` with `ffi::ClassicalChecker` (`inference_checker`, then ErrImm
+of each ChErrNr). The other programs with their own ChkInference and block
+objects (`ReviewArticle`: relprem, chkrprem, relinfer, reliters, and the
+test drivers chkdump/chktest of tests/) keep the Pascal preparator and
+checker, whose sources stay.
+
+As kernel/rsanalyzer.pas:
+- Errors go to `errhan.Error` in the order found. They are handed over
+  (`error_cb`) where the Pascal preparator called `DisplayLine` (the
+  `Checker::display_line` hook: FinishLastItem, KillPBlock, each By and
+  From after the pragma test), then `display_cb` sets CurPos and calls
+  `DisplayLine(CurPos.Line, ErrorNbr)`, so the console shows the same
+  progress as the Pascal; the rest at the end, where CurPos is set as
+  Prepare left it (the "Checker [line *n]" of FinishPass).
+- A run-time error (panic "OverflowError N", "MizAssert N",
+  "RunTimeError N"; any other panic as RunError(216)) ends the program
+  through the panic hook of `mz_check`: the errors not yet handed over go
+  to `error_cb`, then `crash_cb` sets CurPos and calls errhan's procedure
+  (the exit procedure reports N at CurPos and halts with 97/98/99). With
+  StopOnError, `Kernel::error` panics "StopOnError" and `error_cb` (errhan's
+  Error) halts at the first error.
+- FileExam of .ere, .atr, .ecl (Load_EnvConstructors) is done by the
+  Pascal before the call; `mz_check` returns 1 (the Pascal then does
+  RunError(2), as reset did) when MizFileName.ref or .xml cannot be read.
+
+`UnexpectedElem` (iocorrel), `UnexpectedKind`/`UnexpectedNumber` (prephan)
+panic "RunTimeError N: ...", so that the bridges end with RunTimeError N
+as the Pascal does (they are reached only on a broken .xml or environment).
+
+Differences (not on a correct input):
+- A missing .ref with a missing .ere: the Pascal ends with RunError(2) at
+  the reset of .ref, the bridge with FileExam of .ere. A missing .xml: both
+  RunError(2), the bridge before reading the environment.
+- Pascal run-time errors without a Mizar number (an index out of range,
+  RunError(213), a nil pointer, 216 or 217) are all RunError(216) here.
+- Ctrl+C (SIGINT, RunTimeError(1255) from monitor.pas's handler) reports
+  1255 at the CurPos of the last progress point and keeps the errors
+  handed over until then; the errors found since are lost (the Pascal
+  reports each error at once, and its CurPos moves with every element).
+
+Not read from the Pascal: the Rust crates declare no external Pascal
+symbols, so the checker stage cannot see the correl globals (`gSubstTrm`,
+`Instantiation`, `gExactly`, ...) the analyzer leaves; it starts from
+`Kernel::new()`, as `chkdump` and `chktest` did when they were compared
+with the golden masters of the Pascal verifier.
+
+Verified (2026-12-06), build work/newbuild13: `work/harness/regress_2a1.sh`
+(analyzer, exporter, and pattern B: the verifier's .err and exit code on
+the 1862 articles of work/chk_inputs against work/chk_golden_err), and the
+whole MML with tests/mml/run_verifier.sh against work/verifier_golden
+(see the step 3 report for the numbers). The console output (also without
+-q, the carriage-return progress included, times removed), the options
+-s, -u, -c and the crash path (a broken .xml with -c: MizAssert 7506,
+RunTimeError 2037 after two checker errors) equal the Pascal build
+work/newbuild12 on the articles tried.

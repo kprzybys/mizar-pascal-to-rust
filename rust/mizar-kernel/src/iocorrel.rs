@@ -48,7 +48,7 @@ fn x_var_trm_2_el(sort: u8) -> &'static [u8] {
 /// UnexpectedElem
 pub(crate) fn unexpected_elem(el: &[u8], err: i32) -> ! {
     panic!(
-        "UnexpectedElem {}: {}",
+        "RunTimeError {}: UnexpectedElem {}",
         err,
         String::from_utf8_lossy(el)
     )

@@ -1,8 +1,11 @@
 //! C interface for the analyzer stage (kernel/analyzer.pas Analyze, and
 //! the exporter's steps from SaveFormats to SaveProperties of
-//! kernel/extunit.pas), for kernel/rsanalyzer.pas. The analysis is an
+//! kernel/extunit.pas), for kernel/rsanalyzer.pas, and for the checker
+//! stage (the verifier's InitPrepData and Prepare with ClassicalChecker),
+//! for kernel/rschecker.pas. The analysis is an
 //! opaque handle: it writes MizFileName.xml and keeps the errors, in the
-//! order they were found, for the caller to report.
+//! order they were found, for the caller to report. The checker stage is
+//! one call, mz_check, which hands its errors to the caller as it goes.
 //!
 //! The run-time errors of errhan (OverflowError, MizAssert, RunTimeError,
 //! panics "OverflowError N" and so on here) end the Pascal program through
@@ -21,19 +24,25 @@
 //! The files the Pascal checks with FileExam (EnvFileName.ere, .atr, .ecl,
 //! .eno for Analyze, .vcl, .cho, .sgl for the exporter) are checked by the
 //! caller, so that a missing one ends the program as FileExam does; see
-//! mz_analyze_export for .cho and .sgl.
+//! mz_analyze_export for .cho and .sgl. The same holds for mz_check (.ere,
+//! .atr, .ecl of Load_EnvConstructors), with its own panic hook.
 
 use crate::analyzer::Analyzer;
 use crate::iocorrel::OutVrfFile;
+use crate::mizprep::Checker;
+use crate::prephan::prepare;
 use crate::Kernel;
+use mizar_parser::Position;
 use mizar_parser::formats::Formats;
 use std::ffi::{c_char, CStr};
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicUsize, Ordering};
 
 /// Reports one error: line, column, number.
 pub type ErrorCb = extern "C" fn(i32, i32, i32);
 /// Ends the program: exit code, error number, line, column.
 pub type CrashCb = extern "C" fn(i32, i32, i32, i32);
+/// Shows the progress: CurPos (line, column).
+pub type DisplayCb = extern "C" fn(i32, i32);
 
 pub struct Analysis {
     a: Analyzer,
@@ -237,4 +246,130 @@ pub unsafe extern "C" fn mz_analyze_export(
 pub unsafe extern "C" fn mz_analyze_close(a: *mut Analysis) {
     let _ = std::panic::take_hook();
     drop(Box::from_raw(a));
+}
+
+/// The kernel of the checker stage while mz_check runs, for its panic hook
+static CHECKER: AtomicPtr<Kernel> = AtomicPtr::new(std::ptr::null_mut());
+/// How many of its errors were handed to `error_cb`
+static CHECKER_REPORTED: AtomicUsize = AtomicUsize::new(0);
+
+/// The errors of `k` not yet handed to `error_cb`, in order
+fn report_new_errors(k: &Kernel, error_cb: ErrorCb) {
+    let from = CHECKER_REPORTED.load(Ordering::SeqCst);
+    for (pos, e) in &k.err.list[from..] {
+        error_cb(pos.line, pos.col, *e);
+    }
+    CHECKER_REPORTED.store(k.err.list.len(), Ordering::SeqCst);
+}
+
+/// ClassicalChecker (mizprep.pas): InferenceChecker, then ErrImm of each
+/// ChErrNr. Where the preparator shows its progress, the errors found
+/// since are handed to `error_cb` and CurPos to `display_cb`.
+pub struct ClassicalChecker {
+    error_cb: ErrorCb,
+    display_cb: DisplayCb,
+}
+
+impl Checker for ClassicalChecker {
+    fn chk_inference(&mut self, k: &mut Kernel, var_nbr: i32) {
+        for e in k.inference_checker(var_nbr, &mut |_, _| {}, false) {
+            k.err_imm(e);
+        }
+    }
+
+    fn display_line(&mut self, k: &mut Kernel) {
+        report_new_errors(k, self.error_cb);
+        (self.display_cb)(k.cur_pos.line, k.cur_pos.col);
+    }
+}
+
+/// A pragma table (VerifyPragmaIntervals, SchemePragmaIntervals): `n`
+/// pairs (X, Y) at `p`
+///
+/// # Safety
+/// `p` points to 2 * `n` integers (or `n` is 0).
+unsafe fn intervals_arg(p: *const i32, n: i32) -> Vec<(i32, i32)> {
+    if n <= 0 {
+        return Vec::new();
+    }
+    std::slice::from_raw_parts(p, 2 * n as usize).chunks(2).map(|c| (c[0], c[1])).collect()
+}
+
+/// The checker stage of the verifier: what `gPrBlockPtr:=new(MizPBlockPtr,
+/// Init(blMain))`, `MizPBlockPtr(gPrBlockPtr)^.InitPrepData` and `Prepare`
+/// did with ChkInference = ClassicalChecker. Reads MizFileName.ref, the
+/// environment (EnvFileName.*) and MizFileName.xml. `line`/`col` is CurPos
+/// at the start, and CurPos at the end on return; `stop_on_error` and
+/// `switch_off_unifier` are mconsole's StopOnError and SwitchOffUnifier;
+/// the pragma tables are `verify_n` pairs at `verify` and `scheme_n` at
+/// `scheme`. The errors are handed to `error_cb` in the order found: at
+/// the points where the Pascal showed its progress (then `display_cb` gets
+/// CurPos), at the end, and before a crash. 1 if .ref or .xml cannot be
+/// read (nothing done), else 0.
+///
+/// A run-time error ends the program through `crash_cb`, as for
+/// mz_analyze (the errors found so far are handed to `error_cb` first);
+/// with StopOnError, `error_cb` halts at the first error.
+///
+/// # Safety
+/// The strings are NUL-terminated; `line` and `col` are valid; the pragma
+/// tables as in `intervals_arg`.
+#[no_mangle]
+pub unsafe extern "C" fn mz_check(
+    env_file_name: *const c_char,
+    miz_file_name: *const c_char,
+    line: *mut i32,
+    col: *mut i32,
+    stop_on_error: u8,
+    switch_off_unifier: u8,
+    verify: *const i32,
+    verify_n: i32,
+    scheme: *const i32,
+    scheme_n: i32,
+    error_cb: ErrorCb,
+    display_cb: DisplayCb,
+    crash_cb: CrashCb,
+) -> i32 {
+    let env_file_name = str_arg(env_file_name);
+    let miz_file_name = str_arg(miz_file_name);
+    let readable = |ext: &str| std::fs::File::open(format!("{miz_file_name}.{ext}")).is_ok();
+    let Ok(xml) = std::fs::read(format!("{miz_file_name}.xml")) else {
+        return 1;
+    };
+    if !readable("ref") {
+        return 1;
+    }
+    let mut k = Box::new(Kernel::new());
+    k.stop_on_error = stop_on_error != 0;
+    k.switch_off_unifier = switch_off_unifier != 0;
+    k.cur_pos = Position { line: *line, col: *col };
+    k.verify_pragma_intervals = intervals_arg(verify, verify_n);
+    k.scheme_pragma_intervals = intervals_arg(scheme, scheme_n);
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let p = CHECKER.swap(std::ptr::null_mut(), Ordering::SeqCst);
+        if p.is_null() {
+            return default_hook(info);
+        }
+        let (code, nr) = info.payload_as_str().and_then(run_error).unwrap_or((GENERAL_PROTECTION_FAULT, 0));
+        // SAFETY: as in mz_analyze: the kernel lives until mz_check
+        // returns, and crash_cb (or error_cb with StopOnError) ends the
+        // program.
+        let k = unsafe { &*p };
+        report_new_errors(k, error_cb);
+        crash_cb(code, nr, k.cur_pos.line, k.cur_pos.col);
+    }));
+    CHECKER_REPORTED.store(0, Ordering::SeqCst);
+    CHECKER.store(&mut *k, Ordering::SeqCst);
+    // StdBlockObj.Init of the main block: MarkTermsInTTColl
+    k.mark_terms_in_tt_coll();
+    k.init_prep_data(env_file_name, miz_file_name);
+    let mut chk = ClassicalChecker { error_cb, display_cb };
+    prepare(&mut k, &mut chk, xml);
+    CHECKER.store(std::ptr::null_mut(), Ordering::SeqCst);
+    let _ = std::panic::take_hook();
+    report_new_errors(&k, error_cb);
+    *line = k.cur_pos.line;
+    *col = k.cur_pos.col;
+    0
 }

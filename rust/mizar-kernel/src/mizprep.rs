@@ -2,8 +2,9 @@
 //! environment of the checker stage) and the justification of the
 //! inferences by the preparator (MizPItemObj.FinishSimpleJustification,
 //! FinishIterEquality, Justify; ChInferObj.Justify, SchemeInfer,
-//! CollectRefs). The checker itself (ClassicalChecker) is not ported:
-//! the preparator calls it through `Checker::chk_inference`.
+//! CollectRefs). The preparator calls the checker through
+//! `Checker::chk_inference` (the verifier's ClassicalChecker is
+//! `ffi::ClassicalChecker`).
 
 use crate::correl::{copy_term, new_eq_frm, new_neg, CopyCtx};
 use crate::inout::ParInStream;
@@ -19,7 +20,7 @@ use crate::Kernel;
 /// `k.reference`, the first the negated thesis) in a block with
 /// `var_nbr` fixed variables (fBlock^.nVarNbr; FixedVar, InferConstDef
 /// and the rest of the kernel's state in `k`). The verifier's is
-/// ClassicalChecker (not ported yet).
+/// ClassicalChecker (`ffi::ClassicalChecker`).
 pub trait Checker {
     /// ChkInference(fBlock)
     fn chk_inference(&mut self, k: &mut Kernel, var_nbr: i32);
@@ -28,6 +29,11 @@ pub trait Checker {
     /// in the verifier (the test driver chkdump records the scheme
     /// inferences here, as its DumpPItemObj.Justify does).
     fn justify_hook(&mut self, _k: &mut Kernel, _inf: &Inference) {}
+
+    /// DisplayLine(CurPos.Line, ErrorNbr), where the preparator shows its
+    /// progress (FinishLastItem, KillPBlock, each By and From): nothing
+    /// by default (the verifier's bridge shows it on the console).
+    fn display_line(&mut self, _k: &mut Kernel) {}
 }
 
 impl Kernel {
@@ -150,6 +156,8 @@ impl Prep<'_> {
                 if in_intervals(&k.verify_pragma_intervals, inf.pos.line) {
                     return;
                 }
+                self.chk.display_line(self.k);
+                let k = &mut *self.k;
                 k.start_refs();
                 let thesis = new_neg(k.propositions.get_curr_prop().sentence.clone());
                 k.insert_ref(inf.pos, &thesis);
@@ -167,7 +175,9 @@ impl Prep<'_> {
                 if in_intervals(&k.scheme_pragma_intervals, inf.pos.line) {
                     return;
                 }
-                k.scheme_infer(inf);
+                // SchemeInfer begins with DisplayLine
+                self.chk.display_line(self.k);
+                self.k.scheme_infer(inf);
             }
             _ => {}
         }

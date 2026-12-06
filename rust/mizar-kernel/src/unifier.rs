@@ -4,7 +4,7 @@
 //! variables (free variables) with classes of equal terms (Verify, one
 //! formula; Unifiable, a pair, by one resolution step), and so are the
 //! Fraenkel memberships. The CH_REPORT, CHSTAT and MDEBUG blocks are not
-//! ported; SwitchOffUnifier (the option -u) is false.
+//! ported; SwitchOffUnifier (the option -u) is `Kernel::switch_off_unifier`.
 //!
 //! The data of InitUnifier (checker.rs) are `UniTables` (`Kernel::uni`).
 //! The InstCollection constructors are the methods of `Uni`, which holds
@@ -1909,19 +1909,20 @@ impl Kernel {
         }
         l_lat_ovfl = self.pre.lat_ovfl || l_lat_ovfl;
         self.pre.lat_ovfl = false;
-        // (SwitchOffUnifier is false)
-        for ii in 0..univ.len() {
-            for jj in ii..univ.len() {
-                let mut pair = vec![univ[ii].clone()];
-                if jj != ii {
-                    pair.push(univ[jj].clone());
+        if !self.switch_off_unifier {
+            for ii in 0..univ.len() {
+                for jj in ii..univ.len() {
+                    let mut pair = vec![univ[ii].clone()];
+                    if jj != ii {
+                        pair.push(univ[jj].clone());
+                    }
+                    if self.unifiable(&pair) {
+                        self.set_contr(47);
+                        return;
+                    }
+                    l_lat_ovfl = self.pre.lat_ovfl || l_lat_ovfl;
+                    self.pre.lat_ovfl = false;
                 }
-                if self.unifiable(&pair) {
-                    self.set_contr(47);
-                    return;
-                }
-                l_lat_ovfl = self.pre.lat_ovfl || l_lat_ovfl;
-                self.pre.lat_ovfl = false;
             }
         }
         if self.verify_fraenkel_memberships(true) {

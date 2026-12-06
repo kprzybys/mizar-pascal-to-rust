@@ -449,6 +449,7 @@ impl Prep<'_> {
         }
         self.block_mut().items.pop();
         self.k.remove_terms_from_tt_coll();
+        self.chk.display_line(self.k);
     }
 
     /// CreateBlock (StdBlockObj.Init; StartBlock does nothing)
@@ -482,6 +483,7 @@ impl Prep<'_> {
         p.prop_nbr = -1;
         p.lab_nbr = -1;
         self.k.remove_terms_from_tt_coll();
+        self.chk.display_line(self.k);
     }
 
     /// StdBlockObj.FinishBlock
