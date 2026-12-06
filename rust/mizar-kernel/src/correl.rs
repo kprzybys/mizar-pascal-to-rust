@@ -22,6 +22,8 @@ use crate::enums::{
 use crate::lexicon::*;
 use crate::limits::{MAX_ARG_NBR, MAX_ELEM_NBR, MAX_INST_TRM_NBR};
 use crate::Kernel;
+use mizar_numbers::RComplex;
+use mizar_parser::mobjects::NatSet;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -88,7 +90,7 @@ impl Trm {
 
 /// The loop `while fTrm^.TrmSort=ikTrmPrivFunc do if FuncExp is an error
 /// then break else fTrm:=FuncExp`.
-fn skip_priv_func(mut t: &Trm) -> &Trm {
+pub fn skip_priv_func(mut t: &Trm) -> &Trm {
     while t.sort == IK_TRM_PRIV_FUNC {
         if t.func_exp().sort == IK_ERROR {
             break;
@@ -321,6 +323,9 @@ impl Constr {
 pub struct Tables {
     pub constr: [Vec<Constr>; 7],
     pub builtin: [i32; REQUIREMENT_COUNT],
+    /// InferConstDef (correl): the inference constants of the checker
+    /// stage, which EqTrm, EsTrm and CopyTrmType read
+    pub infer_const_def: InferConstDefList,
 }
 
 impl Tables {
@@ -1978,7 +1983,7 @@ pub fn eq_trm(tabs: &Tables, t1: &Trm, t2: &Trm) -> bool {
                 if t1.var_nr() == t2.var_nr() {
                     return true;
                 }
-                panic!("EqTrm: InferConstDef is not loaded in the environment")
+                eq_trm(tabs, &tabs.infer_const(t1.var_nr()).def, &tabs.infer_const(t2.var_nr()).def)
             }
             IK_TRM_FUNCTOR => {
                 let (n1, a1) = tabs.adjust_trm(t1);
@@ -2024,8 +2029,10 @@ pub fn eq_trm(tabs: &Tables, t1: &Trm, t2: &Trm) -> bool {
             IK_TRM_IT | IK_ERROR => true,
             s => panic!("RunTimeError 2050: EqTrm of sort {s}"),
         }
-    } else if t1.sort == IK_TRM_INF_CONST || t2.sort == IK_TRM_INF_CONST {
-        panic!("EqTrm: InferConstDef is not loaded in the environment")
+    } else if t1.sort == IK_TRM_INF_CONST {
+        eq_trm(tabs, &tabs.infer_const(t1.var_nr()).def, t2)
+    } else if t2.sort == IK_TRM_INF_CONST {
+        eq_trm(tabs, t1, &tabs.infer_const(t2.var_nr()).def)
     } else {
         false
     }
@@ -2212,8 +2219,11 @@ pub fn es_trm(tabs: &Tables, subst: &mut Subst, f: &Trm, a: &Trm) -> bool {
             s => panic!("RunTimeError 2104: EsTrm of sort {s}"),
         };
     }
-    if a.sort == IK_TRM_INF_CONST || f.sort == IK_TRM_INF_CONST {
-        panic!("EsTrm: InferConstDef is not loaded in the environment");
+    if a.sort == IK_TRM_INF_CONST {
+        return es_trm(tabs, subst, f, &tabs.infer_const(a.var_nr()).def);
+    }
+    if f.sort == IK_TRM_INF_CONST {
+        return es_trm(tabs, subst, &tabs.infer_const(f.var_nr()).def, a);
     }
     if f.sort == IK_TRM_PRIV_FUNC || a.sort == IK_TRM_PRIV_FUNC {
         let mut f = f;
@@ -2529,7 +2539,7 @@ impl Kernel {
                 within_typ(&mut typ, &mut |v| change_bound(v, bvn));
                 typ
             }
-            IK_TRM_INF_CONST => panic!("CopyTrmType: InferConstDef is not loaded in the environment"),
+            IK_TRM_INF_CONST => self.tabs.infer_const(t.var_nr()).typ.clone(),
             IK_TRM_NUMERAL => self
                 .non_zero_typ
                 .clone()
@@ -3378,7 +3388,7 @@ impl Kernel {
 
     /// The gTrmList/InsertArgument filling of gSubstTrm (and gExactly):
     /// the terms of `list` go to the positions `pos` in order
-    fn insert_arguments(&mut self, list: &[Trm], pos: impl Iterator<Item = usize>, err: i32) {
+    pub fn insert_arguments(&mut self, list: &[Trm], pos: impl Iterator<Item = usize>, err: i32) {
         let mut it = list.iter();
         for p in pos {
             let t = it.next().unwrap_or_else(|| panic!("MizAssert 2537"));
@@ -4208,5 +4218,379 @@ impl Kernel {
             IK_TRM_CHOICE | IK_TRM_FRAENKEL | IK_TRM_IT | IK_ERROR => false,
             s => panic!("RunTimeError 2052: IsSubterm of sort {s}"),
         }
+    }
+}
+
+// ---------------------------------------------------------------------
+// The checker stage (step 2a-1): the inference constants (ConstDefObj,
+// InferConstDef), MLexemAndListList, the expanding copies (CopyExp...),
+// ExpPrivFuncInTrm and the other procedures of correl it reaches
+
+/// ConstDefObj (the items of InferConstDef)
+#[derive(Clone, Debug)]
+pub struct ConstDef {
+    pub def: Trm,
+    /// fEqConst (a NatSet)
+    pub eq_const: NatSet,
+    /// nSetting (-1 by Init)
+    pub setting: i32,
+    pub typ: Typ,
+    pub determined: bool,
+    /// fNumericValue (set only when determined: undefined otherwise in
+    /// Pascal, zero here)
+    pub numeric_value: RComplex,
+}
+
+impl ConstDef {
+    /// ConstDefObj.Init
+    pub fn new(def: Trm, typ: Typ) -> ConstDef {
+        ConstDef {
+            def,
+            eq_const: NatSet::default(),
+            setting: -1,
+            typ,
+            determined: false,
+            numeric_value: mizar_numbers::c_zero(),
+        }
+    }
+}
+
+/// InferConstDef: an MSortedExtList ordered by CompConstDef (CompTrms of
+/// fDef). `items` are in insertion order (Items; an InfConst term's
+/// VarNr is an index here), `index` is fIndex (the sorted order, equal
+/// constants in insertion order).
+#[derive(Debug, Default)]
+pub struct InferConstDefList {
+    pub items: Vec<ConstDef>,
+    pub index: Vec<usize>,
+}
+
+impl Tables {
+    /// InferConstDef.Items^[nr]
+    pub fn infer_const(&self, nr: i32) -> &ConstDef {
+        usize::try_from(nr)
+            .ok()
+            .and_then(|i| self.infer_const_def.items.get(i))
+            .unwrap_or_else(|| panic!("InferConstDef index {nr} out of range"))
+    }
+
+    /// InferConstDef.Find: whether a constant with the definition `key`
+    /// exists, and the leftmost position (in the sorted order) not below
+    /// it; the constant is Items^[fIndex^[position]].
+    pub fn infer_const_find(&self, key: &Trm) -> (bool, usize) {
+        let l = &self.infer_const_def;
+        let mut found = false;
+        let mut lo: isize = 0;
+        let mut hi: isize = l.index.len() as isize - 1;
+        while lo <= hi {
+            let i = (lo + hi) >> 1;
+            let c = comp_trms(self, &l.items[l.index[i as usize]].def, key);
+            if c < 0 {
+                lo = i + 1;
+            } else {
+                hi = i - 1;
+                if c == 0 {
+                    found = true;
+                }
+            }
+        }
+        (found, lo as usize)
+    }
+
+    /// InferConstDef.Insert (InsertExt + AddExtObject: placed after the
+    /// equal ones, FindRight)
+    pub fn infer_const_insert(&mut self, c: ConstDef) {
+        let (found, mut i) = self.infer_const_find(&c.def);
+        if found {
+            let l = &self.infer_const_def;
+            while i < l.index.len() && comp_trms(self, &l.items[l.index[i]].def, &c.def) == 0 {
+                i += 1;
+            }
+        }
+        let n = self.infer_const_def.items.len();
+        self.infer_const_def.index.insert(i, n);
+        self.infer_const_def.items.push(c);
+    }
+
+    /// AdjustedNr
+    pub fn adjusted_nr(&self, c: ConstructorsKind, nr: i32) -> i32 {
+        let w = self.at(c, nr).which_constr_nr;
+        if w == 0 {
+            nr
+        } else {
+            w
+        }
+    }
+
+    /// AdjustedFuncNr
+    pub fn adjusted_func_nr(&self, t: &Trm) -> i32 {
+        match t.sort {
+            IK_TRM_FUNCTOR => self.adjusted_nr(ConstructorsKind::Functor, t.func().0),
+            IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_SELECTOR => t.func().0,
+            _ => 0,
+        }
+    }
+}
+
+/// MLexemAndListList: the lists (fList) of the lexems in the order the
+/// lexems were inserted (Items); a lexem is found through the sorted
+/// index (MSortedLexemList).
+#[derive(Debug)]
+pub struct LexemAndListList<T> {
+    pub items: Vec<((u8, i32), Vec<T>)>,
+    index: std::collections::BTreeMap<(u8, i32), usize>,
+}
+
+impl<T> Default for LexemAndListList<T> {
+    fn default() -> Self {
+        LexemAndListList {
+            items: Vec::new(),
+            index: Default::default(),
+        }
+    }
+}
+
+impl<T> LexemAndListList<T> {
+    /// ObjectOf(aLexem)^.fList (None for nil)
+    pub fn object_of(&self, kind: u8, nr: i32) -> Option<&Vec<T>> {
+        self.index.get(&(kind, nr)).map(|&i| &self.items[i].1)
+    }
+
+    /// InsertAtLexem
+    pub fn insert_at_lexem(&mut self, kind: u8, nr: i32, item: T) {
+        let n = self.items.len();
+        let i = *self.index.entry((kind, nr)).or_insert(n);
+        if i == n {
+            self.items.push(((kind, nr), Vec::new()));
+        }
+        self.items[i].1.push(item);
+    }
+}
+
+impl Kernel {
+    /// InstSubstTrm: Instantiation[k] is gSubstTrm[k] up to the first nil
+    pub fn inst_subst_trm(&self, t: &Trm) -> Trm {
+        let mut inst: Vec<Option<&Trm>> = vec![None; MAX_INST_TRM_NBR + 1];
+        for k in 1..=2 * MAX_ARG_NBR {
+            match &self.subst[k] {
+                Some(x) => inst[k] = Some(x),
+                None => break,
+            }
+        }
+        copy_term(t, &mut CopyCtx::inst(&inst, self.bound_var_nbr))
+    }
+}
+
+/// ChChangeBound: the bound variables above `bound_var_nbr` are shifted
+/// down by it
+pub fn ch_change_bound(t: &mut Trm, bound_var_nbr: i32) {
+    if t.sort == IK_TRM_BOUND && t.var_nr() > bound_var_nbr {
+        *t.var_nr_mut() -= bound_var_nbr;
+    }
+}
+
+/// CopyExpTrmList
+pub fn copy_exp_trm_list(l: &[Trm]) -> TrmList {
+    l.iter().map(copy_exp_trm).collect()
+}
+
+/// CopyExpCluster (fConsistent kept)
+pub fn copy_exp_cluster(c: &AttrCollection) -> AttrCollection {
+    AttrCollection {
+        items: c
+            .items
+            .iter()
+            .map(|a| Attr {
+                nr: a.nr,
+                neg: a.neg,
+                args: copy_exp_trm_list(&a.args),
+                patt_nr: 0,
+            })
+            .collect(),
+        consistent: c.consistent,
+    }
+}
+
+/// CopyExpTyp
+pub fn copy_exp_typ(t: &Typ) -> Typ {
+    new_typ(
+        t.sort,
+        copy_exp_cluster(&t.lower),
+        copy_exp_cluster(&t.upper),
+        t.mod_nr,
+        copy_exp_trm_list(&t.args),
+    )
+}
+
+/// CopyExpFrm: private predicates are replaced by their expansions,
+/// conjunctions are flattened one level
+pub fn copy_exp_frm(f: &Frm) -> Frm {
+    match (&f.kind, f.sort) {
+        (FrmKind::Conj { conjuncts }, IK_FRM_CONJ) => {
+            let mut l = Vec::with_capacity(conjuncts.len());
+            for c in conjuncts {
+                let g = copy_exp_frm(c);
+                if g.sort == IK_FRM_CONJ {
+                    let FrmKind::Conj { conjuncts } = g.kind else {
+                        unreachable!()
+                    };
+                    l.extend(conjuncts);
+                } else {
+                    l.push(g);
+                }
+            }
+            new_conj_frm_obj(l)
+        }
+        (FrmKind::Univ { var_id, typ, scope }, IK_FRM_UNIV) => new_frm(
+            IK_FRM_UNIV,
+            FrmKind::Univ {
+                var_id: *var_id,
+                typ: Box::new(copy_exp_typ(typ)),
+                scope: Box::new(copy_exp_frm(scope)),
+            },
+        ),
+        (FrmKind::Qual { trm, typ }, IK_FRM_QUAL) => new_frm(
+            IK_FRM_QUAL,
+            FrmKind::Qual {
+                trm: Box::new(copy_exp_trm(trm)),
+                typ: Box::new(copy_exp_typ(typ)),
+            },
+        ),
+        (FrmKind::Pred { nr, args }, IK_FRM_SCH_PRED | IK_FRM_PRED | IK_FRM_ATTR) => {
+            new_pred_frm(f.sort, *nr, copy_exp_trm_list(args), 0)
+        }
+        (FrmKind::LocPred { nr, args, exp }, IK_FRM_PRIV_PRED) => {
+            if exp.sort != IK_ERROR {
+                copy_exp_frm(exp)
+            } else {
+                new_loc_pred_frm(*nr, copy_exp_trm_list(args), copy_exp_frm(exp))
+            }
+        }
+        (FrmKind::Neg { arg }, IK_FRM_NEG) => new_neg(copy_exp_frm(arg)),
+        (
+            FrmKind::Flex {
+                left_orig,
+                right_orig,
+                left_trm,
+                right_trm,
+                expansion,
+            },
+            IK_FRM_FLEX_CONJ,
+        ) => new_flex_frm(
+            copy_exp_frm(left_orig),
+            copy_exp_frm(right_orig),
+            copy_exp_frm(expansion),
+            copy_exp_trm(left_trm),
+            copy_exp_trm(right_trm),
+        ),
+        (_, IK_FRM_VERUM) => new_verum(),
+        (_, IK_ERROR) => new_incor_frm(),
+        (_, s) => panic!("RunTimeError 2643: CopyExpFrm of sort {s}"),
+    }
+}
+
+/// CopyExpTrm: private functors are replaced by their expansions
+pub fn copy_exp_trm(t: &Trm) -> Trm {
+    if t.sort == IK_TRM_EQ_CONST {
+        return t.clone();
+    }
+    match (&t.kind, t.sort) {
+        (TrmKind::Func { nr, args }, IK_TRM_SCH_FUNC | IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG) => {
+            new_loc_func_trm(t.sort, *nr, copy_exp_trm_list(args))
+        }
+        (TrmKind::PrivFunc { nr, args, exp }, IK_TRM_PRIV_FUNC) => {
+            if exp.sort != IK_ERROR {
+                copy_exp_trm(exp)
+            } else {
+                new_priv_func_trm(*nr, copy_exp_trm_list(args), copy_exp_trm(exp))
+            }
+        }
+        (
+            TrmKind::Fraenkel {
+                lambda_args,
+                scope,
+                compr,
+                idents,
+            },
+            IK_TRM_FRAENKEL,
+        ) => {
+            let args = lambda_args.iter().map(copy_exp_typ).collect();
+            new_fraenkel_trm_i(copy_exp_trm(scope), copy_exp_frm(compr), args, idents.clone())
+        }
+        (TrmKind::Choice { typ }, IK_TRM_CHOICE) => new_choice_trm(copy_exp_typ(typ)),
+        (TrmKind::Qua { trm, typ }, IK_TRM_QUA) => new_qua_trm(copy_exp_trm(trm), copy_exp_typ(typ)),
+        (
+            TrmKind::Var { nr },
+            IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_NUMERAL
+            | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR,
+        ) => new_var_trm(t.sort, *nr),
+        (_, IK_TRM_IT) => new_it_trm(),
+        (_, IK_ERROR) => new_incor_trm(),
+        (_, s) => panic!("RunTimeError 2644: CopyExpTrm of sort {s}"),
+    }
+}
+
+/// ExpPrivFuncInTrmList: lists of MaxElemNbr or more terms are the
+/// run-time error 2818 (after the first MaxElemNbr are processed)
+fn exp_priv_func_in_trm_list(l: &mut [Trm]) {
+    for t in l.iter_mut().take(MAX_ELEM_NBR) {
+        exp_priv_func_in_trm(t);
+    }
+    assert!(l.len() < MAX_ELEM_NBR, "RunTimeError 2818");
+}
+
+/// ExpPrivFuncInTyp
+fn exp_priv_func_in_typ(t: &mut Typ) {
+    for a in t.lower.items.iter_mut().chain(t.upper.items.iter_mut()) {
+        exp_priv_func_in_trm_list(&mut a.args);
+    }
+    if t.sort == IK_TYP_MODE || t.sort == IK_TYP_STRUCT {
+        exp_priv_func_in_trm_list(&mut t.args);
+    }
+}
+
+/// ExpPrivFuncInTrm: the private functors are replaced by their
+/// expansions, the comprehension formulas of Fraenkel terms by their
+/// CopyExpFrm
+pub fn exp_priv_func_in_trm(t: &mut Trm) {
+    match t.sort {
+        IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_EQ_CONST
+        | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_IT | IK_TRM_NUMERAL | IK_ERROR => {}
+        IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_FUNCTOR | IK_TRM_SELECTOR => {
+            let TrmKind::Func { args, .. } = &mut t.kind else {
+                unreachable!()
+            };
+            exp_priv_func_in_trm_list(args);
+        }
+        IK_TRM_PRIV_FUNC => {
+            let TrmKind::PrivFunc { exp, .. } = std::mem::replace(&mut t.kind, TrmKind::Uniq) else {
+                unreachable!()
+            };
+            *t = *exp;
+            exp_priv_func_in_trm(t);
+        }
+        IK_TRM_FRAENKEL => {
+            let TrmKind::Fraenkel {
+                lambda_args,
+                scope,
+                compr,
+                ..
+            } = &mut t.kind
+            else {
+                unreachable!()
+            };
+            for a in lambda_args.iter_mut() {
+                exp_priv_func_in_typ(a);
+            }
+            exp_priv_func_in_trm(scope);
+            **compr = copy_exp_frm(compr);
+        }
+        IK_TRM_CHOICE => {
+            let TrmKind::Choice { typ } = &mut t.kind else {
+                unreachable!()
+            };
+            exp_priv_func_in_typ(typ);
+        }
+        s => panic!("RunTimeError 2853: ExpPrivFuncInTrm of sort {s}"),
     }
 }

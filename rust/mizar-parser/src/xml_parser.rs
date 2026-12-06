@@ -429,6 +429,72 @@ impl XmlParser {
         }
     }
 
+    /// XMLParserObj.NextTag: as NextElementState, but the attributes are
+    /// skipped (not stored), and an end tag also sets nElName (and clears
+    /// the attributes) through OpenStartTag.
+    pub fn next_tag(&mut self) {
+        match self.cur_token_kind {
+            XmlTokenKind::Eotx => self.state = ElementState::EEnd,
+            XmlTokenKind::Lt => {
+                self.state = ElementState::EStart;
+                self.get_token();
+                if self.cur_token_kind == XmlTokenKind::Id {
+                    self.open_start_tag();
+                    self.get_token();
+                    loop {
+                        match self.cur_token_kind {
+                            XmlTokenKind::Gt => {
+                                self.get_token();
+                                break;
+                            }
+                            XmlTokenKind::Ee => break,
+                            XmlTokenKind::Id => {
+                                self.get_token();
+                                if self.cur_token_kind == XmlTokenKind::Eq {
+                                    self.get_token();
+                                    if self.cur_token_kind == XmlTokenKind::Qt {
+                                        self.get_attr_value();
+                                        self.get_token();
+                                    } else {
+                                        self.error_recovery(3);
+                                    }
+                                } else {
+                                    self.error_recovery(4);
+                                }
+                            }
+                            _ => self.error_recovery(5),
+                        }
+                        if self.cur_token_kind == XmlTokenKind::Eotx {
+                            break;
+                        }
+                    }
+                } else {
+                    self.error_recovery(6);
+                }
+            }
+            XmlTokenKind::Ee => {
+                self.state = ElementState::EEnd;
+                self.get_token();
+            }
+            XmlTokenKind::Et => {
+                self.state = ElementState::EEnd;
+                self.get_token();
+                if self.cur_token_kind == XmlTokenKind::Id {
+                    self.open_start_tag();
+                    self.get_token();
+                    if self.cur_token_kind == XmlTokenKind::Gt {
+                        self.get_token();
+                    } else {
+                        self.error_recovery(7);
+                    }
+                } else {
+                    self.error_recovery(8);
+                }
+            }
+            _ => self.error_recovery(9),
+        }
+    }
+
     /// XMLParserObj.OpenStartTag
     fn open_start_tag(&mut self) {
         self.el_name = self.spelling.clone();

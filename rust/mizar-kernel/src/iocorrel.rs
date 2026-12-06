@@ -605,6 +605,109 @@ impl Kernel {
     }
 }
 
+impl Kernel {
+    /// In_FormulaColl: ends at the end tag or at a non-formula element
+    pub fn in_formula_coll(&mut self, s: &mut MizXInStream) -> Vec<Frm> {
+        let mut l = Vec::new();
+        while !s.at_end() && is_frm_el(s.el()) {
+            l.push(self.in_formula(s));
+        }
+        l
+    }
+
+    /// In_IntRel
+    fn in_int_rel(&mut self, s: &mut MizXInStream, el: &[u8]) -> Vec<(i32, i32)> {
+        xml_assert(s.el_is(el));
+        let mut r = Vec::new();
+        s.next_element_state();
+        while !s.at_end() {
+            xml_assert(s.el_is(EL_PAIR));
+            crate::identify::rel_assign(&mut r, s.get_int_attr(AT_X), s.get_int_attr(AT_Y));
+            s.accept_end_state();
+            s.next_element_state();
+        }
+        s.next_element_state();
+        r
+    }
+
+    /// In_Identify (In_TypeColl does not set LocArgTyp); an
+    /// ErrorIdentify (a nil identification in Pascal) is not supported
+    fn in_identify(&mut self, s: &mut MizXInStream) -> Identify {
+        xml_assert(s.el_is(EL_IDENTIFY));
+        let article = s.get_attr(AT_AID);
+        let abs_nr = s.get_int_attr(AT_NR);
+        let kind = s.get_attr(AT_CONSTR_KIND)[0];
+        s.next_element_state();
+        assert!(
+            !s.el_is(EL_ERROR_IDENTIFY),
+            "ErrorIdentify in the environment (a nil identification in Pascal) is not supported"
+        );
+        let primary_list = self.in_type_list(s);
+        let pattern = match kind {
+            IK_TRM_FUNCTOR => {
+                let l = self.in_term(s);
+                let r = self.in_term(s);
+                [IdPattern::Trm(l), IdPattern::Trm(r)]
+            }
+            IK_FRM_ATTR | IK_FRM_PRED => {
+                let l = self.in_formula(s);
+                let r = self.in_formula(s);
+                [IdPattern::Frm(l), IdPattern::Frm(r)]
+            }
+            k => panic!("In_Identify: constrkind {k} (uninitialized patterns in Pascal)"),
+        };
+        let eq_args = self.in_int_rel(s, EL_EQ_ARGS);
+        assert_end(s);
+        s.next_element_state();
+        Identify {
+            abs_nr,
+            article,
+            constr_kind: kind,
+            primary_list,
+            pattern,
+            eq_args,
+        }
+    }
+
+    /// In_Reduction; an ErrorReduction (a nil reduction in Pascal) is not
+    /// supported
+    fn in_reduction(&mut self, s: &mut MizXInStream) -> Reduction {
+        xml_assert(s.el_is(EL_REDUCTION));
+        let article = s.get_attr(AT_AID);
+        let abs_nr = s.get_int_attr(AT_NR);
+        s.next_element_state();
+        assert!(
+            !s.el_is(EL_ERROR_REDUCTION),
+            "ErrorReduction in the environment (a nil reduction in Pascal) is not supported"
+        );
+        let primary_list = self.in_type_list(s);
+        let l = self.in_term(s);
+        let r = self.in_term(s);
+        assert_end(s);
+        s.next_element_state();
+        Reduction {
+            abs_nr,
+            article,
+            primary_list,
+            terms: [l, r],
+        }
+    }
+
+    /// In_ArgColl(CurSchFuncTyp): the types are added to CurSchFuncTyp
+    /// as they are read, so the later ones see the earlier ones
+    pub fn in_arg_coll_sch_func_typ(&mut self, s: &mut MizXInStream) {
+        xml_assert(s.el_is(EL_ARG_TYPES));
+        s.next_element_state();
+        self.cur_sch_func_typ.clear();
+        while !s.at_end() && s.el_is(EL_TYP) {
+            let t = self.in_type(s);
+            self.cur_sch_func_typ.push(t);
+        }
+        assert_end(s);
+        s.next_element_state();
+    }
+}
+
 // ---------------------------------------------------------------------
 // The loaders
 
@@ -760,8 +863,16 @@ impl Kernel {
 
     /// LoadDefinitions (.dfs, if it exists)
     pub fn load_definitions(&mut self, env_file_name: &str) {
-        let Ok(buf) = std::fs::read(format!("{env_file_name}.dfs")) else {
-            return;
+        let l = self.load_definientia(&format!("{env_file_name}.dfs"));
+        self.definientia.extend(l);
+    }
+
+    /// The loaders of the definientia files (LoadDefinitions,
+    /// LoadEqualities, LoadExpansions: .dfs, .dfe, .dfx, if it exists)
+    fn load_definientia(&mut self, name: &str) -> Vec<Definiens> {
+        let mut res = Vec::new();
+        let Ok(buf) = std::fs::read(name) else {
+            return res;
         };
         let mut s = MizXInStream::open(buf);
         s.next_element_state();
@@ -769,7 +880,52 @@ impl Kernel {
         s.next_element_state();
         while !s.at_end() {
             let d = self.in_env_definiens(&mut s);
-            self.definientia.push(d);
+            res.push(d);
+            self.free_term_collection();
+        }
+        res
+    }
+
+    /// LoadEqualities (.dfe, if it exists)
+    pub fn load_equalities(&mut self, env_file_name: &str) {
+        let l = self.load_definientia(&format!("{env_file_name}.dfe"));
+        self.eq_definientia.extend(l);
+    }
+
+    /// LoadExpansions (.dfx, if it exists)
+    pub fn load_expansions(&mut self, env_file_name: &str) {
+        let l = self.load_definientia(&format!("{env_file_name}.dfx"));
+        self.ex_definientia.extend(l);
+    }
+
+    /// LoadIdentify (.eid, if it exists)
+    pub fn load_identify(&mut self, env_file_name: &str) {
+        let Ok(buf) = std::fs::read(format!("{env_file_name}.eid")) else {
+            return;
+        };
+        let mut s = MizXInStream::open(buf);
+        s.next_element_state();
+        xml_assert(s.el_is(EL_IDENTIFY_REGISTRATIONS));
+        s.next_element_state();
+        while !s.at_end() {
+            let i = self.in_identify(&mut s);
+            self.identifications.push(std::rc::Rc::new(i));
+            self.free_term_collection();
+        }
+    }
+
+    /// LoadReductions (.erd, if it exists)
+    pub fn load_reductions(&mut self, env_file_name: &str) {
+        let Ok(buf) = std::fs::read(format!("{env_file_name}.erd")) else {
+            return;
+        };
+        let mut s = MizXInStream::open(buf);
+        s.next_element_state();
+        xml_assert(s.el_is(EL_REDUCTION_REGISTRATIONS));
+        s.next_element_state();
+        while !s.at_end() {
+            let r = self.in_reduction(&mut s);
+            self.reductions.push(r);
             self.free_term_collection();
         }
     }
@@ -794,8 +950,8 @@ impl Kernel {
 // ---------------------------------------------------------------------
 // The writer (OutVRFFileObj)
 
-/// OutVRFFileObj (nExpandInferConsts is true; Transf is the identity),
-/// or with `mml` its descendant OutMMLFileObj. OutMMLFileObj.Transf is
+/// OutVRFFileObj (Transf is the identity), or with `mml` its descendant
+/// OutMMLFileObj. OutMMLFileObj.Transf is
 /// gTrans when DoCtrans is true; analyzer.pas (ANALYZER_REPORT) sets
 /// DoCtrans to false in Analyze and nothing in the exporter sets it back,
 /// so there too it is the identity.
@@ -807,6 +963,13 @@ pub struct OutVrfFile {
     /// OutMMLFileObj: Out_Type(WithId) writes no upper cluster, the
     /// cluster writers no upper cluster of the consequent
     pub mml: bool,
+    /// nExpandInferConsts (true by default): Out_Term writes an InfConst
+    /// as its definition (fDef), otherwise as the variable (Out_VarTerm)
+    pub expand_infer_consts: bool,
+    /// InferConstDef.Items^[i]^.fDef (correl), which Out_Term writes
+    /// for an InfConst when expand_infer_consts is set; the caller keeps
+    /// it up to date (a global in Pascal, as FixedVar[i].nIdent)
+    pub infer_const_def: Vec<Trm>,
 }
 
 impl OutVrfFile {
@@ -815,6 +978,8 @@ impl OutVrfFile {
             o: MizXOutStream::open(),
             fixed_var_ident: vec![0; crate::limits::MAX_VAR_NBR + 1],
             mml: false,
+            expand_infer_consts: true,
+            infer_const_def: Vec::new(),
         }
     }
 
@@ -825,6 +990,8 @@ impl OutVrfFile {
             o: MizXOutStream::open(),
             fixed_var_ident,
             mml: true,
+            expand_infer_consts: true,
+            infer_const_def: Vec::new(),
         }
     }
 
@@ -1151,7 +1318,20 @@ impl OutVrfFile {
     /// Out_Term
     pub fn out_term(&mut self, t: &Trm) {
         match t.sort {
-            IK_TRM_INF_CONST => panic!("Out_Term: InferConstDef is not loaded in the environment"),
+            IK_TRM_INF_CONST if self.expand_infer_consts => {
+                let nr = t.var_nr();
+                let def = usize::try_from(nr)
+                    .ok()
+                    .and_then(|i| self.infer_const_def.get(i))
+                    .unwrap_or_else(|| panic!("Out_Term: InferConstDef index {nr} out of range"))
+                    .clone();
+                self.out_term(&def);
+            }
+            IK_TRM_INF_CONST => {
+                self.o.el_start(x_var_trm_2_el(t.sort));
+                self.o.int_attr(AT_NR, t.var_nr());
+                self.o.el_end0();
+            }
             IK_TRM_CONSTANT => {
                 self.o.el_start(x_var_trm_2_el(t.sort));
                 self.o.int_attr(AT_NR, t.var_nr());

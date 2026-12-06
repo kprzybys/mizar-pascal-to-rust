@@ -16,7 +16,7 @@ use crate::correl::*;
 use crate::enums::{ConstructorsKind, NotationKind, PropertyKind, ALL_NOTATION_KINDS, ALL_PROPERTY_KINDS};
 use crate::enums::{constructor_kind, notat_kind, prop_bit};
 use crate::generato::{AttrNode, Exp, RsnBody, RsnRec};
-use crate::identify::{Def, DefPart, Definiens, IdPattern, Identify, PartDef, PropertyReg, Reduction};
+use crate::identify::{rel_assign, Def, DefPart, Definiens, IdPattern, Identify, PartDef, PropertyReg, Reduction};
 use crate::lexicon::*;
 use crate::limits::MAX_ARG_NBR;
 use crate::xmldict::*;
@@ -212,13 +212,6 @@ fn set_has(s: &[i32], x: i32) -> bool {
 fn set_delete(s: &mut Vec<i32>, x: i32) {
     if let Ok(i) = s.binary_search(&x) {
         s.remove(i);
-    }
-}
-
-/// IntRel.AssignPair (sorted by X, then Y; no duplicates)
-fn rel_assign(r: &mut Vec<(i32, i32)>, x: i32, y: i32) {
-    if let Err(i) = r.binary_search(&(x, y)) {
-        r.insert(i, (x, y));
     }
 }
 

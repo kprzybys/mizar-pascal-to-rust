@@ -16,6 +16,7 @@ dependencies = [
 name = "mizar-kernel"
 version = "0.1.0"
 dependencies = [
+ "mizar-numbers",
  "mizar-parser",
 ]
 

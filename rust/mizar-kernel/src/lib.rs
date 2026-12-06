@@ -12,6 +12,7 @@
 pub mod analyzer;
 pub mod builtin;
 pub mod correl;
+pub mod driver;
 pub mod ellipses;
 pub mod generato;
 pub mod justhan;
@@ -25,19 +26,25 @@ pub mod inout;
 pub mod iocorrel;
 pub mod lexicon;
 pub mod limits;
+pub mod mizprep;
 pub mod outlibr;
 pub mod roundcl;
+pub mod schemhan;
+pub mod stdprep;
 pub mod xmldict;
 
 use correl::{
-    empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, FuncDef, LocPredDef, Pattern, RCluster, Subst, TTPair,
-    Tables, Typ,
+    empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, FuncDef, LexemAndListList, LocPredDef, Pattern,
+    RCluster, Subst, TTPair, Tables, Typ,
 };
 use generato::{Arity, LevelRec};
 use inout::ParInStream;
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
-use identify::{Definiens, PropertyReg};
+use identify::{Definiens, EqualsDef, Identify, PropertyReg, Reduction};
+use justhan::SntRef;
+use mizar_parser::mobjects::{BinIntFunc, IntSet};
+use schemhan::SchRef;
 use limits::{MAX_ARG_NBR, MAX_FUNC_VAR_NBR, MAX_PRED_VAR_NBR, MAX_RES_NBR, MAX_VAR_NBR};
 use roundcl::CondClList;
 use std::rc::Rc;
@@ -136,6 +143,39 @@ pub struct Kernel {
     pub constr_nbr: [i32; 7],
     /// gImpSgnNames (inoutmml): the imported signature
     pub imp_sgn_names: Vec<Vec<u8>>,
+
+    // The globals the checker stage adds (InitPrepData; InferConstDef is
+    // in `tabs`).
+    /// EqDefinientia (identify)
+    pub eq_definientia: Vec<Definiens>,
+    /// ExDefinientia (identify)
+    pub ex_definientia: Vec<Definiens>,
+    /// gIdentifications (identify)
+    pub identifications: Vec<std::rc::Rc<Identify>>,
+    /// gReductions (identify)
+    pub reductions: Vec<Reduction>,
+    /// gEquals (identify)
+    pub equals: LexemAndListList<std::rc::Rc<EqualsDef>>,
+    /// gFuncIds (identify): indices into gIdentifications
+    pub func_ids: LexemAndListList<usize>,
+    /// gEqualsExpansionLevel (identify)
+    pub equals_expansion_level: i32,
+    /// InferConsts (correl)
+    pub infer_consts: IntSet,
+    /// gOnlyConstants (correl)
+    pub only_constants: bool,
+    /// TheoReferNbr (justhan)
+    pub theo_refer_nbr: BinIntFunc,
+    /// DefReferNbr (justhan)
+    pub def_refer_nbr: BinIntFunc,
+    /// SchReferNbr (schemhan)
+    pub sch_refer_nbr: BinIntFunc,
+    /// OrdTheorem (justhan), sorted by the key
+    pub ord_theorem: Vec<SntRef>,
+    /// DefTheorem (justhan), sorted by the key
+    pub def_theorem: Vec<SntRef>,
+    /// Ord_Scheme (schemhan), sorted by the key
+    pub ord_scheme: Vec<SchRef>,
 }
 
 impl Kernel {
@@ -146,6 +186,7 @@ impl Kernel {
             tabs: Tables {
                 constr: init_constructors(),
                 builtin: builtin::initial_builtin(),
+                infer_const_def: Default::default(),
             },
             rev_req: Vec::new(),
             registered_cluster: Vec::new(),
@@ -188,6 +229,21 @@ impl Kernel {
             trans: Default::default(),
             constr_nbr: [0; 7],
             imp_sgn_names: Vec::new(),
+            eq_definientia: Vec::new(),
+            ex_definientia: Vec::new(),
+            identifications: Vec::new(),
+            reductions: Vec::new(),
+            equals: Default::default(),
+            func_ids: Default::default(),
+            equals_expansion_level: 0,
+            infer_consts: IntSet::default(),
+            only_constants: true,
+            theo_refer_nbr: BinIntFunc::default(),
+            def_refer_nbr: BinIntFunc::default(),
+            sch_refer_nbr: BinIntFunc::default(),
+            ord_theorem: Vec::new(),
+            def_theorem: Vec::new(),
+            ord_scheme: Vec::new(),
         }
     }
 }

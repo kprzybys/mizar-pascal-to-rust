@@ -7,3 +7,4 @@ description = "Port of the kernel units with which the analyzer loads its enviro
 
 [dependencies]
 mizar-parser = { path = "../mizar-parser" }
+mizar-numbers = { path = "../mizar-numbers" }

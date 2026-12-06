@@ -95,6 +95,11 @@ impl MizXInStream {
         self.p.next_element_state();
     }
 
+    /// NextTag (end tags set nElKind too)
+    pub fn next_tag(&mut self) {
+        self.p.next_tag();
+    }
+
     /// nState = eEnd
     pub fn at_end(&self) -> bool {
         self.p.state == ElementState::EEnd

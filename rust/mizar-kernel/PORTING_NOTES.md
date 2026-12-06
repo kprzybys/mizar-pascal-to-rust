@@ -19,7 +19,7 @@ compared with `work/env_golden` using `diff -r`.
 | `inout` | inout.pas | `MizXInStream` (on `mizar_parser::xml_parser`), `MizXOutStream`, `MizInStream.InInt` |
 | `correl` | correl.pas | terms, types, formulas, attributes, clusters, constructors, copy/compare/eq/es/adjust/widening, `gTermCollection`, `CheckLociTypes`, the functor-cluster rounding up, `ConstrTypObj.RoundUp` |
 | `roundcl` | roundcl.pas | `MCondClList`, `RoundUpCluster`, `TryRounding` |
-| `identify` | identify.pas | the data only: `DefiniensObj`/`DefObj`/`PartDefObj`, `PropertyObj` |
+| `identify` | identify.pas | the data (`DefiniensObj`/`DefObj`/`PartDefObj`, `PropertyObj`, `IdentifyObj`, `ReductionObj`, `EqualsDefObj`), `EqualsExpansion`, `ExpandTrmIfEqual`, the `CollectConstIn*` family |
 | `iocorrel` | iocorrel.pas | the readers (`InVRFFileObj` with the `InMMLFileObj`/`InEnvFileObj` overrides), the three loaders and `LoadSGN` (`In_Pattern`), the writer |
 | `generato` | generato.pas, express.pas | the `Exp` tree (`LoadTerm`/`LoadType`/`LoadFormula`/`LoadIPNColl`), the `Analyze` methods, `AnalyzeAttribute(s)`, `LevelRec`/`RSNREC`, `FrOpVarTypeOK`/`is_SethoodType` (identify) |
 | `ellipses` | ellipses.pas | `ProcessEllipses` |
@@ -29,6 +29,10 @@ compared with `work/env_golden` using `diff -r`.
 | `inlibr` | inlibr.pas | `InConstrNum` |
 | `outlibr` | outlibr.pas | `ReadSignatureList` |
 | `formats` | formats.pas | `Out_Format` (on `MizXOutStream`) |
+| `schemhan` | schemhan.pas | `SchRefItem`, `SchemeStateKind` (data only) |
+| `stdprep` | stdprep.pas | `StdBlockObj.InitPrepData`, `InLibraries`, `CollectFuncInTrm`, `CollectConstInEnvConstructors` |
+| `mizprep` | mizprep.pas | `MizPBlockObj.InitPrepData` (.ref) |
+| `driver` | verfinit.pas, monitor.pas | the pipeline up to `Analyze` and the run-time error exit, shared by `anadrv` and `chkdump` |
 
 The Pascal globals are the fields of `Kernel` (lib.rs). Procedures that only
 read the constructor tables and `gBuiltIn` take `&Tables`. The `Es*`
@@ -62,11 +66,9 @@ Not ported:
   always 0, so `pid`/`vid` are never written.
 - `Out_*` for objects that do not occur in an environment.
 - `BinFrmObj` reading.
-- `mizar-numbers` is not needed: the loaders do no numeric arithmetic.
 
 Things the analyzer never sets are panics, not ports. If any of them is
 reached, the program stops with a message:
-- `InferConstDef` (InfConst)
 - `ErrorCluster`. This produces a nil cluster in Pascal; it is checked to be
   absent in the inputs.
 
@@ -152,7 +154,7 @@ Pascal error number.
 
 - **Stale Instantiation entries.** `InstTyp`/`InstCluster` set
   `Instantiation[1..Count]` and leave older entries beyond `Count`
-  untouched. A locus beyond the list would read a stale term in Pascal.
+  untouched (`InstSubstTrm`: beyond the first nil of `gSubstTrm`). A locus beyond the list would read a stale term in Pascal.
   Here those entries are `None`, and reading one panics.
 - Pascal has no range checks on the arrays (`LocArgTyp`, `BoundVar`,
   `nAttrClusters` up to `MaxAttrNbr`, `Instantiation`). The port panics on
@@ -385,3 +387,86 @@ Not reproduced: a run-time error during these steps. Pascal would report
 it at `CurPos` in the .err file with the complete .xml (closed by
 `Analyze`); `anadrv` does not catch panics there (the analyzer's panic
 hook is reset after `Analyze`).
+
+## Checker environment (step 2a-1)
+
+`MizPBlockObj.InitPrepData` (mizprep) is `Kernel::init_prep_data`: the
+three `ReferNbrLoad` of .ref (`sch_refer_nbr`, `theo_refer_nbr`,
+`def_refer_nbr`), then `StdBlockObj.InitPrepData(false)` (stdprep,
+`std_init_prep_data`): `InferConstDef`/`InferConsts` reset,
+`Load_EnvConstructors`, `LoadEqualities` (.dfe), `LoadExpansions` (.dfx),
+`LoadPropertiesReg`, `LoadIdentify` (.eid), `LoadReductions` (.erd),
+`gEquals` (`EqualsExpansion`, kept when `CollectFuncInTrm` of the
+expansion has not the pattern's functor), `gFuncIds` (by `AdjustedNr`),
+the round up of the identifications' primaries, then
+`CollectConstInEnvConstructors` and `InLibraries` (.eth into
+`ord_theorem`/`def_theorem` with their inference constants collected;
+.esh into `ord_scheme`). `CollectConstIn*` reach `CollectInferConst`
+(with the numeric values, by `mizar-numbers`) and `CollectEqualsComst`,
+and these `ExpPrivFuncInTrm`, `CopyExp*`, `InstSubstTrm`,
+`ExpandTrmIfEqual`.
+
+The binary `chkdump` is `tests/checker/chkdump.dpr` with
+`CHKDUMP_ENVONLY=1` (other modes are refused): the pipeline of `anadrv`
+(the shared `driver` module), then `InitPrepData` and `DumpEnv` to
+article.cdm. The check is `tests/parser/run_mml.sh parse` over
+`work/chk_inputs` with `PARSDRV=work/chkdump_rs.sh OUTEXTS="cdm err"`,
+compared with `work/chk_golden_env` by `diff -r`.
+
+Design, for the rest of the preparator (step 2a-2):
+- The checker stage gets a fresh `Kernel` (the Pascal analyzer of the
+  golden master is the Rust one behind the C interface, so the Pascal
+  globals are fresh too), with the errors of the analyzer and `CurPos`
+  (1, the analyzer's column), as `ReviewArticle` leaves it.
+- The new globals are `Kernel` fields named after them: `eq_definientia`,
+  `ex_definientia`, `identifications` (`Rc`, shared with `gFuncIds`
+  lookups), `reductions`, `equals`, `func_ids`, `equals_expansion_level`,
+  `infer_consts`, `only_constants`, the three `*_refer_nbr`,
+  `ord_theorem`, `def_theorem`, `ord_scheme`. `InferConstDef` is
+  `Tables::infer_const_def`, because `EqTrm`, `EsTrm` and `CopyTrmType`
+  (which take `&Tables`) read it.
+- `InferConstDef` (an `MSortedExtList`): `items` in insertion order (an
+  InfConst's `VarNr` indexes it), `index` sorted by `CompTrms` of the
+  definitions; `infer_const_find` gives the leftmost match,
+  `infer_const_insert` places a new one after the equal ones.
+- `MLexemAndListList` is `LexemAndListList<T>`: the lists in the order the
+  lexems were inserted, found by lexem. `gFuncIds` holds indices into
+  `identifications` (pointers in Pascal; `DumpEnv` writes `IndexOf`).
+- `OrdTheorem`, `DefTheorem`, `Ord_Scheme` are vectors sorted by key with
+  the (0,0) item first; `insert_by_key` drops an item whose key is
+  present (`Duplicates` false).
+- The main block's `MarkTermsInTTColl` (`StdBlockObj.Init`) is done by
+  `chkdump` before `init_prep_data`; the block objects of 2a-2 take it
+  over. `Propositions` is not created (it is empty and unread here).
+- `OutVrfFile` has `expand_infer_consts` (nExpandInferConsts, true by
+  default) and `infer_const_def` (the definitions, kept by the caller as
+  `fixed_var_ident` is): `Out_Term` writes an InfConst as its definition
+  or, when false (as the dump), as `Out_VarTerm` does.
+- `gCollConstLevel` is not kept (only counted, never read).
+- `driver`'s panic hook reports a run-time error during `Analyze` as
+  before (the .xml cut to the flushed buffers) and, once
+  `set_checker_kernel` is called, at the checker kernel's `CurPos` (no
+  .cdm: the Pascal opens it in `DumpEnv`).
+
+Quirks reproduced:
+- `EqualsDefObj.Init` does not set `nConstr.Nr`: `Equal nr="0"` in the
+  dump.
+- `In_Identify`/`In_Reduction` read the primaries with `In_TypeColl`,
+  which does not set `LocArgTyp`.
+- The round up of an identification's primaries sees the earlier ones
+  rounded up (`LocArgTyp` points to the list's types).
+- `CollectConstInCluster` builds a new cluster by `Insert`, so an
+  inconsistent cluster becomes an empty consistent one.
+- `In_ArgColl(CurSchFuncTyp)` fills `CurSchFuncTyp` as it reads, and
+  `SchTypes.MoveCollection` leaves it empty.
+- A theorem or scheme that is not referenced is skipped by `NextTag`
+  (attributes skipped, end tags set the element name).
+- An already present theorem key is not inserted, after its constants
+  were collected (they stay in `InferConstDef`).
+
+Not reproduced (unreachable on the MML): `ErrorIdentify` and
+`ErrorReduction` give nil in Pascal (dereferenced later); here a panic.
+An `Identify` with another `constrkind` leaves the patterns uninitialized
+in Pascal; here a panic. Collected types are collected on a copy and
+written back (Pascal does it in place; the same unless a type reaches
+itself).

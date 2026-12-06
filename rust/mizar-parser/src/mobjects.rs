@@ -89,6 +89,13 @@ impl IntSet {
         self.list.binary_search(&x).is_ok()
     }
 
+    /// DeleteInt: nothing if absent.
+    pub fn delete_int(&mut self, x: i32) {
+        if let Ok(i) = self.list.binary_search(&x) {
+            self.list.remove(i);
+        }
+    }
+
     /// fCount := 0
     pub fn clear(&mut self) {
         self.list.clear();
@@ -238,6 +245,19 @@ impl BinIntFunc {
         } else if self.list[i].y != y {
             panic!("BinIntFunc.Assign: duplicate (RunError)");
         }
+    }
+
+    /// Insert: nothing if (x1, x2) is present.
+    pub fn insert(&mut self, t: IntTriplet) {
+        let (found, i) = self.search(t.x1, t.x2);
+        if !found {
+            self.list.insert(i, t);
+        }
+    }
+
+    /// HasInDom
+    pub fn has_in_dom(&self, x1: i32, x2: i32) -> bool {
+        self.search(x1, x2).0
     }
 
     /// Up: increments the value of (x1, x2), inserting it with 1.

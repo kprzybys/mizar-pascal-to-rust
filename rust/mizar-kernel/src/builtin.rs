@@ -12,7 +12,14 @@ pub const RQ_SET_MODE: usize = 2;
 pub const RQ_EQUALS_TO: usize = 3;
 pub const RQ_BELONGS_TO: usize = 4;
 pub const RQ_ELEMENT: usize = 7;
+pub const RQ_REAL_ADD: usize = 13;
+pub const RQ_REAL_MULT: usize = 14;
+pub const RQ_REAL_NEG: usize = 22;
+pub const RQ_REAL_INV: usize = 23;
+pub const RQ_REAL_DIFF: usize = 24;
+pub const RQ_REAL_DIV: usize = 25;
 pub const RQ_POSITIVE: usize = 27;
+pub const RQ_IMAGINARY_UNIT: usize = 30;
 pub const RQ_OMEGA: usize = 32;
 pub const RQ_ZERO: usize = 34;
 

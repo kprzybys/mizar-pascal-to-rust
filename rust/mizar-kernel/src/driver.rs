@@ -1,0 +1,202 @@
+//! The pipeline of the verifier up to the end of the analyzer
+//! (kernel/verfinit.pas: the parser, MSM, TransferToAnalyzer or
+//! TransferToExporter, Analyze), shared by the drivers anadrv and
+//! chkdump, with the handling of run-time errors (monitor.pas).
+
+use crate::analyzer::Analyzer;
+use crate::iocorrel::OutVrfFile;
+use crate::Kernel;
+use mizar_parser::errhan::Errors;
+use mizar_parser::mscanner::MScanner;
+use mizar_parser::parser::Parser;
+use mizar_parser::pragmas::PragmaTables;
+use mizar_parser::trans2analyzer::{transfer2_analyzer, transfer2_exporter, TransferFiles};
+use std::process::ExitCode;
+use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::OnceLock;
+
+pub fn read(name: &str) -> Vec<u8> {
+    std::fs::read(name).unwrap_or_else(|e| {
+        eprintln!("Can't open {name}: {e}");
+        std::process::exit(1)
+    })
+}
+
+pub fn write(name: &str, data: &[u8]) {
+    std::fs::write(name, data).unwrap_or_else(|e| {
+        eprintln!("Can't write {name}: {e}");
+        std::process::exit(1)
+    })
+}
+
+/// InOutFileBuffSize (the buffer of the report file)
+const IN_OUT_FILE_BUFF_SIZE: usize = 0x4000;
+
+/// The exit code and RTErrorCode of a panic "OverflowError N",
+/// "MizAssert N" or "RunTimeError N" (the errhan procedures)
+fn run_error(msg: &str) -> Option<(i32, i32)> {
+    let mut w = msg.split([' ', ':']);
+    let code = match w.next()? {
+        "OverflowError" => 97,
+        "MizAssert" => 98,
+        "RunTimeError" => 99,
+        _ => return None,
+    };
+    Some((code, w.next()?.parse().ok()?))
+}
+
+/// The names of the article (GetArticleName, GetEnvironName: the
+/// environment is the article's) and MizFiles
+pub struct Article {
+    pub miz_file_name: String,
+    pub article_ext: String,
+    pub article_name: String,
+    pub article_id: String,
+    pub env_file_name: String,
+    /// MizFiles, ending with '/'
+    pub mizfiles: String,
+}
+
+impl Article {
+    /// The first argument that is not an option (GetOptions: -q only);
+    /// the extension defaults to .miz
+    pub fn from_args() -> Option<Article> {
+        let arg = std::env::args().skip(1).find(|a| !a.starts_with('-'))?;
+        let (miz_file_name, article_ext) = match arg.rfind('.') {
+            Some(i) if !arg[i..].contains('/') => (arg[..i].to_string(), arg[i..].to_string()),
+            _ => (arg.clone(), ".miz".to_string()),
+        };
+        let article_name = miz_file_name.rsplit('/').next().unwrap_or(&miz_file_name).to_string();
+        let article_id = article_name.to_uppercase();
+        let env_file_name = miz_file_name.clone();
+        let mut mizfiles = std::env::var("MIZFILES").unwrap_or_default();
+        if !mizfiles.ends_with('/') {
+            mizfiles.push('/');
+        }
+        Some(Article {
+            miz_file_name,
+            article_ext,
+            article_name,
+            article_id,
+            env_file_name,
+            mizfiles,
+        })
+    }
+}
+
+/// ParseArticle, MSMArticle and TransferToAnalyzer (TransferToExporter
+/// with `exporter`): the errors so far, or the exit code of a failure
+pub fn front_end(art: &Article, axioms_allowed: bool, exporter: bool) -> Result<Errors, ExitCode> {
+    let long_lines = false;
+    let env = &art.env_file_name;
+    let scan = MScanner::init_scanning(
+        read(&format!("{}{}", art.miz_file_name, art.article_ext)),
+        read(&format!("{env}.dct")),
+        &read(&format!("{env}.prf")),
+        long_lines,
+    );
+    let mut p = Parser::new(scan, Errors::default(), axioms_allowed);
+    p.init_ws_mizar_article(art.article_id.as_bytes(), art.article_ext.as_bytes(), &read(&format!("{env}.frm")));
+    p.parse();
+    write(&format!("{env}.frx"), &p.add.formats.store());
+    p.add.formats.done();
+    write(
+        &format!("{env}.idx"),
+        &p.scan.finish_scanning(art.article_id.as_bytes(), art.mizfiles.as_bytes()),
+    );
+    if let Err(e) = mizar_parser::write_ws_miz_article(&p.add.ws_text_proper, &format!("{env}.wsx"), &art.miz_file_name) {
+        eprintln!("Can't write {env}.wsx: {e}");
+        return Err(ExitCode::from(1));
+    }
+    if let Err(e) = mizar_parser::first_identification::msm_analyzer(&art.miz_file_name, &mut p.err, &mut p.add.formats) {
+        eprintln!("Can't process {}.wsx: {e}", art.miz_file_name);
+        return Err(ExitCode::from(1));
+    }
+    let mut pragmas = PragmaTables::default();
+    let files = TransferFiles {
+        env_file_name: env,
+        miz_file_name: &art.miz_file_name,
+        err: &mut p.err,
+        formats: &mut p.add.formats,
+        pragmas: &mut pragmas,
+    };
+    let result = if exporter {
+        transfer2_exporter(files)
+    } else {
+        transfer2_analyzer(files)
+    };
+    if let Err(e) = result {
+        eprintln!("Can't process {env}.msx: {e}");
+        return Err(ExitCode::from(1));
+    }
+    Ok(std::mem::take(&mut p.err))
+}
+
+/// The analyzer, for the panic hook (during Analyze)
+static ANALYZER: AtomicPtr<Analyzer> = AtomicPtr::new(std::ptr::null_mut());
+/// The kernel of the checker stage, for the panic hook (after Analyze)
+static CHECKER: AtomicPtr<Kernel> = AtomicPtr::new(std::ptr::null_mut());
+/// The names of the .xml and .err files, for the panic hook
+static FILE_NAMES: OnceLock<(String, String)> = OnceLock::new();
+
+/// OverflowError, MizAssert and RunTimeError end with RunError(97, 98,
+/// 99); the exit procedure (monitor.pas) reports RTErrorCode at CurPos.
+/// During Analyze the report keeps what its buffer had flushed; after it
+/// the report is complete (written by `analyze`). The release profile
+/// aborts on panics, so this is done in the panic hook.
+fn install_panic_hook(art: &Article) {
+    let _ = FILE_NAMES.set((format!("{}.xml", art.miz_file_name), format!("{}.err", art.miz_file_name)));
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Some((code, nr)) = info.payload_as_str().and_then(run_error) {
+            let (xml_name, err_name) = FILE_NAMES.get().expect("file names");
+            let a = ANALYZER.swap(std::ptr::null_mut(), Ordering::SeqCst);
+            if !a.is_null() {
+                // SAFETY: the analyzer lives in its owner's frame until the
+                // process ends here; the panicking code does not run again.
+                let a = unsafe { &mut *a };
+                a.k.err_imm(nr);
+                let xml = a.rep.o.bytes();
+                write(xml_name, &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE]);
+                write(err_name, &a.k.err.text);
+                std::process::exit(code);
+            }
+            let k = CHECKER.swap(std::ptr::null_mut(), Ordering::SeqCst);
+            if !k.is_null() {
+                // SAFETY: as above, for the checker's kernel
+                let k = unsafe { &mut *k };
+                k.err_imm(nr);
+                write(err_name, &k.err.text);
+                std::process::exit(code);
+            }
+        }
+        default_hook(info)
+    }));
+}
+
+/// AnalyzeArticle (InitPass: CurPos is 1,1), with `err` the errors of
+/// the stages before; installs the panic hook. The report is not written
+/// (the exporter continues with the analyzer).
+pub fn analyze(art: &Article, err: Errors, verifying: bool, axioms_allowed: bool) -> Box<Analyzer> {
+    let mut k = Kernel::new();
+    k.err = err;
+    let rep = OutVrfFile::open_with_xsl(art.mizfiles.as_bytes());
+    let mut a = Box::new(Analyzer::new(k, rep, verifying, axioms_allowed));
+    let par = read(&format!("{}.par", art.miz_file_name));
+    install_panic_hook(art);
+    ANALYZER.store(&mut *a, Ordering::SeqCst);
+    a.analyze(&art.env_file_name, art.article_id.as_bytes(), art.mizfiles.as_bytes(), par);
+    ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
+    a
+}
+
+/// From now on the run-time errors are reported by `k` (at its CurPos),
+/// the report of the analyzer having been written
+pub fn set_checker_kernel(k: &mut Kernel) {
+    CHECKER.store(k, Ordering::SeqCst);
+}
+
+/// The panic hook no longer reports through the checker's kernel
+pub fn clear_checker_kernel() {
+    CHECKER.store(std::ptr::null_mut(), Ordering::SeqCst);
+}
