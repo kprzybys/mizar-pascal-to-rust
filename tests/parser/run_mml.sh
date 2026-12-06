@@ -26,6 +26,8 @@
 #   RUNNER, PUEUE_WINDOW, JOBS   how prepare and parse run their tasks
 #             (one per article), see run_each.sh
 #   TIMEOUT   seconds allowed to PARSDRV per article (parse; default 600)
+#   EXTRA_HASHES  output files also hashed alone (with the exit code), in
+#             OUT/<ext>/<a>.sha256 (parse)
 set -eu
 export LC_ALL=C
 
@@ -62,6 +64,13 @@ parse_one() {
     done
     echo "RC $rc"
   } | sha256sum | cut -d' ' -f1 > "$OUT/$a.sha256"
+  for e in ${EXTRA_HASHES:-}; do
+    mkdir -p "$OUT/$e"
+    {
+      [ -f "$d/$a.$e" ] && sed "s|$MIZFILES|MIZFILES/|" "$d/$a.$e"
+      echo "RC $rc"
+    } | sha256sum | cut -d' ' -f1 > "$OUT/$e/$a.sha256"
+  done
   printf '%s\t%s\t%s\n' "$a" "$rc" "$(cat "$d/$a.err" 2>/dev/null | wc -l)" > "$OUT/res/$a.tsv"
   rm -rf "$d"
 }
@@ -86,7 +95,7 @@ case "${1:-}" in
     OUT=$(mkdir -p "$3" && cd "$3" && pwd)
     rm -rf "$OUT"/*.sha256 "$OUT/counts.tsv" "$OUT/res" "$OUT/tmp"
     mkdir -p "$OUT/res" "$OUT/tmp"
-    export INPUTS OUT MIZFILES EXTS OUTEXTS PARSDRV TIMEOUT
+    export INPUTS OUT MIZFILES EXTS OUTEXTS PARSDRV TIMEOUT EXTRA_HASHES
     for f in "$INPUTS"/*.miz; do basename "$f" .miz; done > "$OUT/articles.txt"
     "$ROOT/tests/mml/run_each.sh" parse "$OUT/articles.txt" "$SELF" --parse-one
     cat "$OUT"/res/*.tsv | sort > "$OUT/counts.tsv"

@@ -12,10 +12,11 @@
 #     tests/parser/run_mml.sh prepare work/chk_inputs
 #   EXTS="$E" CHKDRV=dump CHKDUMP_NOCHECK=1 PARSDRV=tests/checker/chkdrv.sh OUTEXTS="cdm err" \
 #     TIMEOUT=3600 tests/parser/run_mml.sh parse work/chk_inputs work/chk_golden_dump
-#   (with CHKDUMP_TRACE=1 instead of CHKDUMP_NOCHECK=1, the checker too, with
-#   its stages -> work/chk_golden_trace; the preparator alone; with
-#   CHKDUMP_ENVONLY=1 as well, the environment
+#   (the preparator alone; with CHKDUMP_ENVONLY=1 as well, the environment
 #   alone -> work/chk_golden_env)
+#   EXTS="$E" CHKDRV=trace EXTRA_HASHES=cdx PARSDRV=tests/checker/chkdrv.sh \
+#     OUTEXTS="cdm err" TIMEOUT=3600 tests/parser/run_mml.sh parse \
+#     work/chk_inputs work/chk_golden_trace   (and work/chk_golden_trace/cdx)
 #   EXTS="$E" PARSDRV=tests/checker/chkdrv.sh OUTEXTS="err" \
 #     TIMEOUT=3600 tests/parser/run_mml.sh parse work/chk_inputs work/chk_golden_err
 # (with RUNNER=pueue). The console output is not compared.
@@ -25,6 +26,18 @@
 #                (equal where the checker reports no errors)
 if [ "${CHKDRV:-}" = dump ]; then
   exec "$CHKDUMP" -q "$1"
+fi
+#   CHKDRV=trace  chkdump with CHKDUMP_TRACE=1; also writes article.cdx,
+#                the .cdm with only what precedes the unifier: no
+#                PreUnification/Unification records (P, U) and no verdicts
+#                (for EXTRA_HASHES=cdx: a port of the checker up to the
+#                equalizer)
+if [ "${CHKDRV:-}" = trace ]; then
+  rc=0
+  CHKDUMP_NOCHECK= CHKDUMP_TRACE=1 "$CHKDUMP" -q "$1" || rc=$?
+  [ -f "$1.cdm" ] && awk '/^ *<Verdict>$/ { v = 1 } !v && !/^ *<T k="[PU]"/ { print }
+    /^ *<\/Verdict>$/ { v = 0 }' "$1.cdm" > "$1.cdx"
+  exit "$rc"
 fi
 if [ "${CHKDRV:-}" = dumpcheck ]; then
   rc=0
