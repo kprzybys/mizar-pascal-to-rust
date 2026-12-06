@@ -895,3 +895,33 @@ differences, 19 min wall in pueue with 8 jobs). The console output (also without
 -s, -u, -c and the crash path (a broken .xml with -c: MizAssert 7506,
 RunTimeError 2037 after two checker errors) equal the Pascal build
 work/newbuild12 on the articles tried.
+
+## The accommodator (makeenv/accom), sub-step by sub-step
+
+A standalone Rust program `makeenv` (src/bin/makeenv.rs, modules in
+src/accom/) that grows with each sub-step; until the driver sub-step it
+writes only the files of the finished sub-steps. The Pascal makeenv is not
+bridged: it is replaced whole at the end. Sub-steps follow Accomodate's
+order, since its phases never abort and the errors reach .err in that
+order: environ (.evl), vocabularies, constructors + requirements,
+clusters, notations/formats, identify/reductions/properties, definitions
+.. schemes, driver.
+
+Test: `tests/accom/run_mml.sh run work/acc_inputs OUT` with BIN = a
+directory holding the Rust makeenv and RERUN=0, then
+`tests/accom/compare.sh work/acc_golden OUT "<extensions>"` against the
+Pascal golden master (1828 inputs: the MML, 300 mutated environs, hand
+cases).
+
+### Sub-step 1: the environ (envhan)
+
+`accom::envhan`: ReadEnvironment (the scanner is the Rust MScanner on
+mizar.dct with an empty .prf; AccScannObj's IsIdentifierLetter is
+MScannObj's), StoreEvl, LoadEvl and EqEvl (the directive test of
+makeenv's CheckEvl; the file-time tests come with the driver). A directive
+is an MSortedStrList, whose items keep the order of insertion: the .evl
+lists the articles in source order after the HIDDEN of InitEvl.
+Result: .evl equal on the 1567 inputs where makeenv gets past the
+environ, .err and RC equal on the 261 where it stops there (compare.sh
+work/acc_golden OUT evl; ACC_EVL_CHECK=1 also checked the LoadEvl round
+trip on every .evl).
