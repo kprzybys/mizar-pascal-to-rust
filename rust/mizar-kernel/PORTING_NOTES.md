@@ -1128,3 +1128,57 @@ env file already opened (and, for .eth/.esh, partly written); the port
 writes no file. MizAssert 2382/2383 (no .dct token for a theorems or
 schemes name; unreachable, ProcessVocabularies always adds one) is RunError
 98 in Pascal, a RunTimeError (exit 99) in the port.
+
+### Sub-step 8: the driver
+
+`accom::accdriver` with `accom::mconsole` and `accom::accaccess`: the
+programs makeenv (src/bin/makeenv.rs), accom and naccom (src/bin/accom.rs,
+src/bin/naccom.rs; naccom is accom with Localization). The start of librenv
+(MizFiles from $MIZFILES else the program's directory, CheckCompatibility
+of mml.ini before the banner), GetArticleName/GetEnvironName (the second
+name argument is the environ file), FileExam, GetMEOptions (-n -a -l -q
+-s), GetAccOptions (-v -f/-p -P -e -h -l -q -s), CheckEvl with LoadFIL,
+StoreFIL with LocFilesCollection, and Accomodate itself: every phase resets
+CurPos, draws its line only when Pascal does (identify/reductions/
+properties with a registrations directive, definitions .. schemes with
+their own directive, theorems once per directive), the 809/831 loop only
+with clusters, identify, reductions and properties all on, the formats
+branch (ProcessFormatsFrom) when notations are off. The log (OpenLogFile,
+the per-phase headers, "**** Empty directive ****", the list of imported
+and inaccessible constructors, the inaccessible clusters with the
+Accessibility walkers and OunInaccessibility) is kept in memory and written
+at the halt. StopOnError is a hook in `mizar_parser::errhan::Errors`
+(`stop_on_error`), since release builds abort on panic and cannot unwind.
+Halts: 1 after DrawMessage/DrawErrorsMsg/StopOnError, 99 after a
+RunTimeError ('Library Corrupted' for 800/804, 'Connection Fault' 857,
+'Internal Error' otherwise); accom/naccom end with _Halt_(0), which is 1
+when ErrorNbr > 0.
+Test: `work/harness/acc_rs_full.sh` (run_mml.sh with RERUN=1, every line of
+the golden: files, console, RC, .fil, .log, the rerun) gives equal 1828 of
+1828; `work/harness/acc_opts.sh` builds a small extra golden from the
+Pascal binaries (work/acc_golden_opts: 26 inputs under accom with no
+option, -v -f -P -e -h -l -q -s -ehq, naccom, makeenv -n -a -q -s -l, and
+42 start-up edge cases: no argument, a bad name, a missing article, an
+explicit extension, an environ name, a MIZFILES without mml.vct /
+mizar.dct / mml.ini or with an incompatible mml.ini); `diff -r` with the
+Rust run is empty.
+Quirks kept:
+- OutConstructorsList heads the structure modes "Structural Modes: G" and
+  the aggregates "Aggregates: L", while their items are written with
+  ConstructorRepr ('L' for structure modes, 'G' for aggregates);
+- the log line of a rejected cluster ("Existential/Functor/Conditional
+  Cluster: n") gives the count of clusters of that kind accepted so far,
+  not the number of the rejected one;
+- ImpConstrNr gives 0 for a constructor outside every signature range and
+  OunInaccessibility then dereferences ImpConstr[0] (nil); the port panics;
+- a RunTimeError with -s: ErrImm in the exit procedure hits StopOnError,
+  so the console says 'Stopped on first error', the exit code is 1 and the
+  error line never reaches the .err (it stays empty);
+- -q suppresses DisplayLine only: InitDisplayLine still writes each
+  phase's name;
+- a phase switched off by -v/-f/-P/-e is not called at all, so its env
+  files from an earlier run are neither rewritten nor erased (with -f/-P
+  the .frm comes from ProcessFormatsFrom, the .eno/.nol/.ano stay stale).
+Not covered by a golden: -p (the same branch of GetAccOptions as -f),
+MIZFILES unset (the program's directory), I/O errors other than a missing
+file, unwritable .err ('Can't open errors file'), Ctrl+C.

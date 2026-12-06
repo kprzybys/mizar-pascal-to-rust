@@ -10,6 +10,7 @@ use crate::inout::{xml_assert, MizXInStream};
 use crate::lexicon::*;
 use crate::xmldict::*;
 use crate::Kernel;
+use super::mconsole::logln;
 use std::cell::RefCell;
 
 /// A cluster of a .dcl (In_Cluster)
@@ -160,6 +161,7 @@ impl ConstrState {
         let mut func: Vec<FCluster> = Vec::new();
         let mut cond: Vec<CCluster> = Vec::new();
         let dirs = env.dir(DirectiveKind::Registrations);
+        logln("Registrations");
         let mut acc_registrations = vec![false; dirs.len()];
         for (i, d) in dirs.iter().enumerate() {
             let path = self.lib(&d.name, ".dcl");
@@ -169,7 +171,7 @@ impl ConstrState {
             }
             self.cur_pos = d.pos;
             let mut acc_nbr = 0;
-            self.init_dco_bases(&names)?;
+            self.init_dco_bases(path.as_deref(), &names)?;
             for c in &mut cls {
                 match c {
                     ImpCluster::R(r) => {
@@ -194,64 +196,112 @@ impl ConstrState {
                 }
             }
             let (mut reg_nr, mut fun_nr, mut cond_nr) = (0, 0, 0);
+            let mut inacc_nbr = 0;
             for c in cls {
                 reg_nr += 1;
-                match c {
+                // the clusters not inserted go to label 1: the log of
+                // their inaccessible constructors
+                let rejected = match c {
                     ImpCluster::R(r) => {
                         if self.accessible_type_coll(&r.primaries) && self.accessible_type(&r.cluster_type) {
                             acc_nbr += 1;
-                            if self.accessible_cluster(&r.consequent.lower) {
-                                let lower = r.consequent.lower;
-                                reg.push(RCluster {
-                                    abs_nr: reg_nr,
-                                    article: d.name.clone(),
-                                    primaries: r.primaries,
-                                    consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
-                                    cluster_type: r.cluster_type,
-                                });
-                            }
+                        }
+                        if self.accessible_type_coll(&r.primaries)
+                            && self.accessible_type(&r.cluster_type)
+                            && self.accessible_cluster(&r.consequent.lower)
+                        {
+                            let lower = r.consequent.lower;
+                            reg.push(RCluster {
+                                abs_nr: reg_nr,
+                                article: d.name.clone(),
+                                primaries: r.primaries,
+                                consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
+                                cluster_type: r.cluster_type,
+                            });
+                            None
+                        } else {
+                            Some(ImpCluster::R(r))
                         }
                     }
                     ImpCluster::F(f) => {
                         fun_nr += 1;
+                        let mut ok = false;
                         if self.accessible_type_coll(&f.primaries) && self.accessible_term(&f.cluster_term) {
-                            if let Some(t) = &f.cluster_type {
-                                if !self.accessible_type(t) {
-                                    continue;
-                                }
+                            let ty_ok = f.cluster_type.as_ref().is_none_or(|t| self.accessible_type(t));
+                            if ty_ok {
+                                acc_nbr += 1;
+                                ok = self.accessible_cluster(&f.consequent.lower);
                             }
-                            acc_nbr += 1;
-                            if self.accessible_cluster(&f.consequent.lower) {
-                                let lower = f.consequent.lower;
-                                func.push(FCluster {
-                                    abs_nr: fun_nr,
-                                    article: d.name.clone(),
-                                    primaries: f.primaries,
-                                    consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
-                                    cluster_term: f.cluster_term,
-                                    cluster_type: f.cluster_type,
-                                });
-                            }
+                        }
+                        if ok {
+                            let lower = f.consequent.lower;
+                            func.push(FCluster {
+                                abs_nr: fun_nr,
+                                article: d.name.clone(),
+                                primaries: f.primaries,
+                                consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
+                                cluster_term: f.cluster_term,
+                                cluster_type: f.cluster_type,
+                            });
+                            None
+                        } else {
+                            Some(ImpCluster::F(f))
                         }
                     }
                     ImpCluster::C(c) => {
                         cond_nr += 1;
+                        let mut ok = false;
                         if self.accessible_type_coll(&c.primaries) && self.accessible_type(&c.cluster_type) {
                             acc_nbr += 1;
-                            if self.accessible_cluster(&c.antecedent) && self.accessible_cluster(&c.consequent.lower) {
-                                let lower = c.consequent.lower;
-                                cond.push(CCluster {
-                                    abs_nr: cond_nr,
-                                    article: d.name.clone(),
-                                    primaries: c.primaries,
-                                    antecedent: c.antecedent,
-                                    consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
-                                    cluster_type: c.cluster_type,
-                                });
-                            }
+                            ok = self.accessible_cluster(&c.antecedent) && self.accessible_cluster(&c.consequent.lower);
+                        }
+                        if ok {
+                            let lower = c.consequent.lower;
+                            cond.push(CCluster {
+                                abs_nr: cond_nr,
+                                article: d.name.clone(),
+                                primaries: c.primaries,
+                                antecedent: c.antecedent,
+                                consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
+                                cluster_type: c.cluster_type,
+                            });
+                            None
+                        } else {
+                            Some(ImpCluster::C(c))
                         }
                     }
+                };
+                let Some(c) = rejected else { continue };
+                inacc_nbr += 1;
+                if inacc_nbr == 1 {
+                    logln("  Inaccessible Clusters");
+                    logln("");
                 }
+                self.init_accessibility();
+                match &c {
+                    ImpCluster::R(r) => {
+                        logln(&format!("   Existential Cluster: {}", reg.len()));
+                        self.accessibility_typ_coll(&r.primaries);
+                        self.accessibility_typ(&r.cluster_type);
+                        self.accessibility_attributes(&r.consequent.lower);
+                    }
+                    ImpCluster::F(f) => {
+                        logln(&format!("   Functor Cluster: {}", func.len()));
+                        self.accessibility_typ_coll(&f.primaries);
+                        self.accessibility_trm(&f.cluster_term);
+                        self.accessibility_attributes(&f.consequent.lower);
+                    }
+                    ImpCluster::C(c) => {
+                        logln(&format!("   Conditional Cluster: {}", cond.len()));
+                        self.accessibility_typ_coll(&c.primaries);
+                        self.accessibility_typ(&c.cluster_type);
+                        self.accessibility_attributes(&c.consequent.lower);
+                        self.accessibility_attributes(&c.antecedent);
+                    }
+                }
+                self.oun_inaccessibility(env);
+                self.init_accessibility();
+                logln("");
             }
             if acc_nbr != 0 {
                 acc_registrations[i] = true;

@@ -16,6 +16,7 @@ use crate::iocorrel::OutVrfFile;
 use crate::lexicon::*;
 use crate::xmldict::*;
 use crate::Kernel;
+use super::mconsole::{logln, logln_bytes};
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
 
@@ -162,9 +163,16 @@ pub struct ConstrState {
     /// ImpConstrBase
     imp_base: usize,
     /// ConstructorsBase
-    constructors_base: usize,
+    pub(super) constructors_base: usize,
     /// CurPos
-    pub(super) cur_pos: Position,
+    pub cur_pos: Position,
+    /// Localization (naccom, makeenv -n): only the constructors of the
+    /// signatures named in the constructors directive are marked
+    pub localization: bool,
+    /// the names of the constructors directive (for Localization)
+    loc_names: Vec<Vec<u8>>,
+    /// gInaccessible (sorted)
+    pub(super) inaccessible: [Vec<i32>; 7],
 }
 
 fn sorted_insert(v: &mut Vec<i32>, x: i32) {
@@ -199,6 +207,9 @@ impl ConstrState {
             imp_base: 0,
             constructors_base: 0,
             cur_pos: Position { line: 1, col: 1 },
+            localization: false,
+            loc_names: Vec::new(),
+            inaccessible: Default::default(),
         }
     }
 
@@ -251,6 +262,7 @@ impl ConstrState {
 
     /// ProcessConstructors
     pub fn process_constructors(&mut self, env: &EnvironmentDescr, err: &mut Errors) -> Result<(), RunTimeError> {
+        logln("Constructors");
         for d in env.dir(DirectiveKind::Constructors) {
             self.cur_pos = d.pos;
             if self.lib(&d.name, ".dco").is_some() {
@@ -286,18 +298,24 @@ impl ConstrState {
         for imp in self.imp_base + 1..=self.imp_nbr {
             self.imp[imp].n_base = self.constr_nbr;
             let name = self.imp[imp].name.clone();
-            let dco = match self.lib(&name, ".dco") {
-                Some(p) => read_dco(&p, true),
+            let path = self.lib(&name, ".dco");
+            let dco = match &path {
+                Some(p) => read_dco(p, true),
                 None => Dco { names: Vec::new(), counts: [0; 7], constrs: Vec::new() },
             };
             if dco.constrs.is_empty() {
+                logln_bytes(&[b"**** Cannot find constructors file: ", &name]);
                 return Err(self.rte(808));
             }
             self.init_trans();
+            logln(&format!("  <{}", path.unwrap_or_default()));
             for n in &dco.names {
                 match (1..imp).find(|&i| self.imp[i].name == *n) {
                     Some(i) => self.assign_s_tables(i),
-                    None => return Err(self.rte(825)),
+                    None => {
+                        logln_bytes(&[b"**** Cannot find constructors name on constructor list: ", n]);
+                        return Err(self.rte(825));
+                    }
                 }
             }
             for c in ALL_CONSTRUCTORS_KINDS {
@@ -465,10 +483,17 @@ impl ConstrState {
     // -----------------------------------------------------------------
     // ChooseConstrutors
 
-    /// gMarked.Marked: every imported constructor is marked (the ranges
-    /// of all the signatures cover 1..gConstrNbr)
+    /// gMarked.Marked: the constructors in the range of a signature;
+    /// with Localization only the signatures of the constructors
+    /// directive count (else the ranges cover 1..gConstrNbr)
     fn marked(&self, c: K, nr: i32) -> bool {
-        (1..=self.constr_nbr[c.index()]).contains(&nr)
+        if !self.localization {
+            return (1..=self.constr_nbr[c.index()]).contains(&nr);
+        }
+        let ci = c.index();
+        (1..=self.imp_nbr).any(|l| {
+            self.loc_names.contains(&self.imp[l].name) && self.imp[l].n_base[ci] < nr && nr <= self.imp[l + 1].n_base[ci]
+        })
     }
 
     pub(super) fn is_chosen(&self, c: K, nr: i32) -> bool {
@@ -484,7 +509,8 @@ impl ConstrState {
     }
 
     /// ChooseConstrutors
-    pub fn choose_constructors(&mut self) {
+    pub fn choose_constructors(&mut self, env: &EnvironmentDescr) {
+        self.loc_names = env.dir(DirectiveKind::Constructors).iter().map(|d| d.name.clone()).collect();
         self.chosen = Default::default();
         self.refused = Default::default();
         sorted_insert(&mut self.chosen[K::Mode.index()], 1);
@@ -667,9 +693,9 @@ impl ConstrState {
     // -----------------------------------------------------------------
     // The files
 
-    /// OutConstructorsList: the .sgl and the .cho (the log is not
-    /// written)
-    pub fn out_constructors_list(&self) -> (Vec<u8>, Vec<u8>) {
+    /// OutConstructorsList: the .sgl and the .cho, and the log of the
+    /// imported constructors and of the inaccessible ones
+    pub fn out_constructors_list(&mut self, env: &EnvironmentDescr) -> (Vec<u8>, Vec<u8>) {
         let mut sgl = Vec::new();
         sgl.extend_from_slice(format!("{} \n", self.imp_nbr).as_bytes());
         for i in 1..=self.imp_nbr {
@@ -683,6 +709,35 @@ impl ConstrState {
             }
             sgl.push(b'\n');
         }
+        logln("  The list of all imported constructors");
+        let mut l = String::from("   ");
+        for c in ALL_CONSTRUCTORS_KINDS {
+            l.push_str(&format!("{:>4}", constructor_repr(c) as char));
+        }
+        logln(&l);
+        let in_dir = |n: &[u8]| env.dir(DirectiveKind::Constructors).iter().any(|d| d.name == n);
+        for i in 1..=self.imp_nbr {
+            let name = &self.imp[i].name;
+            logln_bytes(&[b"   ", if in_dir(name) { b"+" } else { b"-" }, name]);
+            let (a, b) = (&self.imp[i].n_base, &self.imp[i + 1].n_base);
+            let mut l = String::from("   ");
+            for c in ALL_CONSTRUCTORS_KINDS {
+                let ci = c.index();
+                if a[ci] != b[ci] {
+                    let d = b[ci] - a[ci];
+                    l.push_str(if d < 10 { "  " } else if d < 100 { " " } else { "" });
+                    l.push_str(&format!("+{d}"));
+                } else {
+                    l.push_str("    ");
+                }
+            }
+            logln(&l);
+            let mut l = String::from("   ");
+            for c in ALL_CONSTRUCTORS_KINDS {
+                l.push_str(&format!("{:>4}", b[c.index()]));
+            }
+            logln(&l);
+        }
         let mut cho = Vec::new();
         for c in ALL_CONSTRUCTORS_KINDS {
             let ch = &self.chosen[c.index()];
@@ -693,6 +748,33 @@ impl ConstrState {
             }
             cho.push(b'\n');
             cho.extend_from_slice(format!("{} \n", self.constr_nbr[c.index()]).as_bytes());
+        }
+        let mut ua_constr_nbr = 0;
+        for c in ALL_CONSTRUCTORS_KINDS {
+            if self.refused[c.index()].is_empty() {
+                continue;
+            }
+            if ua_constr_nbr == 0 {
+                logln("  Inaccessible Constructors");
+                logln("");
+            }
+            ua_constr_nbr += 1;
+            logln(match c {
+                K::Mode => "   Modes: M",
+                K::StructMode => "   Structural Modes: G",
+                K::Attribute => "   Attributes: V",
+                K::Predicate => "   Predicates: R",
+                K::Functor => "   Functors: K",
+                K::Selector => "   Selectors: U",
+                K::Aggregate => "   Aggregates: L",
+            });
+            for nr in self.refused[c.index()].clone() {
+                logln(&format!("   -{}", self.constr_ident(env, c, nr)));
+                self.init_accessibility();
+                self.accessibility_constr(c, nr);
+                self.oun_inaccessibility(env);
+            }
+            logln("");
         }
         (sgl, cho)
     }
@@ -746,8 +828,10 @@ impl ConstrState {
     // -----------------------------------------------------------------
     // ProcessRequirements
 
-    /// InitDCOBases (with ReadDCOBases)
-    pub(super) fn init_dco_bases(&mut self, names: &[Vec<u8>]) -> Result<(), RunTimeError> {
+    /// InitDCOBases (with ReadDCOBases) for the file `path` (LibraryPath,
+    /// None for '')
+    pub(super) fn init_dco_bases(&mut self, path: Option<&str>, names: &[Vec<u8>]) -> Result<(), RunTimeError> {
+        logln(&format!("  <{}", path.unwrap_or_default()));
         self.constructors_base = self.imp_nbr;
         self.constr_nr = vec![0];
         self.imp_base = self.imp_nbr;
@@ -762,11 +846,14 @@ impl ConstrState {
             self.imp[imp].n_base = self.constr_nbr;
             let name = self.imp[imp].name.clone();
             let Some(path) = self.lib(&name, ".dco") else {
+                logln_bytes(&[b"**** Cannot find constructors file: ", &name]);
                 return Err(self.rte(804));
             };
+            logln(&format!("  <{path}"));
             let dco = read_dco(&path, false);
             for n in &dco.names {
                 if !(1..imp).any(|i| self.imp[i].name == *n) {
+                    logln_bytes(&[b"**** Cannot find constructors name on constructor list: ", n]);
                     return Err(self.rte(825));
                 }
             }
@@ -775,6 +862,12 @@ impl ConstrState {
             }
         }
         self.set_sentinel();
+        if self.imp_nbr != self.constructors_base {
+            logln("   The cutting off constructors:");
+            for i in self.constructors_base + 1..=self.imp_nbr {
+                logln_bytes(&[b"    - ", &self.imp[i].name]);
+            }
+        }
         self.init_trans();
         for i in 1..self.constr_nr.len() {
             self.assign_s_tables(self.constr_nr[i]);
@@ -803,6 +896,7 @@ impl ConstrState {
             };
             if !accessible {
                 err.error(self.cur_pos, 856);
+                logln(&format!("  Inaccessible requirements for: {}{nr}", kind as char));
                 return;
             }
             let l_constr_nr = rank1(&self.chosen[c.index()], nr);
@@ -824,6 +918,7 @@ impl ConstrState {
 
     /// ProcessRequirements: the .ere
     pub fn process_requirements(&mut self, env: &EnvironmentDescr, err: &mut Errors) -> Result<Vec<u8>, RunTimeError> {
+        logln("Requirements");
         for d in env.dir(DirectiveKind::Requirements) {
             self.cur_pos = d.pos;
             let path = self.lib(&d.name, ".dre");
@@ -832,7 +927,7 @@ impl ConstrState {
                 err.error(d.pos, 855);
                 continue;
             }
-            self.init_dco_bases(&names)?;
+            self.init_dco_bases(path.as_deref(), &names)?;
             self.process_requirements_of(&reqs, err);
             self.restore_dco_bases();
         }

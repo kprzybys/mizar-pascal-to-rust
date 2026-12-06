@@ -7,6 +7,7 @@
 //! .erd and .epr.
 
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
+use super::mconsole::logln;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
 use crate::identify::{IdPattern, Identify, PropertyReg, Reduction};
 use crate::inout::{xml_assert, MizXInStream};
@@ -21,6 +22,8 @@ const SY_SETHOOD: i32 = 12;
 /// One kind of the three: its library extension, the root element of the
 /// library file and of the env file, and the per-item functions
 struct RegKind<T> {
+    /// the header of the log
+    log: &'static str,
     ext: &'static str,
     el: &'static [u8],
     read: fn(&mut Kernel, &mut MizXInStream) -> T,
@@ -64,6 +67,7 @@ impl ConstrState {
         if dirs.is_empty() {
             return Ok(None);
         }
+        logln(k.log);
         let mut acc: Vec<T> = Vec::new();
         for (i, d) in dirs.iter().enumerate() {
             let path = self.lib(&d.name, k.ext);
@@ -73,7 +77,7 @@ impl ConstrState {
             }
             self.cur_pos = d.pos;
             let mut acc_nbr = 0;
-            self.init_dco_bases(&names)?;
+            self.init_dco_bases(path.as_deref(), &names)?;
             for x in &mut items {
                 (k.trans)(self, x);
             }
@@ -104,6 +108,7 @@ impl ConstrState {
         article_id: &[u8],
     ) -> Result<Option<Vec<u8>>, RunTimeError> {
         let k = RegKind {
+            log: "Registrations(Identify)",
             ext: ".did",
             el: EL_IDENTIFY_REGISTRATIONS,
             read: Kernel::in_identify,
@@ -136,6 +141,7 @@ impl ConstrState {
         article_id: &[u8],
     ) -> Result<Option<Vec<u8>>, RunTimeError> {
         let k = RegKind {
+            log: "Registrations(Reduction)",
             ext: ".drd",
             el: EL_REDUCTION_REGISTRATIONS,
             read: Kernel::in_reduction,
@@ -163,6 +169,7 @@ impl ConstrState {
         article_id: &[u8],
     ) -> Result<Option<Vec<u8>>, RunTimeError> {
         let k = RegKind {
+            log: "Registrations(Properties)",
             ext: ".dpr",
             el: EL_PROPERTY_REGISTRATION,
             read: Kernel::in_property_reg,

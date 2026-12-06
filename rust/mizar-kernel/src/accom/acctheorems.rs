@@ -6,6 +6,7 @@
 //! ImpTheoremsObj.GetTheorems, ImpSchemeObj.GetSchemes): the .dfs, .dfe,
 //! .dfx, .eth and .esh.
 
+use super::mconsole::{display_line, logln};
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
 use super::accdict::Tokens;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
@@ -198,6 +199,7 @@ impl ConstrState {
         if dirs.is_empty() {
             return Ok(None);
         }
+        logln("Definitions");
         let mut acc: Vec<Definiens> = Vec::new();
         for d in dirs {
             let path = self.lib(&d.name, ".def");
@@ -208,7 +210,7 @@ impl ConstrState {
             }
             self.cur_pos = d.pos;
             let mut acc_nbr = 0;
-            self.init_dco_bases(&names)?;
+            self.init_dco_bases(path.as_deref(), &names)?;
             for x in &mut items {
                 self.trans_definiens(x);
             }
@@ -220,6 +222,7 @@ impl ConstrState {
             }
             self.restore_dco_bases();
             if acc_nbr == 0 {
+                logln("**** Empty directive ****");
                 err.error(self.cur_pos, 832);
             }
         }
@@ -281,9 +284,11 @@ impl ConstrState {
             return Ok(None);
         }
         let mut f = self.env_file(EL_THEOREMS, article_id);
+        logln("Theorems");
         let tokens = Tokens::load_dct(dct);
         for d in dirs {
             self.cur_pos = d.pos;
+            display_line(self.cur_pos.line, err.error_nbr);
             let path = self.lib(&d.name, ".the");
             let (names, mut items) = read_the(path.as_deref());
             if items.is_empty() {
@@ -291,7 +296,7 @@ impl ConstrState {
                 err.error(d.pos, 806);
                 continue;
             }
-            self.init_dco_bases(&names)?;
+            self.init_dco_bases(path.as_deref(), &names)?;
             for t in &mut items {
                 self.trans_formula(&mut t.frm);
                 if t.def_kind != IK_ERROR {
@@ -329,6 +334,7 @@ impl ConstrState {
                 }
             }
             if !acc.contains(&true) {
+                logln("**** Empty directive ****");
                 err.error(d.pos, 833);
             }
         }
@@ -352,6 +358,7 @@ impl ConstrState {
             return Ok(None);
         }
         let mut f = self.env_file(EL_SCHEMES, article_id);
+        logln("Schemes");
         let tokens = Tokens::load_dct(dct);
         for d in dirs {
             let path = self.lib(&d.name, ".sch");
@@ -362,7 +369,7 @@ impl ConstrState {
             }
             self.cur_pos = d.pos;
             let mut acc_nbr = 0;
-            self.init_dco_bases(&names)?;
+            self.init_dco_bases(path.as_deref(), &names)?;
             for sch in &mut items {
                 self.trans_type_coll(&mut sch.types);
                 for p in &mut sch.props {
@@ -389,6 +396,7 @@ impl ConstrState {
             }
             self.restore_dco_bases();
             if acc_nbr == 0 {
+                logln("**** Empty directive ****");
                 err.error(self.cur_pos, 834);
             }
         }

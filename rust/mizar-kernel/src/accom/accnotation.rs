@@ -6,6 +6,7 @@
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
 use super::accdict::DictState;
 use super::dicthan::{sc, SymbolCounters};
+use super::mconsole::logln;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
 use crate::correl::Pattern;
 use crate::enums::{constructor_kind, ConstructorsKind as K, NotationKind as N, ALL_NOTATION_KINDS};
@@ -264,6 +265,7 @@ impl ConstrState {
         article_name: &[u8],
         err: &mut Errors,
     ) -> Result<NotationFiles, RunTimeError> {
+        logln("Notations");
         let mut fs = FormatsState::init(dict);
         let mut notat: [Vec<Pattern>; 8] = Default::default();
         let mut acc_notat: [Vec<i32>; 8] = Default::default();
@@ -278,7 +280,7 @@ impl ConstrState {
                 self.cur_pos = d.pos;
                 g_notation.push((d.name.clone(), g_notat));
                 let mut acc_nbr = 0;
-                self.init_dco_bases(&names)?;
+                self.init_dco_bases(path.as_deref(), &names)?;
                 let symbol_nr = self.symbol_nr(&vocs, dict)?;
                 for (p, _) in &mut pats {
                     for t in &mut p.prim_types {
@@ -309,6 +311,7 @@ impl ConstrState {
                     notat[k].push(p);
                 }
                 if acc_nbr == 0 {
+                    logln("**** Empty directive ****");
                     err.error(self.cur_pos, 830);
                 }
             }
@@ -354,5 +357,33 @@ impl ConstrState {
             ano,
             prf: fs.print_prf(),
         })
+    }
+
+    /// ProcessFormatsFrom and SaveFRM, PrintPRF (accom -f -p -P, without
+    /// the notations): per notations directive with a non-empty .dno
+    /// (else 803) CurPos, SymbolNr and CollectFormat of every pattern;
+    /// no signature is read. Gives the .frm and the .prf.
+    pub fn process_formats_from(
+        &mut self,
+        env: &EnvironmentDescr,
+        dict: &mut DictState,
+        err: &mut Errors,
+    ) -> Result<(Vec<u8>, Vec<u8>), RunTimeError> {
+        logln("Formats");
+        let mut fs = FormatsState::init(dict);
+        for d in env.dir(DirectiveKind::Notations) {
+            let path = self.lib(&d.name, ".dno");
+            let (_, vocs, pats) = read_dno(path.as_deref());
+            if pats.is_empty() {
+                err.error(d.pos, 803);
+                continue;
+            }
+            self.cur_pos = d.pos;
+            let symbol_nr = self.symbol_nr(&vocs, dict)?;
+            for (_, f) in &pats {
+                fs.collect_format(f, &symbol_nr);
+            }
+        }
+        Ok((fs.formats.store(), fs.print_prf()))
     }
 }

@@ -303,7 +303,7 @@ Not reproduced (port differs, unreachable on MML):
 
 ## Accommodator
 
-Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)", "Sub-step 3: the constructors and the requirements (accconstr)" "Sub-step 4: the clusters (accclusters)" and "Sub-step 5: the notations and formats (accnotation)" "Sub-step 6: identify, reductions, properties (accidentify)" and "Sub-step 7: definitions .. schemes (acctheorems)" (the prose "Quirks kept:"; sub-step 1 lists none).
+Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)", "Sub-step 3: the constructors and the requirements (accconstr)" "Sub-step 4: the clusters (accclusters)" and "Sub-step 5: the notations and formats (accnotation)" "Sub-step 6: identify, reductions, properties (accidentify)" "Sub-step 7: definitions .. schemes (acctheorems)" and "Sub-step 8: the driver" (the prose "Quirks kept:"; sub-step 1 lists none).
 
 Reproduced:
 - `ProcessVocabularies` (theorems) — a theorems name always takes an 'A' number, even when it gives 815.
@@ -328,6 +328,12 @@ Reproduced:
 - `ProcessTheorems` — a .the without theorems runs RestoreDCOBases without InitDCOBases before 806 (idempotent).
 - `GetSchemes`/`ProcessSchemes` — a Canceled scheme has no types and no formulas, so it is always accessible and written to .esh as an empty scheme (no library .sch has one).
 - `AccesibleDefiniens`/`ProcessEqualities`/`ProcessExpansions` — the defined constructor is tested only for R/M/K/V; .dfe and .dfx are made by the body of ProcessDefinitions, so they take every accessible definiens of the .def.
+- `OutConstructorsList` (log) — heads structure modes "Structural Modes: G" and aggregates "Aggregates: L", though the items are written as L / G (silent wrong output).
+- `ProcessClusters` (log) — a rejected cluster is logged with the count of clusters of its kind accepted so far, not its own number (silent wrong output).
+- `OunInaccessibility`/`ImpConstrNr` — a constructor outside every signature range dereferences ImpConstr[0] = nil; port panics (crash).
+- `RunTimeError` with -s — ErrImm in the exit procedure hits StopOnError: 'Stopped on first error', exit 1, the error never reaches the .err (silent wrong output).
+- `InitDisplayLine` — -q suppresses only DisplayLine; the phase names are still written.
+- `GetAccOptions` -v/-f/-P/-e — the phases switched off are not called, so their env files from an earlier run stay (stale .eno/.nol/.ano with -f/-P, identify .. schemes with -e) (silent wrong output).
 
 Not reproduced (port differs, unreachable on MML):
 - Private dict/<name>.voc — Pascal would leave an uninitialized symbol for an empty or invalid line (silent wrong output); port skips it (`IsValidSymbol` accepts every mml.vct line).
