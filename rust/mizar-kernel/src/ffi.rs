@@ -56,6 +56,20 @@ static ANALYZER: AtomicPtr<Analyzer> = AtomicPtr::new(std::ptr::null_mut());
 /// Whether the hook is in Analyze (then it writes .xml and the errors)
 static ANALYZING: AtomicBool = AtomicBool::new(false);
 
+/// The crash callback's (code, number) for a panic. A panic without a
+/// Pascal error number becomes RunError(216); its message and location go
+/// to stderr, as there is nothing else to find it by.
+fn crash_code(info: &std::panic::PanicHookInfo) -> (i32, i32) {
+    let msg = info.payload_as_str();
+    if let Some(c) = msg.and_then(run_error) {
+        return c;
+    }
+    if msg != Some("StopOnError") {
+        eprintln!("\nRust panic: {}", info);
+    }
+    (GENERAL_PROTECTION_FAULT, 0)
+}
+
 /// RunError(216): General Protection fault
 const GENERAL_PROTECTION_FAULT: i32 = 216;
 /// RunError(101): Disk write error
@@ -81,6 +95,13 @@ fn report_errors(a: &Analyzer, error_cb: ErrorCb) {
 /// The exit code and RTErrorCode of a panic "OverflowError N",
 /// "MizAssert N" or "RunTimeError N" (the errhan procedures)
 fn run_error(msg: &str) -> Option<(i32, i32)> {
+    // Pascal's RunError(N) (215, 213...): the message names it anywhere
+    if let Some((_, rest)) = msg.split_once("RunError ") {
+        let n: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        if let Ok(n) = n.parse() {
+            return Some((n, 0));
+        }
+    }
     let mut w = msg.split([' ', ':']);
     let code = match w.next()? {
         "OverflowError" => 97,
@@ -129,7 +150,7 @@ pub extern "C" fn mz_analyze(
         if p.is_null() {
             return default_hook(info);
         }
-        let (code, nr) = info.payload_as_str().and_then(run_error).unwrap_or((GENERAL_PROTECTION_FAULT, 0));
+        let (code, nr) = crash_code(info);
         // SAFETY: the analysis lives on the heap until mz_analyze_close,
         // and the code that panicked does not run again: crash_cb ends the
         // program. (Formally this reads through a pointer whose &mut the
@@ -351,7 +372,7 @@ pub unsafe extern "C" fn mz_check(
         if p.is_null() {
             return default_hook(info);
         }
-        let (code, nr) = info.payload_as_str().and_then(run_error).unwrap_or((GENERAL_PROTECTION_FAULT, 0));
+        let (code, nr) = crash_code(info);
         // SAFETY: as in mz_analyze: the kernel lives until mz_check
         // returns, and crash_cb (or error_cb with StopOnError) ends the
         // program.
@@ -372,4 +393,18 @@ pub unsafe extern "C" fn mz_check(
     *line = k.cur_pos.line;
     *col = k.cur_pos.col;
     0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run_error;
+
+    #[test]
+    fn run_error_codes() {
+        assert_eq!(run_error("MizAssert 7506"), Some((98, 7506)));
+        assert_eq!(run_error("RunTimeError 2037: x"), Some((99, 2037)));
+        assert_eq!(run_error("RunError 215: NatFunc.Add overflow"), Some((215, 0)));
+        assert_eq!(run_error("MList.At: index out of range (RunError 213)"), Some((213, 0)));
+        assert_eq!(run_error("index out of bounds"), None);
+    }
 }

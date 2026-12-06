@@ -858,7 +858,22 @@ Differences (not on a correct input):
   the reset of .ref, the bridge with FileExam of .ere. A missing .xml: both
   RunError(2), the bridge before reading the environment.
 - Pascal run-time errors without a Mizar number (an index out of range,
-  RunError(213), a nil pointer, 216 or 217) are all RunError(216) here.
+  a nil pointer, 216 or 217) are all RunError(216) here; the panic's
+  message and location go to stderr. A panic naming "RunError N"
+  (polynom's NatFunc.Add 215, propcoll's MList.At 213) ends with
+  RunError(N), as the Pascal.
+- Limits where the Pascal reads past an array and crashes (found by the
+  step 3 review, both with 216 here and 217 in the Pascal): more than
+  MaxTrmNbr (4000) terms in one inference (the InitUnifier assert of
+  checker.rs), and a constant number beyond MaxVarNbr in `fixed_var`
+  (identify.rs, ~500-640 universally quantified variables; from 660 both
+  stop with MizAssert 2543).
+- Some numbered Pascal assertions on internal invariants are plain panics
+  (216 instead of 98/99): equalizer 2136, 4623, 3271; unifier 3891, 2550;
+  prepobj 2142; schemes 2452 (its sort case folds the else into the
+  last branch). No input is known to reach them.
+- A missing .xml or .ref with -c: the Pascal crashes (217), the bridge
+  ends with RunError(2) (error 1002, file not found).
 - Ctrl+C (SIGINT, RunTimeError(1255) from monitor.pas's handler) reports
   1255 at the CurPos of the last progress point and keeps the errors
   handed over until then; the errors found since are lost (the Pascal
