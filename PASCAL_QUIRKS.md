@@ -303,7 +303,7 @@ Not reproduced (port differs, unreachable on MML):
 
 ## Accommodator
 
-Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)", "Sub-step 3: the constructors and the requirements (accconstr)" "Sub-step 4: the clusters (accclusters)" and "Sub-step 5: the notations and formats (accnotation)" and "Sub-step 6: identify, reductions, properties (accidentify)" (the prose "Quirks kept:"; sub-step 1 lists none).
+Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)", "Sub-step 3: the constructors and the requirements (accconstr)" "Sub-step 4: the clusters (accclusters)" and "Sub-step 5: the notations and formats (accnotation)" "Sub-step 6: identify, reductions, properties (accidentify)" and "Sub-step 7: definitions .. schemes (acctheorems)" (the prose "Quirks kept:"; sub-step 1 lists none).
 
 Reproduced:
 - `ProcessVocabularies` (theorems) — a theorems name always takes an 'A' number, even when it gives 815.
@@ -323,9 +323,15 @@ Reproduced:
 - `AccessiblePattern` — a mode pattern with constructor number 0 skips the chosen-mode test.
 - `TransMMLProperty`/`AccesibleProperty` — the object type is translated and tested only for sethood, but `Out_PropertyReg` always writes it (another kind would be written untranslated, silent wrong output; MML has only sethood).
 - `ProcessIdentify`/`ProcessReductions`/`ProcessProperties`/`ProcessClusters` — the per-phase 809/831 are commented out; only the loop after ProcessProperties raises them (809 when none of .dcl .did .drd .dpr exists, short-circuit lookup).
+- `ProcessTheorems` — the defined constructor of a 'D' theorem is translated but not tested for accessibility; written through Transf, 0 when not chosen (silent wrong output).
+- `ProcessTheorems`/`ProcessSchemes` — articlenr/aid come from the .dct token of the directive's spelling: after a 815 for the theorems name they are the earlier symbol's number (silent wrong output).
+- `ProcessTheorems` — a .the without theorems runs RestoreDCOBases without InitDCOBases before 806 (idempotent).
+- `GetSchemes`/`ProcessSchemes` — a Canceled scheme has no types and no formulas, so it is always accessible and written to .esh as an empty scheme (no library .sch has one).
+- `AccesibleDefiniens`/`ProcessEqualities`/`ProcessExpansions` — the defined constructor is tested only for R/M/K/V; .dfe and .dfx are made by the body of ProcessDefinitions, so they take every accessible definiens of the .def.
 
 Not reproduced (port differs, unreachable on MML):
 - Private dict/<name>.voc — Pascal would leave an uninitialized symbol for an empty or invalid line (silent wrong output); port skips it (`IsValidSymbol` accepts every mml.vct line).
 - `Val` — port reads decimal only (Pascal also takes $hex, %bin, &oct).
 - `ProcessIdentify`/`ProcessReductions`/`ProcessProperties` — a RunTimeError leaves the env file opened by OpenFileWithXSL (contents depend on buffering at Halt); the port writes no file.
 - `ProcessNotation` (IncIndex of gNotat) — the overflow (OverflowError, RunError 97, crash) is a panic in the port; limits (1000/400/200/40) far above MML.
+- `ProcessDefinitions`..`ProcessSchemes` — a RunTimeError leaves the env file opened (for .eth/.esh partly written); the port writes no file. MizAssert 2382/2383 (no .dct token for a theorems/schemes name, unreachable) is RunError 98 in Pascal, exit 99 in the port.

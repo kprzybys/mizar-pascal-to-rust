@@ -4,8 +4,10 @@
 //! .vcl), the constructors (.sgl .cho .aco .atr), the requirements (.ere),
 //! the clusters (.ecl), the notations (.frm .eno .nol .ano .prf), the
 //! identifications, reductions and properties (.eid .erd .epr; erased
-//! without a registrations directive) and the unused registrations
-//! (809/831). With errors in the environ it writes only article.err and exits
+//! without a registrations directive), the unused registrations
+//! (809/831), the definientia (.dfs .dfe .dfx), the theorems (.eth) and
+//! the schemes (.esh), each erased without its directive. With errors in
+//! the environ it writes only article.err and exits
 //! with 1, as makeenv does; with errors later it writes the files of these
 //! phases, the errors so far, and exits with 1. A RunTimeError (as 825,
 //! a signature name not among the imported ones) is recorded at its
@@ -115,6 +117,30 @@ fn main() -> ExitCode {
     }
     // 809/831: the registrations directives with nothing accessible
     cs.unused_registrations(&env, &acc_registrations, &mut err);
+    // ProcessDefinitions, ProcessEqualities, ProcessExpansions
+    match cs.process_definitions(&env, aid, &mut err) {
+        Ok(r) => out_or_erase(".dfs", r),
+        Err(e) => return rte(e, &mut err),
+    }
+    match cs.process_equalities(&env, aid, &mut err) {
+        Ok(r) => out_or_erase(".dfe", r),
+        Err(e) => return rte(e, &mut err),
+    }
+    match cs.process_expansions(&env, aid, &mut err) {
+        Ok(r) => out_or_erase(".dfx", r),
+        Err(e) => return rte(e, &mut err),
+    }
+    // ProcessTheorems, ProcessSchemes: LoadDct(EnvFileName) of the .dct
+    // written above
+    let dct = read(&ef(".dct"));
+    match cs.process_theorems(&env, aid, &dct, &mut err) {
+        Ok(r) => out_or_erase(".eth", r),
+        Err(e) => return rte(e, &mut err),
+    }
+    match cs.process_schemes(&env, aid, &dct, &mut err) {
+        Ok(r) => out_or_erase(".esh", r),
+        Err(e) => return rte(e, &mut err),
+    }
     write(&format!("{}.err", art.miz_file_name), &err.text);
     if err.error_nbr > 0 {
         return ExitCode::from(1);

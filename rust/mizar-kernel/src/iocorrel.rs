@@ -392,7 +392,7 @@ impl Kernel {
     }
 
     /// In_ArgColl / In_ArgList
-    fn in_arg_types(&mut self, s: &mut MizXInStream) -> Vec<Typ> {
+    pub(crate) fn in_arg_types(&mut self, s: &mut MizXInStream) -> Vec<Typ> {
         xml_assert(s.el_is(EL_ARG_TYPES));
         s.next_element_state();
         let l = self.in_type_list(s);
@@ -1067,7 +1067,7 @@ impl OutVrfFile {
     }
 
     /// Transf
-    fn tr(&self, kind: ConstructorsKind, nr: i32) -> i32 {
+    pub(crate) fn tr(&self, kind: ConstructorsKind, nr: i32) -> i32 {
         match &self.transf {
             None => nr,
             Some(t) => t[kind.index()].binary_search(&nr).map_or(0, |i| i as i32 + 1),
@@ -1671,8 +1671,8 @@ impl OutVrfFile {
     pub fn out_definiens(&mut self, d: &Definiens, rel_nr: i32) {
         self.o.el_start(EL_DEFINIENS);
         self.o.attr(AT_CONSTR_KIND, &[d.constr_kind]);
-        constructor_kind(d.constr_kind);
-        self.o.int_attr(AT_CONSTR_NR, d.constr_nr);
+        let nr = self.tr(constructor_kind(d.constr_kind), d.constr_nr);
+        self.o.int_attr(AT_CONSTR_NR, nr);
         self.o.attr(AT_AID, &d.article);
         self.o.int_attr(AT_DEF_NR, d.def_nr);
         if d.lab_id != 0 {

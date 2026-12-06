@@ -1082,3 +1082,49 @@ file already opened by OpenFileWithXSL (its contents depend on the
 buffering at Halt); the port writes no file. No input reaches it. An
 ErrorIdentify/ErrorReduction item (nil in Pascal, then a crash in
 TransMML) is an assertion in the reader, as for the verifier.
+
+### Sub-step 7: definitions .. schemes (acctheorems)
+
+`accom::acctheorems`: ProcessDefinitions, ProcessEqualities and
+ProcessExpansions (one body `process_definientia`: the three Pascal
+procedures differ only in the directive and the env file, all three read
+the .def), ProcessTheorems and ProcessSchemes as `ConstrState` methods,
+with TransMMLDefiniens/AccesibleDefiniens and the readers GetDefinientia
+(`InVRFFileObj.In_Definiens`, the kernel's `in_vrf_definiens`),
+GetTheorems and GetSchemes on a `MizXInStream::open_mml` stream. They run
+after the 809/831 loop. Per directive with a non-empty library file:
+CurPos, InitDCOBases (RunTimeError 804/825: .err and exit 99), TransMML of
+every item, the accessibility test on gChosen, RestoreDCOBases; errors 805
+/ 806 / 807 (no item in .def / .the / .sch, or no file) at the directive,
+832 / 833 / 834 (nothing accessible). Without the directive the env file
+is erased. Out_Definiens now writes atConstrNr through Transf (the
+identity for the verifier's writers), the RelNr is the rank in the env
+file. ProcessTheorems and ProcessSchemes reload the article's .dct
+(LoadDct(EnvFileName)) and take the articlenr and aid of a theorem or
+scheme from the token spelled as the directive.
+With this sub-step every file of Accomodate exists; the RC agrees with the
+golden on all 1828 inputs (exit 1 when the .err is not empty, 99 for a
+RunTimeError).
+Quirks kept:
+- ProcessTheorems translates the defined constructor of a 'D' theorem
+  but tests only its formula for accessibility; the constructor is
+  written through Transf (0 when it is not chosen);
+- the theorem's articlenr/aid come from the .dct token of the directive's
+  spelling: when the theorems name gave 815 (the spelling taken by an
+  earlier symbol) they are that symbol's number;
+- a theorems directive whose .the has no theorem (or is missing) runs
+  RestoreDCOBases without InitDCOBases before 806 (idempotent);
+- GetSchemes turns a Canceled element into a scheme with no types and no
+  formulas: it is always accessible and is written to the .esh as a
+  scheme with empty ArgTypes and no formulas (the verifier reads it as
+  canceled; no .sch of the library has a Canceled element);
+- AccesibleDefiniens tests the defined constructor only for a predicate,
+  mode, functor or attribute (not for a structure, aggregate or
+  selector); .dfs, .dfe and .dfx are made by the same body, so
+  equalities and expansions take every accessible definiens of the .def
+  (not only the 'equals'/mode ones).
+Not reproduced: a RunTimeError inside these phases leaves in Pascal the
+env file already opened (and, for .eth/.esh, partly written); the port
+writes no file. MizAssert 2382/2383 (no .dct token for a theorems or
+schemes name; unreachable, ProcessVocabularies always adds one) is RunError
+98 in Pascal, a RunTimeError (exit 99) in the port.
