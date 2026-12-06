@@ -303,7 +303,7 @@ Not reproduced (port differs, unreachable on MML):
 
 ## Accommodator
 
-Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)", "Sub-step 3: the constructors and the requirements (accconstr)" and "Sub-step 4: the clusters (accclusters)" (the prose "Quirks kept:"; sub-step 1 lists none).
+Details: rust/mizar-kernel/PORTING_NOTES.md, sections "Sub-step 2: the vocabularies (accdict, dicthan)", "Sub-step 3: the constructors and the requirements (accconstr)" "Sub-step 4: the clusters (accclusters)" and "Sub-step 5: the notations and formats (accnotation)" (the prose "Quirks kept:"; sub-step 1 lists none).
 
 Reproduced:
 - `ProcessVocabularies` (theorems) — a theorems name always takes an 'A' number, even when it gives 815.
@@ -317,7 +317,12 @@ Reproduced:
 - `ProcessClusters` — a cluster with accessible primaries and type counts for gAccRegistrations even when its consequent/antecedent is inaccessible and the cluster is dropped (so no 809/831 for it).
 - `AccessibleFormula` — of a flex conjunction tests only the two original formulas.
 - `ProcessClusters` — a .dcl without clusters is skipped whole (signature unchecked); a missing .dcl gives no error (809 commented out).
+- `ProcessNotation` — CollectFormat runs before the accessibility test: formats of dropped patterns stay in .frm and raise the .prf max args, dropped patterns still take a gNotat number (silent wrong output).
+- `ProcessNotation` — a .dno vocabulary missing from the article is appended to DictBase and persists for later notations directives.
+- `ProcessNotation` — RestoreDCOBases also runs after 803 (no InitDCOBases before it; idempotent).
+- `AccessiblePattern` — a mode pattern with constructor number 0 skips the chosen-mode test.
 
 Not reproduced (port differs, unreachable on MML):
 - Private dict/<name>.voc — Pascal would leave an uninitialized symbol for an empty or invalid line (silent wrong output); port skips it (`IsValidSymbol` accepts every mml.vct line).
 - `Val` — port reads decimal only (Pascal also takes $hex, %bin, &oct).
+- `ProcessNotation` (IncIndex of gNotat) — the overflow (OverflowError, RunError 97, crash) is a panic in the port; limits (1000/400/200/40) far above MML.

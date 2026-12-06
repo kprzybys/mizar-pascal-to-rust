@@ -85,7 +85,7 @@ impl ConstrState {
     }
 
     /// AccessibleType (false for a sort other than a mode or a structure)
-    fn accessible_type(&self, t: &Typ) -> bool {
+    pub(super) fn accessible_type(&self, t: &Typ) -> bool {
         if !self.accessible_cluster(&t.lower) {
             return false;
         }

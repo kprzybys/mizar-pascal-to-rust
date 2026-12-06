@@ -1013,3 +1013,37 @@ Quirks kept:
 - a .dcl without clusters is skipped whole (its signature is not
   checked), and a missing .dcl gives no error here (809 is commented out
   in Pascal).
+
+### Sub-step 5: the notations and formats (accnotation)
+
+`accom::accnotation`: InitFormats, ProcessNotation, SaveFRM, OutNotations
+and PrintPRF as `ConstrState::process_notation`, with the .dno reader
+ImpNotationObj.GetNotation (`read_dno`, the kernel's
+In_PatternWithFormat and In_Format added as
+`Kernel::in_pattern_with_format` and `formats::in_format`). It needs the
+DictState of sub-step 2 (DictBase, gSymBase, gPriority). Per notations
+directive with a non-empty .dno: CurPos, a .nol entry (gNotat before
+it), InitDCOBases (RunTimeError 804/825), the vocabulary mapping
+SymbolNr (RunTimeError 802 when a vocabulary of the article has other
+counts in the .dno), TransMML of the types, then per pattern
+CollectFormat, the constructor through gTrans, the next gNotat number and
+AccessiblePattern; 830 when none is accessible. The .frm is
+`Formats::store` of the parser; the .eno is OutEnvFileObj with
+elNotations, its constrnr now through Transf (`out_pattern` uses `tr`,
+the identity without a transf). The `-f` branch (ProcessFormatsFrom,
+accom only) and PrintStrictPRF are left for the driver sub-step.
+Quirks kept:
+- CollectFormat runs for every pattern before the accessibility test, so
+  the formats of dropped patterns are still in the .frm (and raise the
+  PRF max args), and dropped patterns still take a gNotat number;
+- a .dno vocabulary that the article lacks is appended to DictBase (its
+  symbols beyond gSymBase, so their formats give 0) and stays there for
+  the later directives;
+- RestoreDCOBases runs after every directive, also after 803 (no
+  InitDCOBases before it); harmless, it is idempotent;
+- AccessiblePattern does not test the chosen modes for a mode pattern
+  with constructor number 0 (the 'set' expansion);
+- a structure-mode ('L') or aggregate ('J') format takes its symbol from
+  the 'G' symbols.
+Not reproduced: the IncIndex overflow of gNotat (OverflowError, RunError
+97) is a panic; no input comes near the limits (MaxFuncPattNbr 1000 etc.).

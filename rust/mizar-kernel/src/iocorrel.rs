@@ -1746,6 +1746,49 @@ impl Kernel {
         }
     }
 
+    /// InMMLFileObj.In_PatternWithFormat (of a .dno): the pattern (its
+    /// fFormNr 0) and its format
+    pub(crate) fn in_pattern_with_format(&mut self, s: &mut MizXInStream) -> (Pattern, mizar_parser::formats::Format) {
+        let nr = s.get_int_attr(AT_NR);
+        let aid = s.get_attr(AT_AID);
+        let (mut ck, mut cn) = (0u8, 0i32);
+        s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut ck, &mut cn);
+        let ant = s.get_opt_attr(AT_ANTONYMIC).unwrap_or_else(|| b"false".to_vec());
+        let kind = crate::enums::notat_kind(s.get_attr(AT_KIND)[0]);
+        let mut redef_nr = 0;
+        if let Some(r) = s.get_opt_attr(AT_REDEF_NR) {
+            // Val: an invalid number leaves 0 (not in the library)
+            redef_nr = std::str::from_utf8(&r).ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+        }
+        s.next_element_state();
+        let format = crate::formats::in_format(s);
+        let prim_types = self.in_arg_types(s);
+        let visible = self.in_int_seq(s, EL_VISIBLE);
+        let mut expansion = None;
+        if !s.at_end() {
+            xml_assert(s.el_is(EL_EXPANSION));
+            s.next_element_state();
+            expansion = Some(self.in_type(s));
+            s.next_element_state();
+        }
+        assert!(s.at_end(), "MizAssert errElRedundant");
+        s.next_element_state();
+        let p = Pattern {
+            kind,
+            article: aid,
+            abs_nr: nr,
+            form_nr: 0,
+            rconstr_kind: ck,
+            rconstr_nr: cn,
+            redef_nr,
+            prim_types,
+            visible,
+            antonymic: ant == b"true",
+            expansion,
+        };
+        (p, format)
+    }
+
     /// LoadSGN: the patterns (.eno) into Notat
     pub fn load_sgn(&mut self, env_file_name: &str) {
         let mut s = MizXInStream::open(file_exam(&format!("{env_file_name}.eno")));
@@ -1849,10 +1892,10 @@ impl OutVrfFile {
         self.o.attr(AT_AID, &p.article);
         self.o.int_attr(AT_FORMAT_NR, p.form_nr);
         self.o.attr(AT_CONSTR_KIND, &[p.rconstr_kind]);
-        // Transf(ConstructorKind(Kind), Nr) is Nr; ConstructorKind fails
-        // on other kinds
-        constructor_kind(p.rconstr_kind);
-        self.o.int_attr(AT_CONSTR_NR, p.rconstr_nr);
+        // Transf(ConstructorKind(Kind), Nr); ConstructorKind fails on
+        // other kinds
+        let nr = self.tr(constructor_kind(p.rconstr_kind), p.rconstr_nr);
+        self.o.int_attr(AT_CONSTR_NR, nr);
         if p.antonymic {
             self.o.attr(AT_ANTONYMIC, b"true");
         }

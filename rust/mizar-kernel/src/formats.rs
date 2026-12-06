@@ -30,3 +30,26 @@ pub fn out_format(o: &mut MizXOutStream, f: &Format, form_nr: i32) {
     }
     o.el_end0();
 }
+
+/// In_Format (at the Format element; the argument counts are bytes in
+/// Pascal, larger values wrap)
+pub fn in_format(s: &mut crate::inout::MizXInStream) -> Format {
+    let (mut kind, mut nr) = (0u8, 0i32);
+    s.get_lexem_attrs(AT_KIND, AT_SYMBOL_NR, &mut kind, &mut nr);
+    let args = s.get_int_attr(AT_ARG_NR);
+    let f = match kind {
+        b'O' | b'R' => {
+            let left = s.get_int_attr(AT_LEFT_ARG_NR);
+            Format::Infix { kind, nr, left_args: left as u8, right_args: (args - left) as u8 }
+        }
+        b'J' | b'U' | b'V' | b'G' | b'L' | b'M' => Format::Prefix { kind, nr, right_args: args as u8 },
+        b'K' => {
+            let right_symbol = s.get_int_attr(AT_RIGHT_SYMBOL_NR);
+            Format::Bracket { nr, right_symbol, args: args as u8, left_args: 0, right_args: 0 }
+        }
+        _ => panic!("RunTimeError 2019: In_Format of kind {kind}"),
+    };
+    s.accept_end_state();
+    s.next_element_state();
+    f
+}

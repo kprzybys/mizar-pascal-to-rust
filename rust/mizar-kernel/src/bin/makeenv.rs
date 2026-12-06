@@ -1,8 +1,8 @@
 //! The Rust makeenv (kernel/makeenv.dpr), in the making: so far it reads
 //! the environ section (ReadEnvironment) and does the first phases of
 //! Accomodate: article.evl (StoreEvl), the vocabularies (.dct .dcx
-//! .vcl), the constructors (.sgl .cho .aco .atr), the requirements (.ere) and
-//! the clusters (.ecl). With errors in the environ it writes only article.err and exits
+//! .vcl), the constructors (.sgl .cho .aco .atr), the requirements (.ere),
+//! the clusters (.ecl) and the notations (.frm .eno .nol .ano .prf). With errors in the environ it writes only article.err and exits
 //! with 1, as makeenv does; with errors later it writes the files of these
 //! phases, the errors so far, and exits with 1. A RunTimeError (as 825,
 //! a signature name not among the imported ones) is recorded at its
@@ -45,7 +45,7 @@ fn main() -> ExitCode {
     let mml_vct = read(&format!("{}mml.vct", art.mizfiles));
     let private_voc = |p: &[u8]| std::fs::read(String::from_utf8_lossy(p).as_ref()).ok();
     let files = DictFiles { mizar_dct: &mizar_dct, mml_vct: &mml_vct, private_voc: &private_voc };
-    let (_dict, out) =
+    let (mut dict, out) =
         process_vocabularies(&env, &files, art.article_id.as_bytes(), art.mizfiles.as_bytes(), &mut err);
     write(&format!("{}.dct", art.env_file_name), &out.dct);
     write(&format!("{}.dcx", art.env_file_name), &out.dcx);
@@ -75,6 +75,17 @@ fn main() -> ExitCode {
     // ProcessClusters
     match cs.process_clusters(&env, aid) {
         Ok(cl) => write(&ef(".ecl"), &cl.ecl),
+        Err(e) => return rte(e, &mut err),
+    }
+    // ProcessNotation, SaveFRM, OutNotations, PrintPRF
+    match cs.process_notation(&env, &mut dict, aid, art.article_name.as_bytes(), &mut err) {
+        Ok(n) => {
+            write(&ef(".frm"), &n.frm);
+            write(&ef(".eno"), &n.eno);
+            write(&ef(".nol"), &n.nol);
+            write(&ef(".ano"), &n.ano);
+            write(&ef(".prf"), &n.prf);
+        }
         Err(e) => return rte(e, &mut err),
     }
     write(&format!("{}.err", art.miz_file_name), &err.text);
