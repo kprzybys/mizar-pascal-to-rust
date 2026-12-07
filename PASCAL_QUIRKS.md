@@ -398,3 +398,11 @@ Reproduced:
 - `edtfile` — needs MIZFILES/mml.ini (librenv) though it reads no library file; a read-only directory gives `**** Segmentation fault ****` (InitExitProc) plus the EInOutError dump, RC 217 (crash).
 - Unflushed output — FPC writes text files only in whole buffers before close, so a halt or crash leaves the target truncated to a multiple of the buffer size (errflag/remflags 0x6001, prune 0x6000, addfmsg 0x4001, edt_han 0x3001).
 - Line ends and ^Z (analysed on the golden ctrlz/cr/crlf cases): `readln` and reading a string end a line at LF, CR or CRLF (one line end); output is always LF and a missing final newline is added. ^Z (#26) is ordinary data (CtrlZMarksEOF is false on Linux) for `eof`, `eoln` and reads, so it stays in the text, but `SeekEof` skips it like a blank (its `#26` case arm is empty when CtrlZMarksEOF is false): an .err of `^Z` alone is empty for chkerr (RC 0), and `^Z` lines are skipped by the error loops; reading an integer skips every char <= ' ' (^Z, NUL, line ends).
+
+## Review tools: relprem, chkrprem (relpprep)
+
+Details: rust/mizar-kernel/PORTING_NOTES.md ("relprem and chkrprem"); interface and golden: tests/review/INTERFACE.md, work/rev_golden_opts (step R1.2 of work/rest_plan.md). All reproduced by the Rust tools (rust/mizar-kernel/src/bin/relprem.rs, chkrprem.rs).
+
+Reproduced:
+- `chkrprem` — FindRelPrem never checks the full inference, so an unjustified `by` gets no error 4 (relprem reports it): e.g. golden `edge.no_dfx` (relprem: three `4`, chkrprem: none), `mut_070_real_1` (silent wrong output).
+- `relprem`/`chkrprem` — RelPremPItemObj.Justify checks only `by`: scheme (`from`) inferences are not checked at all and show no progress line, so a wrong scheme justification gives no error.

@@ -1468,3 +1468,27 @@ reports no 602/603. Verifier on full MML: 1522 articles, 50770 files, 0
 diffs; vrf/exp option matrices empty diffs; exporter sample 150 articles
 equal; 1862 chk_golden_err inputs equal (.err and RC); peak RSS on the 5
 largest sample articles within -2.7%..+1.0% of newbuild17.
+
+## relprem and chkrprem (step R1.2 of work/rest_plan.md)
+
+`src/relpprep.rs` is relpprep.pas: `RelPrem` (PrepHooks) with the mode
+RelevantPremises (relprem) or FindRelPrem (chkrprem), and the global
+gLinked as `RelPrem::linked`. The programs are `src/bin/relprem.rs` and
+`src/bin/chkrprem.rs` in mizar-kernel (they need the kernel's preparator;
+the Makefile's RUST_REVIEW copies them to bin/ and drops the .dpr from
+LIB_EXE/USR_EXE).
+
+- RelPremPItemObj.Justify: a `by` sets gLinked and calls the inherited
+  Justify; any other inference (`from`, errors, ...) is only kept in the
+  current proposition (nSimpleJustif), so scheme inferences are not checked.
+- RelevantPremises: InferenceChecker on all references; its errors are
+  ErrImm'd as in ClassicalChecker; with none, each reference i = 2..PremNbr
+  (1 is the negated thesis) is left out alone and a success gives
+  Error(RefPos[i], 602), or 603 for i = 2 of a linked inference.
+- FindRelPrem (RM's version, not the commented-out one): from i = PremNbr
+  down to 2 a reference is left out of the current set and stays out when
+  the rest still justifies; the same 602/603 at RefPos[i]. A failing
+  inference gives no error at all (the checker's errors are not reported).
+- ChErrNr: a fresh vector per InferenceChecker call (the Pascal DeleteAll
+  before each call; the first call of RelevantPremises follows the
+  ChErrNr.Init of ChInferObj.Justify).
