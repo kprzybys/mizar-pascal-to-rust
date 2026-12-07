@@ -359,6 +359,7 @@ Golden: work/harness/transfer_golden.sh (tests/transfer/), cases in work/transfe
 - `PRELTransfer` — .dfr is transferred before GetACO, so a missing/empty .aco still leaves prel/<x>/art.dfr; missing .aco: RC 1, empty or truncated .aco/.dco/.dfr: InternalError RC 98.
 - XML readers — a .dfr or .dno cut in half is read without any error: RC 0 and a shorter prel file (silent wrong output).
 - `ProcessTYP` — without .dco the later files are still written, renumbered against the .aco constructors only (silent wrong output).
+- `Theorems` (ImpTheoremsObj.Mark) — the constructor of a definitional theorem is marked as an attribute whatever its kind (a `K` definiens marks attribute nr); lConstr.Nr is kept from the previous theorem when a `D` theorem has no constrkind (not written).
 - hidden.miz cannot be exported (exporter errors 253/73), so prel/h/hidden.dco/.dno are not made by the chain; they and the .dre/.axm files are shipped as they are.
 - Rebuilt prel vs the distributed work/mizfiles/prel (8.1.15 files): 8591 of 8593 files identical; e/eulrpart.the and f/flexary1.the differ only in some `<Var nr>` numbers. The exporter makes them (same with the pure Pascal work/newbuild and against the distributed prel), not transfer; the transfer golden is the chain output (work/transfer_golden/chain_prel.sums), not the distributed files.
 

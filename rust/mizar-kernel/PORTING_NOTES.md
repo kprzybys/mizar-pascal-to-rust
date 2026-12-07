@@ -1341,3 +1341,36 @@ Deviations: in the signal handler VerifierExitProc's DisplayLine and the
 buffer flush are skipped when the interrupted code holds the console's
 lock; a non-numbered panic in the parser, MSM or transfer stage aborts
 (as with the bridges) after flushing the console.
+
+## The transfer (driver stage step 4)
+
+`transfer.rs` (bin/transfer) is transfer.dpr, prelhan's PRELTransfer and
+the impobjs objects it uses (ImpFormatsMarkingObj, ImpMultConstrObj,
+ImpNotationMarkingObj and the Imp*Obj of the other files) with
+inoutmml's ConstrCounterObj (`Counter`). The items are read with the
+existing readers (Kernel::in_*, formats::in_format, iocorrel::in_vocs)
+and written with OutVrfFile in MML mode; GetConstrNames, In_ConstrCounts,
+the .the and .sch loops are local copies (accom's are private).
+
+Shared change in iocorrel: `OutVrfFile.gtrans` (default None) is
+OutMMLFileObj.Transf with DoCtrans: `tr` reads gTrans[kind].Value(nr)
+(RunError 213 out of 0..14999). `out_pattern_with_format` now writes the
+constructor number through `tr` (Pascal's Out_PatternWithFormat does);
+without gtrans `tr` is the identity, so the accommodator's output is
+unchanged. SymbolTrans (DoStrans) stays in transfer.rs: the format is
+cloned with the translated numbers before formats::out_format.
+
+Deviations, not seen by the golden: the output of a file is built in
+memory and written at the end, so a panic while marking or writing leaves
+no file (Pascal flushes its buffer when full, leaving a partial file); an
+unset gTrans/SymbolTrans entry is 0 (in Pascal whatever the IntSequence
+holds; the goldens, missing_dco and the truncated cases included, agree). The
+crashes are imitated: an empty argument before the name prints FPC's
+EAccessViolation dump (RC 217), an output file that cannot be written
+"Segmentation fault" and the EInOutError dump (RC 217).
+
+Check: work/harness/transfer_golden.sh against work/transfer_golden:
+PART=edge 52 cases identical (the no_mizfiles case prints the program
+directory, so BIN must be as long as work/newbuild16/bin: the console
+dump is laid out by the message length); PART=chain (1525 articles,
+pueue) chain_prel.sums identical.
