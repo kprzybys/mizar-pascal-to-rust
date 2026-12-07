@@ -1,0 +1,416 @@
+//! kernel/verfinit.pas (InitVerifier, the passes, VerifierError,
+//! VerifierExitProc, MSMVerifyArticle) with the stages the verifier runs:
+//! base/rsparser.pas (ParseArticle, MSMArticle, TransferToAnalyzer),
+//! kernel/rsanalyzer.pas (AnalyzeArticle) and kernel/rschecker.pas
+//! (CheckArticle), the bridges through which the Pascal verifier called
+//! the Rust stages. Their order of FileExam, error reports, displays and
+//! run-time errors is kept, so the console, the .err and the exit code are
+//! those of the Pascal verifier.
+//!
+//! The program's errors (errhan's ErrorNbr and the .err text) are one
+//! global `Errors`; `error` is errhan.Error with PutError = VerifierError
+//! (the error, then DisplayLine) until the exit procedure sets PutError :=
+//! WriteError. CurPos is the global one of `monitor`.
+//!
+//! For the exporter (kernel/exporter.dpr), which shares the start
+//! (`init_verifier` with its own title), `error`, the passes and the
+//! parser stages.
+
+use crate::ffi::{mz_analyze, mz_analyze_close, mz_analyze_cur_pos, mz_analyze_error, mz_analyze_error_count, mz_check};
+use crate::runtime::console::{
+    display_line, display_line_in_signal, draw_article_name, draw_message, draw_mizar_screen, draw_time,
+    draw_verifier_exit, flush_out, init_display_line, out, set_fpc_buffering, quiet, set_finishing_pass, set_quiet,
+};
+use crate::runtime::librenv::init_libr_env;
+use crate::runtime::mizenv::{file_exam, get_article_name, Article};
+use crate::runtime::monitor::{self, cur_pos, raw_out, set_cur_pos, LineBuf};
+use crate::runtime::mtime::{elapsed_time, report_time, start_time, time_mark, write_time};
+use crate::runtime::options::Options;
+use crate::runtime::empty_parameter_list;
+use mizar_parser::errhan::Errors;
+use mizar_parser::ffi as pffi;
+use mizar_parser::pragmas::PragmaTables;
+use mizar_parser::Position;
+use std::ffi::{CString, OsStr};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
+use std::sync::OnceLock;
+
+/// The errors of the program (leaked at the start: they live until the
+/// process ends)
+static ERR: AtomicPtr<Errors> = AtomicPtr::new(std::ptr::null_mut());
+/// ErrorNbr, also for the exit procedure in the signal handler
+static ERROR_NBR: AtomicI32 = AtomicI32::new(0);
+/// PutError is VerifierError (the error is displayed), not WriteError
+static DISPLAY_ERRORS: AtomicBool = AtomicBool::new(false);
+/// PassTime (0 until the first InitPass: ReportTime gives the time of day)
+static PASS_TIME: AtomicI32 = AtomicI32::new(0);
+/// The names and the options of the start
+static START: OnceLock<(Article, Options)> = OnceLock::new();
+
+fn errors() -> &'static mut Errors {
+    let p = ERR.load(Ordering::SeqCst);
+    assert!(!p.is_null(), "verfinit: errors used before init_verifier");
+    // SAFETY: leaked in init_verifier; the program is single-threaded and
+    // no other reference to it is held across a call into this module.
+    unsafe { &mut *p }
+}
+
+/// The article's names
+pub fn article() -> &'static Article {
+    &START.get().expect("verfinit: no init_verifier").0
+}
+
+/// The options (GetOptions)
+pub fn options() -> &'static Options {
+    &START.get().expect("verfinit: no init_verifier").1
+}
+
+/// ErrorNbr
+pub fn error_nbr() -> i32 {
+    ERROR_NBR.load(Ordering::SeqCst)
+}
+
+/// errhan.Error(pos, nr) with PutError = VerifierError: the error goes to
+/// the .err, then DisplayLine(CurPos.Line, ErrorNbr); with StopOnError
+/// DrawMessage('Stopped on first error') and Halt(1)
+pub fn error(pos: Position, nr: i32) {
+    let e = errors();
+    e.error(pos, nr);
+    ERROR_NBR.store(e.error_nbr, Ordering::SeqCst);
+    if DISPLAY_ERRORS.load(Ordering::SeqCst) {
+        display_line(cur_pos().line, e.error_nbr);
+    }
+    if options().stop_on_error {
+        draw_message("Stopped on first error", "");
+        monitor::halt(Some(e), 1);
+    }
+}
+
+/// Halt(code)
+pub fn halt(code: i32) -> ! {
+    monitor::halt(Some(errors()), code)
+}
+
+/// RunError(code) at CurPos
+pub fn run_error(code: i32) -> ! {
+    monitor::run_error(code, 0, cur_pos(), Some(errors()))
+}
+
+/// FileExam(name)
+pub fn exam(name: &str) {
+    file_exam(name, Some(errors()))
+}
+
+/// errhan's error callback of the bridges (ReportError): Error
+pub extern "C" fn report_error(line: i32, col: i32, nr: i32) {
+    error(Position { line, col }, nr);
+}
+
+/// The display callback of the checker stage (rschecker Display):
+/// CurPos := (line, col), DisplayLine
+pub extern "C" fn display(line: i32, col: i32) {
+    set_cur_pos(Position { line, col });
+    display_line(line, error_nbr());
+}
+
+/// The crash callback of the bridges (Crash): CurPos := (line, col),
+/// then OverflowError (97), Mizassert (98), RunTimeError (99) of `nr`, or
+/// RunError(code)
+pub extern "C" fn crash(code: i32, nr: i32, line: i32, col: i32) {
+    let pos = Position { line, col };
+    set_cur_pos(pos);
+    let rt = if (97..=99).contains(&code) { nr } else { 0 };
+    monitor::run_error(code, rt, pos, Some(errors()))
+}
+
+/// What FPC prints for the Access violation of ParamStr(i)[1] on an
+/// empty argument (GetMizFileName, GetEnvironName), with exit code 217
+fn access_violation() -> ! {
+    let mut s = String::from("An unhandled exception occurred at $0000000000000000:\nEAccessViolation: Access violation\n");
+    for _ in 0..5 {
+        s.push_str("  $0000000000000000\n");
+    }
+    s.push('\n');
+    out(&s);
+    flush_out();
+    std::process::exit(217)
+}
+
+/// VerifierExitProc: DisplayLine (unless StopOnError), PutError :=
+/// WriteError, DrawVerifierExit(ReportTime(gStartTime)); `in_signal`:
+/// from the signal handler, without allocating or waiting for locks
+fn verifier_exit_proc(in_signal: bool) {
+    DISPLAY_ERRORS.store(false, Ordering::SeqCst);
+    let stop = START.get().is_some_and(|s| s.1.stop_on_error);
+    let (line, nbr) = (cur_pos().line, error_nbr());
+    if !in_signal {
+        if !stop {
+            display_line(line, nbr);
+        }
+        draw_verifier_exit(&report_time(start_time()));
+        return;
+    }
+    if !stop {
+        display_line_in_signal(line, nbr);
+    }
+    let mut b = LineBuf { b: [0; 48], n: 0 };
+    let _ = std::fmt::Write::write_str(&mut b, "\nTime of mizaring:");
+    if let Some(t) = START.get().map(|_| start_time()) {
+        let _ = write_time(&mut b, elapsed_time(t));
+    }
+    let _ = std::fmt::Write::write_str(&mut b, "\n");
+    raw_out(&b.b[..b.n]);
+}
+
+/// InitVerifier(aProgName) after the unit initializations (gStartTime,
+/// InitLibrEnv, InitCtrl): DrawMizarScreen, EmptyParameterList,
+/// GetArticleName, GetEnvironName, DrawArticleName, GetOptions,
+/// InitExitProc, FileExam of the article, the exit procedure, OpenErrors
+pub fn init_verifier(prog_name: &str) {
+    set_fpc_buffering();
+    start_time();
+    let mizfiles = init_libr_env();
+    monitor::init_ctrl();
+    draw_mizar_screen(prog_name);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.is_empty() {
+        empty_parameter_list();
+    }
+    // GetMizFileName reads ParamStr(i)[1] up to the first name
+    for a in &args {
+        if a.is_empty() {
+            access_violation();
+        }
+        if !a.starts_with('-') {
+            break;
+        }
+    }
+    let art = get_article_name(mizfiles, ".miz");
+    // GetEnvironName reads all of them
+    if args.iter().any(String::is_empty) {
+        access_violation();
+    }
+    let miz = format!("{}{}", art.miz_file_name, art.article_ext);
+    draw_article_name(&miz);
+    let opt = Options::get(&art.article_ext);
+    set_quiet(opt.quiet);
+    let err_name = format!("{}.err", art.miz_file_name);
+    let _ = START.set((art, opt));
+    let e: &'static mut Errors = Box::leak(Box::default());
+    ERR.store(e, Ordering::SeqCst);
+    monitor::register_errors(errors());
+    monitor::set_stop_on_error(opt.stop_on_error);
+    monitor::init_exit_proc();
+    exam(&miz);
+    monitor::set_exit_proc(verifier_exit_proc);
+    DISPLAY_ERRORS.store(true, Ordering::SeqCst);
+    monitor::open_errors_or_halt(&err_name);
+    monitor::install_panic_hook();
+}
+
+/// InitPass
+pub fn init_pass(name: &str) {
+    set_cur_pos(Position { line: 1, col: 1 });
+    init_display_line(name);
+    PASS_TIME.store(time_mark(), Ordering::SeqCst);
+}
+
+/// FinishPass
+pub fn finish_pass() {
+    set_finishing_pass(true);
+    if quiet() {
+        display_line(cur_pos().line, error_nbr());
+    }
+    set_finishing_pass(false);
+    draw_time(&format!("  {}", report_time(PASS_TIME.load(Ordering::SeqCst))));
+}
+
+/// FollowingPass
+pub fn following_pass(name: &str) {
+    finish_pass();
+    init_pass(name);
+}
+
+fn report_all(list: &[(Position, i32)]) {
+    for &(pos, nr) in list {
+        error(pos, nr);
+    }
+}
+
+/// ParseArticle(aFrxName, aWsxName) of rsparser
+pub fn parse_article(frx: &str, wsx: &str) {
+    let (a, o) = (article(), options());
+    let env = &a.env_file_name;
+    exam(&format!("{env}.dct"));
+    exam(&format!("{env}.frm"));
+    let miz = format!("{}{}", a.miz_file_name, a.article_ext);
+    let id = a.article_id.as_bytes();
+    let Some(mut p) = pffi::parse(OsStr::new(&miz), id, a.article_ext.as_bytes(), env, o.long_lines, o.axioms_allowed)
+    else {
+        run_error(2)
+    };
+    report_all(&p.err.list);
+    let idx = format!("{env}.idx");
+    if !pffi::parse_write(&mut p, OsStr::new(frx), OsStr::new(&idx), wsx, &a.miz_file_name, id, a.mizfiles.as_bytes()) {
+        run_error(101)
+    }
+}
+
+/// MSMArticle of rsparser
+pub fn msm_article() {
+    let a = article();
+    let frm = format!("{}.frm", a.env_file_name);
+    let Some(e) = pffi::msm(&a.miz_file_name, OsStr::new(&frm)) else { run_error(2) };
+    report_all(&e.list);
+}
+
+/// Transfer of rsparser (TransferToAnalyzer, or with `exporter`
+/// TransferToExporter): the pragma tables it leaves
+pub fn transfer(exporter: bool) -> PragmaTables {
+    let a = article();
+    exam(&format!("{}.frx", a.env_file_name));
+    let Some(t) = pffi::transfer(&a.env_file_name, &a.miz_file_name, exporter) else { run_error(2) };
+    report_all(&t.err.list);
+    t.pragmas
+}
+
+fn cstr(s: &str) -> CString {
+    // A name with a NUL cannot be opened: it becomes "" (as str_arg does
+    // with a name that is not UTF-8)
+    CString::new(s).unwrap_or_default()
+}
+
+/// AnalyzeArticle of rsanalyzer (Analyze(true) and mz_analyze_close)
+pub fn analyze_article() {
+    let a = article();
+    let env = &a.env_file_name;
+    exam(&format!("{env}.ere"));
+    exam(&format!("{env}.atr"));
+    exam(&format!("{env}.ecl"));
+    // AReport.OpenFileWithXSL creates .xml before LoadSGN
+    let xml = format!("{}.xml", a.miz_file_name);
+    if let Err(e) = std::fs::File::create(&xml) {
+        run_error(io_error_code(&e));
+    }
+    exam(&format!("{env}.eno"));
+    let o = options();
+    let an = mz_analyze(
+        cstr(env).as_ptr(),
+        cstr(&a.miz_file_name).as_ptr(),
+        cstr(&a.article_id).as_ptr(),
+        cstr(&a.mizfiles).as_ptr(),
+        1,
+        o.axioms_allowed as u8,
+        o.stop_on_error as u8,
+        report_error,
+        crash,
+    );
+    if an.is_null() {
+        run_error(2);
+    }
+    // SAFETY: `an` is the open analysis just returned
+    unsafe {
+        for i in 0..mz_analyze_error_count(an) {
+            let (mut line, mut col, mut nr) = (0, 0, 0);
+            mz_analyze_error(an, i, &mut line, &mut col, &mut nr);
+            report_error(line, col, nr);
+        }
+        let (mut line, mut col) = (0, 0);
+        mz_analyze_cur_pos(an, &mut line, &mut col);
+        set_cur_pos(Position { line, col });
+        // The analyzer showed its progress after each item; the last one
+        // stays
+        display_line(line, error_nbr());
+        mz_analyze_close(an);
+    }
+    monitor::install_panic_hook();
+}
+
+/// The RunError code of a failed rewrite (FPC's InOutRes for the errno)
+fn io_error_code(e: &std::io::Error) -> i32 {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => 2,
+        std::io::ErrorKind::PermissionDenied => 5,
+        _ => e.raw_os_error().unwrap_or(5),
+    }
+}
+
+/// CheckArticle of rschecker, with the pragma tables of the transfer
+/// stage (empty with CheckerOnly)
+pub fn check_article(pragmas: &PragmaTables) {
+    let a = article();
+    let env = &a.env_file_name;
+    exam(&format!("{env}.ere"));
+    exam(&format!("{env}.atr"));
+    exam(&format!("{env}.ecl"));
+    let flat = |v: &[(i32, i32)]| -> Vec<i32> {
+        let mut r: Vec<i32> = v.iter().flat_map(|&(x, y)| [x, y]).collect();
+        r.push(0);
+        r
+    };
+    let verify = &pragmas.verify_pragma_intervals.items;
+    let scheme = &pragmas.scheme_pragma_intervals.items;
+    let (fv, fs) = (flat(verify), flat(scheme));
+    let pos = cur_pos();
+    let (mut line, mut col) = (pos.line, pos.col);
+    let o = options();
+    // SAFETY: the strings are NUL-terminated, the tables hold the pairs
+    let r = unsafe {
+        mz_check(
+            cstr(env).as_ptr(),
+            cstr(&a.miz_file_name).as_ptr(),
+            &mut line,
+            &mut col,
+            o.stop_on_error as u8,
+            o.switch_off_unifier as u8,
+            fv.as_ptr(),
+            verify.len() as i32,
+            fs.as_ptr(),
+            scheme.len() as i32,
+            report_error,
+            display,
+            crash,
+        )
+    };
+    if r != 0 {
+        run_error(2);
+    }
+    // mz_check left the default hook
+    monitor::install_panic_hook();
+    set_cur_pos(Position { line, col });
+}
+
+/// MSMVerifyArticle: InitVerifier, then the passes (Parser, MSM with the
+/// transfer, Analyzer, Checker; -c only the checker, -p only the
+/// parser's, -a no checker), FinishPass, and the end: Halt(0) through the
+/// exit procedures (exit code 1 when there were errors)
+pub fn msm_verify_article(prog_name: &str) -> ! {
+    init_verifier(prog_name);
+    let o = *options();
+    let a = article();
+    let mut pragmas = PragmaTables::default();
+    if !o.checker_only {
+        init_pass("Parser  ");
+        let env = &a.env_file_name;
+        parse_article(&format!("{env}.frx"), &format!("{env}.wsx"));
+        following_pass("MSM     ");
+        msm_article();
+        pragmas = transfer(false);
+    }
+    if !o.parser_only {
+        if !o.checker_only {
+            following_pass("Analyzer");
+            analyze_article();
+        }
+        if !o.analyzer_only {
+            if o.checker_only {
+                init_pass("Checker ");
+            } else {
+                following_pass("Checker ");
+            }
+            check_article(&pragmas);
+        }
+    }
+    finish_pass();
+    halt(0)
+}

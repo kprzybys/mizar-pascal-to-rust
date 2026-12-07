@@ -1299,3 +1299,45 @@ and ErrImm 1002);
 `console::draw_verifier_exit` and `mtime::report_time` give "Time of
 mizaring"; ReportTime rounds the seconds without a carry (59.5 s gives
 " 0:60"), kept.
+
+## The verifier (driver stage step 2)
+
+`bin/verifier.rs` calls `verfinit::msm_verify_article`: kernel/verfinit.pas
+(InitVerifier, InitPass/FinishPass/FollowingPass, VerifierError,
+VerifierExitProc, MSMVerifyArticle) with the stages called as the Pascal
+bridges did (base/rsparser.pas ParseArticle/MSMArticle/Transfer,
+kernel/rsanalyzer.pas AnalyzeArticle, kernel/rschecker.pas CheckArticle):
+the same FileExam's (.dct .frm; .frx; .ere .atr .ecl, the empty .xml, .eno;
+.ere .atr .ecl), RunError(2) when a stage cannot read its input,
+RunError(101) when the parser cannot write, the errors reported in the
+order found with the display after each (PutError = VerifierError), and
+the crash callback (CurPos, then OverflowError/Mizassert/RunTimeError or
+RunError). The parser stages are called through
+`mizar_parser::ffi::{parse, parse_write, msm, transfer}` (the C wrappers
+mz_parse... stay for wsmparser and the Pascal exporter); the analyzer and
+the checker through the unchanged mz_analyze/mz_check with Rust
+`extern "C"` callbacks; `verfinit` reinstalls the monitor panic hook after
+them (mz_analyze_close and mz_check leave the default one).
+
+Run-time additions: `monitor::set_exit_proc` (an exit procedure run once
+before _Halt_ at any halt, run-time error or signal; the verifier's is
+VerifierExitProc: DisplayLine unless -s, PutError := WriteError, "Time of
+mizaring"), `monitor::set_stop_on_error` (StopOnError for a program whose
+Error is its own, so _Halt_'s ErrImm and the signal handler stop as
+errhan.Error would), `monitor::open_errors_or_halt` (errhan's OpenErrors:
+"Can't open errors file '...' for writing" and Halt(1) through the exit
+procedure), `console::set_fpc_buffering` and `flush_out`. FPC writes
+Output, when it is not a terminal, in blocks of TextRecBufSize = 256
+bytes and the rest at the end; a message on stderr (the "Rust panic: ..."
+of a non-numbered panic in the analyzer or the checker) therefore falls
+at a 256-byte boundary of the console (vrf_golden_opts a_c/
+mut_032_robbins5). The verifier emulates it (opt-in: makeenv/accom write
+through as before); every exit flushes it (monitor's finish, the
+unarmed RunError, the signal handler, the panic hook before an abort).
+The empty-argument crash of GetMizFileName/GetEnvironName prints FPC's
+"EAccessViolation" report (addresses 0, 5 frames) and exits 217.
+
+Deviations: in the signal handler VerifierExitProc's DisplayLine and the
+buffer flush are skipped when the interrupted code holds the console's
+lock; a non-numbered panic in the parser, MSM or transfer stage aborts
+(as with the bridges) after flushing the console.

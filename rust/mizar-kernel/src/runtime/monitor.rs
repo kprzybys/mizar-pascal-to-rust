@@ -26,7 +26,7 @@
 //!   "Stopped on first error" and exit 1; before `init_exit_proc`
 //!   "Runtime error 99 at $0000000000000000" and exit 99).
 
-use super::console::{close_log, close_log_in_signal, draw_message, out, ERR_MSG, NOISE};
+use super::console::{close_log, close_log_in_signal, draw_message, flush_out, flush_out_in_signal, out, ERR_MSG, NOISE};
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
 use std::io::Write;
@@ -49,6 +49,12 @@ static CUR_POS_FN: Mutex<Option<CurPosFn>> = Mutex::new(None);
 static AT_HALT: Mutex<Option<fn()>> = Mutex::new(None);
 /// A signal is being handled
 static IN_SIGNAL: AtomicBool = AtomicBool::new(false);
+/// The program's exit procedure, run once before _Halt_ (`true`: from the
+/// signal handler, where it must not allocate or wait for locks)
+static EXIT_PROC: Mutex<Option<fn(bool)>> = Mutex::new(None);
+/// mconsole's StopOnError for a program whose errors report through its
+/// own Error (not `Errors::stop_on_error`)
+static STOP_ON_ERROR: AtomicBool = AtomicBool::new(false);
 
 /// InitExitProc
 pub fn init_exit_proc() {
@@ -67,6 +73,44 @@ pub fn open_errors(path: &str) {
     let _ = std::fs::write(path, b"");
     *ERR_FILE.lock().unwrap() = Some(path.to_string());
     set_cur_pos(Position { line: 1, col: 1 });
+}
+
+/// OpenErrors as errhan does it: rewrite(path), and when that fails
+/// DrawMessage('Can''t open errors file ''path'' for writing') and
+/// Halt(1) (the .err is not opened then)
+pub fn open_errors_or_halt(path: &str) {
+    if std::fs::write(path, b"").is_err() {
+        draw_message(&format!("Can't open errors file '{path}' for writing"), "");
+        halt(None, 1);
+    }
+    *ERR_FILE.lock().unwrap() = Some(path.to_string());
+    set_cur_pos(Position { line: 1, col: 1 });
+}
+
+/// The exit procedure of the program (`ExitProc:=@...` after
+/// InitExitProc): run once, before _Halt_, at any halt or run-time error
+/// once armed; `true` when called from the signal handler
+pub fn set_exit_proc(f: fn(bool)) {
+    *EXIT_PROC.lock().unwrap() = Some(f);
+}
+
+fn run_exit_proc() {
+    if !ARMED.load(Ordering::SeqCst) {
+        return;
+    }
+    let f = EXIT_PROC.lock().unwrap().take();
+    if let Some(f) = f {
+        f(false)
+    }
+}
+
+/// StopOnError for the program's own Error (see STOP_ON_ERROR)
+pub fn set_stop_on_error(stop: bool) {
+    STOP_ON_ERROR.store(stop, Ordering::SeqCst);
+}
+
+fn stops(e: &Errors) -> bool {
+    e.stop_on_error.is_some() || STOP_ON_ERROR.load(Ordering::SeqCst)
 }
 
 /// CurPos := pos
@@ -109,11 +153,13 @@ fn finish(err: Option<&Errors>, code: i32) -> ! {
         let _ = std::fs::write(p, &e.text);
     }
     close_log();
+    flush_out();
     std::process::exit(code)
 }
 
 /// Halt(code) with the exit procedures
 pub fn halt(err: Option<&Errors>, code: i32) -> ! {
+    run_exit_proc();
     if ARMED.load(Ordering::SeqCst) {
         if code > 1 {
             let e = ERRORS.swap(std::ptr::null_mut(), Ordering::SeqCst);
@@ -182,7 +228,7 @@ fn exit_halt(code: i32, rt: i32, pos: Position, err: Option<&mut Errors>) -> ! {
             // line, written to the text buffer inside the exit chain,
             // never reaches the .err (left empty by OpenErrors: with -s no
             // earlier error can be there)
-            if e.stop_on_error.is_some() {
+            if stops(e) {
                 draw_message("Stopped on first error", "");
                 finish(None, 1);
             }
@@ -206,8 +252,10 @@ pub fn run_error(code: i32, rt: i32, pos: Position, err: Option<&mut Errors>) ->
     if !ARMED.load(Ordering::SeqCst) {
         // FPC's report (with the address and a backtrace in Pascal)
         out(&format!("Runtime error {code} at $0000000000000000\n"));
+        flush_out();
         std::process::exit(code);
     }
+    run_exit_proc();
     exit_halt(code, rt, pos, err)
 }
 
@@ -241,6 +289,7 @@ pub fn install_panic_hook() {
                 run_error(code, rt, cur_pos(), Some(unsafe { &mut *e }));
             }
         }
+        flush_out();
         default_hook(info)
     }));
 }
@@ -272,7 +321,7 @@ pub fn init_ctrl() {
 
 /// write(fd 1) without the buffers of std (the interrupted code may be
 /// inside them)
-fn raw_out(b: &[u8]) {
+pub(crate) fn raw_out(b: &[u8]) {
     let mut b = b;
     while !b.is_empty() {
         // SAFETY: a plain write(2) of a valid buffer
@@ -285,9 +334,9 @@ fn raw_out(b: &[u8]) {
 }
 
 /// A line "line col nr\n" in a fixed buffer
-struct LineBuf {
-    b: [u8; 48],
-    n: usize,
+pub(crate) struct LineBuf {
+    pub b: [u8; 48],
+    pub n: usize,
 }
 
 impl std::fmt::Write for LineBuf {
@@ -314,14 +363,19 @@ extern "C" fn catch_signal(_sig: std::os::raw::c_int) {
     // SAFETY: _exit ends the process at once
     let exit = |code: i32| -> ! { unsafe { sys::_exit(code) } };
     if !ARMED.load(Ordering::SeqCst) {
+        flush_out_in_signal();
         raw_out(b"Runtime error 99 at $0000000000000000\n");
         exit(99);
+    }
+    flush_out_in_signal();
+    if let Some(f) = EXIT_PROC.try_lock().ok().and_then(|mut f| f.take()) {
+        f(true)
     }
     let pos = cur_pos();
     // SAFETY: the registered errors live until the process ends; the
     // interrupted code does not run again.
     let e = unsafe { ERRORS.load(Ordering::SeqCst).as_ref() };
-    if e.is_some_and(|e| e.stop_on_error.is_some()) {
+    if e.is_some_and(stops) {
         at_halt();
         raw_out(NOISE.as_bytes());
         raw_out(b"\n**** Stopped on first error ****\n");

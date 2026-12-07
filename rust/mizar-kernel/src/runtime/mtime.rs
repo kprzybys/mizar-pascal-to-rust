@@ -42,21 +42,27 @@ pub fn munpack_time(w: i32) -> (i32, i32, i32, i32) {
     (h, m, s, f)
 }
 
-/// LeadingZero
-fn leading_zero(w: i32) -> String {
-    format!("{w:02}")
-}
-
 /// ReportTime for an elapsed time: "H.MM:SS", or " M:SS" (minutes in
 /// two columns) under an hour. The seconds are rounded up from half a
 /// second without a carry, so 59.5 s gives " 0:60" (as in Pascal).
 pub fn format_time(elapsed: i32) -> String {
+    let mut s = String::new();
+    let _ = write_time(&mut s, elapsed);
+    s
+}
+
+/// `format_time` written to `w` (without allocating: also for the signal
+/// handler)
+pub fn write_time(w: &mut impl std::fmt::Write, elapsed: i32) -> std::fmt::Result {
     let (h, m, mut s, f) = munpack_time(elapsed);
     if f >= CM_SECS / 2 {
         s += 1;
     }
-    let t = if h != 0 { format!("{h}.{}", leading_zero(m)) } else { format!("{m:>2}") };
-    format!("{t}:{}", leading_zero(s))
+    if h != 0 {
+        write!(w, "{h}.{m:02}:{s:02}")
+    } else {
+        write!(w, "{m:>2}:{s:02}")
+    }
 }
 
 /// ReportTime(W)

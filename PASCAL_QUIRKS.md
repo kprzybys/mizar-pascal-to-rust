@@ -375,3 +375,4 @@ Observed on the main build (work/newbuild16) by tests/verifier/run_opts.sh; to r
 - MIZFILES unset or empty — the library is the program's directory, the message box pads "File not found" to the length of the path.
 - .axm articles (AxiomsAllowed) and `-x`: tarski_0 gets the same .err (*4 on each of the 6 axioms) as without them; only the .wsx/.msx differ (an axiom is not exempt from checking).
 - SIGINT/SIGTERM/SIGQUIT — "User break", 1255 in the .err, exit 99 (verifier and exporter).
+- FPC `Output` buffering — with stdout not a terminal, the console text goes out in 256-byte blocks (TextRecBufSize) and the rest at exit, so a message written straight to stderr (e.g. a Rust panic from the bridged stages) lands at the last 256-byte boundary of stdout in a merged 2>&1 log (seen in mut_032_robbins5 under -a -c). The Rust verifier reproduces it (console::set_fpc_buffering, opt-in, only when !isatty(1)).

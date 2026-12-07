@@ -23,14 +23,37 @@ fn path<'a>(s: *const c_char) -> &'a OsStr {
     OsStr::from_bytes(bytes(s))
 }
 
-fn read(s: *const c_char) -> Option<Vec<u8>> {
-    std::fs::read(path(s)).ok()
-}
-
 /// Parses `article` (the .miz file, `article_ext` its extension) with the
 /// environment files `env`.dct, .prf and .frm, like
-/// InitScanning, InitWSMizarArticle and Parse; null if a file cannot be
+/// InitScanning, InitWSMizarArticle and Parse; None if a file cannot be
 /// read.
+pub fn parse(article: &OsStr, article_id: &[u8], article_ext: &[u8], env: &str, long_lines: bool, axioms_allowed: bool) -> Option<Parser> {
+    let file = |ext: &str| std::fs::read(format!("{env}{ext}")).ok();
+    let (Some(text), Some(dct), Some(prf), Some(frm)) = (std::fs::read(article).ok(), file(".dct"), file(".prf"), file(".frm")) else {
+        return None;
+    };
+    let scan = MScanner::init_scanning(text, dct, &prf, long_lines);
+    let mut p = Parser::new(scan, Errors::default(), axioms_allowed);
+    p.init_ws_mizar_article(article_id, article_ext, &frm);
+    p.parse();
+    Some(p)
+}
+
+/// Writes the results as the verifier does after Parse: `frx` (skipped if
+/// empty: wsmparser does not store formats), `idx` (FinishScanning, with
+/// `mizfiles` and `article_id`), then `wsx` (Write_WSMizArticle, names from
+/// `miz_file_name`.dct and .idx). False if a file cannot be written.
+pub fn parse_write(p: &mut Parser, frx: &OsStr, idx: &OsStr, wsx: &str, miz_file_name: &str, article_id: &[u8], mizfiles: &[u8]) -> bool {
+    if !frx.is_empty() && std::fs::write(frx, p.add.formats.store()).is_err() {
+        return false;
+    }
+    if std::fs::write(idx, p.scan.finish_scanning(article_id, mizfiles)).is_err() {
+        return false;
+    }
+    crate::write_ws_miz_article(&p.add.ws_text_proper, wsx, miz_file_name).is_ok()
+}
+
+/// Parses `article` (see `parse`); null if a file cannot be read.
 #[no_mangle]
 pub extern "C" fn mz_parse(
     article: *const c_char,
@@ -41,15 +64,10 @@ pub extern "C" fn mz_parse(
     axioms_allowed: u8,
 ) -> *mut Parser {
     let env = String::from_utf8_lossy(bytes(env)).into_owned();
-    let file = |ext: &str| std::fs::read(format!("{env}{ext}")).ok();
-    let (Some(text), Some(dct), Some(prf), Some(frm)) = (read(article), file(".dct"), file(".prf"), file(".frm")) else {
-        return std::ptr::null_mut();
-    };
-    let scan = MScanner::init_scanning(text, dct, &prf, long_lines != 0);
-    let mut p = Parser::new(scan, Errors::default(), axioms_allowed != 0);
-    p.init_ws_mizar_article(bytes(article_id), bytes(article_ext), &frm);
-    p.parse();
-    Box::into_raw(Box::new(p))
+    match parse(path(article), bytes(article_id), bytes(article_ext), &env, long_lines != 0, axioms_allowed != 0) {
+        Some(p) => Box::into_raw(Box::new(p)),
+        None => std::ptr::null_mut(),
+    }
 }
 
 /// The number of errors found.
@@ -75,11 +93,7 @@ pub unsafe extern "C" fn mz_parse_error(p: *const Parser, i: i32, line: *mut i32
     *nr = n;
 }
 
-/// Writes the results as the verifier does after Parse: `frx` (skipped if
-/// empty: wsmparser does not store formats), `idx` (FinishScanning, with
-/// `mizfiles` and `article_id`), then `wsx` (Write_WSMizArticle, names from
-/// `miz_file_name`.dct and .idx). Returns 0, or 1 if a file cannot be
-/// written.
+/// `parse_write`: 0, or 1 if a file cannot be written.
 ///
 /// # Safety
 /// `p` comes from mz_parse; the strings are NUL-terminated.
@@ -93,18 +107,12 @@ pub unsafe extern "C" fn mz_parse_write(
     article_id: *const c_char,
     mizfiles: *const c_char,
 ) -> i32 {
-    let p = &mut *p;
-    if !bytes(frx).is_empty() && std::fs::write(path(frx), p.add.formats.store()).is_err() {
-        return 1;
-    }
-    if std::fs::write(path(idx), p.scan.finish_scanning(bytes(article_id), bytes(mizfiles))).is_err() {
-        return 1;
-    }
     let wsx = String::from_utf8_lossy(bytes(wsx)).into_owned();
     let miz = String::from_utf8_lossy(bytes(miz_file_name)).into_owned();
-    match crate::write_ws_miz_article(&p.add.ws_text_proper, &wsx, &miz) {
-        Ok(_) => 0,
-        Err(_) => 1,
+    if parse_write(&mut *p, path(frx), path(idx), &wsx, &miz, bytes(article_id), bytes(mizfiles)) {
+        0
+    } else {
+        1
     }
 }
 
@@ -119,24 +127,28 @@ pub unsafe extern "C" fn mz_parse_close(p: *mut Parser) {
 /// reads `miz_file_name`.wsx, identifies, writes `miz_file_name`.msx. The
 /// formats start as the parser stage left them (loaded from `frm`, then
 /// emptied by Done, priorities kept); the collection the stage leaves is
-/// dropped, since the transfer stage loads the formats again. Null if a
-/// file cannot be read or written.
+/// dropped, since the transfer stage loads the formats again. None if a
+/// file cannot be read or written, else the errors.
+pub fn msm(miz_file_name: &str, frm: &OsStr) -> Option<Errors> {
+    let frm = std::fs::read(frm).ok()?;
+    let mut formats = Formats::load(&frm);
+    formats.done();
+    let mut err = Errors::default();
+    crate::first_identification::msm_analyzer(miz_file_name, &mut err, &mut formats).ok()?;
+    Some(err)
+}
+
+/// `msm`; null if a file cannot be read or written.
 ///
 /// # Safety
 /// The strings are NUL-terminated.
 #[no_mangle]
 pub unsafe extern "C" fn mz_msm(miz_file_name: *const c_char, frm: *const c_char) -> *mut Errors {
-    let Some(frm) = read(frm) else {
-        return std::ptr::null_mut();
-    };
-    let mut formats = Formats::load(&frm);
-    formats.done();
-    let mut err = Errors::default();
     let miz = String::from_utf8_lossy(bytes(miz_file_name)).into_owned();
-    if crate::first_identification::msm_analyzer(&miz, &mut err, &mut formats).is_err() {
-        return std::ptr::null_mut();
+    match msm(&miz, path(frm)) {
+        Some(e) => Box::into_raw(Box::new(e)),
+        None => std::ptr::null_mut(),
     }
-    Box::into_raw(Box::new(err))
 }
 
 /// The number of errors the MSM stage found.
@@ -171,14 +183,29 @@ pub unsafe extern "C" fn mz_msm_close(e: *mut Errors) {
 
 /// The transfer stage's results the Pascal side takes over.
 pub struct Transfer {
-    err: Errors,
-    pragmas: PragmaTables,
+    pub err: Errors,
+    pub pragmas: PragmaTables,
 }
 
 /// The transfer stage (Transfer2Analyzer, or with `exporter`
 /// Transfer2Exporter): reads `env_file_name`.msx and .frx, writes
-/// `miz_file_name`.par (and .ref). Null if a file cannot be read or
+/// `miz_file_name`.par (and .ref). None if a file cannot be read or
 /// written.
+pub fn transfer(env: &str, miz: &str, exporter: bool) -> Option<Transfer> {
+    let mut t = Transfer { err: Errors::default(), pragmas: PragmaTables::default() };
+    let mut formats = Formats::default();
+    let files = TransferFiles {
+        env_file_name: env,
+        miz_file_name: miz,
+        err: &mut t.err,
+        formats: &mut formats,
+        pragmas: &mut t.pragmas,
+    };
+    let result = if exporter { transfer2_exporter(files) } else { transfer2_analyzer(files) };
+    result.ok().map(|_| t)
+}
+
+/// `transfer`; null if a file cannot be read or written.
 ///
 /// # Safety
 /// The strings are NUL-terminated.
@@ -186,19 +213,9 @@ pub struct Transfer {
 pub unsafe extern "C" fn mz_transfer(env_file_name: *const c_char, miz_file_name: *const c_char, exporter: u8) -> *mut Transfer {
     let env = String::from_utf8_lossy(bytes(env_file_name)).into_owned();
     let miz = String::from_utf8_lossy(bytes(miz_file_name)).into_owned();
-    let mut t = Transfer { err: Errors::default(), pragmas: PragmaTables::default() };
-    let mut formats = Formats::default();
-    let files = TransferFiles {
-        env_file_name: &env,
-        miz_file_name: &miz,
-        err: &mut t.err,
-        formats: &mut formats,
-        pragmas: &mut t.pragmas,
-    };
-    let result = if exporter != 0 { transfer2_exporter(files) } else { transfer2_analyzer(files) };
-    match result {
-        Ok(()) => Box::into_raw(Box::new(t)),
-        Err(_) => std::ptr::null_mut(),
+    match transfer(&env, &miz, exporter != 0) {
+        Some(t) => Box::into_raw(Box::new(t)),
+        None => std::ptr::null_mut(),
     }
 }
 

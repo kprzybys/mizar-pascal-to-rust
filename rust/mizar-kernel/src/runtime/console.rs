@@ -37,11 +37,71 @@ pub fn out(s: &str) {
     out_bytes(s.as_bytes());
 }
 
-/// write(s) to stdout, for bytes
-pub fn out_bytes(s: &[u8]) {
+/// TextRecBufSize of FPC: the buffer of Output
+const TEXT_REC_BUF_SIZE: usize = 256;
+
+/// FPC's buffer of Output, when it is used (`set_fpc_buffering`)
+struct OutBuf {
+    on: bool,
+    b: Vec<u8>,
+}
+
+static OUT_BUF: Mutex<OutBuf> = Mutex::new(OutBuf { on: false, b: Vec::new() });
+
+extern "C" {
+    fn isatty(fd: std::os::raw::c_int) -> std::os::raw::c_int;
+}
+
+/// Output as FPC writes it: when stdout is not a terminal, in blocks of
+/// TextRecBufSize bytes as the buffer fills, the rest at the end (`flush_out`,
+/// called by `monitor` when the program ends); on a terminal after each
+/// write. It shows where a message on stderr (a Rust panic) falls in the
+/// console.
+pub fn set_fpc_buffering() {
+    // SAFETY: isatty only queries the descriptor
+    if unsafe { isatty(1) } == 0 {
+        OUT_BUF.lock().unwrap().on = true;
+    }
+}
+
+fn write_stdout(s: &[u8]) {
     let mut o = std::io::stdout().lock();
     let _ = o.write_all(s);
     let _ = o.flush();
+}
+
+/// write(s) to stdout, for bytes
+pub fn out_bytes(s: &[u8]) {
+    let mut ob = OUT_BUF.lock().unwrap();
+    if !ob.on {
+        drop(ob);
+        write_stdout(s);
+        return;
+    }
+    ob.b.extend_from_slice(s);
+    let full = ob.b.len() / TEXT_REC_BUF_SIZE * TEXT_REC_BUF_SIZE;
+    if full > 0 {
+        write_stdout(&ob.b[..full]);
+        ob.b.drain(..full);
+    }
+}
+
+/// Flush(Output): what the buffer holds
+pub fn flush_out() {
+    let mut ob = OUT_BUF.lock().unwrap();
+    if !ob.b.is_empty() {
+        write_stdout(&ob.b);
+        ob.b.clear();
+    }
+}
+
+/// `flush_out` from a signal handler (nothing when the interrupted code
+/// holds the buffer)
+pub(crate) fn flush_out_in_signal() {
+    if let Ok(mut ob) = OUT_BUF.try_lock() {
+        super::monitor::raw_out(&ob.b);
+        ob.b.clear();
+    }
 }
 
 /// QuietMode := q
@@ -136,6 +196,37 @@ pub fn display_line(line: impl std::fmt::Display, error_nbr: i32) {
     drop(st);
     if !s.is_empty() {
         out(&s);
+    }
+}
+
+/// DisplayLine from a signal handler: without allocating and without
+/// waiting for the lock (nothing when the interrupted code holds it)
+pub(crate) fn display_line_in_signal(line: i32, error_nbr: i32) {
+    use super::monitor::{raw_out, LineBuf};
+    use std::fmt::Write as _;
+    flush_out_in_signal();
+    let Ok(st) = ST.try_lock() else { return };
+    if !st.display {
+        return;
+    }
+    let item = || {
+        let mut b = LineBuf { b: [0; 48], n: 0 };
+        let _ = write!(b, " [{line:>4}");
+        if error_nbr > 0 {
+            let _ = write!(b, " *{error_nbr}");
+        }
+        let _ = b.write_str("]");
+        b
+    };
+    if !st.quiet {
+        raw_out(b"\r");
+        raw_out(st.comment.as_bytes());
+        let b = item();
+        raw_out(&b.b[..b.n]);
+    }
+    if st.finishing_pass {
+        let b = item();
+        raw_out(&b.b[..b.n]);
     }
 }
 

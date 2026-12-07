@@ -43,6 +43,7 @@ pub mod schemhan;
 pub mod stdprep;
 pub mod unifier;
 pub mod xmldict;
+pub mod verfinit;
 
 use correl::{
     empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, FuncDef, LexemAndListList, LocPredDef, Pattern,
