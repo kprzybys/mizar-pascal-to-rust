@@ -42,7 +42,7 @@ ADD_EXE = $(basename $(ADDDPR))
 BASE_EXE = $(basename $(BASEDPR))
 # Programs built from Rust (rust/mizar-kernel/src/bin) instead of their
 # kernel/*.dpr; the Pascal sources stay as the reference for the tests.
-RUST_EXE = makeenv accom naccom
+RUST_EXE = makeenv accom naccom verifier exporter transfer
 
 KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
 LIB_EXE = $(basename $(LIBDPR))
