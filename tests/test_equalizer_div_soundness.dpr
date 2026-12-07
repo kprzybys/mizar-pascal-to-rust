@@ -65,7 +65,7 @@ begin
   if lOk then
   begin
     inc(gPassed);
-    writeln('PASS: ', aName);
+    writeln('PASS: ', aName, ' (Contr=', Contr, ')');
   end
   else
   begin

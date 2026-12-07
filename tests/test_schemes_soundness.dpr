@@ -85,7 +85,7 @@ begin
   if lOk then
   begin
     inc(gPassed);
-    writeln('PASS: ', aName);
+    writeln('PASS: ', aName, ' (ErrorNbr=', ErrorNbr, ', LastErrNr=', gLastErrNr, ')');
   end
   else
   begin

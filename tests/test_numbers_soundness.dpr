@@ -13,7 +13,7 @@ begin
   if aGot = aWant then
   begin
     inc(gPassed);
-    writeln('PASS: ', aName);
+    writeln('PASS: ', aName, ' (got="', aGot, '")');
   end
   else
   begin
@@ -27,7 +27,7 @@ begin
   if aGot = aWant then
   begin
     inc(gPassed);
-    writeln('PASS: ', aName);
+    writeln('PASS: ', aName, ' (got=', aGot, ')');
   end
   else
   begin
