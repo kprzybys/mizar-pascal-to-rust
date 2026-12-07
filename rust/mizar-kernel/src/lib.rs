@@ -15,6 +15,7 @@ pub mod builtin;
 pub mod checker;
 pub mod correl;
 pub mod driver;
+pub mod e_prep;
 pub mod ellipses;
 pub mod generato;
 pub mod justhan;

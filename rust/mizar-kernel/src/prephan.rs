@@ -54,6 +54,8 @@ pub struct Prep<'a> {
     pub last_type_list: Option<Vec<Typ>>,
     /// nLastConstructor: the constructor in Constr
     pub last_constructor: Option<(ConstructorsKind, usize)>,
+    /// The exporter's objects (e_prep.rs) instead of StdBlockObj/MizPBlockObj
+    pub ext: Option<crate::e_prep::ExtPrep>,
 }
 
 /// CorrPropKind
@@ -137,28 +139,35 @@ fn opt_nr(s: &MizXInStream, at: &[u8]) -> i32 {
 /// Prepare: the article's .xml (`xml`) is read and prepared with the
 /// main block (created before, in InitProcessing, here) on the stack
 pub fn prepare(k: &mut Kernel, chk: &mut dyn Checker, xml: Vec<u8>) {
-    let mut p = Prep {
-        k,
-        chk,
-        src: MizXInStream::open_vrf(xml),
-        blocks: vec![Block::new(BlockKind::Main)],
-        cur_kind: 0,
-        cur_nr: 0,
-        last_inference: None,
-        last_iter_steps: None,
-        last_definiens: None,
-        last_def_cluster: None,
-        last_identify: None,
-        last_reduction: None,
-        last_property: None,
-        last_proposition: None,
-        last_formula: None,
-        last_term: None,
-        last_type: None,
-        last_type_list: None,
-        last_constructor: None,
-    };
-    p.parse_main();
+    Prep::new(k, chk, MizXInStream::open_vrf(xml)).parse_main();
+}
+
+impl<'a> Prep<'a> {
+    /// The parser with the main block on the stack
+    pub fn new(k: &'a mut Kernel, chk: &'a mut dyn Checker, src: MizXInStream) -> Prep<'a> {
+        Prep {
+            k,
+            chk,
+            src,
+            blocks: vec![Block::new(BlockKind::Main)],
+            cur_kind: 0,
+            cur_nr: 0,
+            last_inference: None,
+            last_iter_steps: None,
+            last_definiens: None,
+            last_def_cluster: None,
+            last_identify: None,
+            last_reduction: None,
+            last_property: None,
+            last_proposition: None,
+            last_formula: None,
+            last_term: None,
+            last_type: None,
+            last_type_list: None,
+            last_constructor: None,
+            ext: None,
+        }
+    }
 }
 
 impl Prep<'_> {
@@ -175,7 +184,7 @@ impl Prep<'_> {
     }
 
     /// Parse_Main
-    fn parse_main(&mut self) {
+    pub(crate) fn parse_main(&mut self) {
         self.nes();
         xml_assert(self.el_is(EL_ARTICLE));
         self.nes();
@@ -738,6 +747,7 @@ impl Prep<'_> {
         self.create_item(ItemKind::Theorem);
         self.nes();
         self.parse_quotable_proposition(PropositionKind::Theorem);
+        self.finish_theorem_body();
         self.parse_justification();
         self.finish_last_item();
         self.nes();
@@ -754,6 +764,7 @@ impl Prep<'_> {
         self.create_item(ItemKind::DefTheorem);
         self.nes();
         self.parse_quotable_proposition(PropositionKind::DefTheorem);
+        self.finish_theorem_body();
         self.finish_last_item();
         self.nes();
     }

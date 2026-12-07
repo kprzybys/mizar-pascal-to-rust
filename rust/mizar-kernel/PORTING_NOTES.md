@@ -1374,3 +1374,39 @@ PART=edge 52 cases identical (the no_mizfiles case prints the program
 directory, so BIN must be as long as work/newbuild16/bin: the console
 dump is laid out by the message length); PART=chain (1525 articles,
 pueue) chain_prel.sums identical.
+
+## The exporter (driver stage step 3)
+
+`bin/exporter.rs` calls `verfinit::msm_export_article`: extunit's
+MSMExportArticle with the passes "- Parsing" (FileExam .prf, the
+verifier's parse_article), "- MSM" (msm_article, transfer(true)),
+"- Signature" (rsanalyzer's AnalyzeExportArticle: Analyze(false) with
+AxiomsAllowed set after the parser, FileExam .vcl when gFormatsBase <
+gFormatsColl.Count, mz_analyze_export with FileExam .cho/.sgl and
+RunError(2) on failure, FileExam .sgl of ReadSignatureList) and, with no
+errors, "- Theorems". The start is `init_program(.., exporter)`: no
+EmptyParameterList, FileExam of the article before DrawArticleName, no
+exit procedure, PutError = WriteError (errors are not displayed); the
+EAccessViolation dump has 4 frames (the verifier's 5).
+
+"- Theorems" is `ffi::export_prep` (as mz_check: own kernel, panic hook,
+errors and displays through the callbacks): ReadSignatureList,
+ExtPBlockObj.InitPrepData (`Kernel::ext_init_prep_data`) and Prepare with
+e_prep's objects (`e_prep::prepare_ext`). The preparator gained
+`Prep::new`, a field `ext: Option<ExtPrep>` and the call of
+FinishTheoremBody after the quotable proposition of a theorem and a
+definitional theorem; with `ext` set, the StdBlockObj/MizPBlockObj
+handlers of stdprep.rs/mizprep.rs return at once (PrepBlockObj's do
+nothing) and CreateItem, FinishLastItem, CreateBlock, KillPBlock,
+ProcessSchemeLabel, FinishSchemePremise/Thesis go to e_prep.rs (gTheorem,
+gScheme, SchTypes, SchProps). `e_prep::save_theorems_and_schemes` writes
+.the/.sch: OutSgn with Constr of the preparator's kernel against the
+analyzer's ConstrBase, Transf the identity, FixedVar idents 0.
+
+Check: the exporter on 148 articles (work/harness/chk_sample_step3.txt
+from work/ana_inputs, tests/exporter/run_mml.sh) identical to
+work/exp_golden_full (files, console, counts); work/harness/exp_opts.sh
+diff -r against work/exp_golden_opts empty. The RC 98 mutants' truncated
+.xml and the mf_* message boxes depend on the length of MIZFILES, so run
+exp_opts.sh as it is (MIZFILES under mizar-pascal-to-rust), not via the
+mizar-refactor symlink.

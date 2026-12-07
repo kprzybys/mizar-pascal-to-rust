@@ -16,9 +16,13 @@
 //! (`init_verifier` with its own title), `error`, the passes and the
 //! parser stages.
 
-use crate::ffi::{mz_analyze, mz_analyze_close, mz_analyze_cur_pos, mz_analyze_error, mz_analyze_error_count, mz_check};
+use crate::e_prep::save_theorems_and_schemes;
+use crate::ffi::{
+    export_prep, mz_analyze, mz_analyze_close, mz_analyze_constr_base, mz_analyze_cur_pos, mz_analyze_error,
+    mz_analyze_error_count, mz_analyze_export, mz_check, Analysis,
+};
 use crate::runtime::console::{
-    display_line, display_line_in_signal, draw_article_name, draw_message, draw_mizar_screen, draw_time,
+    display_line, display_line_in_signal, draw_article_name, draw_errors_msg, finish_drawing, draw_message, draw_mizar_screen, draw_time,
     draw_verifier_exit, flush_out, init_display_line, out, set_fpc_buffering, quiet, set_finishing_pass, set_quiet,
 };
 use crate::runtime::librenv::init_libr_env;
@@ -28,6 +32,7 @@ use crate::runtime::mtime::{elapsed_time, report_time, start_time, time_mark, wr
 use crate::runtime::options::Options;
 use crate::runtime::empty_parameter_list;
 use mizar_parser::errhan::Errors;
+use mizar_parser::formats::Formats;
 use mizar_parser::ffi as pffi;
 use mizar_parser::pragmas::PragmaTables;
 use mizar_parser::Position;
@@ -124,10 +129,11 @@ pub extern "C" fn crash(code: i32, nr: i32, line: i32, col: i32) {
 }
 
 /// What FPC prints for the Access violation of ParamStr(i)[1] on an
-/// empty argument (GetMizFileName, GetEnvironName), with exit code 217
-fn access_violation() -> ! {
+/// empty argument (GetMizFileName, GetEnvironName), with exit code 217;
+/// `frames` lines of the back trace
+fn access_violation(frames: usize) -> ! {
     let mut s = String::from("An unhandled exception occurred at $0000000000000000:\nEAccessViolation: Access violation\n");
-    for _ in 0..5 {
+    for _ in 0..frames {
         s.push_str("  $0000000000000000\n");
     }
     s.push('\n');
@@ -167,19 +173,29 @@ fn verifier_exit_proc(in_signal: bool) {
 /// GetArticleName, GetEnvironName, DrawArticleName, GetOptions,
 /// InitExitProc, FileExam of the article, the exit procedure, OpenErrors
 pub fn init_verifier(prog_name: &str) {
+    init_program(prog_name, false)
+}
+
+/// The start of the verifier (InitVerifier) or, with `exporter`, of
+/// MSMExportArticle: DrawMizarScreen, GetArticleName, GetEnvironName,
+/// GetOptions, InitExitProc, FileExam of the article, DrawArticleName,
+/// OpenErrors (no EmptyParameterList, no exit procedure of its own, and
+/// PutError stays WriteError: the errors are not displayed)
+fn init_program(prog_name: &str, exporter: bool) {
     set_fpc_buffering();
     start_time();
     let mizfiles = init_libr_env();
     monitor::init_ctrl();
     draw_mizar_screen(prog_name);
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.is_empty() {
+    if args.is_empty() && !exporter {
         empty_parameter_list();
     }
+    let frames = if exporter { 4 } else { 5 };
     // GetMizFileName reads ParamStr(i)[1] up to the first name
     for a in &args {
         if a.is_empty() {
-            access_violation();
+            access_violation(frames);
         }
         if !a.starts_with('-') {
             break;
@@ -188,10 +204,12 @@ pub fn init_verifier(prog_name: &str) {
     let art = get_article_name(mizfiles, ".miz");
     // GetEnvironName reads all of them
     if args.iter().any(String::is_empty) {
-        access_violation();
+        access_violation(frames);
     }
     let miz = format!("{}{}", art.miz_file_name, art.article_ext);
-    draw_article_name(&miz);
+    if !exporter {
+        draw_article_name(&miz);
+    }
     let opt = Options::get(&art.article_ext);
     set_quiet(opt.quiet);
     let err_name = format!("{}.err", art.miz_file_name);
@@ -202,8 +220,12 @@ pub fn init_verifier(prog_name: &str) {
     monitor::set_stop_on_error(opt.stop_on_error);
     monitor::init_exit_proc();
     exam(&miz);
-    monitor::set_exit_proc(verifier_exit_proc);
-    DISPLAY_ERRORS.store(true, Ordering::SeqCst);
+    if exporter {
+        draw_article_name(&miz);
+    } else {
+        monitor::set_exit_proc(verifier_exit_proc);
+        DISPLAY_ERRORS.store(true, Ordering::SeqCst);
+    }
     monitor::open_errors_or_halt(&err_name);
     monitor::install_panic_hook();
 }
@@ -280,8 +302,9 @@ fn cstr(s: &str) -> CString {
     CString::new(s).unwrap_or_default()
 }
 
-/// AnalyzeArticle of rsanalyzer (Analyze(true) and mz_analyze_close)
-pub fn analyze_article() {
+/// Analyze(aVerifying) of rsanalyzer, with mconsole's AxiomsAllowed
+/// `axioms_allowed`: the open analysis
+fn analyze(verifying: bool, axioms_allowed: bool) -> *mut Analysis {
     let a = article();
     let env = &a.env_file_name;
     exam(&format!("{env}.ere"));
@@ -299,8 +322,8 @@ pub fn analyze_article() {
         cstr(&a.miz_file_name).as_ptr(),
         cstr(&a.article_id).as_ptr(),
         cstr(&a.mizfiles).as_ptr(),
-        1,
-        o.axioms_allowed as u8,
+        verifying as u8,
+        axioms_allowed as u8,
         o.stop_on_error as u8,
         report_error,
         crash,
@@ -321,9 +344,93 @@ pub fn analyze_article() {
         // The analyzer showed its progress after each item; the last one
         // stays
         display_line(line, error_nbr());
-        mz_analyze_close(an);
     }
+    an
+}
+
+/// AnalyzeArticle of rsanalyzer (Analyze(true) and mz_analyze_close)
+pub fn analyze_article() {
+    let an = analyze(true, options().axioms_allowed);
+    // SAFETY: the open analysis, not used afterwards
+    unsafe { mz_analyze_close(an) };
     monitor::install_panic_hook();
+}
+
+/// AnalyzeExportArticle of rsanalyzer (AxiomsAllowed is set): the
+/// analyzer's ConstrBase. When there were no errors, SaveFormats ..
+/// SaveProperties write the .dfr .. .dpr files; the .sgl is examined
+/// (ReadSignatureList, whose gImpSgnNames export_prep reads).
+fn analyze_export_article() -> [i32; 7] {
+    let an = analyze(false, true);
+    let mut constr_base = [0; 7];
+    // SAFETY: the open analysis, closed at the end
+    unsafe {
+        for (c, b) in constr_base.iter_mut().enumerate() {
+            *b = mz_analyze_constr_base(an, c as i32);
+        }
+    }
+    if error_nbr() == 0 {
+        let a = article();
+        let env = &a.env_file_name;
+        let count = |ext: &str| std::fs::read(format!("{env}.{ext}")).map(|b| Formats::load(&b).count());
+        // SaveFormats: gFormatsBase < gFormatsColl.Count
+        if let (Ok(base), Ok(n)) = (count("frm"), count("frx")) {
+            if base < n {
+                exam(&format!("{env}.vcl"));
+            }
+        }
+        // SAFETY: as above
+        let r = unsafe {
+            mz_analyze_export(an, cstr(env).as_ptr(), cstr(&a.miz_file_name).as_ptr(), cstr(&a.article_name).as_ptr())
+        };
+        match r {
+            2 => exam(&format!("{env}.cho")),
+            3 => exam(&format!("{env}.sgl")),
+            _ => {}
+        }
+        if r != 0 {
+            run_error(2);
+        }
+        exam(&format!("{env}.sgl"));
+    }
+    // SAFETY: not used afterwards
+    unsafe { mz_analyze_close(an) };
+    monitor::install_panic_hook();
+    constr_base
+}
+
+/// MSMExportArticle (extunit.pas): the passes Parsing, MSM (with
+/// TransferToExporter), Signature (the analyzer and the .dfr .. .dpr
+/// files) and, without errors, Theorems (the .the and .sch files); then
+/// the number of errors and Halt(0) (exit code 1 when there were errors)
+pub fn msm_export_article() -> ! {
+    init_program("Exporter based on MSM Processor", true);
+    let a = article();
+    let env = &a.env_file_name;
+    init_display_line("- Parsing  ");
+    exam(&format!("{env}.prf"));
+    parse_article(&format!("{env}.frx"), &format!("{env}.wsx"));
+    init_display_line("- MSM      ");
+    msm_article();
+    transfer(true);
+    init_display_line("- Signature");
+    let constr_base = analyze_export_article();
+    if error_nbr() == 0 {
+        init_display_line("- Theorems ");
+        let Some((k, ext)) =
+            export_prep(env, &a.miz_file_name, cur_pos(), options().stop_on_error, report_error, display, crash)
+        else {
+            run_error(2)
+        };
+        monitor::install_panic_hook();
+        set_cur_pos(k.cur_pos);
+        if let Err(e) = save_theorems_and_schemes(&k, &ext, &constr_base, &a.article_name, &a.miz_file_name) {
+            run_error(io_error_code(&e));
+        }
+    }
+    draw_errors_msg(error_nbr());
+    finish_drawing();
+    halt(0)
 }
 
 /// The RunError code of a failed rewrite (FPC's InOutRes for the errno)
