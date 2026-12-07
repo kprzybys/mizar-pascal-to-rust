@@ -34,3 +34,25 @@ impl Errors {
         }
     }
 }
+
+/// The progress display of the front end (DisplayLine(CurPos.Line,
+/// ErrorNbr) in the parser's item and block disposal, MSM's Process_Item
+/// and the analyzer's item loops), with the line and the errors of the
+/// running pass. The verifier's passes do not show it (rsparser and
+/// rsanalyzer); a program that runs the in-memory passes (trivdemo) sets
+/// it once, before them.
+static PROGRESS: std::sync::OnceLock<fn(i32, i32)> = std::sync::OnceLock::new();
+
+/// Sets the front end's progress display
+pub fn set_progress(f: fn(i32, i32)) {
+    let _ = PROGRESS.set(f);
+}
+
+/// DisplayLine(line, ErrorNbr) of the front end, `errors` being the
+/// running pass's error count; nothing unless set_progress was called
+#[inline]
+pub fn progress(line: i32, errors: i32) {
+    if let Some(f) = PROGRESS.get() {
+        f(line, errors);
+    }
+}

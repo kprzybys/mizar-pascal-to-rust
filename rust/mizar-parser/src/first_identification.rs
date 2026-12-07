@@ -1108,6 +1108,11 @@ impl<'a> FirstIdentArticle<'a> {
 impl ProcessingArticle for FirstIdentArticle<'_> {
     type Stacked = FirstIdStacked;
 
+    /// MSMAnalyzer sets nDisplayInformationOnScreen
+    fn display_item_line(&mut self, line: i32) {
+        crate::errhan::progress(line, self.err.error_nbr);
+    }
+
     fn pa(&mut self) -> &mut ProcessingArticleObj<FirstIdStacked> {
         &mut self.pa
     }

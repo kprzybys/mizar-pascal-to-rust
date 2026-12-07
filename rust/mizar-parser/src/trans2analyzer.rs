@@ -1706,20 +1706,23 @@ impl BlockAndItem for Transfer2Analyser<'_> {
 /// Transfer2Analyzer (Transfer2Exporter with `exporter`): reads
 /// EnvFileName.msx, walks it writing MizFileName.par and (not for the
 /// exporter) MizFileName.ref.
-fn transfer2(exporter: bool, files: TransferFiles) -> io::Result<()> {
+/// The result is CurPos as the transfer leaves it (the last item's
+/// end), where Pascal's in-memory Analyze starts.
+pub fn transfer2(exporter: bool, files: TransferFiles) -> io::Result<Position> {
     let miz_file_name = files.miz_file_name.to_string();
     let ws_text_proper = read_ms_miz_article(&format!("{}.msx", files.env_file_name))?;
     let mut miz_article = Transfer2Analyser::new(ws_text_proper, exporter, files)?;
     miz_article.process_article();
-    miz_article.done(&miz_file_name)
+    miz_article.done(&miz_file_name)?;
+    Ok(miz_article.bi.cur_pos)
 }
 
 /// Transfer2Analyzer
 pub fn transfer2_analyzer(files: TransferFiles) -> io::Result<()> {
-    transfer2(false, files)
+    transfer2(false, files).map(|_| ())
 }
 
 /// Transfer2Exporter
 pub fn transfer2_exporter(files: TransferFiles) -> io::Result<()> {
-    transfer2(true, files)
+    transfer2(true, files).map(|_| ())
 }

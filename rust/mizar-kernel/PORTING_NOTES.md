@@ -1531,3 +1531,46 @@ itr_prep.pas (reliters); the programs are `src/bin/relinfer.rs` and
   The last step is never justified alone; the result proposition as in
   MizPItemObj.FinishIterEquality. One step only would read uninitialized
   locals in Pascal (an assert in Rust; the parser always gives >= 2).
+
+## trivdemo (step R1.4 of work/rest_plan.md)
+
+`src/td_prep.rs` is td_prep.pas, the program `src/bin/trivdemo.rs`
+(trivdemo.dpr), in RUST_REVIEW of the Makefile. Built, as the Pascal,
+without TRIVDEMO: no .edt, no TDArticleObj pass, no LoadEvl.
+
+- TDemoPItemObj.Justify: CurPos := nPos, DisplayLine, and for `by`/`from`
+  the references not yet in the block's nExtLabs (EqRefs) that are not
+  private references to labels introduced in the block are appended; the
+  inference is kept in nSimpleJustif. Inferences are never checked
+  (`chk_inference` is unreachable). nExtLabs of a nested block are not
+  passed to the enclosing one.
+- TDemoPBlockObj.FinishQuotableBlock: the inherited one, then (unless the
+  enclosing block is a public scheme) the negated thesis and, when
+  nExtLabs.Count < MaxPremNbr, the collected references (CollectRef1, with
+  190/192) go to InferenceChecker with the enclosing block's nVarNbr;
+  no checker error = Error(nStartPos, 607).
+- The front end: trivdemo.dpr does not use ReviewArticle but the in-memory
+  Parse, MSMAnalyzer, Transfer2Analyzer and Analyze, which show their
+  progress. `verfinit::review_article_in_memory` sets
+  `mizar_parser::errhan::set_progress` (unset in every other program, so
+  the calls cost one OnceLock read): the parser's KillItem (ItemObj.Pop,
+  Done, KillItem: three lines) and KillBlock (one line), MSM's
+  Process_Item of FirstIdentArticleObj (`display_item_line`, at the item's
+  start), and the analyzer's item loops (Reasoning, PerCasesReasoning
+  before each case, DiffReasoning, Definition, Registration, Notation, the
+  main loop). The counter is ErrorNbr of the earlier passes plus the
+  running pass's errors; with -s nothing is shown after the pass's first
+  error (Pascal halts there; Rust reports the errors at the pass's end).
+  rsanalyzer's own final DisplayLine is skipped (the main loop's last one
+  stays; trivdemo's DisplayLine repeats it).
+- The global CurPos carries over between the in-memory passes: Analyze
+  starts where the transfer left it (the last item's end, `Transfer::
+  cur_pos`, given to mz_analyze by `ffi::set_analyze_start_pos`), seen in
+  the position of a canceled theorem (::$CT) that is the first item.
+  With -s MSMAnalyzer stops at its first error (`pffi::msm_with` with
+  errhan's StopOnError), so no .msx is written.
+- The in-memory front end's file errors are unhandled EInOutError "File
+  not found" (FPC dump with three frames, ErrorCode 217, 1217 in the .err):
+  a missing .prf/.frm at CurPos (1,0) (LoadPrf after StartScaner), and
+  InitScannerNames of Write_WSMizArticle resetting MizFileName.dct/.idx
+  (with another environment name) at the parser's last position.

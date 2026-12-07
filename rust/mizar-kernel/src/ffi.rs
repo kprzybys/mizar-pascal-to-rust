@@ -50,6 +50,14 @@ const IN_OUT_FILE_BUFF_SIZE: usize = 0x4000;
 static ANALYZER: AtomicPtr<Analyzer> = AtomicPtr::new(std::ptr::null_mut());
 /// Whether the hook is in Analyze (then it writes .xml and the errors)
 static ANALYZING: AtomicBool = AtomicBool::new(false);
+/// CurPos at the start of the next mz_analyze (Pascal's in-memory Analyze
+/// starts where the transfer left the global CurPos); (1,1) when unset
+static START_POS: std::sync::Mutex<Option<Position>> = std::sync::Mutex::new(None);
+
+/// Sets CurPos for the start of the next mz_analyze
+pub fn set_analyze_start_pos(pos: Position) {
+    *START_POS.lock().unwrap() = Some(pos);
+}
 
 /// The crash callback's (code, number) for a panic. A panic without a
 /// Pascal error number becomes RunError(216); its message and location go
@@ -134,6 +142,9 @@ pub extern "C" fn mz_analyze(
     let rep = OutVrfFile::open_with_xsl(miz_files);
     let mut k = Kernel::new();
     k.stop_on_error = stop_on_error != 0;
+    if let Some(pos) = START_POS.lock().unwrap().take() {
+        k.cur_pos = pos;
+    }
     let a = Box::into_raw(Box::new(Analysis {
         a: Analyzer::new(k, rep, verifying != 0, axioms_allowed != 0),
     }));

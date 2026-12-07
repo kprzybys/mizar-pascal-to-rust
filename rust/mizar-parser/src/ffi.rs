@@ -5,10 +5,11 @@
 //! on the tree read back from .wsx and write .msx (mz_msm); then the
 //! transfer stage, from .msx to .par and .ref (mz_transfer).
 
+use mizar_scanner::Position;
 use crate::errhan::Errors;
 use crate::formats::Formats;
 use crate::pragmas::PragmaTables;
-use crate::trans2analyzer::{transfer2_analyzer, transfer2_exporter, TransferFiles};
+use crate::trans2analyzer::{transfer2, TransferFiles};
 use crate::mscanner::MScanner;
 use crate::parser::Parser;
 use std::ffi::{c_char, CStr, OsStr};
@@ -130,10 +131,16 @@ pub unsafe extern "C" fn mz_parse_close(p: *mut Parser) {
 /// dropped, since the transfer stage loads the formats again. None if a
 /// file cannot be read or written, else the errors.
 pub fn msm(miz_file_name: &str, frm: &OsStr) -> Option<Errors> {
+    msm_with(miz_file_name, frm, None)
+}
+
+/// `msm` with errhan's StopOnError `stop` (called at the first error; it
+/// does not return)
+pub fn msm_with(miz_file_name: &str, frm: &OsStr, stop: Option<fn(&Errors)>) -> Option<Errors> {
     let frm = std::fs::read(frm).ok()?;
     let mut formats = Formats::load(&frm);
     formats.done();
-    let mut err = Errors::default();
+    let mut err = Errors { stop_on_error: stop, ..Errors::default() };
     crate::first_identification::msm_analyzer(miz_file_name, &mut err, &mut formats).ok()?;
     Some(err)
 }
@@ -185,6 +192,8 @@ pub unsafe extern "C" fn mz_msm_close(e: *mut Errors) {
 pub struct Transfer {
     pub err: Errors,
     pub pragmas: PragmaTables,
+    /// CurPos as the transfer leaves it
+    pub cur_pos: Position,
 }
 
 /// The transfer stage (Transfer2Analyzer, or with `exporter`
@@ -192,7 +201,7 @@ pub struct Transfer {
 /// `miz_file_name`.par (and .ref). None if a file cannot be read or
 /// written.
 pub fn transfer(env: &str, miz: &str, exporter: bool) -> Option<Transfer> {
-    let mut t = Transfer { err: Errors::default(), pragmas: PragmaTables::default() };
+    let mut t = Transfer { err: Errors::default(), pragmas: PragmaTables::default(), cur_pos: Position { line: 1, col: 1 } };
     let mut formats = Formats::default();
     let files = TransferFiles {
         env_file_name: env,
@@ -201,8 +210,9 @@ pub fn transfer(env: &str, miz: &str, exporter: bool) -> Option<Transfer> {
         formats: &mut formats,
         pragmas: &mut t.pragmas,
     };
-    let result = if exporter { transfer2_exporter(files) } else { transfer2_analyzer(files) };
-    result.ok().map(|_| t)
+    let pos = transfer2(exporter, files).ok()?;
+    t.cur_pos = pos;
+    Some(t)
 }
 
 /// `transfer`; null if a file cannot be read or written.

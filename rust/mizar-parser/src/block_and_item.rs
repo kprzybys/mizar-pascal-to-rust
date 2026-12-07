@@ -150,6 +150,9 @@ pub trait ProcessingArticle {
     }
     fn process_start_item(&mut self, _ws_item: ItemId) {}
     fn process_finish_item(&mut self, _ws_item: ItemId) {}
+    /// DisplayLine(CurPos.Line, ErrorNbr) of Process_Item when
+    /// nDisplayInformationOnScreen (FirstIdentArticleObj)
+    fn display_item_line(&mut self, _line: i32) {}
     fn process_item(&mut self, ws_item: ItemId) {
         process_item(self, ws_item)
     }
@@ -951,6 +954,7 @@ pub fn process_item<P: ProcessingArticle + ?Sized>(p: &mut P, ws_item: ItemId) {
         (it.item_kind, it.item_pos, it.block)
     };
     p.pa().cur_pos = item_pos;
+    p.display_item_line(item_pos.line);
     let s = p.create_item(item_kind);
     p.pa().stack.push(s);
     p.process_start_item(ws_item);

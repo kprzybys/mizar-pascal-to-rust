@@ -49,6 +49,9 @@ static ERR: AtomicPtr<Errors> = AtomicPtr::new(std::ptr::null_mut());
 static ERROR_NBR: AtomicI32 = AtomicI32::new(0);
 /// PutError is VerifierError (the error is displayed), not WriteError
 static DISPLAY_ERRORS: AtomicBool = AtomicBool::new(false);
+/// The front end shows its progress (errhan::progress): trivdemo's
+/// in-memory passes, not rsparser's and rsanalyzer's
+static FRONT_PROGRESS: AtomicBool = AtomicBool::new(false);
 /// PassTime (0 until the first InitPass: ReportTime gives the time of day)
 static PASS_TIME: AtomicI32 = AtomicI32::new(0);
 /// The names and the options of the start
@@ -279,22 +282,53 @@ pub fn parse_article(frx: &str, wsx: &str) {
     exam(&format!("{env}.frm"));
     let miz = format!("{}{}", a.miz_file_name, a.article_ext);
     let id = a.article_id.as_bytes();
+    let front = FRONT_PROGRESS.load(Ordering::SeqCst);
     let Some(mut p) = pffi::parse(OsStr::new(&miz), id, a.article_ext.as_bytes(), env, o.long_lines, o.axioms_allowed)
     else {
+        // The in-memory front end: LoadPrf's (or the .frm's) reset in
+        // {$I+} after StartScaner (CurPos 1,0)
+        if front {
+            file_not_found(Position { line: 1, col: 0 })
+        }
         run_error(2)
     };
     report_all(&p.err.list);
     let idx = format!("{env}.idx");
     if !pffi::parse_write(&mut p, OsStr::new(frx), OsStr::new(&idx), wsx, &a.miz_file_name, id, a.mizfiles.as_bytes()) {
+        // The in-memory front end: InitScannerNames of Write_WSMizArticle
+        // resets MizFileName.dct and .idx in {$I+}
+        if front {
+            file_not_found(p.scan.cur_pos)
+        }
         run_error(101)
     }
+}
+
+/// An unhandled EInOutError "File not found" of the in-memory front end
+/// (a reset in {$I+}): FPC's exception dump, then the exit procedure with
+/// ErrorCode 217 at `pos` ("Segmentation fault", 1217 in the .err)
+fn file_not_found(pos: Position) -> ! {
+    use std::io::Write;
+    flush_out();
+    let mut e = std::io::stderr().lock();
+    let _ = e.write_all(
+        b"An unhandled exception occurred at $0000000000000000:\nEInOutError: File not found\n  $0000000000000000\n  $0000000000000000\n  $0000000000000000\n\n",
+    );
+    let _ = e.flush();
+    drop(e);
+    set_cur_pos(pos);
+    monitor::run_error(217, 0, pos, Some(errors()))
 }
 
 /// MSMArticle of rsparser
 pub fn msm_article() {
     let a = article();
     let frm = format!("{}.frm", a.env_file_name);
-    let Some(e) = pffi::msm(&a.miz_file_name, OsStr::new(&frm)) else { run_error(2) };
+    // The in-memory MSMAnalyzer with -s stops at its first error (before
+    // the .msx is written)
+    let stop: Option<fn(&Errors)> =
+        if FRONT_PROGRESS.load(Ordering::SeqCst) && options().stop_on_error { Some(|e| report_all(&e.list)) } else { None };
+    let Some(e) = pffi::msm_with(&a.miz_file_name, OsStr::new(&frm), stop) else { run_error(2) };
     report_all(&e.list);
 }
 
@@ -305,6 +339,11 @@ pub fn transfer(exporter: bool) -> PragmaTables {
     exam(&format!("{}.frx", a.env_file_name));
     let Some(t) = pffi::transfer(&a.env_file_name, &a.miz_file_name, exporter) else { run_error(2) };
     report_all(&t.err.list);
+    if FRONT_PROGRESS.load(Ordering::SeqCst) {
+        // The in-memory Analyze starts at the global CurPos the transfer
+        // left (e.g. the position of a canceled theorem of the first item)
+        crate::ffi::set_analyze_start_pos(t.cur_pos);
+    }
     t.pragmas
 }
 
@@ -354,8 +393,10 @@ fn analyze(verifying: bool, axioms_allowed: bool) -> *mut Analysis {
         mz_analyze_cur_pos(an, &mut line, &mut col);
         set_cur_pos(Position { line, col });
         // The analyzer showed its progress after each item; the last one
-        // stays
-        display_line(line, error_nbr());
+        // stays (shown by the analyzer itself with FRONT_PROGRESS)
+        if !FRONT_PROGRESS.load(Ordering::SeqCst) {
+            display_line(line, error_nbr());
+        }
     }
     an
 }
@@ -506,6 +547,30 @@ pub fn checker_display() -> Display {
 /// end of the program is Halt(0) (exit code 1 when there were errors).
 pub fn review_article<H: PrepHooks>(title: &str, checker_pass: &str, hooks: &mut H) -> ! {
     init_program(title, Start::Review);
+    review_passes(checker_pass, hooks)
+}
+
+/// DisplayLine(line, ErrorNbr) of the front end's passes, `errors` being
+/// the running pass's errors (reported with the pass's end). With
+/// StopOnError the program stopped at the pass's first error.
+fn front_progress(line: i32, errors: i32) {
+    if errors > 0 && options().stop_on_error {
+        return;
+    }
+    display_line(line, error_nbr() + errors);
+}
+
+/// trivdemo: ReviewArticle's passes, but with the in-memory front end
+/// (Parse, MSMAnalyzer, Transfer2Analyzer, Analyze) showing its progress
+/// after each item (FRONT_PROGRESS)
+pub fn review_article_in_memory<H: PrepHooks>(title: &str, checker_pass: &str, hooks: &mut H) -> ! {
+    init_program(title, Start::Review);
+    FRONT_PROGRESS.store(true, Ordering::SeqCst);
+    mizar_parser::errhan::set_progress(front_progress);
+    review_passes(checker_pass, hooks)
+}
+
+fn review_passes<H: PrepHooks>(checker_pass: &str, hooks: &mut H) -> ! {
     let a = article();
     let env = &a.env_file_name;
     init_display_line("Parser  ");
