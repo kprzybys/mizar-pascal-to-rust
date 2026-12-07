@@ -18,9 +18,11 @@
 
 use crate::e_prep::save_theorems_and_schemes;
 use crate::ffi::{
-    export_prep, mz_analyze, mz_analyze_close, mz_analyze_constr_base, mz_analyze_cur_pos, mz_analyze_error,
-    mz_analyze_error_count, mz_analyze_export, mz_check, Analysis,
+    mz_analyze, mz_analyze_close, mz_analyze_constr_base, mz_analyze_cur_pos, mz_analyze_error, mz_analyze_error_count,
+    mz_analyze_export, Analysis,
 };
+use crate::mizprep::PrepHooks;
+use crate::prepstage::{check, export_prep, CheckOptions, ClassicalChecker, Display};
 use crate::runtime::console::{
     display_line, display_line_in_signal, draw_article_name, draw_errors_msg, finish_drawing, draw_message, draw_mizar_screen, draw_time,
     draw_verifier_exit, flush_out, init_display_line, out, set_fpc_buffering, quiet, set_finishing_pass, set_quiet,
@@ -173,22 +175,32 @@ fn verifier_exit_proc(in_signal: bool) {
 /// GetArticleName, GetEnvironName, DrawArticleName, GetOptions,
 /// InitExitProc, FileExam of the article, the exit procedure, OpenErrors
 pub fn init_verifier(prog_name: &str) {
-    init_program(prog_name, false)
+    init_program(prog_name, Start::Verifier)
 }
 
-/// The start of the verifier (InitVerifier) or, with `exporter`, of
-/// MSMExportArticle: DrawMizarScreen, GetArticleName, GetEnvironName,
-/// GetOptions, InitExitProc, FileExam of the article, DrawArticleName,
-/// OpenErrors (no EmptyParameterList, no exit procedure of its own, and
-/// PutError stays WriteError: the errors are not displayed)
-fn init_program(prog_name: &str, exporter: bool) {
+/// Which program starts (InitVerifier, MSMExportArticle, ReviewArticle)
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Start {
+    Verifier,
+    Exporter,
+    Review,
+}
+
+/// The start of the verifier (InitVerifier), of MSMExportArticle or of
+/// ReviewArticle. The last two: DrawMizarScreen, (ReviewArticle only:
+/// EmptyParameterList), GetArticleName, GetEnvironName, GetOptions,
+/// InitExitProc, FileExam of the article, DrawArticleName, OpenErrors (no
+/// exit procedure of its own, and PutError stays WriteError: the errors
+/// are not displayed)
+fn init_program(prog_name: &str, start: Start) {
+    let exporter = start != Start::Verifier;
     set_fpc_buffering();
     start_time();
     let mizfiles = init_libr_env();
     monitor::init_ctrl();
     draw_mizar_screen(prog_name);
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.is_empty() && !exporter {
+    if args.is_empty() && start != Start::Exporter {
         empty_parameter_list();
     }
     let frames = if exporter { 4 } else { 5 };
@@ -404,7 +416,7 @@ fn analyze_export_article() -> [i32; 7] {
 /// files) and, without errors, Theorems (the .the and .sch files); then
 /// the number of errors and Halt(0) (exit code 1 when there were errors)
 pub fn msm_export_article() -> ! {
-    init_program("Exporter based on MSM Processor", true);
+    init_program("Exporter based on MSM Processor", Start::Exporter);
     let a = article();
     let env = &a.env_file_name;
     init_display_line("- Parsing  ");
@@ -445,46 +457,74 @@ fn io_error_code(e: &std::io::Error) -> i32 {
 /// CheckArticle of rschecker, with the pragma tables of the transfer
 /// stage (empty with CheckerOnly)
 pub fn check_article(pragmas: &PragmaTables) {
+    let mut chk = ClassicalChecker { disp: Display { error_cb: report_error, display_cb: display } };
+    check_with(pragmas, &mut chk);
+}
+
+/// CheckArticle with the program's hooks (the verifier's
+/// ClassicalChecker, or a review tool's): FileExam of the environment the
+/// checker stage reads, InitPrepData and Prepare; CurPos at the end
+fn check_with<H: PrepHooks>(pragmas: &PragmaTables, hooks: &mut H) {
     let a = article();
     let env = &a.env_file_name;
     exam(&format!("{env}.ere"));
     exam(&format!("{env}.atr"));
     exam(&format!("{env}.ecl"));
-    let flat = |v: &[(i32, i32)]| -> Vec<i32> {
-        let mut r: Vec<i32> = v.iter().flat_map(|&(x, y)| [x, y]).collect();
-        r.push(0);
-        r
-    };
-    let verify = &pragmas.verify_pragma_intervals.items;
-    let scheme = &pragmas.scheme_pragma_intervals.items;
-    let (fv, fs) = (flat(verify), flat(scheme));
-    let pos = cur_pos();
-    let (mut line, mut col) = (pos.line, pos.col);
     let o = options();
-    // SAFETY: the strings are NUL-terminated, the tables hold the pairs
-    let r = unsafe {
-        mz_check(
-            cstr(env).as_ptr(),
-            cstr(&a.miz_file_name).as_ptr(),
-            &mut line,
-            &mut col,
-            o.stop_on_error as u8,
-            o.switch_off_unifier as u8,
-            fv.as_ptr(),
-            verify.len() as i32,
-            fs.as_ptr(),
-            scheme.len() as i32,
-            report_error,
-            display,
-            crash,
-        )
+    let opt = CheckOptions {
+        stop_on_error: o.stop_on_error,
+        switch_off_unifier: o.switch_off_unifier,
+        verify: pragmas.verify_pragma_intervals.items.clone(),
+        scheme: pragmas.scheme_pragma_intervals.items.clone(),
     };
-    if r != 0 {
-        run_error(2);
-    }
-    // mz_check left the default hook
+    let Some(pos) = check(env, &a.miz_file_name, cur_pos(), &opt, hooks, report_error, crash) else {
+        run_error(2)
+    };
+    // check left the default hook
     monitor::install_panic_hook();
-    set_cur_pos(Position { line, col });
+    set_cur_pos(pos);
+}
+
+/// The progress display of the checker stage for the hooks of a review
+/// tool (rschecker's Display, through `Display::show`)
+pub fn checker_display() -> Display {
+    Display { error_cb: report_error, display_cb: display }
+}
+
+/// ReviewArticle(aName, aChkInf, aPBloc) of verfinit.pas, the main program
+/// of the review tools (relprem, chkrprem, relinfer, reliters, trivdemo),
+/// with the tool's preparator `hooks` (ChkInference and the overridden
+/// methods of its block and item objects) and the name of its checker
+/// pass (`Checker `; trivdemo's TDemo has `Proofs  `). DrawMizarScreen,
+/// EmptyParameterList, GetArticleName, GetEnvironName, GetOptions,
+/// InitExitProc, FileExam of the article, DrawArticleName, OpenErrors,
+/// then the passes Parser, MSM (with TransferToAnalyzer), Analyser and the
+/// checker, each only with InitDisplayLine (no pass times), and
+/// DrawErrorsMsg. -p, -a and -c are ignored; there is no verifier exit
+/// procedure (PutError stays WriteError: the errors are not displayed),
+/// and the checker stage runs after errors of the earlier passes too. The
+/// end of the program is Halt(0) (exit code 1 when there were errors).
+pub fn review_article<H: PrepHooks>(title: &str, checker_pass: &str, hooks: &mut H) -> ! {
+    init_program(title, Start::Review);
+    let a = article();
+    let env = &a.env_file_name;
+    init_display_line("Parser  ");
+    parse_article(&format!("{env}.frx"), &format!("{env}.wsx"));
+    init_display_line("MSM     ");
+    msm_article();
+    let pragmas = transfer(false);
+    init_display_line("Analyser");
+    analyze_article();
+    display_line(cur_pos().line, error_nbr());
+    let mut pos = cur_pos();
+    pos.line = 1;
+    set_cur_pos(pos);
+    init_display_line(checker_pass);
+    check_with(&pragmas, hooks);
+    display_line(cur_pos().line, error_nbr());
+    draw_errors_msg(error_nbr());
+    finish_drawing();
+    halt(0)
 }
 
 /// MSMVerifyArticle: InitVerifier, then the passes (Parser, MSM with the

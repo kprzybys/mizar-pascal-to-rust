@@ -261,6 +261,7 @@ impl Kernel {
 // The handlers of StdBlockObj and StdItemObj
 
 use crate::limits::{MAX_LAB_NBR, MAX_VAR_NBR};
+use crate::mizprep::PrepHooks;
 use crate::prephan::{DefCluster, Prep};
 use crate::prepobj::{Block, BlockKind, Defined, Item, ItemKind};
 use crate::propcoll::{free_items_from, PrepPropos, PropositionKind};
@@ -391,7 +392,7 @@ impl Kernel {
     }
 }
 
-impl Prep<'_> {
+impl<C: PrepHooks> Prep<'_, C> {
     /// gPrBlockPtr
     pub fn block(&self) -> &Block {
         self.blocks.last().expect("gPrBlockPtr is nil")
@@ -526,13 +527,13 @@ impl Prep<'_> {
             }
             BlockKind::Proof => {
                 self.k.tabs.infer_const_def.free_items_from(pi);
-                self.finish_quotable_block();
+                C::finish_quotable_block(self);
             }
             BlockKind::Diffuse => {
                 let nr = self.k.free_const_def(pv, pi);
                 let th = self.block_mut().thesis.as_mut().expect("nThesis is nil");
                 within_frm(th, &mut |t| renum_non_local_const(t, &nr));
-                self.finish_quotable_block();
+                C::finish_quotable_block(self);
             }
             BlockKind::PublicScheme => self.finish_public_scheme(pi),
         }
@@ -588,8 +589,9 @@ impl Prep<'_> {
         }
     }
 
-    /// FinishQuotableBlock
-    fn finish_quotable_block(&mut self) {
+    /// StdBlockObj.FinishQuotableBlock: the block's thesis becomes a
+    /// proposition (with the block's label)
+    pub fn std_finish_quotable_block(&mut self) {
         let b = self.block_mut();
         if b.thesis_kind == PropositionKind::Unknown {
             assert!(b.kind == BlockKind::Diffuse, "MizAssert 7005");

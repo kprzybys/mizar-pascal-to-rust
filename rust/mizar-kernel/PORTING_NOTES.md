@@ -31,7 +31,8 @@ compared with `work/env_golden` using `diff -r`.
 | `formats` | formats.pas | `Out_Format` (on `MizXOutStream`) |
 | `schemhan` | schemhan.pas | `SchRefItem`, `SchemeStateKind` (data only) |
 | `stdprep` | stdprep.pas | `StdBlockObj.InitPrepData`, `InLibraries`, `CollectFuncInTrm`, `CollectConstInEnvConstructors`; the `StdBlockObj`/`StdItemObj` handlers (methods of `Prep`), `FreeConstDef`, `RoundUpFurther` |
-| `mizprep` | mizprep.pas | `MizPBlockObj.InitPrepData` (.ref); the `Checker` trait (`ChkInference`, `DisplayLine`); `FinishSimpleJustification`, `FinishIterEquality`, `Justify`, `SchemeInfer` (`ClassicalChecker` is in `ffi`) |
+| `mizprep` | mizprep.pas | `MizPBlockObj.InitPrepData` (.ref); the `PrepHooks` trait (`ChkInference`, `DisplayLine`, the virtual methods the review tools override); `FinishSimpleJustification`, `FinishIterEquality`, `Justify`, `SchemeInfer`; `StdBlockObj.IntroducedLabel` |
+| `prepstage` | mizprep.pas, rschecker.pas, extunit.pas | `ClassicalChecker`, the exporter's checker, the checker stage `check` (generic over `PrepHooks`) and `export_prep` |
 | `prephan` | prephan.pas | `MPrepParser` and `Prepare` (the `Prep` state: block stack, `nLast*`) |
 | `prepobj` | prepobj.pas | `BlockKind`, `ItemKind`, the block and item records |
 | `propcoll` | propcoll.pas | `PropositionKind`, `PrepProposObj`, `MPropList` |
@@ -39,7 +40,7 @@ compared with `work/env_golden` using `diff -r`.
 | `prechecker` | prechecker.pas, ellipses.pas (the checker part) | `PreInstCollection` (`PreInst`, the evaluations as `Eval`), `PreCheck` and what it calls, `ExpandFlexAsTrue/False`, `ExpandFlex` |
 | `checker` | checker.pas | `InferenceChecker` up to the equalizer (the trace of the test driver) |
 | `driver` | verfinit.pas, monitor.pas | the pipeline up to `Analyze` and the run-time error exit, shared by `anadrv` and `chkdump` |
-| `ffi` | (kernel/rsanalyzer.pas, kernel/rschecker.pas) | the C interface the verifier and the exporter call: `mz_analyze*` (the analyzer stage), `mz_check` (the checker stage with `ClassicalChecker`); see "The verifier's checker stage in Rust (step 3)" |
+| `ffi` | (kernel/rsanalyzer.pas, kernel/rschecker.pas) | the C interface the verifier and the exporter call: `mz_analyze*` (the analyzer stage), `mz_check` (a wrapper of `prepstage::check` with `ClassicalChecker`); see "The verifier's checker stage in Rust (step 3)" |
 
 The Pascal globals are the fields of `Kernel` (lib.rs). Procedures that only
 read the constructor tables and `gBuiltIn` take `&Tables`. The `Es*`
@@ -498,7 +499,8 @@ Design:
   of `PrepBlockObj`/`StdBlockObj`/`MizPBlockObj` (and the items') are
   flattened into methods of `Prep` dispatched by kind (only MizP objects
   exist in the checker stage).
-- The checker is behind one seam, `mizprep::Checker`:
+- The checker is behind one seam, `mizprep::Checker` (since R1.1
+  `mizprep::PrepHooks`, see "The review tools' preparator"):
   `chk_inference(&mut Kernel, var_nbr)` is `ChkInference(fBlock)`
   (references in `k.reference`, `k.ref_pos`, `k.prem_nbr`; FixedVar and
   InferConstDef in `k`), and `justify_hook` is the test driver's
@@ -1410,3 +1412,59 @@ diff -r against work/exp_golden_opts empty. The RC 98 mutants' truncated
 .xml and the mf_* message boxes depend on the length of MIZFILES, so run
 exp_opts.sh as it is (MIZFILES under mizar-pascal-to-rust), not via the
 mizar-refactor symlink.
+
+## The review tools' preparator (step R1.1 of work/rest_plan.md)
+
+The review tools (relprem, chkrprem: libtools/relpprep.pas; relinfer:
+inf_prep.pas; reliters: itr_prep.pas; trivdemo: td_prep.pas) are
+ReviewArticle (verfinit.pas) with their own ChkInference and subclasses of
+MizPBlockObj/MizPItemObj. In Rust:
+
+- `mizprep::PrepHooks` replaces the `Checker` trait. Besides
+  `chk_inference`, `justify_hook` (chkdump) and `display_line` it has the
+  virtual methods the tools override, as associated functions on
+  `&mut Prep<'_, Self>`: `justify` (MizPItemObj.Justify),
+  `finish_simple_justification`, `finish_iter_equality`,
+  `finish_quotable_block` (StdBlockObj's, called by FinishProof and
+  FinishDiffuse). The defaults call the inherited method, kept public for
+  an override's `inherited`: `Prep::miz_justify`,
+  `miz_finish_simple_justification`, `miz_finish_iter_equality`,
+  `std_finish_quotable_block`; `Prep::ch_infer_justify` is
+  ChInferObj.Justify. The tool's own state is `p.chk`.
+- `Prep<'a, C: PrepHooks>` is generic (prephan.rs, stdprep.rs, mizprep.rs,
+  e_prep.rs): the hooks are static calls, the verifier is monomorphised
+  with ClassicalChecker as before. The exporter's `ext` switch stays.
+- CreateItem/CreateBlock of the tools only instantiate their subclasses;
+  the one per-block field a tool adds (TDemoPBlockObj.nExtLabs) is
+  `Block::ext_labs` (empty for the others), so there is no hook for them.
+- The proposition keeps its inference: `PrepPropos::simple_justif`
+  (nSimpleJustif), set by `miz_justify` for every inference (as the Pascal,
+  which takes GetCurrProp for any sort: with an empty list that is MList.At's
+  RunError 213 here too). propcoll got `get_nth_prev_quotable`,
+  `first_quotable_before`, `get_curr_prop_mut`; justhan `eq_refs`
+  (EqRefs); `Kernel::collect_ref1` was there.
+- `Kernel::inference_checker(inference: &[Frm], var_nbr, ..)` takes the
+  reference list explicitly (the tools pass their own arrays, e.g.
+  RelevantPremises' lReference). ClassicalChecker, chkdump and chktest
+  pass `k.reference` (taken out and put back around the call).
+- `prepstage.rs`: ClassicalChecker, the exporter's checker, `check` (the
+  former body of mz_check: InitPrepData and Prepare with any hooks, with
+  the crash hook) and `export_prep`; ffi.rs keeps the extern "C" wrappers.
+- `verfinit::review_article(title, checker_pass, hooks)`: the start as
+  the exporter's (no verifier exit procedure, PutError = WriteError, so
+  errors are not displayed; FileExam then DrawArticleName) but with
+  EmptyParameterList; the passes only with InitDisplayLine (`Parser  `,
+  `MSM     `, `Analyser`, then DisplayLine, CurPos.Line := 1, the
+  checker pass: `Checker `, trivdemo `Proofs  `); the checker stage runs
+  after errors of the earlier passes; -p/-a/-c ignored; DisplayLine,
+  DrawErrorsMsg, FinishDrawing, Halt(0). `verfinit::checker_display()`
+  gives the progress display for a tool's hooks.
+
+Check: `examples/revnull.rs`, a null tool (relprem's ReviewArticle and
+Justify, ClassicalChecker instead of RelevantPremises): on the 57 relprem
+cases of tests/review/expected and the 470 of work/rev_golden_opts its .err is relprem's without the 602/603
+lines, all other files equal, and the console equal wherever relprem
+reports no 602/603. Verifier on full MML: 1522 articles, 50770 files, 0
+diffs; vrf/exp option matrices empty diffs; exporter sample 150 articles
+equal; 1862 chk_golden_err inputs equal (.err and RC); peak RSS on the 5
+largest sample articles within -2.7%..+1.0% of newbuild17.

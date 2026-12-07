@@ -140,6 +140,9 @@ pub struct Block {
     pub sch_lab: i32,
     pub sch_err_occ: bool,
     pub defined: Vec<Defined>,
+    /// TDemoPBlockObj.nExtLabs (td_prep.pas, trivdemo): the references
+    /// of the block's inferences to propositions outside it
+    pub ext_labs: Vec<crate::justhan::Reference>,
 }
 
 impl Block {
@@ -161,6 +164,7 @@ impl Block {
             sch_lab: 0,
             sch_err_occ: false,
             defined: Vec::new(),
+            ext_labs: Vec::new(),
         }
     }
 }

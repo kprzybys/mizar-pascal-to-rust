@@ -34,6 +34,7 @@ pub mod mizprep;
 pub mod outlibr;
 pub mod polynom;
 pub mod prephan;
+pub mod prepstage;
 pub mod prechecker;
 pub mod prepobj;
 pub mod propcoll;

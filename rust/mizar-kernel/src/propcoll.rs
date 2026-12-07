@@ -2,6 +2,7 @@
 //! checker stage (PrepProposObj in MPropList Propositions).
 
 use crate::correl::{new_incor_frm, Frm};
+use crate::justhan::Inference;
 use mizar_parser::Position;
 
 /// PropositionKind
@@ -85,14 +86,18 @@ impl PropositionKind {
     }
 }
 
-/// PrepProposObj (PropositionObj with nKind; nSimpleJustif and
-/// nUserData are never read)
+/// PrepProposObj (PropositionObj with nKind and nSimpleJustif; nUserData
+/// is never used)
 #[derive(Clone, Debug)]
 pub struct PrepPropos {
     pub lab_nr: i32,
     pub sentence: Frm,
     pub pos: Position,
     pub kind: PropositionKind,
+    /// nSimpleJustif: the simple justification (By, From, or an iterative
+    /// step) given to the proposition, set by MizPItemObj.Justify; read by
+    /// the review tools (inf_prep)
+    pub simple_justif: Option<Box<Inference>>,
 }
 
 impl PrepPropos {
@@ -103,6 +108,7 @@ impl PrepPropos {
             sentence,
             pos,
             kind,
+            simple_justif: None,
         }
     }
 }
@@ -197,6 +203,41 @@ impl PropList {
         self.labeled.len() as i32 - 1
     }
 
+    /// IndexOfQuotableBefore (private in Pascal): `index` is an index in
+    /// `items`, not a label number
+    fn index_of_quotable_before(&self, index: i32) -> i32 {
+        let mut w = (index - 1).max(0);
+        while w > 0 && self.get_by_order(w).kind.is_unquotable() {
+            w -= 1;
+        }
+        w
+    }
+
+    /// FirstQuotableBefore: the first quotable proposition before the one
+    /// with the label `lab`
+    pub fn first_quotable_before(&self, lab: i32) -> &PrepPropos {
+        let i = usize::try_from(lab)
+            .ok()
+            .and_then(|i| self.labeled.get(i))
+            .expect("IntSequence.Value: index out of range");
+        self.get_by_order(self.index_of_quotable_before(*i))
+    }
+
+    /// GetNthPrevQuotable: `offset` counted backwards from the current
+    /// proposition, skipping the unquotable ones (gIncorrectProp when out
+    /// of range; offset 0 gives gIncorrectProp too)
+    pub fn get_nth_prev_quotable(&self, offset: i32) -> &PrepPropos {
+        let mut j = self.count() - 1;
+        for _ in 1..=offset {
+            j = self.index_of_quotable_before(j);
+        }
+        if j < 1 || j >= self.count() - 1 {
+            &self.incorrect
+        } else {
+            self.get_by_order(j)
+        }
+    }
+
     /// GetPrevProp
     pub fn get_prev_prop(&self) -> &PrepPropos {
         self.get_by_order(self.count() - 2)
@@ -205,6 +246,15 @@ impl PropList {
     /// GetCurrProp
     pub fn get_curr_prop(&self) -> &PrepPropos {
         self.get_by_order(self.count() - 1)
+    }
+
+    /// GetCurrProp, for nSimpleJustif := ...
+    pub fn get_curr_prop_mut(&mut self) -> &mut PrepPropos {
+        let i = self.count() - 1;
+        usize::try_from(i)
+            .ok()
+            .and_then(|i| self.items.get_mut(i))
+            .expect("MList.At: index out of range (RunError 213)")
     }
 
     /// FreePropsAndLabs: the propositions from `index` and the labels

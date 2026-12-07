@@ -2,9 +2,8 @@
 //! environment of the checker stage) and the justification of the
 //! inferences by the preparator (MizPItemObj.FinishSimpleJustification,
 //! FinishIterEquality, Justify; ChInferObj.Justify, SchemeInfer,
-//! CollectRefs). The preparator calls the checker through
-//! `Checker::chk_inference` (the verifier's ClassicalChecker is
-//! `ffi::ClassicalChecker`).
+//! CollectRefs), with the hooks of the programs built on it
+//! (`PrepHooks`; the verifier's ClassicalChecker is in prepstage.rs).
 
 use crate::correl::{copy_term, new_eq_frm, new_neg, CopyCtx};
 use crate::inout::ParInStream;
@@ -15,14 +14,29 @@ use crate::propcoll::{PrepPropos, PropositionKind};
 use crate::schemhan::SchemeState;
 use crate::Kernel;
 
-/// ChkInference (a Procedure0 variable of mizprep): what checks an
-/// inference whose references are collected (Reference[1..PremNbr] in
-/// `k.reference`, the first the negated thesis) in a block with
-/// `var_nbr` fixed variables (fBlock^.nVarNbr; FixedVar, InferConstDef
-/// and the rest of the kernel's state in `k`). The verifier's is
-/// ClassicalChecker (`ffi::ClassicalChecker`).
-pub trait Checker {
-    /// ChkInference(fBlock)
+/// The virtual methods of the verifier's block and item objects
+/// (MizPBlockObj, MizPItemObj) that the programs built on the preparator
+/// override, with ChkInference (a Procedure0 variable of mizprep) and the
+/// progress display. The verifier's implementation is ClassicalChecker
+/// (prepstage.rs); the review tools (relprem, chkrprem, relinfer,
+/// reliters, trivdemo: libtools/relpprep.pas, inf_prep.pas, itr_prep.pas,
+/// td_prep.pas) override `justify`, `finish_simple_justification`,
+/// `finish_iter_equality` and `finish_quotable_block`. Their CreateItem and
+/// CreateBlock only instantiate their own object types (the per-block
+/// state td_prep adds, nExtLabs, is `Block::ext_labs`), so they have no
+/// hook. The preparator (`Prep`) is generic over the implementation: the
+/// calls are static.
+///
+/// The methods with a `Prep` argument are the virtual methods of the item
+/// (or block) objects: the default calls the inherited method, which an
+/// override may call too (`Prep::miz_justify`, ...). The tool's state is
+/// `p.chk`.
+pub trait PrepHooks: Sized {
+    /// ChkInference(fBlock): checks an inference whose references are
+    /// collected (Reference[1..PremNbr] in `k.reference`, the first the
+    /// negated thesis) in a block with `var_nbr` fixed variables
+    /// (fBlock^.nVarNbr; FixedVar, InferConstDef and the rest of the
+    /// kernel's state in `k`)
     fn chk_inference(&mut self, k: &mut Kernel, var_nbr: i32);
 
     /// Called by MizPItemObj.Justify before ChInferObj.Justify: nothing
@@ -32,8 +46,30 @@ pub trait Checker {
 
     /// DisplayLine(CurPos.Line, ErrorNbr), where the preparator shows its
     /// progress (FinishLastItem, KillPBlock, each By and From): nothing
-    /// by default (the verifier's bridge shows it on the console).
+    /// by default (the verifier shows it on the console).
     fn display_line(&mut self, _k: &mut Kernel) {}
+
+    /// MizPItemObj.Justify(fInferencePtr) (virtual)
+    fn justify(p: &mut Prep<'_, Self>, inf: Inference) {
+        p.miz_justify(inf)
+    }
+
+    /// MizPItemObj.FinishSimpleJustification (virtual)
+    fn finish_simple_justification(p: &mut Prep<'_, Self>) {
+        p.miz_finish_simple_justification()
+    }
+
+    /// MizPItemObj.FinishIterEquality (virtual)
+    fn finish_iter_equality(p: &mut Prep<'_, Self>) {
+        p.miz_finish_iter_equality()
+    }
+
+    /// StdBlockObj.FinishQuotableBlock (virtual), called by FinishProof
+    /// and FinishDiffuse on the block being finished (the last of
+    /// `p.blocks`)
+    fn finish_quotable_block(p: &mut Prep<'_, Self>) {
+        p.std_finish_quotable_block()
+    }
 }
 
 impl Kernel {
@@ -105,46 +141,50 @@ fn in_intervals(intervals: &[(i32, i32)], line: i32) -> bool {
     intervals.iter().any(|&(x, y)| line >= x && line <= y)
 }
 
-impl Prep<'_> {
-    /// MizPItemObj.FinishSimpleJustification
-    pub fn finish_simple_justification(&mut self) {
+impl<C: PrepHooks> Prep<'_, C> {
+    /// MizPItemObj.FinishSimpleJustification: Justify(nLastInference)
+    pub fn miz_finish_simple_justification(&mut self) {
         if self.ext.is_some() {
             return;
         }
         let inf = self.last_inference.take().expect("nLastInference is nil");
-        self.justify(&inf);
+        C::justify(self, inf);
     }
 
     /// MizPItemObj.FinishIterEquality: each step is an unquotable
-    /// proposition justified in turn; the result is labeled by the item
-    pub fn finish_iter_equality(&mut self) {
+    /// proposition justified in turn (the step is its justification); the
+    /// result is labeled by the item
+    pub fn miz_finish_iter_equality(&mut self) {
         if self.ext.is_some() {
             return;
         }
-        let steps = self.last_iter_steps.take().expect("nLastIterSteps is nil");
+        let mut steps = self.last_iter_steps.take().expect("nLastIterSteps is nil");
         let left_side = self.block_mut().left_side.take().expect("nLeftSide is nil");
         let bvn = self.k.bound_var_nbr;
-        let mut left = &left_side;
-        for s in &steps {
-            let right = &s.equated_trm;
+        let last_pos = steps.last().expect("no iteration steps").inference.pos;
+        for z in 0..steps.len() {
+            let left = if z == 0 { &left_side } else { &steps[z - 1].equated_trm };
+            let right = &steps[z].equated_trm;
             let f = new_eq_frm(
                 &self.k.tabs,
                 copy_term(left, &mut CopyCtx::plain(bvn)),
                 copy_term(right, &mut CopyCtx::plain(bvn)),
             );
-            let p = PrepPropos::new(0, f, s.inference.pos, PropositionKind::IterStep);
+            let p = PrepPropos::new(0, f, steps[z].inference.pos, PropositionKind::IterStep);
             self.k.propositions.insert_unlabeled(p);
-            self.justify(&s.inference);
-            left = right;
+            // the step is kept in its proposition (its equated term stays
+            // for the next step and the result)
+            let inf = std::mem::take(&mut steps[z].inference);
+            C::justify(self, inf);
         }
         let last = steps.last().expect("no iteration steps");
         let f = new_eq_frm(
             &self.k.tabs,
-            left_side.clone(),
+            left_side,
             copy_term(&last.equated_trm, &mut CopyCtx::plain(bvn)),
         );
         let lab = self.item().item_lab;
-        let p = PrepPropos::new(lab, f, last.inference.pos, PropositionKind::IterResult);
+        let p = PrepPropos::new(lab, f, last_pos, PropositionKind::IterResult);
         if lab != 0 {
             self.k.propositions.insert_labeled(p);
         } else {
@@ -152,9 +192,17 @@ impl Prep<'_> {
         }
     }
 
-    /// MizPItemObj.Justify with ChInferObj.Justify
-    fn justify(&mut self, inf: &Inference) {
-        self.chk.justify_hook(self.k, inf);
+    /// MizPItemObj.Justify: ChInferObj.Justify, then the inference is kept
+    /// in the current proposition (nSimpleJustif)
+    pub fn miz_justify(&mut self, inf: Inference) {
+        self.chk.justify_hook(self.k, &inf);
+        self.ch_infer_justify(&inf);
+        self.k.propositions.get_curr_prop_mut().simple_justif = Some(Box::new(inf));
+    }
+
+    /// ChInferObj.Justify(fBlock) with fBlock = gPrBlockPtr (the item's
+    /// block)
+    pub fn ch_infer_justify(&mut self, inf: &Inference) {
         let k = &mut *self.k;
         k.cur_pos = inf.pos;
         match inf.infer_sort {
@@ -173,7 +221,7 @@ impl Prep<'_> {
                 }
                 k.collect_refs(inf);
                 if k.infer_ok {
-                    let var_nbr = self.blocks.last().unwrap().var_nbr;
+                    let var_nbr = self.block().var_nbr;
                     self.chk.chk_inference(self.k, var_nbr);
                 }
             }
@@ -187,5 +235,22 @@ impl Prep<'_> {
             }
             _ => {}
         }
+    }
+
+    /// StdBlockObj.IntroducedLabel(fLabNr) of `self.blocks[b]` (a block on
+    /// the stack): whether the label was introduced in the block (not the
+    /// block's own label)
+    pub fn introduced_label(&self, b: usize, lab_nr: i32) -> bool {
+        let block = &self.blocks[b];
+        if lab_nr == block.label {
+            return false;
+        }
+        let min = if b == 0 { 1 } else { self.blocks[b - 1].lab_nbr };
+        let max = if block.lab_nbr == -1 {
+            self.k.propositions.get_last_lab()
+        } else {
+            block.lab_nbr - 1
+        };
+        lab_nr >= min && lab_nr <= max
     }
 }

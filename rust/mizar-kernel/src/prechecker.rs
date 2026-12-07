@@ -1081,18 +1081,16 @@ impl Kernel {
     }
 
     /// PreCheck: the normal form of the conjunction of the inference
-    /// (`k.reference`): its formulas expanded (definitions, ellipses),
+    /// (aInference[1..aInfNbr]): its formulas expanded (definitions, ellipses),
     /// the quantifiers distributed, the universal ones of the positive
     /// positions made constants (FixedVar[gVarNbr+1..]), the terms
     /// collected (inference constants), then normalized over Basic, the
     /// negative qualifications replaced (CreateInference). TrivialError
     /// if the normal form is Top.
-    pub fn pre_check(&mut self) -> PreInst {
+    pub fn pre_check(&mut self, inference: &[Frm]) -> PreInst {
         self.pre.const_base = self.pre.var_nbr;
         self.bound_var_nbr = 0;
-        let inference = std::mem::take(&mut self.reference);
         let mut l_inference: Vec<Frm> = inference.iter().map(|f| self.expand_atomic_as_true(f)).collect();
-        self.reference = inference;
         for f in l_inference.iter_mut() {
             *f = self.expand_flex_as_true(f);
         }

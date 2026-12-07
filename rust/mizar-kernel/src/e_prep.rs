@@ -12,7 +12,7 @@ use crate::correl::{cp_frm, new_incor_frm, new_verum, Frm};
 use crate::inout::MizXInStream;
 use crate::justhan::insert_by_key;
 use crate::lexicon::IK_ERROR;
-use crate::mizprep::Checker;
+use crate::mizprep::PrepHooks;
 use crate::prephan::Prep;
 use crate::prepobj::{Block, BlockKind, Item, ItemKind};
 use crate::propcoll::PropositionKind;
@@ -54,14 +54,14 @@ impl Kernel {
 
 /// Prepare with the exporter's objects: the article's .xml (`xml`) read
 /// with the main block; the theorems and schemes it collected
-pub fn prepare_ext(k: &mut Kernel, chk: &mut dyn Checker, xml: Vec<u8>) -> ExtPrep {
+pub fn prepare_ext<C: PrepHooks>(k: &mut Kernel, chk: &mut C, xml: Vec<u8>) -> ExtPrep {
     let mut p = Prep::new(k, chk, MizXInStream::open_vrf(xml));
     p.ext = Some(ExtPrep::default());
     p.parse_main();
     p.ext.take().unwrap()
 }
 
-impl Prep<'_> {
+impl<C: PrepHooks> Prep<'_, C> {
     fn ext_mut(&mut self) -> &mut ExtPrep {
         self.ext.as_mut().expect("not the exporter's preparator")
     }
