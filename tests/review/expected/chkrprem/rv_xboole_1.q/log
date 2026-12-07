@@ -1,0 +1,14 @@
+== step 1: ["chkrprem", "-q", "rv_xboole_1"]
+-- stdout (227 bytes)
+Irrelevant Premises Detector (from the right hand side), Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: rv_xboole_1.miz
+
+Parser  
+MSM     
+Analyser
+Checker 
+**** 4 errors detected
+
+-- stderr (0 bytes)
+-- rc 1

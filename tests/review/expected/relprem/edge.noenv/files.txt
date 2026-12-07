@@ -1,0 +1,17 @@
+inputs 15 files
+setup - xboole_0.atr
+setup - xboole_0.cho
+setup - xboole_0.dct
+setup - xboole_0.dfs
+setup - xboole_0.dfx
+setup - xboole_0.ecl
+setup - xboole_0.eno
+setup - xboole_0.ere
+setup - xboole_0.esh
+setup - xboole_0.eth
+setup - xboole_0.frm
+setup - xboole_0.prf
+setup - xboole_0.sgl
+setup - xboole_0.vcl
+step 1
++ xboole_0.err e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0

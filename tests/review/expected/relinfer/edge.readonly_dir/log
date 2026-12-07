@@ -1,0 +1,10 @@
+== setup: chmod 555 . rc 0
+== step 1: ["relinfer", "-q", "xboole_0"]
+-- stdout (202 bytes)
+Irrelevant Inferences Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: xboole_0.miz
+
+**** Can't open errors file 'xboole_0.err' for writing ****
+-- stderr (0 bytes)
+-- rc 1

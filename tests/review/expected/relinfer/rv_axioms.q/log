@@ -1,0 +1,14 @@
+== step 1: ["relinfer", "-q", "rv_axioms"]
+-- stdout (200 bytes)
+Irrelevant Inferences Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: rv_axioms.miz
+
+Parser  
+MSM     
+Analyser
+Checker 
+**** 7 errors detected
+
+-- stderr (0 bytes)
+-- rc 1

@@ -1,0 +1,12 @@
+== setup: for f in xboole_0.*; do [ "$f" = xboole_0.miz ] || rm "$f"; done rc 0
+== step 1: ["chkrprem", "-q", "xboole_0"]
+-- stdout (252 bytes)
+Irrelevant Premises Detector (from the right hand side), Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: xboole_0.miz
+
+Parser  
+**** File not found              ****
+**** Can't open ' xboole_0.dct ' ****
+-- stderr (0 bytes)
+-- rc 1

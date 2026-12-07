@@ -1,0 +1,285 @@
+edge	chkrprem	edge.badname	1	-	-	
+edge	chkrprem	edge.badname_dot	1	-	-	
+edge	chkrprem	edge.empty_miz	1	1	-	213
+edge	chkrprem	edge.env_other	101	1	-	1101
+edge	chkrprem	edge.errdir	1	-	-	
+edge	chkrprem	edge.missing_art	1	-	-	
+edge	chkrprem	edge.mizfiles_bad	1	-	-	
+edge	chkrprem	edge.mizfiles_empty	1	-	-	
+edge	chkrprem	edge.mizfiles_unset	1	-	-	
+edge	chkrprem	edge.no_atr	1	0	-	
+edge	chkrprem	edge.no_cho	0	0	-	
+edge	chkrprem	edge.no_dct	1	0	-	
+edge	chkrprem	edge.no_dfe	0	0	-	
+edge	chkrprem	edge.no_dfs	1	1	-	55
+edge	chkrprem	edge.no_dfx	0	0	-	
+edge	chkrprem	edge.no_ecl	1	0	-	
+edge	chkrprem	edge.no_eid	0	0	-	
+edge	chkrprem	edge.no_eno	1	0	-	
+edge	chkrprem	edge.no_epr	0	0	-	
+edge	chkrprem	edge.no_erd	0	0	-	
+edge	chkrprem	edge.no_ere	1	0	-	
+edge	chkrprem	edge.no_esh	0	0	-	
+edge	chkrprem	edge.no_eth	1	16	-	190
+edge	chkrprem	edge.no_frm	1	0	-	
+edge	chkrprem	edge.no_prf	2	1	-	1002
+edge	chkrprem	edge.no_sgl	0	0	-	
+edge	chkrprem	edge.no_vcl	0	0	-	
+edge	chkrprem	edge.noarg	2	-	-	
+edge	chkrprem	edge.noenv	1	0	-	
+edge	chkrprem	edge.onlyopt	1	-	-	
+edge	chkrprem	edge.readonly_dir	1	-	-	
+edge	chkrprem	edge.stale_err	0	0	-	
+edge	chkrprem	edge.subdir	0	-	-	
+edge	chkrprem	edge.upper	1	-	-	
+edge	relinfer	edge.badname	1	-	-	
+edge	relinfer	edge.badname_dot	1	-	-	
+edge	relinfer	edge.empty_miz	1	1	-	213
+edge	relinfer	edge.env_other	101	1	-	1101
+edge	relinfer	edge.errdir	1	-	-	
+edge	relinfer	edge.missing_art	1	-	-	
+edge	relinfer	edge.mizfiles_bad	1	-	-	
+edge	relinfer	edge.mizfiles_empty	1	-	-	
+edge	relinfer	edge.mizfiles_unset	1	-	-	
+edge	relinfer	edge.no_atr	1	0	-	
+edge	relinfer	edge.no_cho	1	7	-	604,605
+edge	relinfer	edge.no_dct	1	0	-	
+edge	relinfer	edge.no_dfe	1	7	-	604,605
+edge	relinfer	edge.no_dfs	1	8	-	55,604,605
+edge	relinfer	edge.no_dfx	1	7	-	604,605
+edge	relinfer	edge.no_ecl	1	0	-	
+edge	relinfer	edge.no_eid	1	7	-	604,605
+edge	relinfer	edge.no_eno	1	0	-	
+edge	relinfer	edge.no_epr	1	7	-	604,605
+edge	relinfer	edge.no_erd	1	7	-	604,605
+edge	relinfer	edge.no_ere	1	0	-	
+edge	relinfer	edge.no_esh	1	7	-	604,605
+edge	relinfer	edge.no_eth	1	17	-	190,605
+edge	relinfer	edge.no_frm	1	0	-	
+edge	relinfer	edge.no_prf	2	1	-	1002
+edge	relinfer	edge.no_sgl	1	7	-	604,605
+edge	relinfer	edge.no_vcl	1	7	-	604,605
+edge	relinfer	edge.noarg	2	-	-	
+edge	relinfer	edge.noenv	1	0	-	
+edge	relinfer	edge.onlyopt	1	-	-	
+edge	relinfer	edge.readonly_dir	1	-	-	
+edge	relinfer	edge.stale_err	1	7	-	604,605
+edge	relinfer	edge.subdir	1	-	-	
+edge	relinfer	edge.upper	1	-	-	
+edge	reliters	edge.badname	1	-	-	
+edge	reliters	edge.badname_dot	1	-	-	
+edge	reliters	edge.empty_miz	1	1	-	213
+edge	reliters	edge.env_other	101	1	-	1101
+edge	reliters	edge.errdir	1	-	-	
+edge	reliters	edge.missing_art	1	-	-	
+edge	reliters	edge.mizfiles_bad	1	-	-	
+edge	reliters	edge.mizfiles_empty	1	-	-	
+edge	reliters	edge.mizfiles_unset	1	-	-	
+edge	reliters	edge.no_atr	1	0	-	
+edge	reliters	edge.no_cho	0	0	-	
+edge	reliters	edge.no_dct	1	0	-	
+edge	reliters	edge.no_dfe	0	0	-	
+edge	reliters	edge.no_dfs	1	1	-	55
+edge	reliters	edge.no_dfx	0	0	-	
+edge	reliters	edge.no_ecl	1	0	-	
+edge	reliters	edge.no_eid	0	0	-	
+edge	reliters	edge.no_eno	1	0	-	
+edge	reliters	edge.no_epr	0	0	-	
+edge	reliters	edge.no_erd	0	0	-	
+edge	reliters	edge.no_ere	1	0	-	
+edge	reliters	edge.no_esh	0	0	-	
+edge	reliters	edge.no_eth	0	0	-	
+edge	reliters	edge.no_frm	1	0	-	
+edge	reliters	edge.no_prf	2	1	-	1002
+edge	reliters	edge.no_sgl	0	0	-	
+edge	reliters	edge.no_vcl	0	0	-	
+edge	reliters	edge.noarg	2	-	-	
+edge	reliters	edge.noenv	1	0	-	
+edge	reliters	edge.onlyopt	1	-	-	
+edge	reliters	edge.readonly_dir	1	-	-	
+edge	reliters	edge.stale_err	0	0	-	
+edge	reliters	edge.subdir	0	-	-	
+edge	reliters	edge.upper	1	-	-	
+edge	relprem	edge.badname	1	-	-	
+edge	relprem	edge.badname_dot	1	-	-	
+edge	relprem	edge.empty_miz	1	1	-	213
+edge	relprem	edge.env_other	101	1	-	1101
+edge	relprem	edge.errdir	1	-	-	
+edge	relprem	edge.missing_art	1	-	-	
+edge	relprem	edge.mizfiles_bad	1	-	-	
+edge	relprem	edge.mizfiles_empty	1	-	-	
+edge	relprem	edge.mizfiles_unset	1	-	-	
+edge	relprem	edge.no_atr	1	0	-	
+edge	relprem	edge.no_cho	0	0	-	
+edge	relprem	edge.no_dct	1	0	-	
+edge	relprem	edge.no_dfe	0	0	-	
+edge	relprem	edge.no_dfs	1	1	-	55
+edge	relprem	edge.no_dfx	1	3	-	4
+edge	relprem	edge.no_ecl	1	0	-	
+edge	relprem	edge.no_eid	0	0	-	
+edge	relprem	edge.no_eno	1	0	-	
+edge	relprem	edge.no_epr	0	0	-	
+edge	relprem	edge.no_erd	0	0	-	
+edge	relprem	edge.no_ere	1	0	-	
+edge	relprem	edge.no_esh	0	0	-	
+edge	relprem	edge.no_eth	1	16	-	190
+edge	relprem	edge.no_frm	1	0	-	
+edge	relprem	edge.no_prf	2	1	-	1002
+edge	relprem	edge.no_sgl	0	0	-	
+edge	relprem	edge.no_vcl	0	0	-	
+edge	relprem	edge.noarg	2	-	-	
+edge	relprem	edge.noenv	1	0	-	
+edge	relprem	edge.onlyopt	1	-	-	
+edge	relprem	edge.readonly_dir	1	-	-	
+edge	relprem	edge.stale_err	0	0	-	
+edge	relprem	edge.subdir	0	-	-	
+edge	relprem	edge.upper	1	-	-	
+edge	trivdemo	edge.badname	1	-	-	
+edge	trivdemo	edge.badname_dot	1	-	-	
+edge	trivdemo	edge.empty_miz	1	1	-	213
+edge	trivdemo	edge.env_other	217	1	-	1217
+edge	trivdemo	edge.errdir	1	-	-	
+edge	trivdemo	edge.missing_art	1	-	-	
+edge	trivdemo	edge.mizfiles_bad	1	-	-	
+edge	trivdemo	edge.mizfiles_empty	1	-	-	
+edge	trivdemo	edge.mizfiles_unset	1	-	-	
+edge	trivdemo	edge.no_atr	1	0	-	
+edge	trivdemo	edge.no_cho	0	0	-	
+edge	trivdemo	edge.no_dct	1	0	-	
+edge	trivdemo	edge.no_dfe	0	0	-	
+edge	trivdemo	edge.no_dfs	1	1	-	55
+edge	trivdemo	edge.no_dfx	0	0	-	
+edge	trivdemo	edge.no_ecl	1	0	-	
+edge	trivdemo	edge.no_eid	0	0	-	
+edge	trivdemo	edge.no_eno	1	0	-	
+edge	trivdemo	edge.no_epr	0	0	-	
+edge	trivdemo	edge.no_erd	0	0	-	
+edge	trivdemo	edge.no_ere	1	0	-	
+edge	trivdemo	edge.no_esh	0	0	-	
+edge	trivdemo	edge.no_eth	1	12	-	190
+edge	trivdemo	edge.no_frm	1	0	-	
+edge	trivdemo	edge.no_prf	217	1	-	1217
+edge	trivdemo	edge.no_sgl	0	0	-	
+edge	trivdemo	edge.no_vcl	0	0	-	
+edge	trivdemo	edge.noarg	2	-	-	
+edge	trivdemo	edge.noenv	1	0	-	
+edge	trivdemo	edge.onlyopt	1	-	-	
+edge	trivdemo	edge.readonly_dir	1	-	-	
+edge	trivdemo	edge.stale_err	0	0	-	
+edge	trivdemo	edge.subdir	0	-	-	
+edge	trivdemo	edge.upper	1	-	-	
+mutants	chkrprem	ae_complsp1.q	1	3	-	140,144
+mutants	chkrprem	pe_procal_1.q	1	1	-	330
+mutants	chkrprem	rv_complsp1.q	1	4	-	602
+mutants	chkrprem	rv_normsp_0.q	1	4	-	602
+mutants	chkrprem	rv_relat_2.q	1	4	-	602
+mutants	chkrprem	rv_xboole_1.q	1	4	-	602
+mutants	chkrprem	tr_complsp1.q	0	0	-	
+mutants	relinfer	ae_complsp1.q	1	8	-	140,144,604,605
+mutants	relinfer	pe_procal_1.q	1	1	-	330
+mutants	relinfer	rv_complsp1.q	1	5	-	604,605
+mutants	relinfer	rv_normsp_0.q	1	3	-	604
+mutants	relinfer	rv_relat_2.q	0	0	-	
+mutants	relinfer	rv_xboole_1.q	1	3	-	604
+mutants	relinfer	tr_complsp1.q	1	5	-	604,605
+mutants	reliters	ae_complsp1.q	1	3	-	140,144
+mutants	reliters	pe_procal_1.q	1	1	-	330
+mutants	reliters	rv_complsp1.q	0	0	-	
+mutants	reliters	rv_normsp_0.q	1	3	-	746
+mutants	reliters	rv_relat_2.q	0	0	-	
+mutants	reliters	rv_xboole_1.q	1	3	-	746
+mutants	reliters	tr_complsp1.q	0	0	-	
+mutants	relprem	ae_complsp1.q	1	3	-	140,144
+mutants	relprem	pe_procal_1.q	1	1	-	330
+mutants	relprem	rv_complsp1.q	1	4	-	602
+mutants	relprem	rv_normsp_0.q	1	4	-	602
+mutants	relprem	rv_relat_2.q	1	4	-	602
+mutants	relprem	rv_xboole_1.q	1	4	-	602
+mutants	relprem	tr_complsp1.q	0	0	-	
+mutants	trivdemo	ae_complsp1.q	1	3	-	140,144
+mutants	trivdemo	pe_procal_1.q	1	1	-	330
+mutants	trivdemo	rv_complsp1.q	1	3	-	607
+mutants	trivdemo	rv_normsp_0.q	1	4	-	607
+mutants	trivdemo	rv_relat_2.q	1	3	-	607
+mutants	trivdemo	rv_xboole_1.q	1	3	-	607
+mutants	trivdemo	tr_complsp1.q	0	0	-	
+opts	chkrprem	pe_domain_1.c	1	1	-	330
+opts	chkrprem	pe_domain_1.env2	1	1	-	330
+opts	chkrprem	pe_domain_1.none	1	1	-	330
+opts	chkrprem	pe_domain_1.p	1	1	-	330
+opts	chkrprem	pe_domain_1.q	1	1	-	330
+opts	chkrprem	pe_domain_1.qa	1	1	-	330
+opts	chkrprem	pe_domain_1.s	1	1	-	330
+opts	chkrprem	pe_domain_1.zq	1	1	-	330
+opts	chkrprem	rv_axioms.c	1	8	-	602,603
+opts	chkrprem	rv_axioms.env2	1	8	-	602,603
+opts	chkrprem	rv_axioms.none	1	8	-	602,603
+opts	chkrprem	rv_axioms.p	1	8	-	602,603
+opts	chkrprem	rv_axioms.q	1	8	-	602,603
+opts	chkrprem	rv_axioms.qa	1	8	-	602,603
+opts	chkrprem	rv_axioms.s	1	1	-	603
+opts	chkrprem	rv_axioms.zq	1	8	-	602,603
+opts	relinfer	pe_domain_1.c	1	1	-	330
+opts	relinfer	pe_domain_1.env2	1	1	-	330
+opts	relinfer	pe_domain_1.none	1	1	-	330
+opts	relinfer	pe_domain_1.p	1	1	-	330
+opts	relinfer	pe_domain_1.q	1	1	-	330
+opts	relinfer	pe_domain_1.qa	1	1	-	330
+opts	relinfer	pe_domain_1.s	1	1	-	330
+opts	relinfer	pe_domain_1.zq	1	1	-	330
+opts	relinfer	rv_axioms.c	1	7	-	604,605
+opts	relinfer	rv_axioms.env2	1	7	-	604,605
+opts	relinfer	rv_axioms.none	1	7	-	604,605
+opts	relinfer	rv_axioms.p	1	7	-	604,605
+opts	relinfer	rv_axioms.q	1	7	-	604,605
+opts	relinfer	rv_axioms.qa	1	7	-	604,605
+opts	relinfer	rv_axioms.s	1	1	-	604
+opts	relinfer	rv_axioms.zq	1	7	-	604,605
+opts	reliters	pe_domain_1.c	1	1	-	330
+opts	reliters	pe_domain_1.env2	1	1	-	330
+opts	reliters	pe_domain_1.none	1	1	-	330
+opts	reliters	pe_domain_1.p	1	1	-	330
+opts	reliters	pe_domain_1.q	1	1	-	330
+opts	reliters	pe_domain_1.qa	1	1	-	330
+opts	reliters	pe_domain_1.s	1	1	-	330
+opts	reliters	pe_domain_1.zq	1	1	-	330
+opts	reliters	rv_axioms.c	0	0	-	
+opts	reliters	rv_axioms.env2	0	0	-	
+opts	reliters	rv_axioms.none	0	0	-	
+opts	reliters	rv_axioms.p	0	0	-	
+opts	reliters	rv_axioms.q	0	0	-	
+opts	reliters	rv_axioms.qa	0	0	-	
+opts	reliters	rv_axioms.s	0	0	-	
+opts	reliters	rv_axioms.zq	0	0	-	
+opts	relprem	pe_domain_1.c	1	1	-	330
+opts	relprem	pe_domain_1.env2	1	1	-	330
+opts	relprem	pe_domain_1.none	1	1	-	330
+opts	relprem	pe_domain_1.p	1	1	-	330
+opts	relprem	pe_domain_1.q	1	1	-	330
+opts	relprem	pe_domain_1.qa	1	1	-	330
+opts	relprem	pe_domain_1.s	1	1	-	330
+opts	relprem	pe_domain_1.zq	1	1	-	330
+opts	relprem	rv_axioms.c	1	8	-	602,603
+opts	relprem	rv_axioms.env2	1	8	-	602,603
+opts	relprem	rv_axioms.none	1	8	-	602,603
+opts	relprem	rv_axioms.p	1	8	-	602,603
+opts	relprem	rv_axioms.q	1	8	-	602,603
+opts	relprem	rv_axioms.qa	1	8	-	602,603
+opts	relprem	rv_axioms.s	1	1	-	603
+opts	relprem	rv_axioms.zq	1	8	-	602,603
+opts	trivdemo	pe_domain_1.c	1	1	-	330
+opts	trivdemo	pe_domain_1.env2	1	1	-	330
+opts	trivdemo	pe_domain_1.none	1	1	-	330
+opts	trivdemo	pe_domain_1.p	1	1	-	330
+opts	trivdemo	pe_domain_1.q	1	1	-	330
+opts	trivdemo	pe_domain_1.qa	1	1	-	330
+opts	trivdemo	pe_domain_1.s	1	1	-	330
+opts	trivdemo	pe_domain_1.zq	1	1	-	330
+opts	trivdemo	rv_axioms.c	1	4	-	607
+opts	trivdemo	rv_axioms.env2	1	4	-	607
+opts	trivdemo	rv_axioms.none	1	4	-	607
+opts	trivdemo	rv_axioms.p	1	4	-	607
+opts	trivdemo	rv_axioms.q	1	4	-	607
+opts	trivdemo	rv_axioms.qa	1	4	-	607
+opts	trivdemo	rv_axioms.s	1	1	-	607
+opts	trivdemo	rv_axioms.zq	1	4	-	607

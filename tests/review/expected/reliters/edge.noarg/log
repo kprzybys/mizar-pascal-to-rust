@@ -1,0 +1,8 @@
+== step 1: ["reliters"]
+-- stdout (156 bytes)
+Irrelevant Iterative Steps Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+****  Empty Parameter List ? ****
+-- stderr (0 bytes)
+-- rc 2
