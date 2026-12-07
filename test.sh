@@ -27,12 +27,19 @@ for src in "$ROOT"/tests/test_*.dpr; do
     continue
   fi
   rc=0
-  MIZFILES="$TMPDIR" timeout "$TEST_TIMEOUT" "$TMPDIR/$name" || rc=$?
+  MIZFILES="$TMPDIR" timeout "$TEST_TIMEOUT" "$TMPDIR/$name" > "$TMPDIR/$name.out" 2>&1 || rc=$?
+  cat "$TMPDIR/$name.out"
   if [ "$rc" -eq 124 ]; then
     echo "TIMEOUT after ${TEST_TIMEOUT}s: $name"
     failed="$failed $name"
   elif [ "$rc" -ne 0 ]; then
     echo "FAILED (exit $rc): $name"
+    failed="$failed $name"
+  elif [ -f "$ROOT/tests/soundness_golden/$name.txt" ] &&
+       ! cmp -s "$ROOT/tests/soundness_golden/$name.txt" "$TMPDIR/$name.out"; then
+    # One line per case, stored from the Pascal run (tests/soundness_golden).
+    diff "$ROOT/tests/soundness_golden/$name.txt" "$TMPDIR/$name.out" || true
+    echo "OUTPUT DIFFERS FROM tests/soundness_golden/$name.txt: $name"
     failed="$failed $name"
   fi
 done

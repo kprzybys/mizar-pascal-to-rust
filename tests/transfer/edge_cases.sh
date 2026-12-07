@@ -24,6 +24,10 @@ done
    ! -name '*.the' ! -name '*.sch' -delete)
 
 d=$scr/run
+# With MIZFILES empty the programs look for mml.ini next to their own
+# executable and print its resolved path (/proc/self/exe), so a BIN given
+# through a symlink is normalised in both spellings.
+rbin=$(readlink -f "$BIN")
 # case NAME SETUP-COMMAND ARGS...: SETUP runs in the fresh directory.
 case_() {
   local n=$1 setup=$2; shift 2
@@ -34,7 +38,7 @@ case_() {
   chmod -R u+w "$d"
   {
     echo "args: $*"
-    echo "console:"; sed -e "s|$d|ARTDIR|g" -e "s|$BIN/|BIN/|g" -e "s|$scr/|SCR/|g" \
+    echo "console:"; sed -e "s|$d|ARTDIR|g" -e "s|$BIN/|BIN/|g" -e "s|$rbin/|BIN/|g" -e "s|$scr/|SCR/|g" \
       -e 's/\$[0-9A-F]\{16\}/$ADDR/g' "$scr/console" | od -c -v | sed 's/^[0-7]* *//'
     echo "RC $rc"
     if [ -f "$d/prel" ]; then echo "prel (file) $(sha256sum < "$d/prel" | cut -d' ' -f1)"

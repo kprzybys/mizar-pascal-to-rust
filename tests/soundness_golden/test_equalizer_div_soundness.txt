@@ -1,0 +1,10 @@
+PASS: prove symbolic x div 1 = x (Contr=19)
+PASS: do not refute not(1 div 2 = 1) (Contr=0)
+PASS: do not refute not(1 div 0 = 1) (Contr=0)
+PASS: do not derive contradiction from true premise (1 div 2 = 0) (Contr=0)
+PASS: do not refute not(x div 2 = x) (Contr=0)
+PASS: prove 1 div 2 = 0 (Contr=19)
+PASS: prove 5 div 1 = 5 (Contr=19)
+PASS: prove (-7) div 2 = -4 (Contr=19)
+PASS: refute false premise (2 div 1 = 3) (Contr=5)
+Summary: 9 passed, 0 failed.

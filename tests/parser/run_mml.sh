@@ -28,6 +28,9 @@
 #   TIMEOUT   seconds allowed to PARSDRV per article (parse; default 600)
 #   EXTRA_HASHES  output files also hashed alone (with the exit code), in
 #             OUT/<ext>/<a>.sha256 (parse)
+#   KEEPDIR   if set, the output files (OUTEXTS) are also kept as they are,
+#             not normalised, in KEEPDIR/<a>.<ext> (parse); the exit codes
+#             are in OUT/counts.tsv
 set -eu
 export LC_ALL=C
 
@@ -71,6 +74,11 @@ parse_one() {
       echo "RC $rc"
     } | sha256sum | cut -d' ' -f1 > "$OUT/$e/$a.sha256"
   done
+  if [ -n "${KEEPDIR:-}" ]; then
+    for e in ${OUTEXTS:-wsx frx idx err}; do
+      [ ! -f "$d/$a.$e" ] || cp "$d/$a.$e" "$KEEPDIR/"
+    done
+  fi
   printf '%s\t%s\t%s\n' "$a" "$rc" "$(cat "$d/$a.err" 2>/dev/null | wc -l)" > "$OUT/res/$a.tsv"
   rm -rf "$d"
 }
@@ -95,7 +103,8 @@ case "${1:-}" in
     OUT=$(mkdir -p "$3" && cd "$3" && pwd)
     rm -rf "$OUT"/*.sha256 "$OUT/counts.tsv" "$OUT/res" "$OUT/tmp"
     mkdir -p "$OUT/res" "$OUT/tmp"
-    export INPUTS OUT MIZFILES EXTS OUTEXTS PARSDRV TIMEOUT EXTRA_HASHES
+    [ -z "${KEEPDIR:-}" ] || KEEPDIR=$(mkdir -p "$KEEPDIR" && cd "$KEEPDIR" && pwd)
+    export INPUTS OUT MIZFILES EXTS OUTEXTS PARSDRV TIMEOUT EXTRA_HASHES KEEPDIR
     for f in "$INPUTS"/*.miz; do basename "$f" .miz; done > "$OUT/articles.txt"
     "$ROOT/tests/mml/run_each.sh" parse "$OUT/articles.txt" "$SELF" --parse-one
     cat "$OUT"/res/*.tsv | sort > "$OUT/counts.tsv"
