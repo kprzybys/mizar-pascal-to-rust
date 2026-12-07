@@ -1,0 +1,5 @@
+== step 1: ["addfmsg", "a", "$MIZFILES/mizar"]
+-- stdout (18 bytes)
+Can't open a.err
+-- stderr (0 bytes)
+-- rc 1

@@ -1,0 +1,7 @@
+before
+  a.miz 2cbf90f289ddbbcfd893ffa83e68c5eecee197280bd05812607ccca601aff79c 4
+step 1
++ a.$-$ 2cbf90f289ddbbcfd893ffa83e68c5eecee197280bd05812607ccca601aff79c 4
+final
+  a.$-$ 2cbf90f289ddbbcfd893ffa83e68c5eecee197280bd05812607ccca601aff79c 4
+  a.miz 2cbf90f289ddbbcfd893ffa83e68c5eecee197280bd05812607ccca601aff79c 4

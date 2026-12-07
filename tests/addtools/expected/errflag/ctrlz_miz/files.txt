@@ -1,0 +1,8 @@
+before
+  a.err 5e033f0d7f84cfaf2d8febc1e127c7dbaecbbdc9490275d46d8a6a60c35bcdd0 37
+  a.miz e2b046c6fff928fca2e447a73b34a6f79dd5797ff648903e46c004ffdca7e64d 542
+step 1
+~ a.miz 334b5b3f9a85c2feffdbec18c985b984b3a09deb1e304ea5526f8bcdc18a5365 2071
+final
+  a.err 5e033f0d7f84cfaf2d8febc1e127c7dbaecbbdc9490275d46d8a6a60c35bcdd0 37
+  a.miz 334b5b3f9a85c2feffdbec18c985b984b3a09deb1e304ea5526f8bcdc18a5365 2071

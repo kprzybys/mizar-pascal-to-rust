@@ -1,0 +1,7 @@
+before
+  a.err 7f1a59f443b0b53f1ea4b466b0474d096b142e258b22952b0128134bea04be0c 7
+  a.miz unreadable-mode-0 540
+step 1
+final
+  a.err 7f1a59f443b0b53f1ea4b466b0474d096b142e258b22952b0128134bea04be0c 7
+  a.miz unreadable-mode-0 540

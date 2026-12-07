@@ -1,0 +1,4 @@
+== step 1: ["chkerr", "a.miz"]
+-- stdout (0 bytes)
+-- stderr (0 bytes)
+-- rc 1

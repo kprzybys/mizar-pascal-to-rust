@@ -1,0 +1,5 @@
+before
+  a.miz unreadable-mode-0 487
+step 1
+final
+  a.miz unreadable-mode-0 487

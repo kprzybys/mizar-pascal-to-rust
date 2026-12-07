@@ -1,0 +1,9 @@
+== step 1: ["chkerr", ""]
+-- stdout (0 bytes)
+-- stderr (130 bytes)
+An unhandled exception occurred at $00000000004252AA:
+EAccessViolation: Access violation
+  $00000000004252AA
+  $00000000004010F4
+
+-- rc 217

@@ -1,0 +1,4 @@
+== step 1: ["errflag", "a", "b", "-c"]
+-- stdout (0 bytes)
+-- stderr (0 bytes)
+-- rc 0

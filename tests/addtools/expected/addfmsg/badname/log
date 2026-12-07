@@ -1,0 +1,6 @@
+== step 1: ["addfmsg", "a-b", "$MIZFILES/mizar"]
+-- stdout (70 bytes)
+
+**** Only letters, numbers and _ allowed in Mizar file names ****
+-- stderr (0 bytes)
+-- rc 1

@@ -1,0 +1,5 @@
+== step 1: ["errflag", "-x", "a"]
+-- stdout (19 bytes)
+Can't open -x.miz
+-- stderr (0 bytes)
+-- rc 2

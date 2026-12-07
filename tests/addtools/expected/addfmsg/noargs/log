@@ -1,0 +1,8 @@
+== step 1: ["addfmsg"]
+-- stdout (171 bytes)
+Appending Errors Explanations, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Syntax:  addfmsg ArticleName ErrorsExplanationFileName
+
+-- stderr (0 bytes)
+-- rc 1

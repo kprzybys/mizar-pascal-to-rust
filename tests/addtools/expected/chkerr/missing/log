@@ -1,0 +1,5 @@
+== step 1: ["chkerr", "a"]
+-- stdout (19 bytes)
+Can't open a.err
+-- stderr (0 bytes)
+-- rc 2

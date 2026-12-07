@@ -1,0 +1,5 @@
+== step 1: ["errflag", "a."]
+-- stdout (15 bytes)
+Can't open a.
+-- stderr (0 bytes)
+-- rc 2

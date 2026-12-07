@@ -1,0 +1,5 @@
+== step 1: ["remflags", "a.miz"]
+-- stdout (14 bytes)
+Can't open a
+-- stderr (0 bytes)
+-- rc 2

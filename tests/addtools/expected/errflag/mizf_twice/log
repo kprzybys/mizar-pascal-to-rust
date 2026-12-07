@@ -1,0 +1,16 @@
+== step 1: ["errflag", "a"]
+-- stdout (0 bytes)
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["addfmsg", "a", "$MIZFILES/mizar"]
+-- stdout (0 bytes)
+-- stderr (0 bytes)
+-- rc 0
+== step 3: ["errflag", "a"]
+-- stdout (0 bytes)
+-- stderr (0 bytes)
+-- rc 0
+== step 4: ["addfmsg", "a", "$MIZFILES/mizar"]
+-- stdout (0 bytes)
+-- stderr (0 bytes)
+-- rc 0
