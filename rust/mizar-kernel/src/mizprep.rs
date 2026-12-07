@@ -108,6 +108,9 @@ fn in_intervals(intervals: &[(i32, i32)], line: i32) -> bool {
 impl Prep<'_> {
     /// MizPItemObj.FinishSimpleJustification
     pub fn finish_simple_justification(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let inf = self.last_inference.take().expect("nLastInference is nil");
         self.justify(&inf);
     }
@@ -115,6 +118,9 @@ impl Prep<'_> {
     /// MizPItemObj.FinishIterEquality: each step is an unquotable
     /// proposition justified in turn; the result is labeled by the item
     pub fn finish_iter_equality(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let steps = self.last_iter_steps.take().expect("nLastIterSteps is nil");
         let left_side = self.block_mut().left_side.take().expect("nLeftSide is nil");
         let bvn = self.k.bound_var_nbr;

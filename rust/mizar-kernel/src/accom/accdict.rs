@@ -158,6 +158,8 @@ pub fn process_vocabularies(
     tc[sc(b'K')] = 3; // "[" "{" "("
     tc[sc(b'L')] = 3; // "]" "}" ")"
     for id in env.dir(DirectiveKind::Vocabularies) {
+        // CurPos:=fPos of the vocabulary
+        crate::runtime::monitor::set_cur_pos(id.pos);
         let lower = id.name.to_ascii_lowercase();
         let mut path = b"dict/".to_vec();
         path.extend_from_slice(&lower);

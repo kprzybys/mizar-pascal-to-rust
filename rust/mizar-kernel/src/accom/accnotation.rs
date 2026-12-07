@@ -6,7 +6,7 @@
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
 use super::accdict::DictState;
 use super::dicthan::{sc, SymbolCounters};
-use super::mconsole::logln;
+use crate::runtime::console::logln;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
 use crate::correl::Pattern;
 use crate::enums::{constructor_kind, ConstructorsKind as K, NotationKind as N, ALL_NOTATION_KINDS};

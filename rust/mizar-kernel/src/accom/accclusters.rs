@@ -10,7 +10,7 @@ use crate::inout::{xml_assert, MizXInStream};
 use crate::lexicon::*;
 use crate::xmldict::*;
 use crate::Kernel;
-use super::mconsole::logln;
+use crate::runtime::console::logln;
 use std::cell::RefCell;
 
 /// A cluster of a .dcl (In_Cluster)

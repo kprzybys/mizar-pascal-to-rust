@@ -334,6 +334,10 @@ Reproduced:
 - `RunTimeError` with -s — ErrImm in the exit procedure hits StopOnError: 'Stopped on first error', exit 1, the error never reaches the .err (silent wrong output).
 - `InitDisplayLine` — -q suppresses only DisplayLine; the phase names are still written.
 - `GetAccOptions` -v/-f/-P/-e — the phases switched off are not called, so their env files from an earlier run stay (stale .eno/.nol/.ano with -f/-P, identify .. schemes with -e) (silent wrong output).
+- `CatchSignal` (monitor) — installed by monitor's initialization, after librenv's (which reads mml.ini): a SIGINT/SIGQUIT/SIGTERM while mml.ini is read kills the program (exit 130/131/143); after it RunTimeError(1255): "line col 1255" at CurPos in the .err, "User break", exit 99; with -s "Stopped on first error", an empty .err, exit 1; before InitExitProc FPC's "Runtime error 99 at $..." with a backtrace, exit 99 (work/harness/acc_sig.sh, work/acc_sig_pascal.txt).
+- `ProcessVocabularies` — CurPos is the vocabulary being read (a signal there reports e.g. 17 37), the other phases start at 1 1, before Accomodate it is the end of the environ.
+- `MFileExists`/`GetFileTime` (FPC FileExists/FileAge) — anything but a directory exists: a FIFO named prel/x.dno is opened (and blocks) rather than skipped.
+- `ReportTime` (mtime) — the seconds are rounded from hundredths without a carry into the minutes: 59.5 s prints " 0:60".
 
 Not reproduced (port differs, unreachable on MML):
 - Private dict/<name>.voc — Pascal would leave an uninitialized symbol for an empty or invalid line (silent wrong output); port skips it (`IsValidSymbol` accepts every mml.vct line).
@@ -341,3 +345,36 @@ Not reproduced (port differs, unreachable on MML):
 - `ProcessIdentify`/`ProcessReductions`/`ProcessProperties` — a RunTimeError leaves the env file opened by OpenFileWithXSL (contents depend on buffering at Halt); the port writes no file.
 - `ProcessNotation` (IncIndex of gNotat) — the overflow (OverflowError, RunError 97, crash) is a panic in the port; limits (1000/400/200/40) far above MML.
 - `ProcessDefinitions`..`ProcessSchemes` — a RunTimeError leaves the env file opened (for .eth/.esh partly written); the port writes no file. MizAssert 2382/2383 (no .dct token for a theorems/schemes name, unreachable) is RunError 98 in Pascal, exit 99 in the port.
+
+## Transfer
+
+Golden: work/harness/transfer_golden.sh (tests/transfer/), cases in work/transfer_golden/edge. Found with the Pascal build (step 0c of work/driver_plan.md); to reproduce in the Rust transfer unless decided otherwise.
+
+- `GetTransfOptions` — the option is read only from ParamStr(2) and must be exactly 2 chars `-p`/`/p` (any case): `transfer -p art` writes flat prel/ (the article name is ParamStr(2)); `-px`, `-z`, a third parameter are ignored silently.
+- `GetMizFileName` — any extension of the name is dropped (`art.xyz` = `art`); the first letter of prel/<x>/ keeps the case of the name given (`COUNTERS -p` -> prel/C/).
+- `GetMizFileName` — an empty argument (`transfer ""`) reads ParamStr(i)[1] of an empty string: access violation, RC 217 (crash).
+- `transfer -p` alone: the name is empty, transfer looks for '.aco' (File not found, RC 1).
+- `Transfer` — needs MIZFILES/mml.ini (librenv) though it never reads the library; without MIZFILES it looks for <program dir>/mml.ini (RC 1).
+- `CreatePREL` — mkdir errors are ignored; a read-only target, `prel` being a file, or a read-only existing prel file end in EInOutError "File not open" printed as "Segmentation fault" plus the FPC exception dump, RC 217, with the files written before left in place (crash).
+- `PRELTransfer` — .dfr is transferred before GetACO, so a missing/empty .aco still leaves prel/<x>/art.dfr; missing .aco: RC 1, empty or truncated .aco/.dco/.dfr: InternalError RC 98.
+- XML readers — a .dfr or .dno cut in half is read without any error: RC 0 and a shorter prel file (silent wrong output).
+- `ProcessTYP` — without .dco the later files are still written, renumbered against the .aco constructors only (silent wrong output).
+- `Theorems` (ImpTheoremsObj.Mark) — the constructor of a definitional theorem is marked as an attribute whatever its kind (a `K` definiens marks attribute nr); lConstr.Nr is kept from the previous theorem when a `D` theorem has no constrkind (not written).
+- hidden.miz cannot be exported (exporter errors 253/73), so prel/h/hidden.dco/.dno are not made by the chain; they and the .dre/.axm files are shipped as they are.
+- Rebuilt prel vs the distributed work/mizfiles/prel (8.1.15 files): 8591 of 8593 files identical; e/eulrpart.the and f/flexary1.the differ only in some `<Var nr>` numbers. The exporter makes them (same with the pure Pascal work/newbuild and against the distributed prel), not transfer; the transfer golden is the chain output (work/transfer_golden/chain_prel.sums), not the distributed files.
+
+## Drivers: verifier and exporter start-up (step 0 golden, work/vrf_golden_opts, work/exp_golden_opts)
+
+Observed on the main build (work/newbuild16) by tests/verifier/run_opts.sh; to reproduce in the Rust drivers.
+- `GetMizFileName`/`GetEnvironName` — an empty argument ("") reads ParamStr(i)[1] of an empty string: Access violation, exit 217 (crash).
+- `GetOptions` — an unknown option letter ends the parsing of that argument (`else break`): `-zq` is not quiet, `-q -z` is.
+- `GetOptions` — option letters only, no argument check: `-ac` runs no pass at all (CheckerOnly skips parsing/analysis, AnalyzerOnly the checker), exit 0.
+- `-c` after `-a` — the checker reopens the .err, so the analyzer's errors are lost and the exit code reflects only the checker's errors (8 of 116 sample articles exit 1 instead of 1/98; mut_032_robbins5 ends 216).
+- Options-only command line (`-q`, `-`): no "Empty Parameter List", FileExam('') prints "Can't open ' .miz '", exit 1; the exporter has no EmptyParameterList at all (no argument -> the same message, exit 1, no "Processing:" line since it calls FileExam before DrawArticleName).
+- A second (environ) name: unusable. Main build: the parser writes <env>.frx/.idx, then opens <article>.dct and dies with I/O error 2 reported as 101 "Disk write error" (exit 101). Pure Pascal (work/newbuild): EInOutError "File not found", exit 217. Golden = main build.
+- `DrawIOResult`/`_Halt_` — exit code 2 (file not found when the parser opens a missing .prf/.xml) is printed as "I/O error / File not found" with exit 2, other missing env files exit 1.
+- MIZFILES unset or empty — the library is the program's directory, the message box pads "File not found" to the length of the path.
+- .axm articles (AxiomsAllowed) and `-x`: tarski_0 gets the same .err (*4 on each of the 6 axioms) as without them; only the .wsx/.msx differ (an axiom is not exempt from checking).
+- SIGINT/SIGTERM/SIGQUIT — "User break", 1255 in the .err, exit 99 (verifier and exporter).
+- Exporter: e_prep's FinishTheoremBody is called by prephan's Parse_Theorem/Parse_DefinitionalTheorem (no-op elsewhere); a canceled theorem gets nDefConstr.Kind := ikError with Nr left from the last definitional theorem; FixedVar idents of .the/.sch are the Pascal side's (never set: the analyzer runs in Rust).
+- FPC `Output` buffering — with stdout not a terminal, the console text goes out in 256-byte blocks (TextRecBufSize) and the rest at exit, so a message written straight to stderr (e.g. a Rust panic from the bridged stages) lands at the last 256-byte boundary of stdout in a merged 2>&1 log (seen in mut_032_robbins5 under -a -c). The Rust verifier reproduces it (console::set_fpc_buffering, opt-in, only when !isatty(1)).

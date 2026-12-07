@@ -7,7 +7,7 @@
 //! .erd and .epr.
 
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
-use super::mconsole::logln;
+use crate::runtime::console::logln;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
 use crate::identify::{IdPattern, Identify, PropertyReg, Reduction};
 use crate::inout::{xml_assert, MizXInStream};

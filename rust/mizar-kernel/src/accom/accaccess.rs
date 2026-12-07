@@ -8,7 +8,7 @@
 
 use super::accconstr::ConstrState;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
-use super::mconsole::logln;
+use crate::runtime::console::logln;
 use crate::correl::*;
 use crate::enums::{constructor_kind, constructor_repr, ConstructorsKind as K, ALL_CONSTRUCTORS_KINDS};
 use crate::lexicon::*;

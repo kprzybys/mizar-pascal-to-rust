@@ -395,6 +395,65 @@ pub unsafe extern "C" fn mz_check(
     0
 }
 
+/// The exporter's Checker: no inferences are checked; where the
+/// preparator shows its progress, the errors found since go to `error_cb`
+/// and CurPos to `display_cb`
+struct ExportChecker {
+    error_cb: ErrorCb,
+    display_cb: DisplayCb,
+}
+
+impl Checker for ExportChecker {
+    fn chk_inference(&mut self, _k: &mut Kernel, _var_nbr: i32) {}
+    fn display_line(&mut self, k: &mut Kernel) {
+        report_new_errors(k, self.error_cb);
+        (self.display_cb)(k.cur_pos.line, k.cur_pos.col);
+    }
+}
+
+/// The "- Theorems" stage of the exporter: `gPrBlockPtr:=new(ExtPBlockPtr,
+/// Init(blMain))`, `InitPrepData`, `Prepare` and ReadSignatureList's
+/// gImpSgnNames (EnvFileName.sgl, which the caller examined). Reads the
+/// environment and MizFileName.xml (None if it cannot be read). CurPos
+/// starts at `pos`; the kernel (with CurPos at the end) and the collected
+/// theorems and schemes are returned. Errors and crashes as in mz_check.
+pub fn export_prep(
+    env_file_name: &str,
+    miz_file_name: &str,
+    pos: Position,
+    stop_on_error: bool,
+    error_cb: ErrorCb,
+    display_cb: DisplayCb,
+    crash_cb: CrashCb,
+) -> Option<(Box<Kernel>, crate::e_prep::ExtPrep)> {
+    let xml = std::fs::read(format!("{miz_file_name}.xml")).ok()?;
+    let mut k = Box::new(Kernel::new());
+    k.stop_on_error = stop_on_error;
+    k.cur_pos = pos;
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let p = CHECKER.swap(std::ptr::null_mut(), Ordering::SeqCst);
+        if p.is_null() {
+            return default_hook(info);
+        }
+        let (code, nr) = crash_code(info);
+        // SAFETY: as in mz_check
+        let k = unsafe { &*p };
+        report_new_errors(k, error_cb);
+        crash_cb(code, nr, k.cur_pos.line, k.cur_pos.col);
+    }));
+    CHECKER_REPORTED.store(0, Ordering::SeqCst);
+    CHECKER.store(&mut *k, Ordering::SeqCst);
+    k.read_signature_list(env_file_name);
+    k.ext_init_prep_data(env_file_name);
+    let mut chk = ExportChecker { error_cb, display_cb };
+    let ext = crate::e_prep::prepare_ext(&mut k, &mut chk, xml);
+    CHECKER.store(std::ptr::null_mut(), Ordering::SeqCst);
+    let _ = std::panic::take_hook();
+    report_new_errors(&k, error_cb);
+    Some((k, ext))
+}
+
 #[cfg(test)]
 mod tests {
     use super::run_error;

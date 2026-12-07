@@ -6,7 +6,7 @@
 //! ImpTheoremsObj.GetTheorems, ImpSchemeObj.GetSchemes): the .dfs, .dfe,
 //! .dfx, .eth and .esh.
 
-use super::mconsole::{display_line, logln};
+use crate::runtime::console::{display_line, logln};
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
 use super::accdict::Tokens;
 use super::accdriver::{phase_done, phase_failed, phase_out};

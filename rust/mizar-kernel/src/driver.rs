@@ -45,17 +45,7 @@ pub(crate) fn run_error(msg: &str) -> Option<(i32, i32)> {
     Some((code, w.next()?.parse().ok()?))
 }
 
-/// The names of the article (GetArticleName, GetEnvironName: the
-/// environment is the article's) and MizFiles
-pub struct Article {
-    pub miz_file_name: String,
-    pub article_ext: String,
-    pub article_name: String,
-    pub article_id: String,
-    pub env_file_name: String,
-    /// MizFiles, ending with '/'
-    pub mizfiles: String,
-}
+pub use crate::runtime::mizenv::Article;
 
 impl Article {
     /// The first argument that is not an option (GetOptions: -q only);

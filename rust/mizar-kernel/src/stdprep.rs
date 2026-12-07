@@ -415,6 +415,9 @@ impl Prep<'_> {
 
     /// CreateItem (StdItemObj.Init, StartItem)
     pub fn create_item(&mut self, kind: ItemKind) {
+        if self.ext.is_some() {
+            return self.ext_create_item(kind);
+        }
         self.k.mark_terms_in_tt_coll();
         assert!(!kind.is_top() || self.block().kind == BlockKind::Main, "MizAssert 7002");
         self.block_mut().items.push(Item { kind, item_lab: 0 });
@@ -431,6 +434,9 @@ impl Prep<'_> {
 
     /// FinishLastItem (FinishItem, StdItemObj.Done)
     pub fn finish_last_item(&mut self) {
+        if self.ext.is_some() {
+            return self.ext_finish_last_item();
+        }
         match self.item().kind {
             ItemKind::ConstantDefinition => self.finish_fixed_variable(),
             ItemKind::PrivFuncDefinition => self.finish_priv_func_definition(),
@@ -454,6 +460,9 @@ impl Prep<'_> {
 
     /// CreateBlock (StdBlockObj.Init; StartBlock does nothing)
     pub fn create_block(&mut self, kind: BlockKind) {
+        if self.ext.is_some() {
+            return self.ext_create_block(kind);
+        }
         self.k.mark_terms_in_tt_coll();
         let mut b = Block::new(kind);
         let infer_const_nbr = self.k.tabs.infer_const_def.items.len() as i32;
@@ -471,6 +480,9 @@ impl Prep<'_> {
 
     /// KillPBlock (FinishBlock, StdBlockObj.Done)
     pub fn kill_block(&mut self) {
+        if self.ext.is_some() {
+            return self.ext_kill_block();
+        }
         assert!(self.blocks.len() >= 2, "MizAssert 2141");
         self.finish_block();
         let b = self.blocks.pop().unwrap();
@@ -633,6 +645,9 @@ impl Prep<'_> {
 
     /// ProcessSchemeLabel
     pub fn process_scheme_label(&mut self) {
+        if self.ext.is_some() {
+            return self.ext_process_scheme_label();
+        }
         assert!(self.block().kind == BlockKind::PublicScheme, "MizAssert 7007");
         let lab = self.cur_nr;
         self.block_mut().sch_lab = lab;
@@ -644,12 +659,18 @@ impl Prep<'_> {
 
     /// ProcessBlockPosition
     pub fn process_block_position(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let pos = self.k.cur_pos;
         self.block_mut().start_pos = pos;
     }
 
     /// ProcessBlockLabel: a proof takes its proposition from the list
     pub fn process_block_label(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let label = self.cur_nr;
         self.block_mut().label = label;
         let proof = self.block().kind == BlockKind::Proof;
@@ -671,6 +692,9 @@ impl Prep<'_> {
 
     /// FinishBlockThesis
     pub fn finish_block_thesis(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let f = self.last_formula.take().expect("nLastFormula is nil");
         let b = self.blocks.last_mut().unwrap();
         if let Some(th) = &b.thesis {
@@ -683,32 +707,50 @@ impl Prep<'_> {
 
     /// ProcessProposition
     pub fn process_proposition(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let p = self.last_proposition.as_mut().expect("nLastProposition is nil");
         self.k.collect_const_in_frm(&mut p.sentence);
     }
 
     /// ProcessFormula
     pub fn process_formula(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         self.k.collect_const_in_frm(self.last_formula.as_mut().unwrap());
     }
 
     /// ProcessTerm
     pub fn process_term(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         self.k.collect_const_in_trm(self.last_term.as_mut().unwrap());
     }
 
     /// ProcessType
     pub fn process_type(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         self.k.collect_const_in_typ(self.last_type.as_mut().unwrap());
     }
 
     /// ProcessTypeList
     pub fn process_type_list(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         self.k.collect_const_in_typ_list(self.last_type_list.as_mut().unwrap());
     }
 
     /// ProcessIterSteps
     pub fn process_iter_steps(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         for s in self.last_iter_steps.as_mut().unwrap() {
             self.k.collect_const_in_trm(&mut s.equated_trm);
         }
@@ -716,6 +758,9 @@ impl Prep<'_> {
 
     /// ProcessProperty
     pub fn process_property(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         if let Some(p) = &mut self.last_property {
             self.k.collect_const_in_typ(&mut p.object);
         }
@@ -724,6 +769,9 @@ impl Prep<'_> {
     /// ProcessRCluster, ProcessCCluster, ProcessFCluster (the cluster is
     /// put into nDefined when its Finish handler puts it into its list)
     pub fn process_cluster(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let upper = match &self.last_def_cluster {
             None => return,
             Some(DefCluster::R(c)) => &c.consequent.upper,
@@ -742,6 +790,9 @@ impl Prep<'_> {
 
     /// ProcessConstructor (the constructor is in Constr already)
     pub fn process_constructor(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let (kind, i) = self.last_constructor.expect("nLastConstructor is nil");
         self.block_mut().defined.push(Defined::Constr(kind, i));
         let c = &self.k.tabs.constr[kind.index()][i];
@@ -762,6 +813,9 @@ impl Prep<'_> {
 
     /// StdItemObj.ProcessLabel
     pub fn process_label(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let lab = self.cur_nr;
         self.block_mut().items.last_mut().expect("nCurrItm is nil").item_lab = lab;
         if lab != 0 {
@@ -772,6 +826,9 @@ impl Prep<'_> {
 
     /// FinishQuotableProposition
     pub fn finish_quotable_proposition(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let p = self.last_proposition.take().expect("nLastProposition is nil");
         let lab = self.item().item_lab;
         assert!(lab == p.lab_nr, "MizAssert 7005");
@@ -784,6 +841,9 @@ impl Prep<'_> {
 
     /// FinishUnquotableProposition
     pub fn finish_unquotable_proposition(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let p = self.last_proposition.take().expect("nLastProposition is nil");
         self.k.propositions.insert_unlabeled(p);
     }
@@ -801,12 +861,18 @@ impl Prep<'_> {
 
     /// FinishFixedVariable (also FinishConstantDefinition)
     pub fn finish_fixed_variable(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let t = self.last_type.take().expect("nLastType is nil");
         self.insert_constant_type(t);
     }
 
     /// StartReconsideredTerm, StartExemplifyingTerm
     pub fn start_reconsidered_term(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let t = self.last_type.as_ref().expect("nLastType is nil").clone();
         self.insert_constant_type(t);
     }
@@ -817,6 +883,9 @@ impl Prep<'_> {
 
     /// FinishReconsideredTerm, FinishExemplifyingTerm (ProcessConstantDef)
     pub fn finish_reconsidered_term(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let n = self.block().var_nbr as usize;
         self.k.fixed_var[n].def = self.last_term.take();
     }
@@ -838,6 +907,9 @@ impl Prep<'_> {
 
     /// StartIterEquality
     pub fn start_iter_equality(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
         let t = self.last_term.take();
         self.block_mut().left_side = t;
     }
@@ -857,6 +929,9 @@ impl Prep<'_> {
 
     /// FinishSchemePremise
     pub fn finish_scheme_premise(&mut self) {
+        if self.ext.is_some() {
+            return self.ext_finish_scheme_premise();
+        }
         let f = self.k.propositions.get_curr_prop().sentence.clone();
         if f.sort == IK_ERROR {
             self.block_mut().sch_err_occ = true;
@@ -867,6 +942,9 @@ impl Prep<'_> {
 
     /// FinishSchemeThesis
     pub fn finish_scheme_thesis(&mut self) {
+        if self.ext.is_some() {
+            return self.ext_finish_scheme_thesis();
+        }
         let f = self.k.propositions.get_curr_prop().sentence.clone();
         if f.sort == IK_ERROR {
             self.block_mut().sch_err_occ = true;

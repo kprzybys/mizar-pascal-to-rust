@@ -1131,7 +1131,7 @@ schemes name; unreachable, ProcessVocabularies always adds one) is RunError
 
 ### Sub-step 8: the driver
 
-`accom::accdriver` with `accom::mconsole` and `accom::accaccess`: the
+`accom::accdriver` with `accom::mconsole` (now `runtime::console`) and `accom::accaccess`: the
 programs makeenv (src/bin/makeenv.rs), accom and naccom (src/bin/accom.rs,
 src/bin/naccom.rs; naccom is accom with Localization). The start of librenv
 (MizFiles from $MIZFILES else the program's directory, CheckCompatibility
@@ -1195,7 +1195,7 @@ by side with the Pascal binaries on its cases, not by a golden):
 - D9: LoadFIL reads the time with Readln of a LongInt, so blank lines
   before it are skipped;
 - D5, E1, E3: the run-time errors halt from a panic hook
-  (`accdriver::install_panic_hook`): "OverflowError N" exit 97 ('Mizar
+  (`runtime::monitor::install_panic_hook`): "OverflowError N" exit 97 ('Mizar
   parameter overflow: N'), "MizAssert N" 98, "RunTimeError N" 99 (message as
   for a RunTimeError), and a panic naming "RunError N" (mobjects' list
   errors: gTrans.Value out of range 213 'Collection Index out of range',
@@ -1207,9 +1207,10 @@ by side with the Pascal binaries on its cases, not by a golden):
   (.eid, .erd, .epr, .dfs, .dfe, .dfx, .eth, .esh, when their directive is
   there) leave it with what its 16 KB buffer had flushed, also at a halt by
   StopOnError.
+- D6 (driver stage step 1, `runtime::monitor`): SIGINT, SIGQUIT and
+  SIGTERM halt as monitor.pas CatchSignal does (see "The run-time of the
+  stand-alone programs" below);
 Not reproduced (documented differences):
-- D6: SIGINT/SIGTERM (Pascal RunTimeError 1255 'User break', exit 99): the
-  Rust programs die from the signal;
 - D7: FileExam of an unreadable article or a directory says 'File not
   found' (Pascal 'Disk read error' and others);
 - D8: unwritable files (read-only directory, .log, output files,
@@ -1225,8 +1226,9 @@ Not reproduced (documented differences):
 - D12: mml.ini numbers are decimal (Pascal's Val also takes $8, 0x2);
 - E2: a requirement kind outside K G U M L R V in a .dre: Pascal carries
   the previous constructor number over, Rust takes the rank of the kind;
-- U2: GetFileTime is -1 for every non-regular file (FIFO, device); not
-  compared with FPC's FileAge;
+- U2 (fixed in driver stage step 1): GetFileTime and MFileExists take
+  anything but a directory, as FPC's FileAge and FileExists (a FIFO in
+  prel/ is opened, and blocks, as in Pascal);
 - U3: other signed/tab forms of a .voc priority beyond those checked
   (v1: decimal, sign, blank, tab, $hex, 0x, overflow);
 - U4: limits other than the constructor counts, ImpSgn and the notation
@@ -1249,3 +1251,162 @@ reference for the accommodator golden (work/harness/acc_golden.sh).
 Check: a build with them (work/newbuild15) on the full MML (makeenv +
 verifier, tests/mml/run_verifier.sh) against work/verifier_golden (all
 Pascal makeenv): 1522 articles, 50770 files, 0 differences; test.sh passes.
+
+## The run-time of the stand-alone programs (driver stage step 1)
+
+`runtime/` holds what every stand-alone program (makeenv, accom, naccom;
+next verifier, exporter, transfer) takes from base/: pcmizver
+(`version`), mtime (`mtime`: TimeMark, ReportTime in hundredths), the
+console and the log of mconsole/inlibr (`console`), GetOptions and
+GetTransfOptions (`options`), mizenv (`mizenv`: Article, GetArticleName,
+FileExam, EnvFileExam, MFileExists, GetFileTime), librenv's start
+(`librenv`: MizFiles, CheckCompatibility) and monitor/errhan's halts
+(`monitor`). The accommodator keeps its options (GetAccOptions,
+GetMEOptions), the .fil and the phase files in accom/accdriver.
+
+The start follows the Pascal order: librenv's initialization
+(`init_libr_env`, mml.ini) before monitor's (`init_ctrl`, the signal
+handlers), then the banner, the name, FileExam of the article,
+`init_exit_proc` (InitExitProc), `open_errors`. A program registers its
+Errors (`register_errors`), its CurPos when it keeps one itself
+(`set_cur_pos_fn`; else the global `set_cur_pos`) and its work at a halt
+(`set_at_halt`: accom writes the flushed part of the phase file).
+`halt(err, code)` is Halt with the exit procedure: code > 1 is reported by
+_Halt_ (ErrImm at CurPos and the message), code 0 with errors exits 1;
+`run_error`/`run_time_error` and the panic hook are RunError.
+
+Signals (CatchSignal, RunTimeError(1255)): the handler runs on the
+interrupted thread and ends the process there without allocating and
+without waiting for a lock: "line col 1255" appended to the .err text
+(written whole), "User break" on the console (written with write(2)),
+the log written, exit 99; with -s "Stopped on first error", an empty
+.err, exit 1 (as Pascal's ErrImm in the exit procedure hits
+StopOnError); before InitExitProc FPC's "Runtime error 99 at $..."
+(Rust prints address 0 and no backtrace), exit 99; before init_ctrl (the
+mml.ini read) the signal kills the process (exit 128+n), as in Pascal.
+What a lock held by the interrupted code guards (the log being appended
+to, the phase file being switched) is not written then. Checked with
+work/harness/acc_sig.sh (FIFOs block the programs at mml.ini, mml.vct, a
+private .voc, a prel .dno, the article; SIGINT/QUIT/TERM, -s, -q) against
+the Pascal binaries (work/acc_sig_pascal.txt): equal except the FPC
+address and backtrace of the article case.
+
+For the verifier, exporter and transfer ports: `options::Options::get`
+reproduces GetOptions with `else break`, .axm sets AxiomsAllowed;
+`runtime::empty_parameter_list` is mconsole's (Halt(2): exit 2 before
+InitExitProc; after it _Halt_(2) would add 'I/O error / File not found'
+and ErrImm 1002);
+`console::draw_verifier_exit` and `mtime::report_time` give "Time of
+mizaring"; ReportTime rounds the seconds without a carry (59.5 s gives
+" 0:60"), kept.
+
+## The verifier (driver stage step 2)
+
+`bin/verifier.rs` calls `verfinit::msm_verify_article`: kernel/verfinit.pas
+(InitVerifier, InitPass/FinishPass/FollowingPass, VerifierError,
+VerifierExitProc, MSMVerifyArticle) with the stages called as the Pascal
+bridges did (base/rsparser.pas ParseArticle/MSMArticle/Transfer,
+kernel/rsanalyzer.pas AnalyzeArticle, kernel/rschecker.pas CheckArticle):
+the same FileExam's (.dct .frm; .frx; .ere .atr .ecl, the empty .xml, .eno;
+.ere .atr .ecl), RunError(2) when a stage cannot read its input,
+RunError(101) when the parser cannot write, the errors reported in the
+order found with the display after each (PutError = VerifierError), and
+the crash callback (CurPos, then OverflowError/Mizassert/RunTimeError or
+RunError). The parser stages are called through
+`mizar_parser::ffi::{parse, parse_write, msm, transfer}` (the C wrappers
+mz_parse... stay for wsmparser and the Pascal exporter); the analyzer and
+the checker through the unchanged mz_analyze/mz_check with Rust
+`extern "C"` callbacks; `verfinit` reinstalls the monitor panic hook after
+them (mz_analyze_close and mz_check leave the default one).
+
+Run-time additions: `monitor::set_exit_proc` (an exit procedure run once
+before _Halt_ at any halt, run-time error or signal; the verifier's is
+VerifierExitProc: DisplayLine unless -s, PutError := WriteError, "Time of
+mizaring"), `monitor::set_stop_on_error` (StopOnError for a program whose
+Error is its own, so _Halt_'s ErrImm and the signal handler stop as
+errhan.Error would), `monitor::open_errors_or_halt` (errhan's OpenErrors:
+"Can't open errors file '...' for writing" and Halt(1) through the exit
+procedure), `console::set_fpc_buffering` and `flush_out`. FPC writes
+Output, when it is not a terminal, in blocks of TextRecBufSize = 256
+bytes and the rest at the end; a message on stderr (the "Rust panic: ..."
+of a non-numbered panic in the analyzer or the checker) therefore falls
+at a 256-byte boundary of the console (vrf_golden_opts a_c/
+mut_032_robbins5). The verifier emulates it (opt-in: makeenv/accom write
+through as before); every exit flushes it (monitor's finish, the
+unarmed RunError, the signal handler, the panic hook before an abort).
+The empty-argument crash of GetMizFileName/GetEnvironName prints FPC's
+"EAccessViolation" report (addresses 0, 5 frames) and exits 217.
+
+Deviations: in the signal handler VerifierExitProc's DisplayLine and the
+buffer flush are skipped when the interrupted code holds the console's
+lock; a non-numbered panic in the parser, MSM or transfer stage aborts
+(as with the bridges) after flushing the console.
+
+## The transfer (driver stage step 4)
+
+`transfer.rs` (bin/transfer) is transfer.dpr, prelhan's PRELTransfer and
+the impobjs objects it uses (ImpFormatsMarkingObj, ImpMultConstrObj,
+ImpNotationMarkingObj and the Imp*Obj of the other files) with
+inoutmml's ConstrCounterObj (`Counter`). The items are read with the
+existing readers (Kernel::in_*, formats::in_format, iocorrel::in_vocs)
+and written with OutVrfFile in MML mode; GetConstrNames, In_ConstrCounts,
+the .the and .sch loops are local copies (accom's are private).
+
+Shared change in iocorrel: `OutVrfFile.gtrans` (default None) is
+OutMMLFileObj.Transf with DoCtrans: `tr` reads gTrans[kind].Value(nr)
+(RunError 213 out of 0..14999). `out_pattern_with_format` now writes the
+constructor number through `tr` (Pascal's Out_PatternWithFormat does);
+without gtrans `tr` is the identity, so the accommodator's output is
+unchanged. SymbolTrans (DoStrans) stays in transfer.rs: the format is
+cloned with the translated numbers before formats::out_format.
+
+Deviations, not seen by the golden: the output of a file is built in
+memory and written at the end, so a panic while marking or writing leaves
+no file (Pascal flushes its buffer when full, leaving a partial file); an
+unset gTrans/SymbolTrans entry is 0 (in Pascal whatever the IntSequence
+holds; the goldens, missing_dco and the truncated cases included, agree). The
+crashes are imitated: an empty argument before the name prints FPC's
+EAccessViolation dump (RC 217), an output file that cannot be written
+"Segmentation fault" and the EInOutError dump (RC 217).
+
+Check: work/harness/transfer_golden.sh against work/transfer_golden:
+PART=edge 52 cases identical (the no_mizfiles case prints the program
+directory, so BIN must be as long as work/newbuild16/bin: the console
+dump is laid out by the message length); PART=chain (1525 articles,
+pueue) chain_prel.sums identical.
+
+## The exporter (driver stage step 3)
+
+`bin/exporter.rs` calls `verfinit::msm_export_article`: extunit's
+MSMExportArticle with the passes "- Parsing" (FileExam .prf, the
+verifier's parse_article), "- MSM" (msm_article, transfer(true)),
+"- Signature" (rsanalyzer's AnalyzeExportArticle: Analyze(false) with
+AxiomsAllowed set after the parser, FileExam .vcl when gFormatsBase <
+gFormatsColl.Count, mz_analyze_export with FileExam .cho/.sgl and
+RunError(2) on failure, FileExam .sgl of ReadSignatureList) and, with no
+errors, "- Theorems". The start is `init_program(.., exporter)`: no
+EmptyParameterList, FileExam of the article before DrawArticleName, no
+exit procedure, PutError = WriteError (errors are not displayed); the
+EAccessViolation dump has 4 frames (the verifier's 5).
+
+"- Theorems" is `ffi::export_prep` (as mz_check: own kernel, panic hook,
+errors and displays through the callbacks): ReadSignatureList,
+ExtPBlockObj.InitPrepData (`Kernel::ext_init_prep_data`) and Prepare with
+e_prep's objects (`e_prep::prepare_ext`). The preparator gained
+`Prep::new`, a field `ext: Option<ExtPrep>` and the call of
+FinishTheoremBody after the quotable proposition of a theorem and a
+definitional theorem; with `ext` set, the StdBlockObj/MizPBlockObj
+handlers of stdprep.rs/mizprep.rs return at once (PrepBlockObj's do
+nothing) and CreateItem, FinishLastItem, CreateBlock, KillPBlock,
+ProcessSchemeLabel, FinishSchemePremise/Thesis go to e_prep.rs (gTheorem,
+gScheme, SchTypes, SchProps). `e_prep::save_theorems_and_schemes` writes
+.the/.sch: OutSgn with Constr of the preparator's kernel against the
+analyzer's ConstrBase, Transf the identity, FixedVar idents 0.
+
+Check: the exporter on 148 articles (work/harness/chk_sample_step3.txt
+from work/ana_inputs, tests/exporter/run_mml.sh) identical to
+work/exp_golden_full (files, console, counts); work/harness/exp_opts.sh
+diff -r against work/exp_golden_opts empty. The RC 98 mutants' truncated
+.xml and the mf_* message boxes depend on the length of MIZFILES, so run
+exp_opts.sh as it is (MIZFILES under mizar-pascal-to-rust), not via the
+mizar-refactor symlink.

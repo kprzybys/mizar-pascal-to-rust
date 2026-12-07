@@ -15,6 +15,7 @@ pub mod builtin;
 pub mod checker;
 pub mod correl;
 pub mod driver;
+pub mod e_prep;
 pub mod ellipses;
 pub mod generato;
 pub mod justhan;
@@ -37,11 +38,14 @@ pub mod prechecker;
 pub mod prepobj;
 pub mod propcoll;
 pub mod roundcl;
+pub mod runtime;
 pub mod schemes;
 pub mod schemhan;
 pub mod stdprep;
+pub mod transfer;
 pub mod unifier;
 pub mod xmldict;
+pub mod verfinit;
 
 use correl::{
     empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, FuncDef, LexemAndListList, LocPredDef, Pattern,
