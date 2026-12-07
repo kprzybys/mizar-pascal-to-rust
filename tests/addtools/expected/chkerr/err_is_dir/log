@@ -1,0 +1,8 @@
+== step 1: ["chkerr", "a"]
+-- stdout (0 bytes)
+-- stderr (102 bytes)
+An unhandled exception occurred at $000000000040120C:
+EInOutError: Access denied
+  $000000000040120C
+
+-- rc 217

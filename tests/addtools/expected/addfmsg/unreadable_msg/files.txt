@@ -1,0 +1,9 @@
+before
+  a.err a7c6882a45dbaefd37c17f1da98fee82c0ba4fa5d79908d624741725ff887328 6
+  a.miz 093350bd7f00efef232ce233e88e80bcf53908d541c5f3daf54ab96e26b68715 540
+  x.msg unreadable-mode-0 60
+step 1
+final
+  a.err a7c6882a45dbaefd37c17f1da98fee82c0ba4fa5d79908d624741725ff887328 6
+  a.miz 093350bd7f00efef232ce233e88e80bcf53908d541c5f3daf54ab96e26b68715 540
+  x.msg unreadable-mode-0 60

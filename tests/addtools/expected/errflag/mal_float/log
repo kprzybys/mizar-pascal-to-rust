@@ -1,0 +1,8 @@
+== step 1: ["errflag", "a"]
+-- stdout (0 bytes)
+-- stderr (102 bytes)
+An unhandled exception occurred at $0000000000401356:
+EInOutError: Invalid input
+  $0000000000401356
+
+-- rc 217

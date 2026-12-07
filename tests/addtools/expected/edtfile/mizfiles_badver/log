@@ -1,0 +1,7 @@
+== step 1: ["edtfile", "a"]
+-- stdout (134 bytes)
+
+**** Mizar System ver. 8.2.1 is incompatible with the MML version imported (8.1.15)  ****
+**** Please check $CASE/mf/mml.ini ****
+-- stderr (0 bytes)
+-- rc 1

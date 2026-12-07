@@ -1,0 +1,11 @@
+== step 1: ["prune"]
+-- stdout (168 bytes)
+Pruner,  Version 2.0  Copyright (c) 1990-2025 Association of Mizar Users
+Syntax:  prune ArticleName [-[lc]]
+
+Options:
+   -l  Remove empty lines
+   -c  Remove comments
+
+-- stderr (0 bytes)
+-- rc 2

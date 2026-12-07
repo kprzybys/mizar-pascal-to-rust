@@ -1,0 +1,8 @@
+== step 1: ["remflags"]
+-- stdout (136 bytes)
+Remove Error Flags, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Syntax:  remflags  articlename
+
+-- stderr (0 bytes)
+-- rc 1

@@ -1,0 +1,4 @@
+== step 1: ["addfmsg", "a", "$MIZFILES/mizar"]
+-- stdout (0 bytes)
+-- stderr (0 bytes)
+-- rc 0

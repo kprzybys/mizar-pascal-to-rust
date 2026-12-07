@@ -1,0 +1,6 @@
+== step 1: ["prune", "a", "-xlcx"]
+-- stdout (88 bytes)
+Pruner,  Version 2.0  Copyright (c) 1990-2025 Association of Mizar Users
+a.miz => a.$-$
+-- stderr (0 bytes)
+-- rc 0

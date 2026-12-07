@@ -38,11 +38,14 @@ LIBDPR = $(wildcard $(MIZSRC)/libtools/*.dpr)
 
 USRDPR = $(wildcard $(MIZSRC)/usrtools/*.dpr)
 
-ADD_EXE = $(basename $(ADDDPR))
 BASE_EXE = $(basename $(BASEDPR))
 # Programs built from Rust (rust/mizar-kernel/src/bin) instead of their
 # kernel/*.dpr; the Pascal sources stay as the reference for the tests.
 RUST_EXE = makeenv accom naccom verifier exporter transfer
+# The same for addtools/*.dpr (rust/mizar-tools/src/bin)
+RUST_TOOLS = errflag addfmsg remflags chkerr edtfile prune
+
+ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS)),$(basename $(ADDDPR)))
 
 KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
 LIB_EXE = $(basename $(LIBDPR))
@@ -55,7 +58,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean

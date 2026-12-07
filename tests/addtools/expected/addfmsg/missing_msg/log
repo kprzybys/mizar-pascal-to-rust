@@ -1,0 +1,5 @@
+== step 1: ["addfmsg", "a", "nosuch"]
+-- stdout (23 bytes)
+Can't open nosuch.msg
+-- stderr (0 bytes)
+-- rc 1

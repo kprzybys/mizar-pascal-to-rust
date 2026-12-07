@@ -1,0 +1,9 @@
+== step 1: ["remflags", ""]
+-- stdout (0 bytes)
+-- stderr (130 bytes)
+An unhandled exception occurred at $00000000004254BA:
+EAccessViolation: Access violation
+  $00000000004254BA
+  $000000000040113F
+
+-- rc 217

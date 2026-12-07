@@ -1,0 +1,7 @@
+== step 1: ["edtfile", "a"]
+-- stdout (135 bytes)
+
+**** File not found                                                                     ****
+**** Can't open ' $BIN/mml.ini ' ****
+-- stderr (0 bytes)
+-- rc 1

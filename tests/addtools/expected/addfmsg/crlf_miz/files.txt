@@ -1,0 +1,8 @@
+before
+  a.err a7c6882a45dbaefd37c17f1da98fee82c0ba4fa5d79908d624741725ff887328 6
+  a.miz 58055bdcc73787eb88c78d36f0b4939e9c5dc1c3ad17e25cc85a6833cf1a0cab 6
+step 1
+~ a.miz d6ed47d7e5dbac914bd8d7862be65becd4fac8ca7e4e82a1d7c1a135ea232af5 32
+final
+  a.err a7c6882a45dbaefd37c17f1da98fee82c0ba4fa5d79908d624741725ff887328 6
+  a.miz d6ed47d7e5dbac914bd8d7862be65becd4fac8ca7e4e82a1d7c1a135ea232af5 32

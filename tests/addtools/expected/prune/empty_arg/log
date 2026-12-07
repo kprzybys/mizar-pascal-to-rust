@@ -1,0 +1,10 @@
+== step 1: ["prune", ""]
+-- stdout (73 bytes)
+Pruner,  Version 2.0  Copyright (c) 1990-2025 Association of Mizar Users
+-- stderr (130 bytes)
+An unhandled exception occurred at $0000000000425CAA:
+EAccessViolation: Access violation
+  $0000000000425CAA
+  $0000000000401240
+
+-- rc 217

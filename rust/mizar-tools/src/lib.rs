@@ -1,0 +1,19 @@
+//! The addtools of the Mizar system in Rust: errflag, addfmsg, remflags,
+//! chkerr (step R2.1 of work/rest_plan.md), edtfile and prune with the
+//! editor of libtools/edt_han.pas (step R2.2). One binary per tool in
+//! src/bin; the run-time pieces they share live here:
+//! - `fpc`     the Free Pascal text files as these programs use them
+//!   (reset/rewrite/append, read of integers, strings and chars, eof,
+//!   eoln, seekeof, readln, buffered writes), IOResult/InOutRes and the
+//!   unhandled-exception report of a run-time error (RC 217)
+//! - `names`   ParamStr, GetFileExtName, GetMizFileName, FileExam with
+//!   DrawIOResult (the article names as bytes)
+//! - `edt_han` EditFile, the editor of edtfile
+//!
+//! The console, the version strings, librenv and the exit procedure come
+//! from `mizar_kernel::runtime`. Behaviour (bugs and crashes included) is
+//! the Pascal one; see PORTING_NOTES.md and PASCAL_QUIRKS.md.
+
+pub mod edt_han;
+pub mod fpc;
+pub mod names;

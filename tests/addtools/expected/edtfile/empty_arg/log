@@ -1,0 +1,14 @@
+== step 1: ["edtfile", ""]
+-- stdout (122 bytes)
+Editor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Segmentation fault ****
+-- stderr (150 bytes)
+An unhandled exception occurred at $000000000042F9CA:
+EAccessViolation: Access violation
+  $000000000042F9CA
+  $000000000042FB06
+  $000000000040B24A
+
+-- rc 217

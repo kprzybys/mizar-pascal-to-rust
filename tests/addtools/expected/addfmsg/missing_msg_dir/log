@@ -1,0 +1,5 @@
+== step 1: ["addfmsg", "a", "nodir/mizar"]
+-- stdout (28 bytes)
+Can't open nodir/mizar.msg
+-- stderr (0 bytes)
+-- rc 1

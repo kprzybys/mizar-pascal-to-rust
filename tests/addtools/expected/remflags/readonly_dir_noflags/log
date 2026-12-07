@@ -1,0 +1,8 @@
+== step 1: ["remflags", "a.miz"]
+-- stdout (0 bytes)
+-- stderr (102 bytes)
+An unhandled exception occurred at $000000000040127F:
+EInOutError: Access denied
+  $000000000040127F
+
+-- rc 217

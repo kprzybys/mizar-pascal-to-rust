@@ -1,0 +1,9 @@
+== step 1: ["addfmsg", "", "$MIZFILES/mizar"]
+-- stdout (0 bytes)
+-- stderr (130 bytes)
+An unhandled exception occurred at $0000000000425C5A:
+EAccessViolation: Access violation
+  $0000000000425C5A
+  $00000000004013CA
+
+-- rc 217

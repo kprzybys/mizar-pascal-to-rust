@@ -1,0 +1,5 @@
+before
+  a.err unreadable-mode-0 6
+step 1
+final
+  a.err unreadable-mode-0 6

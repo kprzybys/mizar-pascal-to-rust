@@ -1,0 +1,8 @@
+== step 1: ["prune", "a"]
+-- stdout (139 bytes)
+Pruner,  Version 2.0  Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found       ****
+**** Can't open ' a.miz ' ****
+-- stderr (0 bytes)
+-- rc 1

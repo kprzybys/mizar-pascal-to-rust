@@ -1,0 +1,5 @@
+before
+  a.err 7912bbd532d0d7d97f9504ec320a128f05f34cd8e9ec000df4a568bfd2d7c656 3
+step 1
+final
+  a.err 7912bbd532d0d7d97f9504ec320a128f05f34cd8e9ec000df4a568bfd2d7c656 3
