@@ -378,3 +378,23 @@ Observed on the main build (work/newbuild16) by tests/verifier/run_opts.sh; to r
 - SIGINT/SIGTERM/SIGQUIT — "User break", 1255 in the .err, exit 99 (verifier and exporter).
 - Exporter: e_prep's FinishTheoremBody is called by prephan's Parse_Theorem/Parse_DefinitionalTheorem (no-op elsewhere); a canceled theorem gets nDefConstr.Kind := ikError with Nr left from the last definitional theorem; FixedVar idents of .the/.sch are the Pascal side's (never set: the analyzer runs in Rust).
 - FPC `Output` buffering — with stdout not a terminal, the console text goes out in 256-byte blocks (TextRecBufSize) and the rest at exit, so a message written straight to stderr (e.g. a Rust panic from the bridged stages) lands at the last 256-byte boundary of stdout in a merged 2>&1 log (seen in mut_032_robbins5 under -a -c). The Rust verifier reproduces it (console::set_fpc_buffering, opt-in, only when !isatty(1)).
+
+## Addtools: errflag, addfmsg, remflags, chkerr, edtfile (edt_han), prune
+
+Details: rust/mizar-tools/PORTING_NOTES.md; interface and golden: tests/addtools/INTERFACE.md, work/addtools_golden (step R2 of work/rest_plan.md). All reproduced by the Rust tools (rust/mizar-tools).
+
+Reproduced:
+- `GetMizFileName` — an empty argument reads ParamStr(i)[1] of an empty string: access violation, RC 217 (crash); `prune a ''` crashes the same way on Options[1].
+- `prune` — a line of spaces only, or (with `-c`) a comment-only line, makes `while Line[length(Line)] = ' '` read Line[0]: access violation, RC 217, empty `.$-$` (5 MML articles) (crash). Only spaces are trimmed, not tabs; trailing empty lines are dropped even without `-l`.
+- `errflag` — line numbers count the existing `::>` lines, which are dropped on output, so running it twice on one `.err` shifts the flags (silent wrong output).
+- `errflag` — `readln` of three integers reads across line ends: an `.err` line `1 2` takes the next line's first number as its code (silent wrong output); a non-numeric field is EInOutError "Invalid input", RC 217 (crash).
+- `errflag` — a number is read as Int64 and truncated to 32 bits (`99999999999` becomes line 1215752191, no error) (silent wrong output); a negative column distance writes one blank (`write(' ':w)` writes max(w,1)).
+- `errflag` — more than 5000 errors: Error[5000].Code := 499 is set after the sort.
+- `errflag`/`remflags`/`prune` — the target (`.$$$`, `.$-$`) is always rewritten, so a read-only directory gives EInOutError "Access denied", RC 217, even with nothing to do (crash).
+- `addfmsg` — a code absent from the .msg file gives `::> N:   ???`, an empty message `::> N:   ?`; up to 3000 errors are read, codes outside 1..9999 are ignored.
+- `edt_han` — `L n` writes n-1 empty lines to stdout, not to the target (silent wrong output).
+- `edt_han` — any bad instruction halts at once with `Bug Instruction: N`, RC 1; the first source line is read before the target is rewritten, so an empty source leaves no `.$-$`, a later stop leaves only whole 0x3001-byte buffers.
+- `edt_han` — a buffer name defined twice keeps the first definition; `d` strips leading spaces of the name, `b` does not.
+- `edtfile` — needs MIZFILES/mml.ini (librenv) though it reads no library file; a read-only directory gives `**** Segmentation fault ****` (InitExitProc) plus the EInOutError dump, RC 217 (crash).
+- Unflushed output — FPC writes text files only in whole buffers before close, so a halt or crash leaves the target truncated to a multiple of the buffer size (errflag/remflags 0x6001, prune 0x6000, addfmsg 0x4001, edt_han 0x3001).
+- Line ends and ^Z (analysed on the golden ctrlz/cr/crlf cases): `readln` and reading a string end a line at LF, CR or CRLF (one line end); output is always LF and a missing final newline is added. ^Z (#26) is ordinary data (CtrlZMarksEOF is false on Linux) for `eof`, `eoln` and reads, so it stays in the text, but `SeekEof` skips it like a blank (its `#26` case arm is empty when CtrlZMarksEOF is false): an .err of `^Z` alone is empty for chkerr (RC 0), and `^Z` lines are skipped by the error loops; reading an integer skips every char <= ' ' (^Z, NUL, line ends).

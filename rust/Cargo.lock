@@ -34,3 +34,10 @@ dependencies = [
 [[package]]
 name = "mizar-scanner"
 version = "0.1.0"
+
+[[package]]
+name = "mizar-tools"
+version = "0.1.0"
+dependencies = [
+ "mizar-kernel",
+]

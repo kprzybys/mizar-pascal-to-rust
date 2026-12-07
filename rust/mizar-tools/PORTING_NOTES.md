@@ -1,0 +1,48 @@
+# Addtools port: notes (step R2 of work/rest_plan.md)
+
+The Rust errflag, addfmsg, remflags, chkerr (R2.1), edtfile and prune with
+edt_han as the library module `edt_han` (R2.2). Literal ports of
+addtools/*.dpr and libtools/edt_han.pas; the Pascal sources stay as the
+reference. Not ported (dropped from the plan): msplit, commextr, createvd,
+mglue. Built by the Makefile (`RUST_TOOLS`, copied by `rust_bin`; excluded
+from the Pascal `ADD_EXE`).
+
+## Layout
+
+- `src/fpc.rs` — the FPC 3.2.2 text-file semantics the tools depend on:
+  global InOutRes and `{$I+}` checks (`iocheck`), errno -> InOutRes mapping,
+  EInOutError / EAccessViolation dumps on stderr (addresses printed as
+  zeros, masked by compare.py; the frame count is given per call site so
+  the dump's byte count matches), RC 217; `Val` (Int64, then truncated to
+  Integer); reads (`readln`, string, integer, `eof`, `eoln`, `seekeof`)
+  and buffered writes (whole buffers only before `close`).
+- `src/names.rs` — GetFileExtName, GetMizFileName, FileExam/DrawIOResult
+  and the FPC Unix file-name functions (ExtractFileExt, ChangeFileExt,
+  ExtractFileName; '/' and '\' are separators, a leading dot is not an
+  extension).
+- `src/edt_han.rs` — EditFile with its buffer collection (sorted map, the
+  first definition of a name wins).
+- `src/bin/*.rs` — one bin per tool.
+- `mizar-kernel` runtime is reused: console (DrawMizarScreen,
+  DrawMessage; new `draw_message_bytes` for non-UTF-8 names), monitor
+  (halt, InitExitProc for edtfile's "Segmentation fault" box, init_ctrl),
+  librenv (edtfile's mml.ini check), version (Copyright for prune).
+
+## Behaviour to keep (all reproduced; list in PASCAL_QUIRKS.md, "Addtools")
+
+- Crashes are reproduced, not fixed: empty argument, prune's Line[0],
+  read-only directories, non-numeric .err, and the truncated targets they
+  leave (whole buffers only).
+- `SeekEof` skips ^Z (#26) as a blank even though CtrlZMarksEOF is false
+  on Linux; everything else treats ^Z as data.
+- Integers: Int64 Val truncated to 32 bits, with `$`/`x`/`0x`/`%`/`&`
+  prefixes; a bad number is InOutRes 106.
+
+## Tests
+
+- `BIN=work/r2bin tests/addtools/check.sh` — the 449 fast cases (0 diffs).
+- `BIN=work/r2bin PUEUE_GROUP=r2tools OUT=work/addtools_r2 tests/addtools/check.sh full`
+  — all 2831 cases against work/addtools_golden (0 diffs, 8810 files).
+- work/r2bin = work/oracle/newbuild17/bin with the six Rust tools copied in.
+- Unit tests in fpc.rs (Val, line ends, integers, ^Z in SeekEof, Copy/Pos)
+  and names.rs (extensions).

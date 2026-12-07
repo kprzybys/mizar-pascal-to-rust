@@ -248,6 +248,22 @@ pub fn draw_message(msg1: &str, msg2: &str) {
     out(&message_text(msg1, msg2));
 }
 
+/// DrawMessage for byte strings (file names that need not be UTF-8)
+pub fn draw_message_bytes(msg1: &[u8], msg2: &[u8]) {
+    let lh = msg1.len().max(msg2.len());
+    let mut s = format!("{NOISE}\n**** ").into_bytes();
+    s.extend_from_slice(msg1);
+    s.extend(std::iter::repeat_n(b' ', lh - msg1.len()));
+    s.extend_from_slice(b" ****\n");
+    if !msg2.is_empty() {
+        s.extend_from_slice(b"**** ");
+        s.extend_from_slice(msg2);
+        s.extend(std::iter::repeat_n(b' ', lh - msg2.len()));
+        s.extend_from_slice(b" ****\n");
+    }
+    out_bytes(&s);
+}
+
 /// BugInProcessor
 pub fn bug_in_processor() {
     draw_message("Internal Error", "");
