@@ -399,10 +399,17 @@ Reproduced:
 - Unflushed output — FPC writes text files only in whole buffers before close, so a halt or crash leaves the target truncated to a multiple of the buffer size (errflag/remflags 0x6001, prune 0x6000, addfmsg 0x4001, edt_han 0x3001).
 - Line ends and ^Z (analysed on the golden ctrlz/cr/crlf cases): `readln` and reading a string end a line at LF, CR or CRLF (one line end); output is always LF and a missing final newline is added. ^Z (#26) is ordinary data (CtrlZMarksEOF is false on Linux) for `eof`, `eoln` and reads, so it stays in the text, but `SeekEof` skips it like a blank (its `#26` case arm is empty when CtrlZMarksEOF is false): an .err of `^Z` alone is empty for chkerr (RC 0), and `^Z` lines are skipped by the error loops; reading an integer skips every char <= ' ' (^Z, NUL, line ends).
 
-## Review tools: relprem, chkrprem (relpprep)
+## Review tools: relprem, chkrprem (relpprep), relinfer (inf_prep), reliters (itr_prep)
 
-Details: rust/mizar-kernel/PORTING_NOTES.md ("relprem and chkrprem"); interface and golden: tests/review/INTERFACE.md, work/rev_golden_opts (step R1.2 of work/rest_plan.md). All reproduced by the Rust tools (rust/mizar-kernel/src/bin/relprem.rs, chkrprem.rs).
+Details: rust/mizar-kernel/PORTING_NOTES.md ("relprem and chkrprem", "relinfer and reliters"); interface and golden: tests/review/INTERFACE.md, work/rev_golden_opts (steps R1.2, R1.3 of work/rest_plan.md). All reproduced by the Rust tools (rust/mizar-kernel/src/bin/relprem.rs, chkrprem.rs, relinfer.rs, reliters.rs).
 
 Reproduced:
 - `chkrprem` — FindRelPrem never checks the full inference, so an unjustified `by` gets no error 4 (relprem reports it): e.g. golden `edge.no_dfx` (relprem: three `4`, chkrprem: none), `mut_070_real_1` (silent wrong output).
 - `relprem`/`chkrprem` — RelPremPItemObj.Justify checks only `by`: scheme (`from`) inferences are not checked at all and show no progress line, so a wrong scheme justification gives no error.
+- `relinfer` — SimpleJustInferObj.Justify replaces ChInferObj.Justify: no inference is checked itself (ChkInference is nil), so a wrong `by`/`from` gives no error 4 etc. (golden `edge.no_dfx`: relprem three `4`, relinfer none); pragmas ($V-) are ignored (silent wrong output).
+- `relinfer` — library references are collected again for every expansion, so error 190/192 appears only at inferences that get expanded, once per expansion: golden `edge.no_eth` has `303 29 190` and `348 32 190` twice and lacks most of relprem's 190 lines.
+- `relinfer` — DisplayLine is called without setting CurPos, so the progress counter shows the line of the previous position, not of the inference.
+- `relinfer` — the link is expanded also for `then ... from` (only the non-linked loop skips schemes); GetLabeled is evaluated before the scheme test.
+- `reliters` — FinishSimpleJustification is empty: simple justifications are never checked (so no 190 with a missing .eth, no error 4 anywhere); in an iterative equality only pairs of subsequent steps are checked, the last step never alone; the checker's errors are not reported (silent wrong output).
+- `reliters` — a `from` step of an iterative equality becomes `by` (nInferSort := ikInfBy) and is checked with the scheme premises as references; the step's references keep the copies of the next step's ones.
+- `reliters` — gIrrStepFound has no effect: reliters.dpr sets gFullChecking, so Justify always calls the inherited one.

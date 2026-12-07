@@ -1492,3 +1492,42 @@ LIB_EXE/USR_EXE).
 - ChErrNr: a fresh vector per InferenceChecker call (the Pascal DeleteAll
   before each call; the first call of RelevantPremises follows the
   ChErrNr.Init of ChInferObj.Justify).
+
+## relinfer and reliters (step R1.3 of work/rest_plan.md)
+
+`src/inf_prep.rs` is inf_prep.pas (relinfer), `src/itr_prep.rs` is
+itr_prep.pas (reliters); the programs are `src/bin/relinfer.rs` and
+`src/bin/reliters.rs`, in RUST_REVIEW of the Makefile.
+
+- relinfer (`RelInfer`): InfPItemObj.Justify calls
+  SimpleJustInferObj.Justify instead of ChInferObj.Justify, for every
+  inference sort: DisplayLine without setting CurPos, no pragma intervals,
+  no SchemeInfer, the inference itself never checked (ChkInference is nil:
+  `chk_inference` is unreachable). Then the inference is kept in the
+  current proposition (nSimpleJustif), as MizPItemObj.Justify.
+  - Linked (gCheckLinkedRefs): when the previous proposition has an
+    nSimpleJustif lInf and refs + |lInf| (+1 if lInf is linked) < MaxPremNbr:
+    thesis, lInf's link (GetNthPrevQuotable(2)), own references, lInf's
+    references; success = Error(nPos, 605). Also for `then ... from`.
+  - Non-linked (gCheckNonLinkedRefs): each private reference i whose
+    labeled proposition has an nSimpleJustif (GetLabeled is evaluated
+    first; `from` inferences skipped) and with llPremNbr + |lInf| <=
+    MaxPremNbr: thesis, own link, own references except i (CollectRef1, so
+    library references are collected again with their 190/192 errors),
+    lInf's link (FirstQuotableBefore(label)), lInf's references; success =
+    Error(RefPos of i, 604).
+  - CheckIt: nothing when InferOK is false; one InferenceChecker call,
+    only its error count is used.
+- reliters (`RelIters`, gFullChecking true): ChkInference is IterEqChecker
+  (no checker error: Error(CurPos, 746), gIrrStepFound; checker errors not
+  reported). FinishSimpleJustification does nothing (simple
+  justifications are never checked; nLastInference is overwritten by the
+  next Parse_Inference). Justify only resets gIrrStepFound, and with
+  gFullChecking always calls the inherited Justify. FinishIterEquality:
+  for i = 0..Count-2 step i gets copies of step i+1's references
+  appended (CopyItems), sort ikInfBy (a `from` step is checked as `by`),
+  the unquotable proposition `lLeft = Right(i+1)` at step i's position,
+  Justify if refs + 1 (+1 linked) <= MaxPremNbr; lLeft := step i's term.
+  The last step is never justified alone; the result proposition as in
+  MizPItemObj.FinishIterEquality. One step only would read uninitialized
+  locals in Pascal (an assert in Rust; the parser always gives >= 2).

@@ -46,7 +46,7 @@ RUST_EXE = makeenv accom naccom verifier exporter transfer
 RUST_TOOLS = errflag addfmsg remflags chkerr edtfile prune
 # The review tools (libtools/*.dpr, usrtools/*.dpr) built from Rust
 # (rust/mizar-kernel/src/bin: they need the kernel's preparator)
-RUST_REVIEW = relprem chkrprem
+RUST_REVIEW = relprem chkrprem relinfer reliters
 
 ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS)),$(basename $(ADDDPR)))
 
