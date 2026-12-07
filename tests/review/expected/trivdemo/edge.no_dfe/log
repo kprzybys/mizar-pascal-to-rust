@@ -1,0 +1,13 @@
+== setup: rm -f xboole_0.dfe rc 0
+== step 1: ["trivdemo", "-q", "xboole_0"]
+-- stdout (168 bytes)
+Trivial Proofs Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: xboole_0.miz
+
+Parser  
+MSM     
+Analyser
+Proofs  
+-- stderr (0 bytes)
+-- rc 0

@@ -212,6 +212,13 @@ pub struct Analyzer {
 }
 
 impl Analyzer {
+    /// DisplayLine(CurPos.Line, ErrorNbr) after an item (shown only by a
+    /// program that sets the front end's progress, see errhan::progress)
+    #[inline]
+    pub(crate) fn display_line(&mut self) {
+        mizar_parser::errhan::progress(self.k.cur_pos.line, self.k.err.error_nbr);
+    }
+
     pub fn new(k: Kernel, rep: OutVrfFile, verifying: bool, axioms_allowed: bool) -> Analyzer {
         Analyzer {
             k,
@@ -1079,6 +1086,7 @@ impl Analyzer {
                 IK_BLC_PER_CASES | IK_BLC_CASE | IK_BLC_SUPPOSE => return,
                 _ => self.statement(),
             }
+            self.display_line();
         }
     }
 
@@ -1244,6 +1252,7 @@ impl Analyzer {
                 }
                 k => panic!("RunTimeError 2641: PerCasesReasoning of kind {k}"),
             }
+            self.display_line();
             self.reasoning();
             if self.k.cur_kind() == IK_BLC_PER_CASES {
                 self.per_cases_reasoning();
@@ -1494,6 +1503,7 @@ impl Analyzer {
                 IK_BLC_PER_CASES | IK_BLC_CASE | IK_BLC_SUPPOSE => return,
                 _ => self.statement(),
             }
+            self.display_line();
         }
     }
 
@@ -2127,6 +2137,7 @@ impl Analyzer {
                 _ => self.statement(),
             }
             self.rep.o.out_new_line();
+            self.display_line();
         }
         self.k.infile = None;
         self.rep.o.el_end(EL_ARTICLE);

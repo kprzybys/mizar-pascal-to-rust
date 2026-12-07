@@ -2753,6 +2753,7 @@ impl Analyzer {
                 }
                 _ => self.statement(),
             }
+            self.display_line();
         }
         let pos = self.k.in_pos();
         self.k.in_word();
@@ -3355,6 +3356,7 @@ impl Analyzer {
                 }
                 _ => self.statement(),
             }
+            self.display_line();
         }
         let pos = self.k.in_pos();
         self.k.in_word();
@@ -3431,6 +3433,7 @@ impl Analyzer {
                 }
                 _ => self.statement(),
             }
+            self.display_line();
             if let Some(nk) = nk {
                 let i = nk.index();
                 let n = (self.k.notat[i].len() + self.k.notat_ext[i].len()) as i32;

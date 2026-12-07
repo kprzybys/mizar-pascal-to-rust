@@ -8,7 +8,8 @@
 #   pueue            one task per article in the shared pueue queue, labelled
 #                    LABEL; at most PUEUE_WINDOW (default 6) of them queued
 #                    or running at a time; finished ones are removed
-#                    (PUEUE_GROUP: the pueue group, default: pueue's default)
+#                    (PUEUE_GROUP: the pueue group, default: pueue's default;
+#                    NICE: run each task under nice -n NICE)
 # Exit status 1 if any task failed (the command itself, not the article).
 set -eu
 
@@ -71,7 +72,7 @@ for k in sys.argv[1:]:
         [ "${#ids[@]}" -ge "$WINDOW" ] && sleep 2
       done
       # pueue runs the task through a shell: quote every word
-      ids+=("$(pueue add -p ${PUEUE_GROUP:+-g "$PUEUE_GROUP"} -l "$LABEL" -- "$(printf '%q ' "$@" "$a")" < /dev/null)")
+      ids+=("$(pueue add -p ${PUEUE_GROUP:+-g "$PUEUE_GROUP"} -l "$LABEL" -- "$(printf '%q ' ${NICE:+nice -n "$NICE"} "$@" "$a")" < /dev/null)")
       total=$((total + 1))
     done < "$LIST"
     while [ "${#ids[@]}" -gt 0 ]; do

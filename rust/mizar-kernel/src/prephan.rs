@@ -14,7 +14,7 @@ use crate::inout::{xml_assert, MizXInStream};
 use crate::iocorrel::{get_pos_attrs, in_end_pos, in_inference, in_nat_func, unexpected_elem};
 use crate::justhan::{Inference, IterStep};
 use crate::lexicon::IK_ERROR;
-use crate::mizprep::Checker;
+use crate::mizprep::PrepHooks;
 use crate::prepobj::{Block, BlockKind, ItemKind};
 use crate::propcoll::{PrepPropos, PropositionKind};
 use crate::xmldict::*;
@@ -27,11 +27,11 @@ pub enum DefCluster {
     F(FCluster),
 }
 
-/// MPrepParser with gPrBlockPtr, InFile.Current and the checker the
-/// preparator calls (ChkInference)
-pub struct Prep<'a> {
+/// MPrepParser with gPrBlockPtr, InFile.Current and the hooks of the
+/// program (ChkInference and the virtual methods it overrides: PrepHooks)
+pub struct Prep<'a, C: PrepHooks> {
     pub k: &'a mut Kernel,
-    pub chk: &'a mut dyn Checker,
+    pub chk: &'a mut C,
     /// nSrc
     pub src: MizXInStream,
     /// gPrBlockPtr with its Previous blocks
@@ -138,13 +138,13 @@ fn opt_nr(s: &MizXInStream, at: &[u8]) -> i32 {
 
 /// Prepare: the article's .xml (`xml`) is read and prepared with the
 /// main block (created before, in InitProcessing, here) on the stack
-pub fn prepare(k: &mut Kernel, chk: &mut dyn Checker, xml: Vec<u8>) {
+pub fn prepare<C: PrepHooks>(k: &mut Kernel, chk: &mut C, xml: Vec<u8>) {
     Prep::new(k, chk, MizXInStream::open_vrf(xml)).parse_main();
 }
 
-impl<'a> Prep<'a> {
+impl<'a, C: PrepHooks> Prep<'a, C> {
     /// The parser with the main block on the stack
-    pub fn new(k: &'a mut Kernel, chk: &'a mut dyn Checker, src: MizXInStream) -> Prep<'a> {
+    pub fn new(k: &'a mut Kernel, chk: &'a mut C, src: MizXInStream) -> Prep<'a, C> {
         Prep {
             k,
             chk,
@@ -170,7 +170,7 @@ impl<'a> Prep<'a> {
     }
 }
 
-impl Prep<'_> {
+impl<C: PrepHooks> Prep<'_, C> {
     fn nes(&mut self) {
         self.src.next_element_state();
     }
@@ -549,7 +549,7 @@ impl Prep<'_> {
     /// Parse_SimpleJustification
     fn parse_simple_justification(&mut self) {
         self.parse_inference();
-        self.finish_simple_justification();
+        C::finish_simple_justification(self);
     }
 
     /// Parse_AtSignProof
@@ -685,7 +685,7 @@ impl Prep<'_> {
         self.parse_term();
         self.start_iter_equality();
         self.parse_iter_steps();
-        self.finish_iter_equality();
+        C::finish_iter_equality(self);
         self.nes();
     }
 

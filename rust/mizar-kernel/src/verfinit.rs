@@ -18,9 +18,11 @@
 
 use crate::e_prep::save_theorems_and_schemes;
 use crate::ffi::{
-    export_prep, mz_analyze, mz_analyze_close, mz_analyze_constr_base, mz_analyze_cur_pos, mz_analyze_error,
-    mz_analyze_error_count, mz_analyze_export, mz_check, Analysis,
+    mz_analyze, mz_analyze_close, mz_analyze_constr_base, mz_analyze_cur_pos, mz_analyze_error, mz_analyze_error_count,
+    mz_analyze_export, Analysis,
 };
+use crate::mizprep::PrepHooks;
+use crate::prepstage::{check, export_prep, CheckOptions, ClassicalChecker, Display};
 use crate::runtime::console::{
     display_line, display_line_in_signal, draw_article_name, draw_errors_msg, finish_drawing, draw_message, draw_mizar_screen, draw_time,
     draw_verifier_exit, flush_out, init_display_line, out, set_fpc_buffering, quiet, set_finishing_pass, set_quiet,
@@ -47,6 +49,9 @@ static ERR: AtomicPtr<Errors> = AtomicPtr::new(std::ptr::null_mut());
 static ERROR_NBR: AtomicI32 = AtomicI32::new(0);
 /// PutError is VerifierError (the error is displayed), not WriteError
 static DISPLAY_ERRORS: AtomicBool = AtomicBool::new(false);
+/// The front end shows its progress (errhan::progress): trivdemo's
+/// in-memory passes, not rsparser's and rsanalyzer's
+static FRONT_PROGRESS: AtomicBool = AtomicBool::new(false);
 /// PassTime (0 until the first InitPass: ReportTime gives the time of day)
 static PASS_TIME: AtomicI32 = AtomicI32::new(0);
 /// The names and the options of the start
@@ -173,22 +178,32 @@ fn verifier_exit_proc(in_signal: bool) {
 /// GetArticleName, GetEnvironName, DrawArticleName, GetOptions,
 /// InitExitProc, FileExam of the article, the exit procedure, OpenErrors
 pub fn init_verifier(prog_name: &str) {
-    init_program(prog_name, false)
+    init_program(prog_name, Start::Verifier)
 }
 
-/// The start of the verifier (InitVerifier) or, with `exporter`, of
-/// MSMExportArticle: DrawMizarScreen, GetArticleName, GetEnvironName,
-/// GetOptions, InitExitProc, FileExam of the article, DrawArticleName,
-/// OpenErrors (no EmptyParameterList, no exit procedure of its own, and
-/// PutError stays WriteError: the errors are not displayed)
-fn init_program(prog_name: &str, exporter: bool) {
+/// Which program starts (InitVerifier, MSMExportArticle, ReviewArticle)
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Start {
+    Verifier,
+    Exporter,
+    Review,
+}
+
+/// The start of the verifier (InitVerifier), of MSMExportArticle or of
+/// ReviewArticle. The last two: DrawMizarScreen, (ReviewArticle only:
+/// EmptyParameterList), GetArticleName, GetEnvironName, GetOptions,
+/// InitExitProc, FileExam of the article, DrawArticleName, OpenErrors (no
+/// exit procedure of its own, and PutError stays WriteError: the errors
+/// are not displayed)
+fn init_program(prog_name: &str, start: Start) {
+    let exporter = start != Start::Verifier;
     set_fpc_buffering();
     start_time();
     let mizfiles = init_libr_env();
     monitor::init_ctrl();
     draw_mizar_screen(prog_name);
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.is_empty() && !exporter {
+    if args.is_empty() && start != Start::Exporter {
         empty_parameter_list();
     }
     let frames = if exporter { 4 } else { 5 };
@@ -267,22 +282,53 @@ pub fn parse_article(frx: &str, wsx: &str) {
     exam(&format!("{env}.frm"));
     let miz = format!("{}{}", a.miz_file_name, a.article_ext);
     let id = a.article_id.as_bytes();
+    let front = FRONT_PROGRESS.load(Ordering::SeqCst);
     let Some(mut p) = pffi::parse(OsStr::new(&miz), id, a.article_ext.as_bytes(), env, o.long_lines, o.axioms_allowed)
     else {
+        // The in-memory front end: LoadPrf's (or the .frm's) reset in
+        // {$I+} after StartScaner (CurPos 1,0)
+        if front {
+            file_not_found(Position { line: 1, col: 0 })
+        }
         run_error(2)
     };
     report_all(&p.err.list);
     let idx = format!("{env}.idx");
     if !pffi::parse_write(&mut p, OsStr::new(frx), OsStr::new(&idx), wsx, &a.miz_file_name, id, a.mizfiles.as_bytes()) {
+        // The in-memory front end: InitScannerNames of Write_WSMizArticle
+        // resets MizFileName.dct and .idx in {$I+}
+        if front {
+            file_not_found(p.scan.cur_pos)
+        }
         run_error(101)
     }
+}
+
+/// An unhandled EInOutError "File not found" of the in-memory front end
+/// (a reset in {$I+}): FPC's exception dump, then the exit procedure with
+/// ErrorCode 217 at `pos` ("Segmentation fault", 1217 in the .err)
+fn file_not_found(pos: Position) -> ! {
+    use std::io::Write;
+    flush_out();
+    let mut e = std::io::stderr().lock();
+    let _ = e.write_all(
+        b"An unhandled exception occurred at $0000000000000000:\nEInOutError: File not found\n  $0000000000000000\n  $0000000000000000\n  $0000000000000000\n\n",
+    );
+    let _ = e.flush();
+    drop(e);
+    set_cur_pos(pos);
+    monitor::run_error(217, 0, pos, Some(errors()))
 }
 
 /// MSMArticle of rsparser
 pub fn msm_article() {
     let a = article();
     let frm = format!("{}.frm", a.env_file_name);
-    let Some(e) = pffi::msm(&a.miz_file_name, OsStr::new(&frm)) else { run_error(2) };
+    // The in-memory MSMAnalyzer with -s stops at its first error (before
+    // the .msx is written)
+    let stop: Option<fn(&Errors)> =
+        if FRONT_PROGRESS.load(Ordering::SeqCst) && options().stop_on_error { Some(|e| report_all(&e.list)) } else { None };
+    let Some(e) = pffi::msm_with(&a.miz_file_name, OsStr::new(&frm), stop) else { run_error(2) };
     report_all(&e.list);
 }
 
@@ -293,6 +339,11 @@ pub fn transfer(exporter: bool) -> PragmaTables {
     exam(&format!("{}.frx", a.env_file_name));
     let Some(t) = pffi::transfer(&a.env_file_name, &a.miz_file_name, exporter) else { run_error(2) };
     report_all(&t.err.list);
+    if FRONT_PROGRESS.load(Ordering::SeqCst) {
+        // The in-memory Analyze starts at the global CurPos the transfer
+        // left (e.g. the position of a canceled theorem of the first item)
+        crate::ffi::set_analyze_start_pos(t.cur_pos);
+    }
     t.pragmas
 }
 
@@ -342,8 +393,10 @@ fn analyze(verifying: bool, axioms_allowed: bool) -> *mut Analysis {
         mz_analyze_cur_pos(an, &mut line, &mut col);
         set_cur_pos(Position { line, col });
         // The analyzer showed its progress after each item; the last one
-        // stays
-        display_line(line, error_nbr());
+        // stays (shown by the analyzer itself with FRONT_PROGRESS)
+        if !FRONT_PROGRESS.load(Ordering::SeqCst) {
+            display_line(line, error_nbr());
+        }
     }
     an
 }
@@ -404,7 +457,7 @@ fn analyze_export_article() -> [i32; 7] {
 /// files) and, without errors, Theorems (the .the and .sch files); then
 /// the number of errors and Halt(0) (exit code 1 when there were errors)
 pub fn msm_export_article() -> ! {
-    init_program("Exporter based on MSM Processor", true);
+    init_program("Exporter based on MSM Processor", Start::Exporter);
     let a = article();
     let env = &a.env_file_name;
     init_display_line("- Parsing  ");
@@ -445,46 +498,98 @@ fn io_error_code(e: &std::io::Error) -> i32 {
 /// CheckArticle of rschecker, with the pragma tables of the transfer
 /// stage (empty with CheckerOnly)
 pub fn check_article(pragmas: &PragmaTables) {
+    let mut chk = ClassicalChecker { disp: Display { error_cb: report_error, display_cb: display } };
+    check_with(pragmas, &mut chk);
+}
+
+/// CheckArticle with the program's hooks (the verifier's
+/// ClassicalChecker, or a review tool's): FileExam of the environment the
+/// checker stage reads, InitPrepData and Prepare; CurPos at the end
+fn check_with<H: PrepHooks>(pragmas: &PragmaTables, hooks: &mut H) {
     let a = article();
     let env = &a.env_file_name;
     exam(&format!("{env}.ere"));
     exam(&format!("{env}.atr"));
     exam(&format!("{env}.ecl"));
-    let flat = |v: &[(i32, i32)]| -> Vec<i32> {
-        let mut r: Vec<i32> = v.iter().flat_map(|&(x, y)| [x, y]).collect();
-        r.push(0);
-        r
-    };
-    let verify = &pragmas.verify_pragma_intervals.items;
-    let scheme = &pragmas.scheme_pragma_intervals.items;
-    let (fv, fs) = (flat(verify), flat(scheme));
-    let pos = cur_pos();
-    let (mut line, mut col) = (pos.line, pos.col);
     let o = options();
-    // SAFETY: the strings are NUL-terminated, the tables hold the pairs
-    let r = unsafe {
-        mz_check(
-            cstr(env).as_ptr(),
-            cstr(&a.miz_file_name).as_ptr(),
-            &mut line,
-            &mut col,
-            o.stop_on_error as u8,
-            o.switch_off_unifier as u8,
-            fv.as_ptr(),
-            verify.len() as i32,
-            fs.as_ptr(),
-            scheme.len() as i32,
-            report_error,
-            display,
-            crash,
-        )
+    let opt = CheckOptions {
+        stop_on_error: o.stop_on_error,
+        switch_off_unifier: o.switch_off_unifier,
+        verify: pragmas.verify_pragma_intervals.items.clone(),
+        scheme: pragmas.scheme_pragma_intervals.items.clone(),
     };
-    if r != 0 {
-        run_error(2);
-    }
-    // mz_check left the default hook
+    let Some(pos) = check(env, &a.miz_file_name, cur_pos(), &opt, hooks, report_error, crash) else {
+        run_error(2)
+    };
+    // check left the default hook
     monitor::install_panic_hook();
-    set_cur_pos(Position { line, col });
+    set_cur_pos(pos);
+}
+
+/// The progress display of the checker stage for the hooks of a review
+/// tool (rschecker's Display, through `Display::show`)
+pub fn checker_display() -> Display {
+    Display { error_cb: report_error, display_cb: display }
+}
+
+/// ReviewArticle(aName, aChkInf, aPBloc) of verfinit.pas, the main program
+/// of the review tools (relprem, chkrprem, relinfer, reliters, trivdemo),
+/// with the tool's preparator `hooks` (ChkInference and the overridden
+/// methods of its block and item objects) and the name of its checker
+/// pass (`Checker `; trivdemo's TDemo has `Proofs  `). DrawMizarScreen,
+/// EmptyParameterList, GetArticleName, GetEnvironName, GetOptions,
+/// InitExitProc, FileExam of the article, DrawArticleName, OpenErrors,
+/// then the passes Parser, MSM (with TransferToAnalyzer), Analyser and the
+/// checker, each only with InitDisplayLine (no pass times), and
+/// DrawErrorsMsg. -p, -a and -c are ignored; there is no verifier exit
+/// procedure (PutError stays WriteError: the errors are not displayed),
+/// and the checker stage runs after errors of the earlier passes too. The
+/// end of the program is Halt(0) (exit code 1 when there were errors).
+pub fn review_article<H: PrepHooks>(title: &str, checker_pass: &str, hooks: &mut H) -> ! {
+    init_program(title, Start::Review);
+    review_passes(checker_pass, hooks)
+}
+
+/// DisplayLine(line, ErrorNbr) of the front end's passes, `errors` being
+/// the running pass's errors (reported with the pass's end). With
+/// StopOnError the program stopped at the pass's first error.
+fn front_progress(line: i32, errors: i32) {
+    if errors > 0 && options().stop_on_error {
+        return;
+    }
+    display_line(line, error_nbr() + errors);
+}
+
+/// trivdemo: ReviewArticle's passes, but with the in-memory front end
+/// (Parse, MSMAnalyzer, Transfer2Analyzer, Analyze) showing its progress
+/// after each item (FRONT_PROGRESS)
+pub fn review_article_in_memory<H: PrepHooks>(title: &str, checker_pass: &str, hooks: &mut H) -> ! {
+    init_program(title, Start::Review);
+    FRONT_PROGRESS.store(true, Ordering::SeqCst);
+    mizar_parser::errhan::set_progress(front_progress);
+    review_passes(checker_pass, hooks)
+}
+
+fn review_passes<H: PrepHooks>(checker_pass: &str, hooks: &mut H) -> ! {
+    let a = article();
+    let env = &a.env_file_name;
+    init_display_line("Parser  ");
+    parse_article(&format!("{env}.frx"), &format!("{env}.wsx"));
+    init_display_line("MSM     ");
+    msm_article();
+    let pragmas = transfer(false);
+    init_display_line("Analyser");
+    analyze_article();
+    display_line(cur_pos().line, error_nbr());
+    let mut pos = cur_pos();
+    pos.line = 1;
+    set_cur_pos(pos);
+    init_display_line(checker_pass);
+    check_with(&pragmas, hooks);
+    display_line(cur_pos().line, error_nbr());
+    draw_errors_msg(error_nbr());
+    finish_drawing();
+    halt(0)
 }
 
 /// MSMVerifyArticle: InitVerifier, then the passes (Parser, MSM with the

@@ -61,6 +61,8 @@ files and the exit code, plus `counts.tsv`); the others are small text files.
 | `transfer_golden` | `tests/harness/transfer_golden.sh` (Pascal newbuild16) |
 | `acc_golden`, `acc_golden2`, `acc_golden_err`, `acc_golden_opts` | `tests/harness/acc_golden.sh`, `acc_golden_err.sh`, `acc_opts.sh` (Pascal newbuild14) |
 | `addtools_golden` | step R2.0: `BIN=work/oracle/newbuild17/bin OUT=work/addtools_golden tests/addtools/run_cases.sh` (errflag, addfmsg, remflags, chkerr, edtfile, prune; 2831 cases; see `tests/addtools/INTERFACE.md`) |
+| `rev_golden_opts` | step R1.0: `BIN=work/oracle/newbuild17/bin OUT=work/rev_golden_opts SET=golden tests/review/run_cases.sh` (relprem, chkrprem, relinfer, reliters, trivdemo: option matrix, mutants of `work/rev_inputs` from `tests/review/prepare_inputs.sh`, edge cases, `-q` on the 150 sample; see `tests/review/INTERFACE.md`) |
+| `rev_golden_full` | step R1.0: same with `OUT=work/rev_golden_full SET=full` (`-q` on `tests/review/rev_full_list.txt`) |
 
 ## Soundness tests: `tests/soundness_golden/`
 

@@ -84,6 +84,23 @@ impl Reference {
     }
 }
 
+/// EqRefs: the same reference (the same kind and numbers; the
+/// positions are not compared)
+pub fn eq_refs(r1: &Reference, r2: &Reference) -> bool {
+    match (r1, r2) {
+        (Reference::Private { lab_nr: a, .. }, Reference::Private { lab_nr: b, .. }) => a == b,
+        (
+            Reference::Theorem { article_nr: a1, theo_nr: n1, .. },
+            Reference::Theorem { article_nr: a2, theo_nr: n2, .. },
+        )
+        | (
+            Reference::Definition { article_nr: a1, def_nr: n1, .. },
+            Reference::Definition { article_nr: a2, def_nr: n2, .. },
+        ) => a1 == a2 && n1 == n2,
+        _ => false,
+    }
+}
+
 /// IntPairKeyCollection.FirstThat(X): the first item whose key is (X, _)
 pub fn first_that<T>(items: &[T], key: impl Fn(&T) -> (i32, i32), x: i32) -> Option<&T> {
     items.iter().find(|i| key(i).0 == x)

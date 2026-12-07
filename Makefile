@@ -44,12 +44,15 @@ BASE_EXE = $(basename $(BASEDPR))
 RUST_EXE = makeenv accom naccom verifier exporter transfer
 # The same for addtools/*.dpr (rust/mizar-tools/src/bin)
 RUST_TOOLS = errflag addfmsg remflags chkerr edtfile prune
+# The review tools (libtools/*.dpr, usrtools/*.dpr) built from Rust
+# (rust/mizar-kernel/src/bin: they need the kernel's preparator)
+RUST_REVIEW = relprem chkrprem relinfer reliters trivdemo
 
 ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS)),$(basename $(ADDDPR)))
 
 KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
-LIB_EXE = $(basename $(LIBDPR))
-USR_EXE = $(basename $(USRDPR))
+LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW)),$(basename $(LIBDPR)))
+USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW)),$(basename $(USRDPR)))
 
 .PHONY: all rust rust_bin
 all: dirs rust rust_bin fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
@@ -58,7 +61,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean

@@ -1,0 +1,12 @@
+== setup: for f in xboole_0.*; do [ "$f" = xboole_0.miz ] || mv "$f" envx.${f##*.}; done rc 0
+== step 1: ["relprem", "-q", "xboole_0", "envx"]
+-- stdout (203 bytes)
+Irrelevant Premises Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: xboole_0.miz
+
+Parser  
+**** I/O error        ****
+**** Disk write error ****
+-- stderr (0 bytes)
+-- rc 101

@@ -1,0 +1,12 @@
+== step 1: ["reliters", "-q", "rv_relat_2"]
+-- stdout (182 bytes)
+Irrelevant Iterative Steps Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: rv_relat_2.miz
+
+Parser  
+MSM     
+Analyser
+Checker 
+-- stderr (0 bytes)
+-- rc 0

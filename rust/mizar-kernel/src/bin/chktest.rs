@@ -16,7 +16,7 @@ use mizar_kernel::correl::{new_neg, Frm};
 use mizar_kernel::driver::{analyze, clear_checker_kernel, front_end, set_checker_kernel, write, Article};
 use mizar_kernel::justhan::{first_that, object_of, Inference};
 use mizar_kernel::lexicon::{IK_ERROR, IK_INF_FROM};
-use mizar_kernel::mizprep::Checker;
+use mizar_kernel::mizprep::PrepHooks;
 use mizar_kernel::prephan::prepare;
 use mizar_kernel::schemhan::SchemeState;
 use mizar_kernel::Kernel;
@@ -67,7 +67,10 @@ impl ChkTest {
 
 /// Run: InferenceChecker on `k.reference` (ChErrNr)
 fn run(k: &mut Kernel, var_nbr: i32) -> Vec<i32> {
-    k.inference_checker(var_nbr, &mut |_, _| {}, false)
+    let refs = std::mem::take(&mut k.reference);
+    let errs = k.inference_checker(&refs, var_nbr, &mut |_, _| {}, false);
+    k.reference = refs;
+    errs
 }
 
 /// RunSch: Schematize with the errors caught (gCaught, in the order of
@@ -79,7 +82,7 @@ fn run_sch(k: &mut Kernel, sch: &mizar_kernel::schemhan::SchRef, list: &[Frm]) -
     verdict(&caught)
 }
 
-impl Checker for ChkTest {
+impl PrepHooks for ChkTest {
     /// ChkTest (replaces ClassicalChecker). The mutated reference lists
     /// are made in `k.reference` in place (the formulas moved, not
     /// copied) and restored after each run.

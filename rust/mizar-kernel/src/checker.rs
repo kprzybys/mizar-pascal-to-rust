@@ -366,9 +366,11 @@ impl Kernel {
         self.uni = UniTables::default();
     }
 
-    /// InferenceChecker(Reference, PremNbr, aVarNbr): ChErrNr (sorted,
-    /// with duplicates), the errors of the check
-    pub fn inference_checker(&mut self, var_nbr: i32, trace: Trace, trace_fb: bool) -> Vec<i32> {
+    /// InferenceChecker(aInference, aInfNbr, aVarNbr): ChErrNr (sorted,
+    /// with duplicates), the errors of the check of the conjunction of
+    /// `inference` (aInference[1..aInfNbr]; the verifier passes Reference
+    /// and PremNbr, the review tools their own arrays)
+    pub fn inference_checker(&mut self, inference: &[Frm], var_nbr: i32, trace: Trace, trace_fb: bool) -> Vec<i32> {
         let mut ch_err_nr: Vec<i32> = Vec::new();
         // ChError
         let ch_error = |ch_err_nr: &mut Vec<i32>, e: i32| {
@@ -382,7 +384,7 @@ impl Kernel {
         self.pre.var_nbr = var_nbr;
         self.pre.lat_ovfl = false;
 
-        let normal_form = self.pre_check();
+        let normal_form = self.pre_check(inference);
 
         if self.pre.trivial_error {
             ch_error(&mut ch_err_nr, 1);

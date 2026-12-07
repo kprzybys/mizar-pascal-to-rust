@@ -1,0 +1,12 @@
+== step 1: ["reliters", "-q", "rv_axioms", "rv_axioms"]
+-- stdout (181 bytes)
+Irrelevant Iterative Steps Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: rv_axioms.miz
+
+Parser  
+MSM     
+Analyser
+Checker 
+-- stderr (0 bytes)
+-- rc 0

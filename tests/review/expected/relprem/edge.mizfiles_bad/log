@@ -1,0 +1,7 @@
+== step 1: ["relprem", "-q", "xboole_0"]
+-- stdout (154 bytes)
+
+**** File not found                                                                             ****
+**** Can't open ' $CASE/nosuchdir/mml.ini ' ****
+-- stderr (0 bytes)
+-- rc 1

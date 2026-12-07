@@ -1,0 +1,17 @@
+== setup: rm -f xboole_0.prf rc 0
+== step 1: ["trivdemo", "-q", "xboole_0"]
+-- stdout (173 bytes)
+Trivial Proofs Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: xboole_0.miz
+
+Parser  
+**** Segmentation fault ****
+-- stderr (143 bytes)
+An unhandled exception occurred at $0000000000443783:
+EInOutError: File not found
+  $0000000000443783
+  $0000000000443C8A
+  $000000000040B2F9
+
+-- rc 217

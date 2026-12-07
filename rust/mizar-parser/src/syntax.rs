@@ -170,12 +170,18 @@ impl crate::parser::Parser {
     pub fn kill_block(&mut self) {
         let b = self.add.blocks.pop().expect("RunTimeError(2141)");
         self.blk_pop(b);
+        // BlockObj.Done: DisplayLine
+        crate::errhan::progress(self.scan.cur_pos.line, self.err.error_nbr);
     }
 
     /// KillItem
     pub fn kill_item(&mut self) {
         let it = self.add.items.pop().expect("RunTimeError(2142)");
         self.itm_pop(it);
+        // ItemObj.Pop, ItemObj.Done and KillItem: DisplayLine three times
+        for _ in 0..3 {
+            crate::errhan::progress(self.scan.cur_pos.line, self.err.error_nbr);
+        }
     }
 
     /// KillExpression

@@ -21,7 +21,7 @@ use mizar_kernel::driver::{analyze, clear_checker_kernel, front_end, set_checker
 use mizar_kernel::iocorrel::OutVrfFile;
 use mizar_kernel::justhan::{first_that, object_of, Inference};
 use mizar_kernel::lexicon::IK_INF_FROM;
-use mizar_kernel::mizprep::Checker;
+use mizar_kernel::mizprep::PrepHooks;
 use mizar_kernel::prephan::prepare;
 use mizar_kernel::Kernel;
 use mizar_parser::Position;
@@ -243,7 +243,7 @@ impl Dump {
     }
 }
 
-impl Checker for Dump {
+impl PrepHooks for Dump {
     /// ChkDump (CHKDUMP_NOCHECK=1: no ClassicalChecker, no Verdict)
     fn chk_inference(&mut self, k: &mut Kernel, var_nbr: i32) {
         self.el_start(b"By");
@@ -261,7 +261,9 @@ impl Checker for Dump {
         if self.trace {
             self.el_start0(b"Trace");
             let trace_fb = self.trace_fb;
-            let errs = k.inference_checker(var_nbr, &mut |tag, val| self.emit_trace(tag, val), trace_fb);
+            let refs = std::mem::take(&mut k.reference);
+            let errs = k.inference_checker(&refs, var_nbr, &mut |tag, val| self.emit_trace(tag, val), trace_fb);
+            k.reference = refs;
             self.el_end(b"Trace");
             for &e in &errs {
                 k.err_imm(e);
