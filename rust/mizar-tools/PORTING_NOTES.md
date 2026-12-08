@@ -46,3 +46,26 @@ from the Pascal `ADD_EXE`).
 - work/r2bin = work/oracle/newbuild17/bin with the six Rust tools copied in.
 - Unit tests in fpc.rs (Val, line ends, integers, ^Z in SeekEof, Copy/Pos)
   and names.rs (extensions).
+
+## Parser-based tools (step R3 of work/rest_plan.md)
+
+absedt, chklab, inacc (usrtools), refrem, renthlab, dellink, unhereby
+(libtools): literal ports on the Rust parser (`mizar_parser`), built by
+the Makefile (`RUST_PARSERTOOLS`, excluded from `LIB_EXE`/`USR_EXE`).
+
+- `src/ptools.rs` — the shared start-up and end (banner, InitExitProc,
+  names/options with StopOnError, FileExam, OpenErrors, the parser or the
+  bare scanner with the missing-.prf crash, FinishScanning, Halt), the
+  errors registered with the monitor (moved into the parser once it
+  exists; CurPos is then the scanner's), the edit-command collection
+  (`EdtCollection`, StoreEdt) and refrem's `.$er` reader.
+- Each tool is a `Hooks` implementation (ADDITION = false); the Pascal
+  gBlockPtr/gItemPtr objects are stacks in the hook state. Item hooks are
+  skipped when no item is open (Pascal calls them on the item object).
+  Pop's DisplayLine calls are done by `item_pop`/`block_pop` with the
+  counts of each tool's Pop. The Hooks trait was not changed.
+- Crashes kept: dellink's arrLab overflow (access violation at label
+  10001), chklab's OverflowError 913, refrem's nil JustDes access, the
+  missing .prf (EInOutError), with the golden frame counts.
+- Tests: `BIN=$PWD/bin tests/parsertools/check.sh golden` — 2738 cases,
+  0 diffs (10462 files); `tests/parsertools/check.sh` (268 fast cases).
