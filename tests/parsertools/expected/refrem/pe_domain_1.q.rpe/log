@@ -1,0 +1,13 @@
+== setup: cp pe_domain_1.rpe 'pe_domain_1.$er' rc 0
+== step 1: ["refrem", "-q", "pe_domain_1"]
+-- stdout (173 bytes)
+Irrelevant References Editor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: pe_domain_1.miz
+
+Parser  
+
+**** 1 error detected
+
+-- stderr (0 bytes)
+-- rc 1

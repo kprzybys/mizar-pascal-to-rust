@@ -15,6 +15,8 @@ to `work/parse_golden`, counts.tsv included):
 | base/parser.pas | src/parser.rs (`Parser`) |
 | base/parseraddition.pas (ext objects, InitWsMizarArticle) | src/parseraddition.rs |
 | tests/parser/parsdrv.dpr | src/bin/parsdrv.rs |
+| (virtuals of tool descendants) | src/hooks.rs (`Hooks`, `VerifierHooks`) |
+| tests/parser/hooktrace.dpr | src/bin/hooktrace.rs |
 
 Design: only the verifier's descendants (extBlockObj, extItemObj,
 extExpressionObj, extSubexpObj) exist, so their virtual methods are plain
@@ -24,6 +26,21 @@ methods that the ext objects do not override are not called. Methods with
 identical bodies are merged (named in the doc comment), e.g.
 `itm_process_synonym` = ProcessModeSynonym/ProcessAttrSynonym/.../
 ProcessFuncIdentify.
+
+Tool descendants (step R3.1): `Parser<H: Hooks = VerifierHooks>`. A tool
+built on plain BlockObj/ItemObj sets `H::ADDITION = false`; every
+parseraddition method then returns at once (after calling the matching hook,
+e.g. `itm_process_label` -> `H::process_label`), and KillBlock/KillItem call
+`H::block_pop`/`H::item_pop` instead of the ext stacks. Merged Rust methods
+dispatch by argument (`itm_process_means`: ProcessMeans or ProcessEquals);
+`itm_start_library_references` also serves StartSchemeLibraryReference, which
+no tool overrides, so that call site is guarded by `H::ADDITION`. Virtuals no
+ext object overrides (StartTheoremBody, FinishSchemeDeclaration,
+StartEquals, StartReferences, FinishTheLibraryReferences, FinishReferences)
+are hook-only calls in parser.rs. Checked: hook traces of
+tests/parser/hooktrace.dpr and src/bin/hooktrace.rs identical on all 1823
+inputs of work/parse_inputs (work/r3/htr.cmp empty); VerifierHooks is
+monomorphised, cost +0.4..0.5% instructions (cachegrind).
 
 Pascal pointers kept in globals and stored in the tree (gLastFormula,
 gLastTerm, gLastType, the Term stack, lists) are cloned when stored; no

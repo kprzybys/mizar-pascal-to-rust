@@ -1,0 +1,9 @@
+== setup: mkdir xboole_0.err rc 0
+== step 1: ["dellink", "-q", "xboole_0"]
+-- stdout (155 bytes)
+Delinker, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Can't open errors file 'xboole_0.err' for writing ****
+-- stderr (0 bytes)
+-- rc 1

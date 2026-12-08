@@ -1,0 +1,8 @@
+== setup: printf '1 1 602\n' > 'xboole_0.$er' rc 0
+== step 1: ["refrem", "-q", "xboole_0"]
+-- stdout (135 bytes)
+
+**** File not found                                                                     ****
+**** Can't open ' $BIN/mml.ini ' ****
+-- stderr (0 bytes)
+-- rc 1

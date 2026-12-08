@@ -6,10 +6,13 @@ Usage: runner.py CASES.jsonl OUT BIN [--shard I/N | --cases I,J,..] [--keep-all]
 Environment: MIZFILES (passed to the tools), REPO (repository root),
   REV_INPUTS (default REPO/work/rev_inputs: mutants with their environment),
   CHK_INPUTS (default REPO/work/chk_inputs: MML articles with their environment),
+  PT_INPUTS (default REPO/work/pt_inputs: tests/parsertools/prepare_inputs.sh),
   TIMEOUT (seconds per run, default 1800; the run is then killed with SIGKILL
   and its RC recorded as "timeout").
 
-A case is {"set", "tool", "name", "art", "src": "rev"|"chk", "steps": [...]};
+A case is {"set", "tool", "name", "art", "src": "rev"|"chk"|"pt", "steps": [...],
+"arthash": optional, true: files.txt ends with the sha256 of <art>.miz after
+the last step (parser tools, tests/parsertools)};
 the files <art>.* of the src directory are copied into a fresh directory
 WORK/<tool>/<name>, then the steps run there: {"argv": [...]} (argv[0] is the
 tool name, run from BIN; "$CASE" and "$MIZFILES" are expanded), {"sh": cmd}
@@ -21,7 +24,7 @@ Recorded under OUT/<tool>/<name>/:
   files.txt  per step the created (+), changed (~) and deleted (-) files with
              sha256 and size (of the content with the same path replacement);
              the copied inputs themselves are not listed
-  files/<step>/<path>  copies of created/changed .err and .edt files (all
+  files/<step>/<path>  copies of created/changed .err, .edt, .ali files (all
              created/changed files with --keep-all)
 A summary line per case "set tool name rcs errlines edtlines codes" goes to
 OUT/summary.<shard>.tsv (errlines/edtlines: lines of <art>.err/.edt after the
@@ -41,7 +44,7 @@ import sys
 import tempfile
 import time
 
-KEEP_EXT = (".err", ".edt")
+KEEP_EXT = (".err", ".edt", ".ali")
 
 
 def snapshot(d, norm):
@@ -120,7 +123,8 @@ def main():
     bindir = os.path.abspath(bindir)
     repo = os.environ.get("REPO", os.getcwd())
     srcs = {"rev": os.environ.get("REV_INPUTS", os.path.join(repo, "work/rev_inputs")),
-            "chk": os.environ.get("CHK_INPUTS", os.path.join(repo, "work/chk_inputs"))}
+            "chk": os.environ.get("CHK_INPUTS", os.path.join(repo, "work/chk_inputs")),
+            "pt": os.environ.get("PT_INPUTS", os.path.join(repo, "work/pt_inputs"))}
     mizfiles = os.environ.get("MIZFILES", "")
     timeout = float(os.environ.get("TIMEOUT", "1800"))
     tag = "c%d" % only[0] if only else "%d" % shard[0]
@@ -229,6 +233,13 @@ def main():
             prev = now
         with open(os.path.join(o, "log"), "wb") as fh:
             fh.write(b"".join(log))
+        if c.get("arthash"):
+            p = os.path.join(d, art + ".miz")
+            if os.path.isfile(p):
+                with open(p, "rb") as fh:
+                    listing.append("article %s" % hashlib.sha256(fh.read()).hexdigest())
+            else:
+                listing.append("article -")
         with open(os.path.join(o, "files.txt"), "w") as fh:
             fh.write("\n".join(listing) + "\n")
         stats = []

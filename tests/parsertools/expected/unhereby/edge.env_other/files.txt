@@ -1,0 +1,34 @@
+inputs 15 files
+setup + envx.atr c53489cfd1b54354257fa23a654847b0230bcf7d0e0a845dffac92db8b4622cb 2360
+setup + envx.cho 9d958286c9270b86b997e0469273d42389aa6f29e888519585b369ccfc26db9a 71
+setup + envx.dct c37ab9b57047ef78322c27fd959263adfb7cb3315137289e266e9e87a02d1c15 2391
+setup + envx.dfs 18da33ed1302e872ec87c6eaeaaf05a5073d20630d5a919d27265cc86045ec76 5488
+setup + envx.dfx 18da33ed1302e872ec87c6eaeaaf05a5073d20630d5a919d27265cc86045ec76 5488
+setup + envx.ecl bbe8ecf8b7f5d7b029220cbfb4c5e5b1c24b2646d7549137bb1b282ed04e1442 159
+setup + envx.eno 0806489652d3ce4276ee0b9742c2a6dd7a2dc6a6c1d8e53e222bbe00c7f6c04c 2835
+setup + envx.ere e66bfffa83a1ad8f4a451fd0f78e026b0efb3fd6a164ce55b560dfde2526a37d 123
+setup + envx.esh 668d4b0554120f7d19e24d2f3a62871c962b38ac0221085ecb2e71077adbab9e 1393
+setup + envx.eth 4b044f058a62ef285d05b98fb577c4c0b77772d658a759b49e514c28aa229bb4 11162
+setup + envx.frm c3148d6f937a896ed43932eada3c215f6d2d9c89931194eb23759def753bf182 1811
+setup + envx.prf 358075ac58a3cca244e5c0b2605be52001e94286c208b8d88e468820195d9944 62
+setup + envx.sgl eee71595582934a8367bc17c778969a22f426744b372a407e2e5696e86b22e64 62
+setup + envx.vcl dfeb777df006945bb5225fdfcf71a7acc42d206c4806eccdce52e7531f1d95d5 1670
+setup - xboole_0.atr
+setup - xboole_0.cho
+setup - xboole_0.dct
+setup - xboole_0.dfs
+setup - xboole_0.dfx
+setup - xboole_0.ecl
+setup - xboole_0.eno
+setup - xboole_0.ere
+setup - xboole_0.esh
+setup - xboole_0.eth
+setup - xboole_0.frm
+setup - xboole_0.prf
+setup - xboole_0.sgl
+setup - xboole_0.vcl
+step 1
++ envx.idx 3b2717ea3e9e5539445689cd65fcc87a142b37c64cbb2d1c3f0a73aa41e5d9d3 1331
++ xboole_0.edt 29cb8e16b6b1372565a1f7860fcb2c3793873139d680491c55314f4798ca756b 46
++ xboole_0.err 253235c13624bebfd70b3a2a4ecdb9211f797b1fcdaff4399ce40fe6274af735 20
+article 039b9d989864a387dd34584be4558458b66b6ef8d99c72c4d78df9fb2f617fbd

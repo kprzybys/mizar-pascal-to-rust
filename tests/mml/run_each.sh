@@ -10,6 +10,8 @@
 #                    or running at a time; finished ones are removed
 #                    (PUEUE_GROUP: the pueue group, default: pueue's default;
 #                    NICE: run each task under nice -n NICE)
+#   pueuechunks      CHUNKS (default 11) pueue tasks in PUEUE_GROUP, each
+#                    running its part of the list sequentially
 # Exit status 1 if any task failed (the command itself, not the article).
 set -eu
 
@@ -85,6 +87,33 @@ for k in sys.argv[1:]:
       cat "$failed" >&2
       exit 1
     fi
+    ;;
+  pueuechunks)
+    # CHUNKS (default 11) pueue tasks, each running its share of the list
+    # one article after another; for long lists when `pueue status --json`
+    # is slow (many finished tasks of other groups in the queue)
+    CHUNKS=${CHUNKS:-11}
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    awk -v n="$CHUNKS" -v d="$tmp" '{ print > (d "/c" (NR - 1) % n) }' "$LIST"
+    ids=()
+    for c in "$tmp"/c*; do
+      ids+=("$(pueue add -p ${PUEUE_GROUP:+-g "$PUEUE_GROUP"} -l "$LABEL" -- \
+        "$(printf '%q ' bash -c 'f=$1; shift; while read -r a; do ${NICE:+nice -n $NICE} "$@" "$a" || exit 1; done < "$f"' _ "$c" "$@")" < /dev/null)")
+    done
+    # shellcheck disable=SC2068
+    pueue wait ${ids[@]} > /dev/null < /dev/null
+    bad=0
+    for i in "${ids[@]}"; do
+      pueue status --json < /dev/null | python3 -c '
+import json, sys
+st = json.load(sys.stdin)["tasks"][sys.argv[1]]["status"]
+sys.exit(0 if "Done" in st and st["Done"].get("result") == "Success" else 1)' "$i" || { echo "run_each: task $i failed" >&2; bad=1; }
+    done
+    # shellcheck disable=SC2068
+    pueue remove ${ids[@]} < /dev/null > /dev/null
+    echo "run_each: $LABEL, $(wc -l < "$LIST") tasks in $CHUNKS pueue chunks" >&2
+    exit $bad
     ;;
   *)
     echo "run_each: unknown RUNNER ${RUNNER}" >&2

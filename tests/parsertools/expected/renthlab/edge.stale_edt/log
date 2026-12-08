@@ -1,0 +1,9 @@
+== setup: printf 'd1 1 1 2\n' > xboole_0.edt rc 0
+== step 1: ["renthlab", "-q", "xboole_0"]
+-- stdout (113 bytes)
+Theorems Label Editor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Parsing
+-- stderr (0 bytes)
+-- rc 0

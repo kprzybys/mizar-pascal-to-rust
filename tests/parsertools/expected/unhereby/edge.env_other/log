@@ -1,0 +1,8 @@
+== setup: for f in xboole_0.*; do case $f in *.miz|*.\$er) ;; *) mv "$f" envx.${f##*.};; esac; done rc 0
+== step 1: ["unhereby", "-q", "xboole_0", "envx"]
+-- stdout (97 bytes)
+hereby -> thus now, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Parsing
+-- stderr (0 bytes)
+-- rc 1

@@ -1,0 +1,268 @@
+edge	absedt	edge.badname	1	-	-	
+edge	absedt	edge.empty_miz	1	1	0	213
+edge	absedt	edge.env_other	0	0	101	
+edge	absedt	edge.errdir	1	-	-	
+edge	absedt	edge.missing_art	1	-	-	
+edge	absedt	edge.mizfiles_unset	1	-	-	
+edge	absedt	edge.no_dct	1	0	0	
+edge	absedt	edge.no_prf	1	0	0	
+edge	absedt	edge.noarg	1	-	-	
+edge	absedt	edge.onlyopt	1	-	-	
+edge	absedt	edge.readonly_dir	1	-	-	
+edge	absedt	edge.stale_edt	0	0	101	
+edge	absedt	edge.stale_err	0	0	101	
+edge	absedt	edge.subdir	0	-	-	
+edge	absedt	edge.upper	1	-	-	
+edge	chklab	edge.badname	1	-	-	
+edge	chklab	edge.empty_miz	1	1	-	213
+edge	chklab	edge.env_other	0	0	-	
+edge	chklab	edge.errdir	1	-	-	
+edge	chklab	edge.missing_art	1	-	-	
+edge	chklab	edge.mizfiles_unset	1	-	-	
+edge	chklab	edge.no_dct	1	0	-	
+edge	chklab	edge.no_prf	217	1	-	1217
+edge	chklab	edge.noarg	1	-	-	
+edge	chklab	edge.onlyopt	1	-	-	
+edge	chklab	edge.readonly_dir	1	-	-	
+edge	chklab	edge.stale_edt	0	0	1	
+edge	chklab	edge.stale_err	0	0	-	
+edge	chklab	edge.subdir	0	-	-	
+edge	chklab	edge.upper	1	-	-	
+edge	dellink	edge.badname	1	-	-	
+edge	dellink	edge.empty_miz	1	1	0	213
+edge	dellink	edge.env_other	0	0	449	
+edge	dellink	edge.errdir	1	-	-	
+edge	dellink	edge.missing_art	1	-	-	
+edge	dellink	edge.mizfiles_unset	1	-	-	
+edge	dellink	edge.no_dct	1	0	0	
+edge	dellink	edge.no_prf	217	1	0	1217
+edge	dellink	edge.noarg	2	-	-	
+edge	dellink	edge.onlyopt	1	-	-	
+edge	dellink	edge.readonly_dir	1	-	-	
+edge	dellink	edge.stale_edt	0	0	449	
+edge	dellink	edge.stale_err	0	0	449	
+edge	dellink	edge.subdir	0	-	-	
+edge	dellink	edge.upper	1	-	-	
+edge	inacc	edge.badname	1	-	-	
+edge	inacc	edge.empty_miz	1	1	-	213
+edge	inacc	edge.env_other	0	0	-	
+edge	inacc	edge.errdir	1	-	-	
+edge	inacc	edge.missing_art	1	-	-	
+edge	inacc	edge.mizfiles_unset	1	-	-	
+edge	inacc	edge.no_dct	1	0	-	
+edge	inacc	edge.no_prf	217	1	-	1217
+edge	inacc	edge.noarg	1	-	-	
+edge	inacc	edge.onlyopt	1	-	-	
+edge	inacc	edge.readonly_dir	1	-	-	
+edge	inacc	edge.stale_edt	0	0	1	
+edge	inacc	edge.stale_err	0	0	-	
+edge	inacc	edge.subdir	0	-	-	
+edge	inacc	edge.upper	1	-	-	
+edge	refrem	edge.badname	1	-	-	
+edge	refrem	edge.empty_miz	1	1	0	213
+edge	refrem	edge.env_other	0	0	-	
+edge	refrem	edge.er_empty	0	0	-	
+edge	refrem	edge.er_garbage	217	1	-	1217
+edge	refrem	edge.er_missing	0	0	-	
+edge	refrem	edge.er_wrongcode	0	0	0	
+edge	refrem	edge.errdir	1	-	-	
+edge	refrem	edge.lb_xboole_1.extra	1	0	0	
+edge	refrem	edge.lb_xboole_1.swap	1	0	0	
+edge	refrem	edge.missing_art	1	-	-	
+edge	refrem	edge.mizfiles_unset	1	-	-	
+edge	refrem	edge.no_dct	1	0	-	
+edge	refrem	edge.no_prf	217	1	-	1217
+edge	refrem	edge.noarg	1	-	-	
+edge	refrem	edge.onlyopt	1	-	-	
+edge	refrem	edge.readonly_dir	1	-	-	
+edge	refrem	edge.rv_complsp1.extra	0	0	4	
+edge	refrem	edge.rv_complsp1.swap	1	0	-	
+edge	refrem	edge.stale_edt	0	0	0	
+edge	refrem	edge.stale_err	0	0	0	
+edge	refrem	edge.subdir	0	-	-	
+edge	refrem	edge.upper	1	-	-	
+edge	renthlab	edge.aux_bad	0	0	158	
+edge	renthlab	edge.aux_dir	0	0	158	
+edge	renthlab	edge.badname	1	-	-	
+edge	renthlab	edge.empty_miz	1	1	-	213
+edge	renthlab	edge.env_other	0	0	158	
+edge	renthlab	edge.errdir	1	-	-	
+edge	renthlab	edge.missing_art	1	-	-	
+edge	renthlab	edge.mizfiles_unset	1	-	-	
+edge	renthlab	edge.no_dct	1	0	-	
+edge	renthlab	edge.no_prf	217	1	-	1217
+edge	renthlab	edge.noarg	1	-	-	
+edge	renthlab	edge.onlyopt	1	-	-	
+edge	renthlab	edge.readonly_dir	1	-	-	
+edge	renthlab	edge.stale_edt	0	0	158	
+edge	renthlab	edge.stale_err	0	0	158	
+edge	renthlab	edge.subdir	0	-	-	
+edge	renthlab	edge.upper	1	-	-	
+edge	unhereby	edge.badname	1	-	-	
+edge	unhereby	edge.empty_miz	0	0	0	
+edge	unhereby	edge.env_other	1	2	4	705
+edge	unhereby	edge.errdir	1	-	-	
+edge	unhereby	edge.missing_art	1	-	-	
+edge	unhereby	edge.mizfiles_unset	1	-	-	
+edge	unhereby	edge.no_dct	1	0	-	
+edge	unhereby	edge.no_prf	217	1	-	1217
+edge	unhereby	edge.noarg	1	-	-	
+edge	unhereby	edge.onlyopt	1	-	-	
+edge	unhereby	edge.readonly_dir	1	-	-	
+edge	unhereby	edge.stale_edt	1	2	4	705
+edge	unhereby	edge.stale_err	1	2	4	705
+edge	unhereby	edge.subdir	1	-	-	
+edge	unhereby	edge.upper	1	-	-	
+mutants	absedt	ae_complsp1.none	0	0	26	
+mutants	absedt	lb_complsp1.none	0	0	26	
+mutants	absedt	lb_metric_2.none	0	0	50	
+mutants	absedt	lb_relat_2.none	0	0	87	
+mutants	absedt	pe_procal_1.none	1	1	61	330
+mutants	absedt	rv_normsp_0.none	0	0	25	
+mutants	absedt	tr_projpl_1.none	0	0	31	
+mutants	chklab	ae_complsp1.none	1	1	-	144
+mutants	chklab	lb_complsp1.none	1	16	10	144,601
+mutants	chklab	lb_metric_2.none	1	15	11	144,601
+mutants	chklab	lb_relat_2.none	1	31	23	144,601
+mutants	chklab	pe_procal_1.none	1	7	6	330,601
+mutants	chklab	rv_normsp_0.none	0	0	-	
+mutants	chklab	tr_projpl_1.none	0	3	3	601
+mutants	dellink	ae_complsp1.none	0	0	224	
+mutants	dellink	lb_complsp1.none	0	0	204	
+mutants	dellink	lb_metric_2.none	0	0	296	
+mutants	dellink	lb_relat_2.none	0	0	241	
+mutants	dellink	pe_procal_1.none	1	1	277	330
+mutants	dellink	rv_normsp_0.none	0	0	240	
+mutants	dellink	tr_projpl_1.none	0	0	335	
+mutants	inacc	ae_complsp1.none	0	2	1	610,611
+mutants	inacc	lb_complsp1.none	0	0	-	
+mutants	inacc	lb_metric_2.none	0	0	-	
+mutants	inacc	lb_relat_2.none	0	0	-	
+mutants	inacc	pe_procal_1.none	1	1	-	330
+mutants	inacc	rv_normsp_0.none	0	0	-	
+mutants	inacc	tr_projpl_1.none	0	0	-	
+mutants	refrem	ae_complsp1.none.cpe	0	0	0	
+mutants	refrem	ae_complsp1.none.rpe	0	0	0	
+mutants	refrem	lb_complsp1.none.cpe	1	0	-	
+mutants	refrem	lb_complsp1.none.rpe	1	0	-	
+mutants	refrem	lb_metric_2.none.cpe	0	0	0	
+mutants	refrem	lb_metric_2.none.rpe	0	0	0	
+mutants	refrem	lb_relat_2.none.cpe	1	0	-	
+mutants	refrem	lb_relat_2.none.rpe	1	0	0	
+mutants	refrem	pe_procal_1.none.cpe	1	1	0	330
+mutants	refrem	pe_procal_1.none.rpe	1	1	0	330
+mutants	refrem	rv_normsp_0.none.cpe	0	0	4	
+mutants	refrem	rv_normsp_0.none.rpe	0	0	4	
+mutants	refrem	tr_projpl_1.none.cpe	0	0	-	
+mutants	refrem	tr_projpl_1.none.rpe	0	0	-	
+mutants	renthlab	ae_complsp1.none	1	1	50	144
+mutants	renthlab	ae_complsp1.none.aux	1	1	50	144
+mutants	renthlab	lb_complsp1.none	1	6	40	144
+mutants	renthlab	lb_complsp1.none.aux	1	6	40	144
+mutants	renthlab	lb_metric_2.none	1	4	84	144
+mutants	renthlab	lb_metric_2.none.aux	1	4	84	144
+mutants	renthlab	lb_relat_2.none	1	8	96	144
+mutants	renthlab	lb_relat_2.none.aux	1	8	96	144
+mutants	renthlab	pe_procal_1.none	1	1	78	330
+mutants	renthlab	pe_procal_1.none.aux	1	1	78	330
+mutants	renthlab	rv_normsp_0.none	0	0	120	
+mutants	renthlab	rv_normsp_0.none.aux	0	0	120	
+mutants	renthlab	tr_projpl_1.none	0	0	188	
+mutants	renthlab	tr_projpl_1.none.aux	0	0	188	
+mutants	unhereby	ae_complsp1.none	0	0	0	
+mutants	unhereby	lb_complsp1.none	0	0	0	
+mutants	unhereby	lb_metric_2.none	1	2	4	705
+mutants	unhereby	lb_relat_2.none	1	3	6	705
+mutants	unhereby	pe_procal_1.none	0	0	0	
+mutants	unhereby	rv_normsp_0.none	0	0	0	
+mutants	unhereby	tr_projpl_1.none	1	5	10	705
+opts	absedt	lb_xboole_1.env2	0	0	51	
+opts	absedt	lb_xboole_1.none	0	0	51	
+opts	absedt	lb_xboole_1.q	0	0	51	
+opts	absedt	lb_xboole_1.s	0	0	51	
+opts	absedt	lb_xboole_1.zq	0	0	51	
+opts	absedt	pe_domain_1.env2	1	1	38	330
+opts	absedt	pe_domain_1.none	1	1	38	330
+opts	absedt	pe_domain_1.q	1	1	38	330
+opts	absedt	pe_domain_1.s	1	1	0	330
+opts	absedt	pe_domain_1.zq	1	1	38	330
+opts	chklab	lb_xboole_1.env2	1	15	13	144,601
+opts	chklab	lb_xboole_1.none	1	15	13	144,601
+opts	chklab	lb_xboole_1.q	1	15	13	144,601
+opts	chklab	lb_xboole_1.s	1	1	-	601
+opts	chklab	lb_xboole_1.zq	1	15	13	144,601
+opts	chklab	pe_domain_1.env2	1	2	1	330,601
+opts	chklab	pe_domain_1.none	1	2	1	330,601
+opts	chklab	pe_domain_1.q	1	2	1	330,601
+opts	chklab	pe_domain_1.s	1	1	-	330
+opts	chklab	pe_domain_1.zq	1	2	1	330,601
+opts	dellink	lb_xboole_1.env2	0	0	298	
+opts	dellink	lb_xboole_1.none	0	0	298	
+opts	dellink	lb_xboole_1.q	0	0	298	
+opts	dellink	lb_xboole_1.s	0	0	298	
+opts	dellink	lb_xboole_1.zq	0	0	298	
+opts	dellink	pe_domain_1.env2	1	1	254	330
+opts	dellink	pe_domain_1.none	1	1	254	330
+opts	dellink	pe_domain_1.q	1	1	254	330
+opts	dellink	pe_domain_1.s	1	1	242	330
+opts	dellink	pe_domain_1.zq	1	1	254	330
+opts	inacc	lb_xboole_1.env2	0	0	-	
+opts	inacc	lb_xboole_1.none	0	0	-	
+opts	inacc	lb_xboole_1.q	0	0	-	
+opts	inacc	lb_xboole_1.s	0	0	-	
+opts	inacc	lb_xboole_1.zq	0	0	-	
+opts	inacc	pe_domain_1.env2	1	1	-	330
+opts	inacc	pe_domain_1.none	1	1	-	330
+opts	inacc	pe_domain_1.q	1	1	-	330
+opts	inacc	pe_domain_1.s	1	1	-	330
+opts	inacc	pe_domain_1.zq	1	1	-	330
+opts	refrem	lb_xboole_1.env2.cpe	1	0	-	
+opts	refrem	lb_xboole_1.env2.rpe	1	0	0	
+opts	refrem	lb_xboole_1.none.cpe	1	0	-	
+opts	refrem	lb_xboole_1.none.rpe	1	0	0	
+opts	refrem	lb_xboole_1.q.cpe	1	0	-	
+opts	refrem	lb_xboole_1.q.rpe	1	0	0	
+opts	refrem	lb_xboole_1.s.cpe	1	0	-	
+opts	refrem	lb_xboole_1.s.rpe	1	0	0	
+opts	refrem	lb_xboole_1.zq.cpe	1	0	-	
+opts	refrem	lb_xboole_1.zq.rpe	1	0	0	
+opts	refrem	pe_domain_1.env2.cpe	1	1	0	330
+opts	refrem	pe_domain_1.env2.rpe	1	1	0	330
+opts	refrem	pe_domain_1.none.cpe	1	1	0	330
+opts	refrem	pe_domain_1.none.rpe	1	1	0	330
+opts	refrem	pe_domain_1.q.cpe	1	1	0	330
+opts	refrem	pe_domain_1.q.rpe	1	1	0	330
+opts	refrem	pe_domain_1.s.cpe	1	1	-	330
+opts	refrem	pe_domain_1.s.rpe	1	1	-	330
+opts	refrem	pe_domain_1.zq.cpe	1	1	0	330
+opts	refrem	pe_domain_1.zq.rpe	1	1	0	330
+opts	renthlab	lb_xboole_1.env2	1	2	82	144
+opts	renthlab	lb_xboole_1.env2.aux	1	2	82	144
+opts	renthlab	lb_xboole_1.none	1	2	82	144
+opts	renthlab	lb_xboole_1.none.aux	1	2	82	144
+opts	renthlab	lb_xboole_1.q	1	2	82	144
+opts	renthlab	lb_xboole_1.q.aux	1	2	82	144
+opts	renthlab	lb_xboole_1.s	1	1	-	144
+opts	renthlab	lb_xboole_1.s.aux	1	1	-	144
+opts	renthlab	lb_xboole_1.zq	1	2	82	144
+opts	renthlab	lb_xboole_1.zq.aux	1	2	82	144
+opts	renthlab	pe_domain_1.env2	1	1	110	330
+opts	renthlab	pe_domain_1.env2.aux	1	1	110	330
+opts	renthlab	pe_domain_1.none	1	1	110	330
+opts	renthlab	pe_domain_1.none.aux	1	1	110	330
+opts	renthlab	pe_domain_1.q	1	1	110	330
+opts	renthlab	pe_domain_1.q.aux	1	1	110	330
+opts	renthlab	pe_domain_1.s	1	1	-	330
+opts	renthlab	pe_domain_1.s.aux	1	1	-	330
+opts	renthlab	pe_domain_1.zq	1	1	110	330
+opts	renthlab	pe_domain_1.zq.aux	1	1	110	330
+opts	unhereby	lb_xboole_1.env2	0	0	0	
+opts	unhereby	lb_xboole_1.none	0	0	0	
+opts	unhereby	lb_xboole_1.q	0	0	0	
+opts	unhereby	lb_xboole_1.s	0	0	0	
+opts	unhereby	lb_xboole_1.zq	0	0	0	
+opts	unhereby	pe_domain_1.env2	0	0	0	
+opts	unhereby	pe_domain_1.none	0	0	0	
+opts	unhereby	pe_domain_1.q	0	0	0	
+opts	unhereby	pe_domain_1.s	0	0	0	
+opts	unhereby	pe_domain_1.zq	0	0	0	

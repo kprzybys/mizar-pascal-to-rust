@@ -1,0 +1,8 @@
+== setup: mkdir sub && mv xboole_0.* sub/ rc 0
+== step 1: ["unhereby", "-q", "sub/xboole_0"]
+-- stdout (97 bytes)
+hereby -> thus now, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Parsing
+-- stderr (0 bytes)
+-- rc 1

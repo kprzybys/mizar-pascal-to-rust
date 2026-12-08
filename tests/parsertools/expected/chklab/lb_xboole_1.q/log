@@ -1,0 +1,11 @@
+== step 1: ["chklab", "-q", "lb_xboole_1"]
+-- stdout (178 bytes)
+Irrelevant Label Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Parsing**** 13 Irrelevant Labels Found ****
+
+**** 2 errors detected
+
+-- stderr (0 bytes)
+-- rc 1

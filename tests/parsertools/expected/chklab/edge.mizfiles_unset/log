@@ -1,0 +1,7 @@
+== step 1: ["chklab", "-q", "xboole_0"]
+-- stdout (135 bytes)
+
+**** File not found                                                                     ****
+**** Can't open ' $BIN/mml.ini ' ****
+-- stderr (0 bytes)
+-- rc 1

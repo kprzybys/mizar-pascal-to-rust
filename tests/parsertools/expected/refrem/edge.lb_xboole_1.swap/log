@@ -1,0 +1,12 @@
+== setup: sed 's/ 602$/ 6XX/;s/ 603$/ 602/;s/ 6XX$/ 603/' lb_xboole_1.rpe > 'lb_xboole_1.$er' rc 0
+== step 1: ["refrem", "-q", "lb_xboole_1"]
+-- stdout (208 bytes)
+Irrelevant References Editor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: lb_xboole_1.miz
+
+Parser  
+**** Wrong error numer ****
+**** Linkage expected  ****
+-- stderr (0 bytes)
+-- rc 1

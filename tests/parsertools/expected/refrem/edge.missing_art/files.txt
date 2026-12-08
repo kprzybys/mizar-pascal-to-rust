@@ -1,0 +1,4 @@
+inputs 15 files
+setup + xboole_0.$er c311456a0174548d6dd74d645c9db3bccddeac9a34b372e4f732dd0b6f70786c 8
+step 1
+article 039b9d989864a387dd34584be4558458b66b6ef8d99c72c4d78df9fb2f617fbd

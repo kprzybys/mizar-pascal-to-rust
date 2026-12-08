@@ -1,0 +1,15 @@
+== setup: printf 'x y z\n' > 'xboole_0.$er' rc 0
+== step 1: ["refrem", "-q", "xboole_0"]
+-- stdout (169 bytes)
+Irrelevant References Editor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: xboole_0.miz
+
+**** Segmentation fault ****
+-- stderr (122 bytes)
+An unhandled exception occurred at $0000000000472958:
+EInOutError: Invalid input
+  $0000000000472958
+  $000000000040B2B5
+
+-- rc 217

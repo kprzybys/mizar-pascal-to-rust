@@ -1,0 +1,8 @@
+== step 1: ["refrem", "-q"]
+-- stdout (145 bytes)
+Irrelevant References Editor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Can't open ' .miz ' ****
+-- stderr (0 bytes)
+-- rc 1
