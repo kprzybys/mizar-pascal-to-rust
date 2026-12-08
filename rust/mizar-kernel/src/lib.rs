@@ -51,6 +51,7 @@ pub mod transfer;
 pub mod unifier;
 pub mod xmldict;
 pub mod verfinit;
+pub mod wsmproc;
 
 use correl::{
     empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, FuncDef, LexemAndListList, LocPredDef, Pattern,

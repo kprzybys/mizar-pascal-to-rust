@@ -12,6 +12,8 @@
 //! - `parseraddition`: base/parseraddition.pas (the tree building)
 //! - `abstract_syntax`: terms, types, formulas, adjectives, segments
 //! - `wsm`: blocks, items and their contents (the wsMizArticle tree)
+//! - `wsm_printer`: Print_WSMizArticle and Print_MSMizArticle (the .wsm
+//!   and .msm texts of wsmparser, msmprocessor, esmprocessor)
 //! - `xml`: the XML output stream and names (xml_inout.pas, xml_dict.pas)
 //! - `wsx`: the .wsx writer (OutWSMizFileObj, Write_WSMizArticle)
 //! - `xml_parser`: the XML input (xml_parser.pas, input half of xml_inout.pas)
@@ -41,6 +43,7 @@ pub mod syntax;
 pub mod trans2analyzer;
 pub mod within_expr;
 pub mod wsm;
+pub mod wsm_printer;
 pub mod wsx;
 pub mod wsx_reader;
 pub mod xml;

@@ -1,0 +1,10 @@
+== step 1: ["msmprocessor", "-q"]
+-- stdout (191 bytes)
+More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: .wsx
+
+**** File not found      ****
+**** Can't open ' .wsx ' ****
+-- stderr (0 bytes)
+-- rc 1

@@ -65,6 +65,7 @@ files and the exit code, plus `counts.tsv`); the others are small text files.
 | `rev_golden_full` | step R1.0: same with `OUT=work/rev_golden_full SET=full` (`-q` on `tests/review/rev_full_list.txt`) |
 | `pt_golden` | step R3.0: `BIN=work/oracle/newbuild17/bin OUT=work/pt_golden SET=golden tests/parsertools/run_cases.sh` (absedt, chklab, inacc, refrem, renthlab, dellink, unhereby: option matrix, mutants of `work/pt_inputs`, edge cases, the 150 sample; see `tests/parsertools/INTERFACE.md`; `times.tsv` not listed) |
 | `pt_inputs` | step R3.0: `tests/parsertools/prepare_inputs.sh` (copy of `work/rev_inputs`, label mutants `lb_*`, refrem inputs `.rpe`/`.cpe` from Pascal relprem/chkrprem) |
+| `wsm_golden` | step R5.0: `BIN=work/oracle/newbuild17/bin OUT=work/wsm_golden SET=golden tests/wsm/run_cases.sh` (wsmparser, msmprocessor, esmprocessor: chain makeenv, verifier -p, the three with -q on every MML article and on the parse_golden mutants of `work/parse_inputs`, option matrix, edge cases; see `tests/wsm/INTERFACE.md`; `times.tsv` not listed) |
 
 ## Soundness tests: `tests/soundness_golden/`
 

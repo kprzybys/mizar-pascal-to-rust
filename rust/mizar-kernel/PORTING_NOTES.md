@@ -1574,3 +1574,32 @@ without TRIVDEMO: no .edt, no TDArticleObj pass, no LoadEvl.
   a missing .prf/.frm at CurPos (1,0) (LoadPrf after StartScaner), and
   InitScannerNames of Write_WSMizArticle resetting MizFileName.dct/.idx
   (with another environment name) at the parser's last position.
+
+## The XML processors (R5)
+
+wsmparser, msmprocessor, esmprocessor (base/*.dpr) are `wsmproc` (bins in
+src/bin) on verfinit's start (`init_xml_processor`): InitParsing,
+InitAnalyzing and mstate's InitProcessing differ from InitVerifier only in
+the extension of the examined article (ArticleExt, `.wsx`, `.msm`) and in
+FPC's access-violation dump for an empty argument (stderr, 4 frames in
+GetArticleName, 3 in GetEnvironName). WSMizarExitProc, MizarExitProc and
+ParserError/MError are VerifierExitProc and VerifierError.
+- wsmparser: the Parser pass is `parse_article("", MizFileName.wsx)`
+  (no .frx), then Read_WSMizArticle and Print_WSMizArticle
+  (mizar_parser::wsm_printer, `ms` false).
+- msm/esmprocessor: LoadFormats is checked with the Pascal reader's
+  structure (`load_formats`: 7503 for an empty file, 7506 garbage, 7502 a
+  missing attribute) before `Formats::load`, which is lenient. The .wsx
+  reader's and First Identification's CurPos are the program's while they
+  run (`monitor::set_cur_pos_fn` on a pointer into the running stage), so
+  a MizAssert of the reader is at its position (`30 12 7506` for a
+  truncated .wsx) and the errors display the item's line.
+- First Identification reports into its own `Errors`
+  (`verfinit::forwarding_errors`), whose StopOnError hook forwards each
+  error at once to the program's `error` (display, -s stop). The
+  program's errors themselves get no hook: monitor treats an `Errors`
+  with a hook as StopOnError in _Halt_.
+- The printers' output files are created before printing; a failure is
+  `io_crash("File not open")` at the CurPos before printing (4 frames
+  for the .wsm, 6 for the .msm, 8 for the .msx; `File not found`, 4, for
+  InitScannerNames).

@@ -1,0 +1,42 @@
+== step 1: ["makeenv", "mut_070_real_1"]
+-- stdout (699 bytes)
+Make Environment, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+-Vocabularies -Vocabularies  [  18]
+-Constructors -Constructors  [  21]
+-Requirements -Requirements  [  23]
+-Registrations-Registrations [  22]
+-Notations    -Notations     [  20]
+-Identify     -Identify      [   1]
+-Reductions   -Reductions    [  22]
+-Properties   -Properties    [  22]
+-Definitions  -Definitions   [  24]
+-Equalities   -Equalities    [  25]
+-Expansions   -Expansions    [  26]
+-Theorems     -Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]
+
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["verifier", "-q", "-p", "mut_070_real_1"]
+-- stdout (235 bytes)
+Verifier based on More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: mut_070_real_1.miz
+
+Parser   [   1 *4]   0:00
+MSM      [   1 *4]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 1
+== step 3: ["msmprocessor", "mut_070_real_1", "mut_070_real_1"]
+-- stdout (1644 bytes)
+More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: mut_070_real_1.wsx
+
+First Identyfication First Identyfication  [  29]First Identyfication  [  31]First Identyfication  [  32]First Identyfication  [  33]First Identyfication  [  37]First Identyfication  [  38]First Identyfication  [  39]First Identyfication  [  41]First Identyfication  [  42]First Identyfication  [  46]First Identyfication  [  47]First Identyfication  [  48]First Identyfication  [  50]First Identyfication  [  51]First Identyfication  [  52]First Identyfication  [  56]First Identyfication  [  57]First Identyfication  [  58]First Identyfication  [  59]First Identyfication  [  60]First Identyfication  [  61]First Identyfication  [  64]First Identyfication  [  65]First Identyfication  [  66]First Identyfication  [  67]First Identyfication  [  68]First Identyfication  [  69]First Identyfication  [  70]First Identyfication  [  71]First Identyfication  [  72]First Identyfication  [  73]First Identyfication  [  78]First Identyfication  [  80]First Identyfication  [  82]First Identyfication  [  83]First Identyfication  [  84]First Identyfication  [  85]First Identyfication  [  87]First Identyfication  [  88]First Identyfication  [  89]First Identyfication  [  90]First Identyfication  [  91]First Identyfication  [  93]First Identyfication  [  94]First Identyfication  [  96]First Identyfication  [  97]First Identyfication  [  98]First Identyfication  [  98]   0:00
+Printing                0:00Printing              [  98]
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0

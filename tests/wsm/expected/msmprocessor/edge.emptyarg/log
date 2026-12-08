@@ -1,0 +1,13 @@
+== step 1: ["msmprocessor", ""]
+-- stdout (110 bytes)
+More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+-- stderr (170 bytes)
+An unhandled exception occurred at $000000000042F7CA:
+EAccessViolation: Access violation
+  $000000000042F7CA
+  $000000000042F906
+  $000000000040B43D
+  $000000000040B72B
+
+-- rc 217

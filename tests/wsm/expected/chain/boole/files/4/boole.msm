@@ -1,0 +1,101 @@
+
+begin 
+
+theorem L1 : 
+  ( for B1 be set holds ( ( ( B1 ) \/ ( ( {} ) ) ) = B1 ) ) 
+proof 
+let C1 be set ; 
+thus L2 : ( ( ( C1 ) \/ ( ( {} ) ) ) c= C1 ) 
+proof 
+let C2 be object ; 
+assume L3 : ( C2 in ( ( C1 ) \/ ( ( {} ) ) ) ) ; 
+L4 : ( ( C2 in C1 ) or ( C2 in ( {} ) ) ) by L3 , XBOOLE_0 : def 3 ; 
+thus L5 : thesis by L4 , XBOOLE_0 : def 1 ; 
+end ; 
+let C3 be object ; 
+assume L6 : ( C3 in C1 ) ; 
+thus L7 : thesis by L6 , XBOOLE_0 : def 3 ; 
+end ; 
+
+theorem L8 : 
+  ( for B3 be set holds ( ( ( B3 ) /\ ( ( {} ) ) ) = ( {} ) ) ) 
+proof 
+let C4 be set ; 
+thus L9 : ( ( ( C4 ) /\ ( ( {} ) ) ) c= ( {} ) ) by XBOOLE_0 : def 4 ; 
+let C5 be object ; 
+assume L10 : ( C5 in ( {} ) ) ; 
+thus L11 : thesis by L10 , XBOOLE_0 : def 1 ; 
+end ; 
+
+theorem L12 : 
+  ( for B5 be set holds ( ( ( B5 ) \ ( ( {} ) ) ) = B5 ) ) 
+proof 
+let C6 be set ; 
+thus L13 : ( ( ( C6 ) \ ( ( {} ) ) ) c= C6 ) by XBOOLE_0 : def 5 ; 
+let C7 be object ; 
+L14 : not ( C7 in ( {} ) ) by XBOOLE_0 : def 1 ; 
+assume L15 : ( C7 in C6 ) ; 
+thus L16 : thesis by L15 , L14 , XBOOLE_0 : def 5 ; 
+end ; 
+
+theorem L17 : 
+  ( for B7 be set holds ( ( ( ( {} ) ) \ ( B7 ) ) = ( {} ) ) ) 
+proof 
+let C8 be set ; 
+thus L18 : ( ( ( ( {} ) ) \ ( C8 ) ) c= ( {} ) ) by XBOOLE_0 : def 5 ; 
+let C9 be object ; 
+assume L19 : ( C9 in ( {} ) ) ; 
+thus L20 : thesis by L19 , XBOOLE_0 : def 1 ; 
+end ; 
+
+theorem L21 : 
+  ( for B9 be set holds ( ( ( B9 ) \+\ ( ( {} ) ) ) = B9 ) ) 
+proof 
+let C10 be set ; 
+thus L22 : ( ( ( C10 ) \+\ ( ( {} ) ) ) c= C10 ) 
+proof 
+let C11 be object ; 
+assume L23 : ( C11 in ( ( C10 ) \+\ ( ( {} ) ) ) ) ; 
+L24 : ( ( C11 in ( ( C10 ) \ ( ( {} ) ) ) ) or ( C11 in ( ( ( {} ) ) \ ( C10 ) ) ) ) by L23 , XBOOLE_0 : def 3 ; 
+per cases by L24 , XBOOLE_0 : def 5 ; 
+
+suppose L25 : ( ( C11 in C10 ) & not ( C11 in ( {} ) ) ) ; 
+thus L26 : thesis by L25 ; 
+end ; 
+
+suppose L27 : ( ( C11 in ( {} ) ) & not ( C11 in C10 ) ) ; 
+thus L28 : thesis by L27 , XBOOLE_0 : def 1 ; 
+end ; 
+end ; 
+let C12 be object ; 
+L30 : not ( C12 in ( {} ) ) by XBOOLE_0 : def 1 ; 
+assume L31 : ( C12 in C10 ) ; 
+L32 : ( C12 in ( ( C10 ) \ ( ( {} ) ) ) ) by L31 , L30 , XBOOLE_0 : def 5 ; 
+thus L33 : thesis by L32 , XBOOLE_0 : def 3 ; 
+end ; 
+
+reserve R1 , R2 for set ; 
+L34 : ( for R2 holds ( ( R2 is empty ) implies ( R2 = ( {} ) ) ) ) 
+proof 
+let R2 ; 
+assume L35 : not ( ex B11 be object st ( B11 in R2 ) ) ; 
+L36 : ( for B13 be object holds ( ( B13 in ( {} ) ) iff ( B13 in R2 ) ) ) by L35 , XBOOLE_0 : def 1 ; 
+thus L37 : thesis by L36 , TARSKI : 2 ; 
+end ; 
+
+theorem L38 : 
+  ( for B15 be set holds ( ( B15 is empty ) implies ( B15 = ( {} ) ) ) ) by L34 ; 
+
+theorem L39 : 
+  ( for B17 , B18 be set holds ( ( B17 in B18 ) implies ( B18 is non empty ) ) ) by XBOOLE_0 : def 1 ; 
+
+theorem L40 : 
+  ( for B21 , B22 be set holds ( ( ( B21 is empty ) & ( B21 <> B22 ) ) implies ( B22 is non empty ) ) ) 
+proof 
+let C14 , C15 be set ; 
+assume that 
+L41 : ( C14 is empty ) and 
+L42 : ( C14 <> C15 ) ; 
+L43 : ( C14 = ( {} ) ) by L41 , L34 ; 
+thus L44 : thesis by L43 , L42 , L34 ; 
+end ; 

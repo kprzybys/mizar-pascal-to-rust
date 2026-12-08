@@ -1,0 +1,120 @@
+
+begin 
+
+reserve R1 , R2 , R3 , R4 for object ; 
+
+reserve R5 , R6 , R7 , R8 , R9 for set ; 
+
+theorem L1 : 
+  ( for B1 be object holds ( B1 is set ) ) by TARSKI_0 : 1 ; 
+
+theorem L2 : 
+  ( for R7 holds ( for R8 holds ( ( for B3 be object holds ( ( B3 in R7 ) iff ( B3 in R8 ) ) ) implies ( R7 = R8 ) ) ) ) by TARSKI_0 : 2 ; 
+
+definition 
+let C1 be object ; 
+func { C1 } -> set means 
+( for B5 be object holds ( ( B5 in it ) iff ) ) ; 
+existence 
+proof 
+consider C2 be set such that 
+L4 : ( for B7 be object holds ( ( B7 in C2 ) iff ( ( B7 = C1 ) or ( B7 = C1 ) ) ) ) by TARSKI_0 : 3 ; 
+take C2 ; 
+thus L5 : thesis by L4 ; 
+end ; 
+uniqueness 
+proof 
+let C3 , C4 be set ; 
+assume that 
+L6 : ( for B9 be object holds ( ( B9 in C3 ) iff ( B9 = C1 ) ) ) and 
+L7 : ( for B11 be object holds ( ( B11 in C4 ) iff ( B11 = C1 ) ) ) ; 
+L8 : ( for B13 be object holds ( ( B13 in C3 ) iff ( B13 in C4 ) ) ) by L6 , L7 ; 
+thus L9 : thesis by L8 , TARSKI_0 : 2 ; 
+end ; 
+let C5 be object ; 
+func { C1 , C5 } -> set means 
+: L10 : ( for R1 holds ( ( R1 in it ) iff ( ( R1 = C1 ) or ( R1 = C5 ) ) ) ) ; 
+existence by TARSKI_0 : 3 ; 
+uniqueness 
+proof 
+let C6 , C7 be set ; 
+assume that 
+L11 : ( for B15 be object holds ( ( B15 in C6 ) iff ( ( B15 = C1 ) or ( B15 = C5 ) ) ) ) and 
+L12 : ( for B17 be object holds ( ( B17 in C7 ) iff ( ( B17 = C1 ) or ( B17 = C5 ) ) ) ) ; 
+L13 : 
+now 
+let C8 be object ; 
+L14 : ( ( C8 in C6 ) iff ( ( C8 = C1 ) or ( C8 = C5 ) ) ) by L11 ; 
+thus L15 : ( ( C8 in C6 ) iff ( C8 in C7 ) ) by L14 , L12 ; 
+end ; 
+thus L16 : thesis by L13 , TARSKI_0 : 2 ; 
+end ; 
+commutativity ; 
+end ; 
+
+definition 
+let R7 ; 
+let R8 ; 
+pred R7 c= R8 means 
+; 
+reflexivity ; 
+end ; 
+
+definition 
+let R7 ; 
+func union R7 -> set means 
+( for R1 holds ( ( R1 in it ) iff ( ex R8 st ( ( R1 in R8 ) & ( R8 in R7 ) ) ) ) ) ; 
+existence by TARSKI_0 : 4 ; 
+uniqueness 
+proof 
+let C12 , C13 be set ; 
+assume that 
+L21 : ( for B20 be object holds ( ( B20 in C12 ) iff ( ex B21 be set st ( ( B20 in B21 ) & ( B21 in R7 ) ) ) ) ) and 
+L22 : ( for B24 be object holds ( ( B24 in C13 ) iff ( ex B25 be set st ( ( B24 in B25 ) & ( B25 in R7 ) ) ) ) ) ; 
+L23 : 
+now 
+let C14 be object ; 
+L24 : ( ( C14 in C12 ) iff ( ex B28 be set st ( ( C14 in B28 ) & ( B28 in R7 ) ) ) ) by L21 ; 
+thus L25 : ( ( C14 in C12 ) iff ( C14 in C13 ) ) by L24 , L22 ; 
+end ; 
+thus L26 : thesis by L23 , TARSKI_0 : 2 ; 
+end ; 
+end ; 
+
+theorem L28 : 
+  ( for R1 holds ( for R7 holds ( ( R1 in R7 ) implies ( ex R8 st ( ( R8 in R7 ) & not ( ex R1 st ( ( R1 in R7 ) & ( R1 in R8 ) ) ) ) ) ) ) ) by TARSKI_0 : 5 ; 
+
+definition 
+let C15 , C16 be set ; 
+redefine pred C15 in C16 ; 
+asymmetry 
+proof 
+let C17 , C18 be set ; 
+assume L29 : ( ( C17 in C18 ) & ( C18 in C17 ) ) ; 
+set D1 = { C17 , C18 } ; 
+L30 : ( ( C17 in D1 ) & ( C18 in D1 ) ) by L10 ; 
+consider C19 be set such that 
+L31 : ( ( C19 in D1 ) & not ( ex B32 be object st ( ( B32 in D1 ) & ( B32 in C19 ) ) ) ) by L30 , TARSKI_0 : 5 ; 
+L32 : ( ( C19 = C17 ) or ( C19 = C18 ) ) by L31 , L10 ; 
+thus L33 : thesis by L32 , L29 , L30 , L31 ; 
+end ; 
+end ; 
+
+scheme Replacement { F1 ( ) -> set , P1 [ object , object ] } : 
+( ex R7 st ( for B35 be object holds ( ( B35 in R7 ) iff ( ex B36 be object st ( ( B36 in F1 ( ) ) & P1 [ B36 , B35 ] ) ) ) ) ) 
+provided L35 : ( for B39 , B40 , B41 be object holds ( ( P1 [ B39 , B40 ] & P1 [ B39 , B41 ] ) implies ( B40 = B41 ) ) ) proof 
+thus L36 : thesis from TARSKI_0 : sch 1 ( L35 ) ; 
+end ; 
+
+definition 
+let C20 , C21 be object ; 
+func [ C20 , C21 ] -> object equals { { C20 , C21 } , { C20 } } ; 
+coherence ; 
+end ; 
+
+definition 
+let R7 ; 
+let R8 ; 
+pred R7 , R8 are_equipotent means 
+( ex R9 st ( for R1 holds ( ( R1 in R7 ) implies ( ex R2 st ( ( R2 in R8 ) & ( [ R1 , R2 ] in R1 ) ) ) ) ) ) ; 
+end ; 

@@ -1,0 +1,334 @@
+
+begin 
+
+reserve R1 , R2 , R3 for set ; 
+
+reserve R4 , R5 , R6 for object ; 
+
+scheme Separation { F1 ( ) -> set , P1 [ object ] } : 
+( ex B1 be set st ( for R4 holds ( ( R4 in B1 ) iff ( ( R4 in F1 ( ) ) & P1 [ R4 ] ) ) ) ) 
+proof 
+defpred S1 [ object , object ] means ( ( $1 = $2 ) & P1 [ $2 ] ) ; 
+L1 : ( for B4 , B5 , B6 be object holds ( ( S1 [ B4 , B5 ] & S1 [ B4 , B6 ] ) implies ( B5 = B6 ) ) ) ; 
+consider R1 such that 
+L2 : ( for R4 holds ( ( R4 in R1 ) iff ( ex R5 st ( ( R5 in F1 ( ) ) & S1 [ R5 , R4 ] ) ) ) ) from TARSKI : sch 1 ( L1 ) ; 
+take R1 ; 
+let R4 ; 
+thus L3 : ( ( R4 in R1 ) implies ( ( R4 in F1 ( ) ) & P1 [ R4 ] ) ) 
+proof 
+assume L4 : ( R4 in R1 ) ; 
+L5 : ( ex R5 st ( ( R5 in F1 ( ) ) & S1 [ R5 , R4 ] ) ) by L4 , L2 ; 
+thus L6 : thesis by L5 ; 
+end ; 
+assume L7 : ( ( R4 in F1 ( ) ) & P1 [ R4 ] ) ; 
+L8 : ( ex R5 st ( ( R5 in F1 ( ) ) & S1 [ R5 , R4 ] ) ) by L7 ; 
+thus L9 : ( R4 in R1 ) by L8 , L2 ; 
+end ; 
+
+definition 
+let C3 be set ; 
+attr C3 is empty means 
+: L10 : not ( ex R4 st ( R4 in C3 ) ) ; 
+end ; 
+
+registration 
+cluster empty for set ; 
+existence 
+proof 
+defpred S2 [ object ] means contradiction ; 
+consider R2 such that 
+L12 : ( for R4 holds ( ( R4 in R2 ) iff ( ( R4 in ( the set ) ) & S2 [ R4 ] ) ) ) from Separation ; 
+take R2 ; 
+thus L13 : not ( ex R4 st ( R4 in R2 ) ) by L12 ; 
+end ; 
+end ; 
+
+definition 
+func {} -> set equals ( the empty set ) ; 
+coherence ; 
+let C5 , C6 be set ; 
+func C5 \/ C6 -> set means 
+: L16 : ( for R4 holds ( ( R4 in it ) iff ( ( R4 in C5 ) or ( R4 in C6 ) ) ) ) ; 
+existence 
+proof 
+take ( union ( { C5 , C6 } ) ) ; 
+let R4 ; 
+thus L17 : ( ( R4 in ( union ( { C5 , C6 } ) ) ) implies ( ( R4 in C5 ) or ( R4 in C6 ) ) ) 
+proof 
+assume L18 : ( R4 in ( union ( { C5 , C6 } ) ) ) ; 
+L19 : ( ex B18 be set st ( ( R4 in B18 ) & ( B18 in { C5 , C6 } ) ) ) by L18 , TARSKI : def 4 ; 
+thus L20 : thesis by L19 , TARSKI : def 2 ; 
+end ; 
+L21 : ( ( C5 in { C5 , C6 } ) & ( C6 in { C5 , C6 } ) ) by TARSKI : def 2 ; 
+thus L22 : thesis by L21 , TARSKI : def 4 ; 
+end ; 
+uniqueness 
+proof 
+let C8 , C9 be set ; 
+assume that 
+L23 : ( for R4 holds ( ( R4 in C8 ) iff ( ( R4 in C5 ) or ( R4 in C6 ) ) ) ) and 
+L24 : ( for R4 holds ( ( R4 in C9 ) iff ( ( R4 in C5 ) or ( R4 in C6 ) ) ) ) ; 
+L25 : 
+now 
+let R4 ; 
+L26 : ( ( R4 in C8 ) iff ( ( R4 in C5 ) or ( R4 in C6 ) ) ) by L23 ; 
+thus L27 : ( ( R4 in C8 ) iff ( R4 in C9 ) ) by L26 , L24 ; 
+end ; 
+thus L28 : thesis by L25 , TARSKI : 2 ; 
+end ; 
+commutativity ; 
+idempotence ; 
+func C5 /\ C6 -> set means 
+: L29 : ( for R4 holds ( ( R4 in it ) iff ( ( R4 in C5 ) & ( R4 in C6 ) ) ) ) ; 
+existence 
+proof 
+defpred S3 [ object ] means ( $1 in C6 ) ; 
+thus L30 : ( ex B23 be set st ( for R4 holds ( ( R4 in B23 ) iff ( ( R4 in C5 ) & S3 [ R4 ] ) ) ) ) from Separation ; 
+end ; 
+uniqueness 
+proof 
+let C11 , C12 be set ; 
+assume that 
+L31 : ( for R4 holds ( ( R4 in C11 ) iff ( ( R4 in C5 ) & ( R4 in C6 ) ) ) ) and 
+L32 : ( for R4 holds ( ( R4 in C12 ) iff ( ( R4 in C5 ) & ( R4 in C6 ) ) ) ) ; 
+L33 : 
+now 
+let R4 ; 
+L34 : ( ( R4 in C11 ) iff ( ( R4 in C5 ) & ( R4 in C6 ) ) ) by L31 ; 
+thus L35 : ( ( R4 in C11 ) iff ( R4 in C12 ) ) by L34 , L32 ; 
+end ; 
+thus L36 : thesis by L33 , TARSKI : 2 ; 
+end ; 
+commutativity ; 
+idempotence ; 
+func C5 \ C6 -> set means 
+: L37 : ( for R4 holds ( ( R4 in it ) iff ( ( R4 in C5 ) & not ( R4 in C6 ) ) ) ) ; 
+existence 
+proof 
+defpred S4 [ object ] means not ( $1 in C6 ) ; 
+thus L38 : ( ex B29 be set st ( for R4 holds ( ( R4 in B29 ) iff ( ( R4 in C5 ) & S4 [ R4 ] ) ) ) ) from Separation ; 
+end ; 
+uniqueness 
+proof 
+let C14 , C15 be set ; 
+assume that 
+L39 : ( for R4 holds ( ( R4 in C14 ) iff ( ( R4 in C5 ) & not ( R4 in C6 ) ) ) ) and 
+L40 : ( for R4 holds ( ( R4 in C15 ) iff ( ( R4 in C5 ) & not ( R4 in C6 ) ) ) ) ; 
+L41 : 
+now 
+let R4 ; 
+L42 : ( ( R4 in C14 ) iff ( ( R4 in C5 ) & not ( R4 in C6 ) ) ) by L39 ; 
+thus L43 : ( ( R4 in C14 ) iff ( R4 in C15 ) ) by L42 , L40 ; 
+end ; 
+thus L44 : thesis by L41 , TARSKI : 2 ; 
+end ; 
+end ; 
+
+definition 
+let C17 , C18 be set ; 
+func C17 \+\ C18 -> set equals ( ( ( ( C17 ) \ ( C18 ) ) ) \/ ( ( ( C18 ) \ ( C17 ) ) ) ) ; 
+correctness ; 
+commutativity ; 
+pred C17 misses C18 means 
+( ( ( C17 ) /\ ( C18 ) ) = ( {} ) ) ; 
+symmetry ; 
+pred C17 c< C18 means 
+: L48 : ( ( C17 c= C18 ) & ( C17 <> C18 ) ) ; 
+irreflexivity ; 
+asymmetry by TARSKI : 2 ; 
+pred C17 , C18 are_c=-comparable means 
+( ( C17 c= C18 ) or ( C18 c= C17 ) ) ; 
+reflexivity ; 
+symmetry ; 
+redefine pred C17 = C18 means 
+( ( C17 c= C18 ) & ( C18 c= C17 ) ) ; 
+compatibility by TARSKI : 2 ; 
+end ; 
+
+notation 
+let C19 , C20 be set ; 
+antonym C19 meets C20 for C19 misses C20 ; 
+end ; 
+
+theorem L53 : 
+  ( for R1 holds ( for R2 holds ( for R4 holds ( ( R4 in ( ( R1 ) \+\ ( R2 ) ) ) iff not ( ( R4 in R1 ) iff ( R4 in R2 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R2 ; 
+let R4 ; 
+L54 : ( ( R4 in ( ( R1 ) \+\ ( R2 ) ) ) iff ( ( R4 in ( ( R1 ) \ ( R2 ) ) ) or ( R4 in ( ( R2 ) \ ( R1 ) ) ) ) ) by L16 ; 
+thus L55 : thesis by L54 , L37 ; 
+end ; 
+
+theorem L56 : 
+  ( for R1 holds ( for R2 holds ( for R3 holds ( ( for R4 holds ( not ( R4 in R1 ) iff ( ( R4 in R2 ) iff ( R4 in R3 ) ) ) ) implies ( R1 = ( ( R2 ) \+\ ( R3 ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R2 ; 
+let R3 ; 
+assume L57 : ( for R4 holds ( not ( R4 in R1 ) iff ( ( R4 in R2 ) iff ( R4 in R3 ) ) ) ) ; 
+L58 : 
+now 
+let R4 ; 
+L59 : ( ( R4 in R1 ) iff ( ( ( R4 in R2 ) & not ( R4 in R3 ) ) or ( ( R4 in R3 ) & not ( R4 in R2 ) ) ) ) by L57 ; 
+L60 : ( ( R4 in R1 ) iff ( ( R4 in ( ( R2 ) \ ( R3 ) ) ) or ( R4 in ( ( R3 ) \ ( R2 ) ) ) ) ) by L59 , L37 ; 
+thus L61 : ( ( R4 in R1 ) iff ( R4 in ( ( R2 ) \+\ ( R3 ) ) ) ) by L60 , L16 ; 
+end ; 
+thus L62 : thesis by L58 , TARSKI : 2 ; 
+end ; 
+
+registration 
+cluster ( {} ) -> empty ; 
+coherence ; 
+end ; 
+
+registration 
+let R4 ; 
+cluster { R4 } -> non empty ; 
+coherence 
+proof 
+L64 : ( R4 in { R4 } ) by TARSKI : def 1 ; 
+thus L65 : ( ex R6 st ( R6 in { R4 } ) ) by L64 ; 
+end ; 
+let R5 ; 
+cluster { R4 , R5 } -> non empty ; 
+coherence 
+proof 
+L66 : ( R4 in { R4 , R5 } ) by TARSKI : def 2 ; 
+thus L67 : ( ex R6 st ( R6 in { R4 , R5 } ) ) by L66 ; 
+end ; 
+end ; 
+
+registration 
+cluster non empty for set ; 
+existence 
+proof 
+take { ( the set ) } ; 
+thus L69 : thesis ; 
+end ; 
+end ; 
+
+registration 
+let C30 be non empty set ; 
+let C31 be set ; 
+cluster ( ( C30 ) \/ ( C31 ) ) -> non empty ; 
+coherence 
+proof 
+consider R4 such that 
+L71 : ( R4 in C30 ) by L10 ; 
+L72 : ( R4 in ( ( C30 ) \/ ( C31 ) ) ) by L71 , L16 ; 
+thus L73 : ( ex R4 st ( R4 in ( ( C30 ) \/ ( C31 ) ) ) ) by L72 ; 
+end ; 
+cluster ( ( C31 ) \/ ( C30 ) ) -> non empty ; 
+coherence ; 
+end ; 
+L75 : ( for R1 holds ( ( R1 is empty ) implies ( R1 = ( {} ) ) ) ) 
+proof 
+let R1 ; 
+assume L76 : not ( ex R4 st ( R4 in R1 ) ) ; 
+L77 : ( for R4 holds ( ( R4 in ( {} ) ) iff ( R4 in R1 ) ) ) by L76 , L10 ; 
+thus L78 : thesis by L77 , TARSKI : 2 ; 
+end ; 
+
+theorem L79 : 
+  ( for R1 holds ( for R2 holds ( ( R1 meets R2 ) iff ( ex R4 st ( ( R4 in R1 ) & ( R4 in R2 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R2 ; 
+thus L80 : 
+now 
+assume L81 : ( R1 meets R2 ) ; 
+L82 : ( ( ( R1 ) /\ ( R2 ) ) <> ( {} ) ) by L81 ; 
+L83 : not ( ( ( R1 ) /\ ( R2 ) ) is empty ) by L82 , L75 ; 
+consider R4 such that 
+L84 : ( R4 in ( ( R1 ) /\ ( R2 ) ) ) by L83 ; 
+take D1 = R4 ; 
+thus L85 : ( ( D1 in R1 ) & ( D1 in R2 ) ) by L84 , L29 ; 
+end ; 
+given R4 such that 
+L86 : ( ( R4 in R1 ) & ( R4 in R2 ) ) ; 
+L87 : ( R4 in ( ( R1 ) /\ ( R2 ) ) ) by L86 , L29 ; 
+L88 : ( ( ( R1 ) /\ ( R2 ) ) <> ( {} ) ) by L87 , L10 ; 
+thus L89 : thesis by L88 ; 
+end ; 
+
+theorem L90 : 
+  ( for R1 holds ( for R2 holds ( ( R1 meets R2 ) iff ( ex R4 st ( R4 in ( ( R1 ) /\ ( R2 ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R2 ; 
+thus L91 : 
+now 
+assume L92 : ( R1 meets R2 ) ; 
+L93 : ( ( ( R1 ) /\ ( R2 ) ) <> ( {} ) ) by L92 ; 
+L94 : not ( ( ( R1 ) /\ ( R2 ) ) is empty ) by L93 , L75 ; 
+consider R4 such that 
+L95 : ( R4 in ( ( R1 ) /\ ( R2 ) ) ) by L94 ; 
+take D2 = R4 ; 
+thus L96 : ( D2 in ( ( R1 ) /\ ( R2 ) ) ) by L95 ; 
+end ; 
+assume L97 : ( ex R4 st ( R4 in ( ( R1 ) /\ ( R2 ) ) ) ) ; 
+L98 : ( ( ( R1 ) /\ ( R2 ) ) <> ( {} ) ) by L97 , L10 ; 
+thus L99 : thesis by L98 ; 
+end ; 
+
+theorem L100 : 
+  ( for R1 holds ( for R2 holds ( for R4 holds ( ( ( R1 misses R2 ) & ( R4 in ( ( R1 ) \/ ( R2 ) ) ) ) implies ( ( ( R4 in R1 ) & not ( R4 in R2 ) ) or ( ( R4 in R2 ) & not ( R4 in R1 ) ) ) ) ) ) ) by L16 , L79 ; 
+
+scheme Extensionality { F2 , F3 ( ) -> set , P2 [ object ] } : 
+( F2 ( ) = F3 ( ) ) 
+provided L101 : ( for R4 holds ( ( R4 in F2 ( ) ) iff P2 [ R4 ] ) ) and 
+L102 : ( for R4 holds ( ( R4 in F3 ( ) ) iff P2 [ R4 ] ) ) proof 
+L103 : ( for R4 holds ( ( R4 in F3 ( ) ) implies ( R4 in F2 ( ) ) ) ) by L101 , L102 ; 
+L104 : ( for R4 holds ( ( R4 in F2 ( ) ) implies ( R4 in F3 ( ) ) ) ) by L101 , L102 ; 
+thus L105 : thesis by L104 , L103 , TARSKI : 2 ; 
+end ; 
+
+scheme SetEq { P3 [ object ] } : 
+( for B47 , B48 be set holds ( ( ( for R4 holds ( ( R4 in B47 ) iff P3 [ R4 ] ) ) & ( for R4 holds ( ( R4 in B48 ) iff P3 [ R4 ] ) ) ) implies ( B47 = B48 ) ) ) 
+proof 
+let C41 , C42 be set ; 
+assume that 
+L106 : ( for R4 holds ( ( R4 in C41 ) iff P3 [ R4 ] ) ) and 
+L107 : ( for R4 holds ( ( R4 in C42 ) iff P3 [ R4 ] ) ) ; 
+thus L108 : thesis from Extensionality ( L106 , L107 ) ; 
+end ; 
+
+begin 
+
+theorem L109 : 
+  ( for R1 holds ( for R2 holds ( ( R1 c< R2 ) implies ( ex R4 st ( ( R4 in R2 ) & not ( R4 in R1 ) ) ) ) ) ) by L48 , TARSKI : def 3 ; 
+
+theorem L110 : 
+  ( for R1 holds ( ( R1 <> ( {} ) ) implies ( ex R4 st ( R4 in R1 ) ) ) ) by L10 , L75 ; 
+
+theorem L111 : 
+  ( for R1 holds ( for R2 holds ( ( R1 c< R2 ) implies ( ex R4 st ( ( R4 in R2 ) & ( R1 c= ( ( R2 ) \ ( { R4 } ) ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R2 ; 
+assume L112 : ( R1 c< R2 ) ; 
+consider R4 such that 
+L113 : ( R4 in R2 ) and 
+L114 : not ( R4 in R1 ) by L112 , L109 ; 
+take R4 ; 
+thus L115 : ( R4 in R2 ) by L113 ; 
+let R5 ; 
+assume L116 : ( R5 in R1 ) ; 
+L117 : ( R5 <> R4 ) by L116 , L114 ; 
+L118 : not ( R5 in { R4 } ) by L117 , TARSKI : def 1 ; 
+L119 : ( R1 c= R2 ) by L112 ; 
+L120 : ( R5 in R2 ) by L119 , L116 ; 
+thus L121 : thesis by L120 , L37 , L118 ; 
+end ; 
+
+notation 
+let C47 , C48 be set ; 
+antonym C47 c/= C48 for C47 c= C48 ; 
+end ; 
+
+notation 
+let C49 be object ; 
+let C50 be set ; 
+antonym C49 nin C50 for C49 in C50 ; 
+end ; 

@@ -136,14 +136,20 @@ pub extern "C" fn crash(code: i32, nr: i32, line: i32, col: i32) {
 /// What FPC prints for the Access violation of ParamStr(i)[1] on an
 /// empty argument (GetMizFileName, GetEnvironName), with exit code 217;
 /// `frames` lines of the back trace
-fn access_violation(frames: usize) -> ! {
+fn access_violation(frames: usize, stderr: bool) -> ! {
     let mut s = String::from("An unhandled exception occurred at $0000000000000000:\nEAccessViolation: Access violation\n");
     for _ in 0..frames {
         s.push_str("  $0000000000000000\n");
     }
     s.push('\n');
-    out(&s);
-    flush_out();
+    if stderr {
+        use std::io::Write;
+        flush_out();
+        let _ = std::io::stderr().write_all(s.as_bytes());
+    } else {
+        out(&s);
+        flush_out();
+    }
     std::process::exit(217)
 }
 
@@ -181,12 +187,42 @@ pub fn init_verifier(prog_name: &str) {
     init_program(prog_name, Start::Verifier)
 }
 
+/// InitParsing (base/wsmparser.dpr) and InitAnalyzing (msmprocessor.dpr),
+/// InitProcessing (mstate, esmprocessor.dpr): as InitVerifier, but the
+/// article's name is shown and examined with the extension `ext` (None:
+/// ArticleExt), and FPC's dump of the access violation of an empty
+/// argument goes to stderr (4 frames in GetArticleName, 3 in
+/// GetEnvironName)
+pub fn init_xml_processor(prog_name: &str, ext: Option<&str>) {
+    let _ = WSM_EXT.set(ext.map(str::to_string));
+    init_program(prog_name, Start::Wsm)
+}
+
+/// The extension of the XML processors' article (init_xml_processor)
+static WSM_EXT: OnceLock<Option<String>> = OnceLock::new();
+
+/// The errors of a front end stage that reports through errhan's Error
+/// itself (msmprocessor's first identification): each error goes on at
+/// once to the program's `error` (the .err, the display with PutError =
+/// ParserError, the stop on the first error); ErrorNbr counts from the
+/// program's
+pub fn forwarding_errors() -> Errors {
+    fn forward(e: &Errors) {
+        if let Some(&(pos, nr)) = e.list.last() {
+            error(pos, nr);
+        }
+    }
+    Errors { error_nbr: error_nbr(), stop_on_error: Some(forward), ..Errors::default() }
+}
+
 /// Which program starts (InitVerifier, MSMExportArticle, ReviewArticle)
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Start {
     Verifier,
     Exporter,
     Review,
+    /// wsmparser, msmprocessor, esmprocessor
+    Wsm,
 }
 
 /// The start of the verifier (InitVerifier), of MSMExportArticle or of
@@ -196,7 +232,8 @@ enum Start {
 /// exit procedure of its own, and PutError stays WriteError: the errors
 /// are not displayed)
 fn init_program(prog_name: &str, start: Start) {
-    let exporter = start != Start::Verifier;
+    let exporter = !matches!(start, Start::Verifier | Start::Wsm);
+    let wsm = start == Start::Wsm;
     set_fpc_buffering();
     start_time();
     let mizfiles = init_libr_env();
@@ -206,11 +243,11 @@ fn init_program(prog_name: &str, start: Start) {
     if args.is_empty() && start != Start::Exporter {
         empty_parameter_list();
     }
-    let frames = if exporter { 4 } else { 5 };
+    let frames = if exporter || wsm { 4 } else { 5 };
     // GetMizFileName reads ParamStr(i)[1] up to the first name
     for a in &args {
         if a.is_empty() {
-            access_violation(frames);
+            access_violation(frames, wsm);
         }
         if !a.starts_with('-') {
             break;
@@ -219,9 +256,13 @@ fn init_program(prog_name: &str, start: Start) {
     let art = get_article_name(mizfiles, ".miz");
     // GetEnvironName reads all of them
     if args.iter().any(String::is_empty) {
-        access_violation(frames);
+        access_violation(if wsm { 3 } else { frames }, wsm);
     }
-    let miz = format!("{}{}", art.miz_file_name, art.article_ext);
+    let ext = match WSM_EXT.get() {
+        Some(Some(e)) if wsm => e.as_str(),
+        _ => art.article_ext.as_str(),
+    };
+    let miz = format!("{}{}", art.miz_file_name, ext);
     if !exporter {
         draw_article_name(&miz);
     }
@@ -308,12 +349,22 @@ pub fn parse_article(frx: &str, wsx: &str) {
 /// (a reset in {$I+}): FPC's exception dump, then the exit procedure with
 /// ErrorCode 217 at `pos` ("Segmentation fault", 1217 in the .err)
 fn file_not_found(pos: Position) -> ! {
+    io_crash("File not found", 3, pos)
+}
+
+/// An unhandled EInOutError `msg` ({$I+}): FPC's exception dump with
+/// `frames` lines of back trace on stderr, then the exit procedure with
+/// ErrorCode 217 at `pos` ("Segmentation fault", 1217 in the .err)
+pub fn io_crash(msg: &str, frames: usize, pos: Position) -> ! {
     use std::io::Write;
     flush_out();
+    let mut s = format!("An unhandled exception occurred at $0000000000000000:\nEInOutError: {msg}\n");
+    for _ in 0..frames {
+        s.push_str("  $0000000000000000\n");
+    }
+    s.push('\n');
     let mut e = std::io::stderr().lock();
-    let _ = e.write_all(
-        b"An unhandled exception occurred at $0000000000000000:\nEInOutError: File not found\n  $0000000000000000\n  $0000000000000000\n  $0000000000000000\n\n",
-    );
+    let _ = e.write_all(s.as_bytes());
     let _ = e.flush();
     drop(e);
     set_cur_pos(pos);

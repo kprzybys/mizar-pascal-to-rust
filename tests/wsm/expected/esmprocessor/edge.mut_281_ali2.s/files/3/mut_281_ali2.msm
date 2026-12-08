@@ -1,0 +1,262 @@
+
+begin 
+
+definition 
+let C1 be non empty MetrSpace ; 
+let C2 be ( Function of C1 , C1 ) ; 
+attr C2 is contraction means 
+: L1 : ( ex B1 be Real st ( ( ( ( 0 ) < B1 ) & ( B1 < 1 ) ) & ( for B2 , B3 be ( Point of C1 ) holds ( ( dist ( ( ( C2 ) . ( B2 ) ) , ( ( C2 ) . ( B3 ) ) ) ) <= ( ( B1 ) * ( ( dist ( B2 , B3 ) ) ) ) ) ) ) ) ; 
+end ; 
+
+registration 
+let C3 be non empty MetrSpace ; 
+cluster constant -> contraction for ( Function of C3 , C3 ) ; 
+coherence 
+proof 
+let C4 be ( Function of C3 , C3 ) ; 
+assume that 
+L3 : ( C4 is constant ) ; 
+take ( ( 1 ) / ( 2 ) ) ; 
+thus L4 : ( ( ( 0 ) < ( ( 1 ) / ( 2 ) ) ) & ( ( ( 1 ) / ( 2 ) ) < 1 ) ) ; 
+let C5 , C6 be ( Point of C3 ) ; 
+L5 : ( ( dom ( C4 ) ) = ( the carrier of C3 ) ) by FUNCT_2 : def 1 ; 
+L6 : ( ( ( C4 ) . ( C5 ) ) = ( ( C4 ) . ( C6 ) ) ) by L5 , L3 , FUNCT_1 : def 10 ; 
+L7 : ( ( dist ( ( ( C4 ) . ( C5 ) ) , ( ( C4 ) . ( C6 ) ) ) ) = ( 0 ) ) by L6 , METRIC_1 : 1 ; 
+L8 : ( ( dist ( C5 , C6 ) ) >= ( 0 ) ) by METRIC_1 : 5 ; 
+thus L9 : thesis by L8 , L7 ; 
+end ; 
+end ; 
+
+registration 
+let C7 be non empty MetrSpace ; 
+cluster constant for ( Function of C7 , C7 ) ; 
+existence 
+proof 
+L11 : ( ( ( C7 ) --> ( ( the ( Point of C7 ) ) ) ) is constant ) ; 
+thus L12 : thesis by L11 ; 
+end ; 
+end ; 
+
+definition 
+let C8 be non empty MetrSpace ; 
+mode Contraction of C8 is contraction ( Function of C8 , C8 ) ; 
+end ; 
+
+::$N Banach fixed-point theorem 
+
+::$L https://en.wikipedia.org/wiki/Banach_fixed-point_theorem Banach fixed-point theorem 
+
+theorem L15 : 
+  ( for B7 be non empty MetrSpace holds ( for B8 be ( Contraction of B7 ) holds ( ( ( TopSpaceMetr ( B7 ) ) is compact ) implies ( ex B9 be ( Point of B7 ) st ( ( ( ( B8 ) . ( B9 ) ) = B9 ) & ( for B10 be ( Point of B7 ) holds ( ( ( ( B8 ) . ( B10 ) ) = B10 ) implies ( B10 = B9 ) ) ) ) ) ) ) ) 
+proof 
+let C9 be non empty MetrSpace ; 
+let C10 be ( Contraction of C9 ) ; 
+set D1 = ( the ( Point of C9 ) ) ; 
+set D2 = ( dist ( D1 , ( ( C10 ) . ( D1 ) ) ) ) ; 
+consider C11 be Real such that 
+L16 : ( ( 0 ) < C11 ) and 
+L17 : ( C11 < 1 ) ; 
+assume L18 : ( ( TopSpaceMetr ( C9 ) ) is compact ) ; 
+L19 : 
+now 
+deffunc H1 ( Nat ) = ( ( C11 ) to_power ( ( ( $1 ) + ( 1 ) ) ) ) ; 
+defpred S1 [ set ] means ( ex B15 be Nat st ( $1 = { B16 where B16 is ( Point of C9 ) : ( ( dist ( B16 , ( ( C10 ) . ( B16 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( B15 ) ) ) ) ) } ) ) ; 
+assume L20 : ( D2 <> ( 0 ) ) ; 
+consider C12 be ( Subset-Family of ( TopSpaceMetr ( C9 ) ) ) such that 
+L21 : ( for B19 be ( Subset of ( TopSpaceMetr ( C9 ) ) ) holds ( ( B19 in C12 ) iff S1 [ B19 ] ) ) from SUBSET_1 : sch 3 ; 
+defpred S2 [ ( Point of C9 ) ] means ( ( dist ( $1 , ( ( C10 ) . ( $1 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( ( ( ( 0 ) ) + ( 1 ) ) ) ) ) ) ) ; 
+L22 : ( C12 is closed ) 
+proof 
+let C13 be ( Subset of ( TopSpaceMetr ( C9 ) ) ) ; 
+L23 : ( ( TopSpaceMetr ( C9 ) ) = TopStruct (# ( the carrier of C9 ) , ( Family_open_set ( C9 ) ) #) ) by PCOMPS_1 : def 5 ; 
+reconsider D3 = ( ( C13 ) ` ) as ( Subset of C9 ) by L23 ; 
+assume L24 : ( C13 in C12 ) ; 
+consider C14 be Nat such that 
+L25 : ( C13 = { B21 where B21 is ( Point of C9 ) : ( <= ( ( D2 ) * ( ( ( C11 ) to_power ( C14 ) ) ) ) ) } ) by L24 , L21 ; 
+L26 : ( for B23 be ( Point of C9 ) holds ( ( B23 in D3 ) implies ( ex B24 be Real st ( ( B24 > ( 0 ) ) & ( ( Ball ( B23 , B24 ) ) c= D3 ) ) ) ) ) 
+proof 
+let C15 be ( Point of C9 ) ; 
+assume L27 : ( C15 in D3 ) ; 
+L28 : not ( C15 in ) by L27 , XBOOLE_0 : def 5 ; 
+L29 : ( ( dist ( C15 , ( ( C10 ) . ( C15 ) ) ) ) > ( ( D2 ) * ( ( ( C11 ) to_power ( C14 ) ) ) ) ) by L28 , L25 ; 
+L30 : ( ( ( ( dist ( C15 , ( ( C10 ) . ( C15 ) ) ) ) ) - ( ( ( D2 ) * ( ( ( C11 ) to_power ( C14 ) ) ) ) ) ) > ( 0 ) ) by L29 , XREAL_1 : 50 ; 
+take D4 = ( ( ( ( ( dist ( C15 , ( ( C10 ) . ( C15 ) ) ) ) ) - ( ( ( D2 ) * ( ( ( C11 ) to_power ( C14 ) ) ) ) ) ) ) / ( 2 ) ) ; 
+thus L31 : ( D4 > ( 0 ) ) by L30 , XREAL_1 : 215 ; 
+let C16 be object ; 
+assume L32 : ( C16 in ( Ball ( C15 , D4 ) ) ) ; 
+reconsider D5 = C16 as ( Point of C9 ) by L32 ; 
+L33 : ( ( dist ( C15 , D5 ) ) < D4 ) by L32 , METRIC_1 : 11 ; 
+L34 : ( ( ( 2 ) * ( ( dist ( C15 , D5 ) ) ) ) < ( ( 2 ) * ( D4 ) ) ) by L33 , XREAL_1 : 68 ; 
+L35 : ( ( ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( ( 2 ) * ( ( dist ( C15 , D5 ) ) ) ) ) ) < ( ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( ( 2 ) * ( D4 ) ) ) ) ) by L34 , XREAL_1 : 6 ; 
+L36 : ( ( ( ( dist ( C15 , D5 ) ) ) + ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) ) >= ( dist ( C15 , ( ( C10 ) . ( D5 ) ) ) ) ) by METRIC_1 : 4 ; 
+L37 : ( ( ( ( ( ( dist ( C15 , D5 ) ) ) + ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) ) ) + ( ( dist ( ( ( C10 ) . ( D5 ) ) , ( ( C10 ) . ( C15 ) ) ) ) ) ) >= ( ( ( dist ( C15 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( dist ( ( ( C10 ) . ( D5 ) ) , ( ( C10 ) . ( C15 ) ) ) ) ) ) ) by L36 , XREAL_1 : 6 ; 
+L38 : ( ( ( dist ( ( ( C10 ) . ( D5 ) ) , ( ( C10 ) . ( C15 ) ) ) ) <= ( ( C11 ) * ( ( dist ( D5 , C15 ) ) ) ) ) & ( ( ( C11 ) * ( ( dist ( D5 , C15 ) ) ) ) <= ( dist ( D5 , C15 ) ) ) ) by L17 , L0 , METRIC_1 : 5 , XREAL_1 : 153 ; 
+L39 : ( ( dist ( ( ( C10 ) . ( D5 ) ) , ( ( C10 ) . ( C15 ) ) ) ) <= ( dist ( D5 , C15 ) ) ) by L38 , XXREAL_0 : 2 ; 
+L40 : ( ( ( ( dist ( ( ( C10 ) . ( D5 ) ) , ( ( C10 ) . ( C15 ) ) ) ) ) + ( ( dist ( D5 , C15 ) ) ) ) <= ( ( ( dist ( D5 , C15 ) ) ) + ( ( dist ( D5 , C15 ) ) ) ) ) by L39 , XREAL_1 : 6 ; 
+L41 : ( ( ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( ( ( dist ( D5 , C15 ) ) ) + ( ( dist ( ( ( C10 ) . ( D5 ) ) , ( ( C10 ) . ( C15 ) ) ) ) ) ) ) ) <= ( ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( ( 2 ) * ( ( dist ( D5 , C15 ) ) ) ) ) ) ) by L40 , XREAL_1 : 7 ; 
+L42 : ( ( ( ( dist ( C15 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( dist ( ( ( C10 ) . ( D5 ) ) , ( ( C10 ) . ( C15 ) ) ) ) ) ) >= ( dist ( C15 , ( ( C10 ) . ( C15 ) ) ) ) ) by METRIC_1 : 4 ; 
+L43 : ( ( ( ( ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( dist ( C15 , D5 ) ) ) ) ) + ( ( dist ( ( ( C10 ) . ( D5 ) ) , ( ( C10 ) . ( C15 ) ) ) ) ) ) >= ( dist ( C15 , ( ( C10 ) . ( C15 ) ) ) ) ) by L42 , L37 , XXREAL_0 : 2 ; 
+L44 : ( ( ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( ( 2 ) * ( ( dist ( C15 , D5 ) ) ) ) ) ) >= ( dist ( C15 , ( ( C10 ) . ( C15 ) ) ) ) ) by L43 , L41 , XXREAL_0 : 2 ; 
+L45 : ( ( ( ( ( dist ( C15 , ( ( C10 ) . ( C15 ) ) ) ) ) - ( ( ( 2 ) * ( D4 ) ) ) ) = ( ( D2 ) * ( ( ( C11 ) to_power ( C14 ) ) ) ) ) & ( ( ( ( dist ( D5 , ( ( C10 ) . ( D5 ) ) ) ) ) + ( ( ( 2 ) * ( D4 ) ) ) ) > ( dist ( C15 , ( ( C10 ) . ( C15 ) ) ) ) ) ) by L44 , L35 , XXREAL_0 : 2 ; 
+L46 : not ( ex B27 be ( Point of C9 ) st ( ( D5 = B27 ) & ( ( dist ( B27 , ( ( C10 ) . ( B27 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C14 ) ) ) ) ) ) ) by L45 , XREAL_1 : 19 ; 
+L47 : not ( D5 in C13 ) by L46 , L25 ; 
+thus L48 : thesis by L47 , L23 , SUBSET_1 : 29 ; 
+end ; 
+L49 : ( ( ( C13 ) ` ) in ( Family_open_set ( C9 ) ) ) by L26 , PCOMPS_1 : def 4 ; 
+L50 : ( ( ( C13 ) ` ) is open ) by L49 , L23 , PRE_TOPC : def 2 ; 
+thus L51 : thesis by L50 , TOPS_1 : 3 ; 
+end ; 
+L52 : ( ( TopSpaceMetr ( C9 ) ) = TopStruct (# ( the carrier of C9 ) , ( Family_open_set ( C9 ) ) #) ) by PCOMPS_1 : def 5 ; 
+L53 : ( { B29 where B29 is ( Point of C9 ) : S2 [ B29 ] } is ( Subset of C9 ) ) from DOMAIN_1 : sch 7 ; 
+L54 : ( C12 is centered ) 
+proof 
+thus L55 : ( C12 <> ( {} ) ) by L21 , L52 , L53 ; 
+defpred S3 [ Nat ] means ( { B31 where B31 is ( Point of C9 ) : ( ( dist ( B31 , ( ( C10 ) . ( B31 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( $1 ) ) ) ) ) } <> ( {} ) ) ; 
+let C17 be set ; 
+assume that 
+L56 : ( C17 <> ( {} ) ) and 
+L57 : ( C17 c= C12 ) and 
+L58 : ( C17 is finite ) ; 
+L59 : ( C17 is c=-linear ) 
+proof 
+let C18 , C19 be set ; 
+assume that 
+L60 : ( C18 in C17 ) and 
+L61 : ( C19 in C17 ) ; 
+L62 : ( C18 in C12 ) by L57 , L60 ; 
+consider C20 be Nat such that 
+L63 : ( C18 = { B33 where B33 is ( Point of C9 ) : ( ( dist ( B33 , ( ( C10 ) . ( B33 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C20 ) ) ) ) ) } ) by L62 , L21 ; 
+L64 : ( C19 in C12 ) by L57 , L61 ; 
+consider C21 be Nat such that 
+L65 : ( C19 = { B35 where B35 is ( Point of C9 ) : ( ( dist ( B35 , ( ( C10 ) . ( B35 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C21 ) ) ) ) ) } ) by L64 , L21 ; 
+L66 : ( for B37 , B38 be Nat holds ( ( B37 <= B38 ) implies ( ( ( C11 ) to_power ( B38 ) ) <= ( ( C11 ) to_power ( B37 ) ) ) ) ) 
+proof 
+let C22 , C23 be Nat ; 
+assume that 
+L67 : ( C22 <= C23 ) ; 
+per cases by L67 , XXREAL_0 : 1 ; 
+
+suppose L68 : ( C22 < C23 ) ; 
+thus L69 : thesis by L68 , L16 , L17 , POWER : 40 ; 
+end ; 
+
+suppose L70 : ( C22 = C23 ) ; 
+thus L71 : thesis by L70 ; 
+end ; 
+end ; 
+L73 : ( for B41 , B42 be Nat holds ( ( B41 <= B42 ) implies ( ( ( D2 ) * ( ( ( C11 ) to_power ( B42 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( B41 ) ) ) ) ) ) ) 
+proof 
+L74 : ( D2 >= ( 0 ) ) by METRIC_1 : 5 ; 
+let C24 , C25 be Nat ; 
+assume L75 : ( C24 <= C25 ) ; 
+thus L76 : thesis by L75 , L66 , L74 , XREAL_1 : 64 ; 
+end ; 
+L77 : 
+now 
+per cases ; 
+
+case L78 : ( C20 <= C21 ) ; 
+thus L79 : ( C19 c= C18 ) 
+proof 
+let C26 be object ; 
+assume L80 : ( C26 in C19 ) ; 
+consider C27 be ( Point of C9 ) such that 
+L81 : ( C26 = C27 ) and 
+L82 : ( ( dist ( C27 , ( ( C10 ) . ( C27 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C21 ) ) ) ) ) by L80 , L65 ; 
+L83 : ( ( ( D2 ) * ( ( ( C11 ) to_power ( C21 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C20 ) ) ) ) ) by L73 , L78 ; 
+L84 : ( ( dist ( C27 , ( ( C10 ) . ( C27 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C20 ) ) ) ) ) by L83 , L82 , XXREAL_0 : 2 ; 
+thus L85 : thesis by L84 , L63 , L81 ; 
+end ; 
+end ; 
+
+case L80 : ( C21 <= C20 ) ; 
+thus L81 : ( C18 c= C19 ) 
+proof 
+let C28 be object ; 
+assume L82 : ( C28 in C18 ) ; 
+consider C29 be ( Point of C9 ) such that 
+L83 : ( C28 = C29 ) and 
+L84 : ( ( dist ( C29 , ( ( C10 ) . ( C29 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C20 ) ) ) ) ) by L82 , L63 ; 
+L85 : ( ( ( D2 ) * ( ( ( C11 ) to_power ( C20 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C21 ) ) ) ) ) by L73 , L80 ; 
+L86 : ( ( dist ( C29 , ( ( C10 ) . ( C29 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C21 ) ) ) ) ) by L85 , L84 , XXREAL_0 : 2 ; 
+thus L87 : thesis by L86 , L65 , L83 ; 
+end ; 
+end ; 
+end ; 
+thus L83 : ( ( C18 c= C19 ) or ( C19 c= C18 ) ) by L77 ; 
+end ; 
+consider C30 be set such that 
+L84 : ( C30 in C17 ) and 
+L85 : ( for B45 be set holds ( ( B45 in C17 ) implies ( C30 c= B45 ) ) ) by L59 , L56 , L58 , FINSET_1 : 11 ; 
+L86 : ( C30 c= ( meet ( C17 ) ) ) by L56 , L85 , SETFAM_1 : 5 ; 
+L87 : ( for B47 be Nat holds ( S3 [ B47 ] implies S3 [ ( ( B47 ) + ( 1 ) ) ] ) ) 
+proof 
+let C31 be Nat ; 
+set D6 = ( the ( Element of { B49 where B49 is ( Point of C9 ) : ( ( dist ( B49 , ( ( C10 ) . ( B49 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C31 ) ) ) ) ) } ) ) ; 
+L88 : ( ( ( C11 ) * ( ( ( D2 ) * ( ( ( C11 ) to_power ( C31 ) ) ) ) ) ) = ( ( D2 ) * ( ( ( C11 ) * ( ( ( C11 ) to_power ( C31 ) ) ) ) ) ) ) 
+.= ( ( D2 ) * ( ( ( ( ( C11 ) to_power ( C31 ) ) ) * ( ( ( C11 ) to_power ( 1 ) ) ) ) ) ) by POWER : 25 
+.= ( ( D2 ) * ( ( ( C11 ) to_power ( ( ( C31 ) + ( 1 ) ) ) ) ) ) by L16 , POWER : 27 ; 
+assume L89 : ( { B51 where B51 is ( Point of C9 ) : ( ( dist ( B51 , ( ( C10 ) . ( B51 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C31 ) ) ) ) ) } <> ( {} ) ) ; 
+L90 : ( D6 in { B53 where B53 is ( Point of C9 ) : ( ( dist ( B53 , ( ( C10 ) . ( B53 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C31 ) ) ) ) ) } ) by L89 ; 
+consider C32 be ( Point of C9 ) such that 
+L91 : ( C32 = D6 ) and 
+L92 : ( ( dist ( C32 , ( ( C10 ) . ( C32 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( C31 ) ) ) ) ) by L90 ; 
+L93 : ( ( dist ( ( ( C10 ) . ( C32 ) ) , ( ( C10 ) . ( ( ( C10 ) . ( C32 ) ) ) ) ) ) <= ( ( C11 ) * ( ( dist ( C32 , ( ( C10 ) . ( C32 ) ) ) ) ) ) ) by L0 ; 
+L94 : ( ( ( C11 ) * ( ( dist ( C32 , ( ( C10 ) . ( C32 ) ) ) ) ) ) <= ( ( C11 ) * ( ( ( D2 ) * ( ( ( C11 ) to_power ( C31 ) ) ) ) ) ) ) by L16 , L92 , XREAL_1 : 64 ; 
+L95 : ( ( dist ( ( ( C10 ) . ( C32 ) ) , ( ( C10 ) . ( ( ( C10 ) . ( C32 ) ) ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( ( ( C31 ) + ( 1 ) ) ) ) ) ) ) by L94 , L88 , L93 , XXREAL_0 : 2 ; 
+L96 : ( ( ( C10 ) . ( C32 ) ) in { B55 where B55 is ( Point of C9 ) : ( ( dist ( B55 , ( ( C10 ) . ( B55 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( ( ( C31 ) + ( 1 ) ) ) ) ) ) ) } ) by L95 ; 
+thus L97 : thesis by L96 ; 
+end ; 
+L98 : ( ( dist ( D1 , ( ( C10 ) . ( D1 ) ) ) ) = ( ( D2 ) * ( 1 ) ) ) 
+.= ( ( D2 ) * ( ( ( C11 ) to_power ( ( 0 ) ) ) ) ) by POWER : 24 ; 
+L99 : ( D1 in { B57 where B57 is ( Point of C9 ) : ( ( dist ( B57 , ( ( C10 ) . ( B57 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( ( 0 ) ) ) ) ) ) } ) by L98 ; 
+L100 : S3 [ ( 0 ) ] by L99 ; 
+L101 : ( for B59 be Nat holds S3 [ B59 ] ) from NAT_1 : sch 2 ( L100 , L87 ) ; 
+L102 : ( C30 in C12 ) by L57 , L84 ; 
+L103 : ( C30 <> ( {} ) ) by L102 , L21 , L101 ; 
+thus L104 : thesis by L103 , L86 ; 
+end ; 
+L105 : ( ( meet ( C12 ) ) <> ( {} ) ) by L54 , L18 , L22 , COMPTS_1 : 4 ; 
+consider C33 be ( Point of ( TopSpaceMetr ( C9 ) ) ) such that 
+L106 : ( C33 in ( meet ( C12 ) ) ) by L105 , SUBSET_1 : 4 ; 
+reconsider D7 = C33 as ( Point of C9 ) by L52 ; 
+reconsider D8 = ( dist ( D7 , ( ( C10 ) . ( D7 ) ) ) ) as ( Element of ( REAL ) ) by XREAL_0 : def 1 ; 
+set D9 = ( seq_const ( ( dist ( D7 , ( ( C10 ) . ( D7 ) ) ) ) ) ) ; 
+consider C34 be Real_Sequence such that 
+L107 : ( for B61 be Nat holds ( ( ( C34 ) . ( B61 ) ) = H1 ( B61 ) ) ) from SEQ_1 : sch 1 ; 
+set D10 = ( ( D2 ) (#) ( C34 ) ) ; 
+L108 : ( ( lim ( C34 ) ) = ( 0 ) ) by L16 , L17 , L107 , SERIES_1 : 1 ; 
+L109 : ( ( lim ( D10 ) ) = ( ( D2 ) * ( ( 0 ) ) ) ) by L108 , L16 , L17 , L107 , SEQ_2 : 8 , SERIES_1 : 1 
+.= ( 0 ) ; 
+L110 : 
+now 
+let C35 be Nat ; 
+defpred S4 [ ( Point of C9 ) ] means ( ( dist ( $1 , ( ( C10 ) . ( $1 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( ( ( C35 ) + ( 1 ) ) ) ) ) ) ) ; 
+set D11 = { B63 where B63 is ( Point of C9 ) : S4 [ B63 ] } ; 
+L111 : ( D11 is ( Subset of C9 ) ) from DOMAIN_1 : sch 7 ; 
+L112 : ( D11 in C12 ) by L111 , L21 , L52 ; 
+L113 : ( D7 in D11 ) by L112 , L106 , SETFAM_1 : def 1 ; 
+L114 : ( ex B65 be ( Point of C9 ) st ( ( D7 = B65 ) & ( ( dist ( B65 , ( ( C10 ) . ( B65 ) ) ) ) <= ( ( D2 ) * ( ( ( C11 ) to_power ( ( ( C35 ) + ( 1 ) ) ) ) ) ) ) ) ) by L113 ; 
+L115 : ( ( ( D10 ) . ( C35 ) ) = ( ( D2 ) * ( ( ( C34 ) . ( C35 ) ) ) ) ) by SEQ_1 : 9 
+.= ( ( D2 ) * ( ( ( C11 ) to_power ( ( ( C35 ) + ( 1 ) ) ) ) ) ) by L107 ; 
+thus L116 : ( ( ( D9 ) . ( C35 ) ) <= ( ( D10 ) . ( C35 ) ) ) by L115 , L114 , SEQ_1 : 57 ; 
+end ; 
+L117 : ( D10 is convergent ) by L16 , L17 , L107 , SEQ_2 : 7 , SERIES_1 : 1 ; 
+L118 : ( ( lim ( D9 ) ) <= ( lim ( D10 ) ) ) by L117 , L110 , SEQ_2 : 18 ; 
+L119 : ( ( ( D9 ) . ( ( 0 ) ) ) = ( dist ( D7 , ( ( C10 ) . ( D7 ) ) ) ) ) by SEQ_1 : 57 ; 
+L120 : ( ( dist ( D7 , ( ( C10 ) . ( D7 ) ) ) ) <= ( 0 ) ) by L119 , L109 , L118 , SEQ_4 : 25 ; 
+L121 : ( ( dist ( D7 , ( ( C10 ) . ( D7 ) ) ) ) = ( 0 ) ) by L120 , METRIC_1 : 5 ; 
+thus L122 : ( ex B67 be ( Point of C9 ) st ( ( dist ( B67 , ( ( C10 ) . ( B67 ) ) ) ) = ( 0 ) ) ) by L121 ; 
+end ; 
+consider C36 be ( Point of C9 ) such that 
+L123 : ( ( dist ( C36 , ( ( C10 ) . ( C36 ) ) ) ) = ( 0 ) ) by L19 ; 
+take C36 ; 
+thus L124 : ( ( ( C10 ) . ( C36 ) ) = C36 ) by L123 , METRIC_1 : 2 ; 
+let C37 be ( Point of C9 ) ; 
+assume L125 : ( ( ( C10 ) . ( C37 ) ) = C37 ) ; 
+L126 : ( ( dist ( C37 , C36 ) ) >= ( 0 ) ) by METRIC_1 : 5 ; 
+assume L127 : ( C37 <> C36 ) ; 
+L128 : ( ( dist ( C37 , C36 ) ) <> ( 0 ) ) by L127 , METRIC_1 : 2 ; 
+L129 : ( ( ( C11 ) * ( ( dist ( C37 , C36 ) ) ) ) < ( dist ( C37 , C36 ) ) ) by L128 , L17 , L126 , XREAL_1 : 157 ; 
+thus L130 : contradiction by L129 , L0 , L124 , L125 ; 
+end ; 

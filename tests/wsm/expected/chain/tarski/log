@@ -1,0 +1,58 @@
+== step 1: ["makeenv", "tarski"]
+-- stdout (382 bytes)
+Make Environment, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+-Vocabularies -Vocabularies  [  17]
+-Constructors -Constructors  [   1]
+-Requirements -Requirements  [   1]
+-Registrations-Registrations [   1]
+-Notations    -Notations     [   1]
+-Theorems     -Theorems      [  18]-Theorems      [  18]
+-Schemes      -Schemes       [  19]
+
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["verifier", "-q", "-p", "tarski"]
+-- stdout (221 bytes)
+Verifier based on More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: tarski.miz
+
+Parser   [   1]   0:00
+MSM      [   1]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0
+== step 3: ["wsmparser", "-q", "tarski"]
+-- stdout (174 bytes)
+Pure Parser for Mizar, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: tarski.miz
+
+Parser   [   1]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0
+== step 4: ["msmprocessor", "-q", "tarski"]
+-- stdout (229 bytes)
+More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: tarski.wsx
+
+First Identyfication  [ 137]   0:00
+Printing              [ 132]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0
+== step 5: ["esmprocessor", "-q", "tarski"]
+-- stdout (229 bytes)
+More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: tarski.msm
+
+First Identyfication  [ 137]   0:00
+Printing              [ 132]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0

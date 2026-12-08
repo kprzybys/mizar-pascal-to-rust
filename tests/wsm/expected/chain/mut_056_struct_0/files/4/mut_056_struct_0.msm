@@ -1,0 +1,711 @@
+
+begin 
+
+definition 
+struct 1-sorted (# carrier -> set #) ; 
+end ; 
+
+definition 
+let C1 be 1-sorted ; 
+attr C1 is empty means 
+: L2 : ( ( the carrier of C1 ) is empty ) ; 
+end ; 
+
+registration 
+L4 : 
+proof 
+take D1 = 1-sorted (# ( {} ) #) ; 
+thus L5 : ( D1 is strict ) ; 
+thus L6 : ( ( the carrier of D1 ) is empty ) ; 
+end ; 
+end ; 
+
+registration 
+cluster strict non empty for 1-sorted ; 
+existence 
+proof 
+take 1-sorted (# { ( {} ) } #) ; 
+thus L5 : ( 1-sorted (# { ( {} ) } #) is strict ) ; 
+thus L6 : ( ( the carrier of 1-sorted (# { ( {} ) } #) ) is non empty ) ; 
+end ; 
+end ; 
+
+registration 
+let C2 be empty 1-sorted ; 
+cluster ( the carrier of C2 ) -> empty ; 
+coherence by L2 ; 
+end ; 
+
+registration 
+let C3 be non empty 1-sorted ; 
+cluster ( the carrier of C3 ) -> non empty ; 
+coherence by L2 ; 
+end ; 
+
+definition 
+let C4 be 1-sorted ; 
+mode Element of C4 is ( Element of ( the carrier of C4 ) ) ; 
+mode Subset of C4 is ( Subset of ( the carrier of C4 ) ) ; 
+mode Subset-Family of C4 is ( Subset-Family of ( the carrier of C4 ) ) ; 
+end ; 
+
+definition 
+let C5 be 1-sorted ; 
+let C6 be set ; 
+mode Function of C5 , C6 is ( Function of ( the carrier of C5 ) , C6 ) ; 
+mode Function of C6 , C5 is ( Function of C6 , ( the carrier of C5 ) ) ; 
+end ; 
+
+definition 
+let C7 , C8 be 1-sorted ; 
+mode Function of C7 , C8 is ( Function of ( the carrier of C7 ) , ( the carrier of C8 ) ) ; 
+end ; 
+
+definition 
+let C9 be 1-sorted ; 
+func {} C9 -> ( Subset of C9 ) equals ( {} ) ; 
+coherence 
+proof 
+L14 : ( ( {} ) = ( {} ( ( the carrier of C9 ) ) ) ) ; 
+thus L15 : thesis by L14 ; 
+end ; 
+func [#] C9 -> ( Subset of C9 ) equals ( the carrier of C9 ) ; 
+coherence 
+proof 
+L17 : ( ( the carrier of C9 ) = ( [#] ( ( the carrier of C9 ) ) ) ) ; 
+thus L18 : thesis by L17 ; 
+end ; 
+end ; 
+
+registration 
+let C10 be 1-sorted ; 
+cluster ( {} ( C10 ) ) -> empty ; 
+coherence ; 
+end ; 
+
+registration 
+let C11 be empty 1-sorted ; 
+cluster ( [#] ( C11 ) ) -> empty ; 
+coherence ; 
+end ; 
+
+registration 
+let C12 be non empty 1-sorted ; 
+cluster ( [#] ( C12 ) ) -> non empty ; 
+coherence ; 
+end ; 
+
+registration 
+let C13 be non empty 1-sorted ; 
+cluster non empty for ( Subset of C13 ) ; 
+existence 
+proof 
+take ( [#] ( C13 ) ) ; 
+thus L23 : thesis ; 
+end ; 
+end ; 
+
+definition 
+let C14 be 1-sorted ; 
+mode FinSequence of C14 is ( FinSequence of ( the carrier of C14 ) ) ; 
+end ; 
+
+definition 
+let C15 be 1-sorted ; 
+mode ManySortedSet of C15 is ( ManySortedSet of ( the carrier of C15 ) ) ; 
+end ; 
+
+definition 
+let C16 be 1-sorted ; 
+func id C16 -> ( Function of C16 , C16 ) equals ( id ( ( the carrier of C16 ) ) ) ; 
+coherence ; 
+end ; 
+
+definition 
+let C17 be 1-sorted ; 
+mode sequence of C17 is ( sequence of ( the carrier of C17 ) ) ; 
+end ; 
+
+definition 
+let C18 be 1-sorted ; 
+let C19 be set ; 
+mode PartFunc of C18 , C19 is ( PartFunc of ( the carrier of C18 ) , C19 ) ; 
+mode PartFunc of C19 , C18 is ( PartFunc of C19 , ( the carrier of C18 ) ) ; 
+end ; 
+
+definition 
+let C20 , C21 be 1-sorted ; 
+mode PartFunc of C20 , C21 is ( PartFunc of ( the carrier of C20 ) , ( the carrier of C21 ) ) ; 
+end ; 
+
+definition 
+let C22 be 1-sorted ; 
+let C23 be object ; 
+pred C23 in C22 means 
+( C23 in ( the carrier of C22 ) ) ; 
+end ; 
+
+definition 
+struct ( 1-sorted ) ZeroStr (# carrier -> set , ZeroF -> ( Element of the carrier ) #) ; 
+end ; 
+
+registration 
+cluster strict  for ; 
+existence 
+proof 
+set D2 = ( the non empty set ) ; 
+set D3 = ( the ( Element of D2 ) ) ; 
+take ZeroStr (# D2 , D3 #) ; 
+thus L35 : ( ZeroStr (# D2 , D3 #) is strict ) ; 
+thus L36 : ( ( the carrier of ZeroStr (# D2 , D3 #) ) is non empty ) ; 
+end ; 
+end ; 
+
+definition 
+struct ( 1-sorted ) OneStr (# carrier -> set , OneF -> ( Element of the carrier ) #) ; 
+end ; 
+
+definition 
+struct ( ZeroStr , OneStr ) ZeroOneStr (# carrier -> set , ZeroF -> ( Element of the carrier ) , OneF -> ( Element of the carrier ) #) ; 
+end ; 
+
+definition 
+let C24 be ZeroStr ; 
+func 0. C24 -> ( Element of C24 ) equals ( the ZeroF of C24 ) ; 
+coherence ; 
+end ; 
+
+definition 
+let C25 be OneStr ; 
+func 1. C25 -> ( Element of C25 ) equals ( the OneF of C25 ) ; 
+coherence ; 
+end ; 
+
+definition 
+let C26 be ZeroOneStr ; 
+attr C26 is degenerated means 
+: L44 : ( ( 0. ( C26 ) ) = ( 1. ( C26 ) ) ) ; 
+end ; 
+
+definition 
+let C27 be 1-sorted ; 
+attr C27 is trivial means 
+: L46 : ( ( the carrier of C27 ) is trivial ) ; 
+end ; 
+
+registration 
+cluster empty -> trivial for 1-sorted ; 
+coherence ; 
+cluster non trivial -> non empty for 1-sorted ; 
+coherence ; 
+end ; 
+
+definition 
+let C28 be 1-sorted ; 
+redefine attr C28 is trivial means 
+: L49 : ( for B1 , B2 be ( Element of C28 ) holds ( B1 = B2 ) ) ; 
+compatibility 
+proof 
+set D4 = ( the carrier of C28 ) ; 
+per cases ; 
+
+suppose L50 : ( D4 is non empty ) ; 
+thus L51 : ( ( C28 is trivial ) implies ( for B5 , B6 be ( Element of D4 ) holds ( B5 = B6 ) ) ) 
+proof 
+assume L52 : ( D4 is trivial ) ; 
+let C29 , C30 be ( Element of D4 ) ; 
+thus L53 : thesis by L52 ; 
+end ; 
+assume L54 : ( for B9 , B10 be ( Element of D4 ) holds ( B9 = B10 ) ) ; 
+let C31 , C32 be object ; 
+thus L55 : thesis by L54 ; 
+end ; 
+
+suppose L56 : ( D4 is empty ) ; 
+L57 : ( for B13 , B14 be ( Element of D4 ) holds ( B13 = B14 ) ) 
+proof 
+let C33 , C34 be ( Element of D4 ) ; 
+thus L58 : ( C33 = ( {} ) ) by L56 , SUBSET_1 : def 1 
+.= C34 by L56 , SUBSET_1 : def 1 ; 
+end ; 
+thus L59 : thesis by L57 , L56 ; 
+end ; 
+end ; 
+end ; 
+
+registration 
+cluster non degenerated -> non trivial for ZeroOneStr ; 
+coherence ; 
+end ; 
+
+registration 
+cluster trivial non empty strict for 1-sorted ; 
+existence 
+proof 
+take 1-sorted (# 1 #) ; 
+thus L63 : thesis by CARD_1 : 49 ; 
+end ; 
+cluster non trivial strict for 1-sorted ; 
+existence 
+proof 
+take D5 = 1-sorted (# 2 #) ; 
+reconsider D6 = ( 0 ) , D7 = 1 as ( Element of D5 ) by CARD_1 : 50 , TARSKI : def 2 ; 
+L64 : ( D6 <> D7 ) ; 
+thus L65 : thesis by L64 ; 
+end ; 
+end ; 
+
+registration 
+let C35 be non trivial 1-sorted ; 
+cluster ( the carrier of C35 ) -> non trivial ; 
+coherence by L46 ; 
+end ; 
+
+registration 
+let C36 be trivial 1-sorted ; 
+cluster ( the carrier of C36 ) -> trivial ; 
+coherence by L46 ; 
+end ; 
+
+begin 
+
+definition 
+let C37 be 1-sorted ; 
+attr C37 is finite means 
+: L69 : ( ( the carrier of C37 ) is finite ) ; 
+end ; 
+
+registration 
+cluster strict finite non empty for 1-sorted ; 
+existence 
+proof 
+take 1-sorted (# { ( {} ) } #) ; 
+thus L71 : thesis ; 
+end ; 
+end ; 
+
+registration 
+let C38 be finite 1-sorted ; 
+cluster ( the carrier of C38 ) -> finite ; 
+coherence by L69 ; 
+end ; 
+
+registration 
+cluster -> finite for empty 1-sorted ; 
+coherence ; 
+end ; 
+
+notation 
+let C39 be 1-sorted ; 
+antonym C39 is infinite for C39 is finite ; 
+end ; 
+
+registration 
+cluster strict infinite for 1-sorted ; 
+existence 
+proof 
+take D8 = 1-sorted (# ( the infinite set ) #) ; 
+thus L76 : ( D8 is strict ) ; 
+thus L77 : ( ( the carrier of D8 ) is infinite ) ; 
+end ; 
+end ; 
+
+registration 
+let C40 be infinite 1-sorted ; 
+cluster ( the carrier of C40 ) -> infinite ; 
+coherence by L69 ; 
+end ; 
+
+registration 
+cluster -> non empty for infinite 1-sorted ; 
+coherence ; 
+end ; 
+
+registration 
+cluster trivial -> finite for 1-sorted ; 
+coherence ; 
+end ; 
+
+registration 
+cluster infinite -> non trivial for 1-sorted ; 
+coherence ; 
+end ; 
+
+definition 
+let C41 be ZeroStr ; 
+let C42 be ( Element of C41 ) ; 
+attr C42 is zero means 
+( C42 = ( 0. ( C41 ) ) ) ; 
+end ; 
+
+registration 
+let C43 be ZeroStr ; 
+cluster ( 0. ( C43 ) ) -> zero ; 
+coherence ; 
+end ; 
+
+registration 
+cluster strict non degenerated for ZeroOneStr ; 
+existence 
+proof 
+take D9 = ZeroOneStr (# 2 , ( In ( ( 0 ) , 2 ) ) , ( In ( 1 , 2 ) ) #) ; 
+L86 : ( ( 0 ) in 2 ) by CARD_1 : 50 , TARSKI : def 2 ; 
+L87 : ( ( 1 in 2 ) & ( ( In ( ( 0 ) , 2 ) ) = ( 0 ) ) ) by L86 , CARD_1 : 50 , SUBSET_1 : def 8 , TARSKI : def 2 ; 
+L88 : ( ( 0. ( D9 ) ) <> ( 1. ( D9 ) ) ) by L87 , SUBSET_1 : def 8 ; 
+thus L89 : thesis by L88 ; 
+end ; 
+end ; 
+
+registration 
+let C44 be non degenerated ZeroOneStr ; 
+cluster ( 1. ( C44 ) ) -> non zero ; 
+coherence by L44 ; 
+end ; 
+
+definition 
+let C45 be 1-sorted ; 
+mode Cover of C45 is ( Cover of ( the carrier of C45 ) ) ; 
+end ; 
+
+registration 
+let C46 be 1-sorted ; 
+cluster ( [#] ( C46 ) ) -> non proper ; 
+coherence ; 
+end ; 
+
+begin 
+
+definition 
+struct ( 1-sorted ) 2-sorted (# carrier , carrier' -> set #) ; 
+end ; 
+
+definition 
+let C47 be 2-sorted ; 
+attr C47 is void means 
+: L95 : ( ( the carrier' of C47 ) is empty ) ; 
+end ; 
+
+registration 
+cluster strict empty void for 2-sorted ; 
+existence 
+proof 
+take D10 = 2-sorted (# ( {} ) , ( {} ) #) ; 
+thus L97 : ( D10 is strict ) ; 
+thus L98 : ( ( the carrier of D10 ) is empty ) ; 
+thus L99 : ( ( the carrier' of D10 ) is empty ) ; 
+end ; 
+end ; 
+
+registration 
+let C48 be void 2-sorted ; 
+cluster ( the carrier' of C48 ) -> empty ; 
+coherence by L95 ; 
+end ; 
+
+registration 
+cluster strict non empty non void for 2-sorted ; 
+existence 
+proof 
+take D11 = 2-sorted (# { ( 0 ) } , { ( 0 ) } #) ; 
+thus L102 : ( D11 is strict ) ; 
+thus L103 : not ( ( the carrier of D11 ) is empty ) ; 
+thus L104 : not ( ( the carrier' of D11 ) is empty ) ; 
+end ; 
+end ; 
+
+registration 
+let C49 be non void 2-sorted ; 
+cluster ( the carrier' of C49 ) -> non empty ; 
+coherence by L95 ; 
+end ; 
+
+definition 
+let C50 be 1-sorted ; 
+let C51 be non empty 1-sorted ; 
+let C52 be ( Element of C51 ) ; 
+func C50 --> C52 -> ( Function of C50 , C51 ) equals ( ( ( the carrier of C50 ) ) --> ( C52 ) ) ; 
+coherence ; 
+end ; 
+
+registration 
+let C53 be ZeroStr ; 
+cluster zero for ( Element of C53 ) ; 
+existence 
+proof 
+take ( 0. ( C53 ) ) ; 
+thus L109 : ( ( 0. ( C53 ) ) = ( 0. ( C53 ) ) ) ; 
+end ; 
+end ; 
+
+registration 
+cluster strict non trivial for ZeroStr ; 
+existence 
+proof 
+take ZeroStr (# 2 , ( In ( ( 0 ) , 2 ) ) #) ; 
+L111 : ( ( ( 0 ) in 2 ) & ( 1 in 2 ) ) by CARD_1 : 50 , TARSKI : def 2 ; 
+thus L112 : thesis by L111 ; 
+end ; 
+end ; 
+
+registration 
+let C54 be non trivial ZeroStr ; 
+cluster non zero for ( Element of C54 ) ; 
+existence 
+proof 
+consider C55 , C56 be ( Element of C54 ) such that 
+L114 : ( C55 <> C56 ) by L49 ; 
+per cases by L114 ; 
+
+suppose L115 : ( C55 <> ( 0. ( C54 ) ) ) ; 
+take C55 ; 
+thus L116 : ( C55 <> ( 0. ( C54 ) ) ) by L115 ; 
+end ; 
+
+suppose L117 : ( C56 <> ( 0. ( C54 ) ) ) ; 
+take C56 ; 
+thus L118 : ( C56 <> ( 0. ( C54 ) ) ) by L117 ; 
+end ; 
+end ; 
+end ; 
+
+definition 
+let C57 be set ; 
+let C58 be ZeroStr ; 
+let C59 be ( Relation of C57 , ( the carrier of C58 ) ) ; 
+attr C59 is non-zero means 
+not ( ( 0. ( C58 ) ) in ( rng ( C59 ) ) ) ; 
+end ; 
+
+definition 
+let C60 be 1-sorted ; 
+func card C60 -> Cardinal equals ( card ( ( the carrier of C60 ) ) ) ; 
+coherence ; 
+end ; 
+
+definition 
+let C61 be 1-sorted ; 
+mode UnOp of C61 is ( UnOp of ( the carrier of C61 ) ) ; 
+mode BinOp of C61 is ( BinOp of ( the carrier of C61 ) ) ; 
+end ; 
+
+definition 
+let C62 be ZeroStr ; 
+func NonZero C62 -> ( Subset of C62 ) equals ( ( ( [#] ( C62 ) ) ) \ ( { ( 0. ( C62 ) ) } ) ) ; 
+coherence ; 
+end ; 
+
+theorem L128 : 
+  ( for B17 be non empty ZeroStr holds ( for B18 be ( Element of B17 ) holds ( ( B18 in ( NonZero ( B17 ) ) ) iff not ( B18 is zero ) ) ) ) by ZFMISC_1 : 56 ; 
+
+definition 
+let C63 be non empty ZeroStr ; 
+redefine attr C63 is trivial means 
+: L129 : ( for B21 be ( Element of C63 ) holds ( B21 = ( 0. ( C63 ) ) ) ) ; 
+compatibility 
+proof 
+thus L130 : ( ( C63 is trivial ) implies ( for B23 be ( Element of C63 ) holds ( B23 = ( 0. ( C63 ) ) ) ) ) ; 
+assume L131 : ( for B25 be ( Element of C63 ) holds ( B25 = ( 0. ( C63 ) ) ) ) ; 
+let C64 , C65 be ( Element of C63 ) ; 
+thus L132 : ( C64 = ( 0. ( C63 ) ) ) by L131 
+.= C65 by L131 ; 
+end ; 
+end ; 
+
+registration 
+let C66 be non trivial ZeroStr ; 
+cluster ( NonZero ( C66 ) ) -> non empty ; 
+coherence 
+proof 
+L134 : ( ex B27 be ( Element of C66 ) st ( B27 <> ( 0. ( C66 ) ) ) ) by L129 ; 
+thus L135 : thesis ; 
+end ; 
+end ; 
+
+registration 
+cluster trivial non empty for ZeroStr ; 
+existence 
+proof 
+take ZeroStr (# 1 , ( In ( ( 0 ) , 1 ) ) #) ; 
+thus L137 : thesis by CARD_1 : 49 ; 
+end ; 
+end ; 
+
+registration 
+let C67 be trivial non empty ZeroStr ; 
+cluster ( NonZero ( C67 ) ) -> empty ; 
+coherence 
+proof 
+assume L139 : not ( ( NonZero ( C67 ) ) is empty ) ; 
+consider C68 be ( Element of C67 ) such that 
+L140 : ( C68 in ( NonZero ( C67 ) ) ) by L139 , SUBSET_1 : 4 ; 
+L141 : not ( C68 in { ( 0. ( C67 ) ) } ) by L140 , XBOOLE_0 : def 5 ; 
+L142 : ( C68 <> ( 0. ( C67 ) ) ) by L141 , TARSKI : def 1 ; 
+thus L143 : contradiction by L142 , L129 ; 
+end ; 
+end ; 
+
+registration 
+let C69 be non empty 1-sorted ; 
+cluster non empty trivial for ( Subset of C69 ) ; 
+existence 
+proof 
+L145 : ( { ( the ( Element of C69 ) ) } is ( Subset of C69 ) ) ; 
+thus L146 : thesis by L145 ; 
+end ; 
+end ; 
+
+theorem L148 : 
+  ( for B29 be non degenerated ZeroOneStr holds ( ( 1. ( B29 ) ) in ( NonZero ( B29 ) ) ) ) 
+proof 
+let C70 be non degenerated ZeroOneStr ; 
+L149 : not ( ( 1. ( C70 ) ) in { ( 0. ( C70 ) ) } ) by TARSKI : def 1 ; 
+thus L150 : thesis by L149 , XBOOLE_0 : def 5 ; 
+end ; 
+
+registration 
+let C71 be finite 1-sorted ; 
+cluster ( card ( C71 ) ) -> natural ; 
+coherence ; 
+end ; 
+
+registration 
+let C72 be finite non empty 1-sorted ; 
+cluster ( card ( C72 ) ) -> non zero for Nat ; 
+coherence ; 
+end ; 
+
+registration 
+let C73 be non trivial 1-sorted ; 
+cluster non trivial for ( Subset of C73 ) ; 
+existence 
+proof 
+consider C74 , C75 be ( Element of C73 ) such that 
+L153 : ( C74 <> C75 ) by L49 ; 
+reconsider D12 = { C74 , C75 } as ( Subset of C73 ) ; 
+take D12 ; 
+take C74 ; 
+take C75 ; 
+thus L154 : ( C74 in D12 ) by TARSKI : def 2 ; 
+thus L155 : ( C75 in D12 ) by TARSKI : def 2 ; 
+thus L156 : thesis by L153 ; 
+end ; 
+end ; 
+
+theorem L158 : 
+  ( for B31 be ZeroStr holds not ( ( 0. ( B31 ) ) in ( NonZero ( B31 ) ) ) ) 
+proof 
+let C76 be ZeroStr ; 
+assume L159 : ( ( 0. ( C76 ) ) in ( NonZero ( C76 ) ) ) ; 
+L160 : not ( ( 0. ( C76 ) ) in { ( 0. ( C76 ) ) } ) by L159 , XBOOLE_0 : def 5 ; 
+thus L161 : thesis by L160 , TARSKI : def 1 ; 
+end ; 
+
+theorem L162 : 
+  ( for B33 be non empty ZeroStr holds ( ( the carrier of B33 ) = ( ( { ( 0. ( B33 ) ) } ) \/ ( ( NonZero ( B33 ) ) ) ) ) ) by XBOOLE_1 : 45 ; 
+
+definition 
+let C77 be set ; 
+let C78 be 1-sorted ; 
+attr C78 is C77 -element means 
+: L163 : ( ( the carrier of C78 ) is ( C77 ) -element ) ; 
+end ; 
+
+registration 
+let C79 be Cardinal ; 
+cluster ( C79 ) -element for 1-sorted ; 
+existence 
+proof 
+take D13 = 1-sorted (# ( the ( C79 ) -element set ) #) ; 
+thus L165 : ( ( the carrier of D13 ) is ( C79 ) -element ) ; 
+end ; 
+end ; 
+
+registration 
+let C80 be Cardinal ; 
+let C81 be ( C80 ) -element 1-sorted ; 
+cluster ( the carrier of C81 ) -> ( C80 ) -element ; 
+coherence by L163 ; 
+end ; 
+
+registration 
+cluster empty -> ( ( 0 ) ) -element for 1-sorted ; 
+coherence ; 
+cluster ( ( 0 ) ) -element -> empty for 1-sorted ; 
+coherence ; 
+cluster non empty trivial -> ( 1 ) -element for 1-sorted ; 
+coherence ; 
+cluster ( 1 ) -element -> non empty trivial for 1-sorted ; 
+coherence ; 
+end ; 
+
+definition 
+let C82 be 2-sorted ; 
+attr C82 is feasible means 
+( ( ( the carrier of C82 ) is empty ) implies ( ( the carrier' of C82 ) is empty ) ) ; 
+end ; 
+
+registration 
+cluster non empty -> feasible for 2-sorted ; 
+coherence ; 
+cluster void -> feasible for 2-sorted ; 
+coherence ; 
+cluster empty feasible -> void for 2-sorted ; 
+coherence ; 
+cluster non void feasible -> non empty for 2-sorted ; 
+coherence ; 
+end ; 
+
+definition 
+let C83 be 2-sorted ; 
+attr C83 is trivial' means 
+: L172 : ( ( the carrier' of C83 ) is trivial ) ; 
+end ; 
+
+registration 
+cluster strict non empty non void trivial trivial' for 2-sorted ; 
+existence 
+proof 
+take D14 = 2-sorted (# { ( 0 ) } , { ( 0 ) } #) ; 
+thus L174 : ( D14 is strict ) ; 
+thus L175 : not ( D14 is empty ) ; 
+thus L176 : not ( D14 is void ) ; 
+thus L177 : ( D14 is trivial ) ; 
+thus L178 : ( ( the carrier' of D14 ) is trivial ) ; 
+end ; 
+end ; 
+
+registration 
+let C84 be trivial' 2-sorted ; 
+cluster ( the carrier' of C84 ) -> trivial ; 
+coherence by L172 ; 
+end ; 
+
+registration 
+cluster non trivial' for 2-sorted ; 
+existence 
+proof 
+take D15 = 2-sorted (# 1 , { ( 0 ) , 1 } #) ; 
+L181 : ( ( ( 0 ) in { ( 0 ) , 1 } ) & ( 1 in { ( 0 ) , 1 } ) ) by TARSKI : def 2 ; 
+thus L182 : thesis by L181 , ZFMISC_1 : def 10 ; 
+end ; 
+end ; 
+
+registration 
+let C85 be non trivial' 2-sorted ; 
+cluster ( the carrier' of C85 ) -> non trivial ; 
+coherence by L172 ; 
+end ; 
+
+registration 
+cluster void -> trivial' for 2-sorted ; 
+coherence ; 
+cluster non trivial -> non empty for 1-sorted ; 
+coherence ; 
+end ; 
+
+definition 
+let C86 be object ; 
+let C87 be 1-sorted ; 
+func In ( C86 , C87 ) -> ( Element of C87 ) equals ( In ( C86 , ( the carrier of C87 ) ) ) ; 
+coherence ; 
+end ; 
