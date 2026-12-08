@@ -1,0 +1,68 @@
+
+begin 
+
+registration 
+cluster -> real for ( Element of ( REAL ) ) ; 
+coherence ; 
+end ; 
+
+registration 
+cluster positive for Real ; 
+existence 
+proof 
+take ( ( 1 ) / ( 1 ) ) ; 
+thus L2 : thesis ; 
+end ; 
+end ; 
+
+registration 
+cluster positive for ( Element of ( REAL ) ) ; 
+existence 
+proof 
+reconsider D1 = 1 as ( Element of ( REAL ) ) by NUMBERS : 19 ; 
+take D1 ; 
+thus L4 : thesis ; 
+end ; 
+end ; 
+
+definition 
+let C1 be ( Element of ( REAL ) ) ; 
+redefine func - C1 -> ( Element of ( REAL ) ) ; 
+coherence by XREAL_0 : def 1 ; 
+redefine func C1 " -> ( Element of ( REAL ) ) ; 
+coherence by XREAL_0 : def 1 ; 
+end ; 
+
+definition 
+let C2 , C3 be ( Element of ( REAL ) ) ; 
+redefine func C2 + C3 -> ( Element of ( REAL ) ) ; 
+coherence by XREAL_0 : def 1 ; 
+redefine func C2 * C3 -> ( Element of ( REAL ) ) ; 
+coherence by XREAL_0 : def 1 ; 
+redefine func C2 / C3 -> ( Element of ( REAL ) ) ; 
+coherence by XREAL_0 : def 1 ; 
+end ; 
+
+reserve R1 , R2 for ( Element of ( RAT+ ) ) ; 
+
+theorem L8 : 
+  ( ( REAL+ ) = { B1 where B1 is Real : ( ( 0 ) <= B1 ) } ) 
+proof 
+set D2 = { B3 where B3 is Real : ( ( 0 ) <= B3 ) } ; 
+thus L9 : ( ( REAL+ ) c= D2 ) 
+proof 
+let C4 be object ; 
+assume L10 : ( C4 in ( REAL+ ) ) ; 
+reconsider D3 = C4 as Real by L10 , ARYTM_0 : 1 ; 
+reconsider D4 = ( 0 ) , D5 = D3 as ( Element of ( REAL+ ) ) by L10 , ARYTM_2 : 20 ; 
+L11 : ( D4 <=' D5 ) by ARYTM_1 : 6 ; 
+L12 : ( ( 0 ) <= D3 ) by L11 , ARYTM_2 : 20 , XXREAL_0 : def 5 ; 
+thus L13 : ( C4 in D2 ) by L12 ; 
+end ; 
+let C5 be object ; 
+assume L14 : ( C5 in D2 ) ; 
+L15 : ( ex B5 be Real st ( ( C5 = B5 ) & ( ( 0 ) <= B5 ) ) ) by L14 ; 
+L16 : not ( ( 0 ) in [: { ( 0 ) } , ( REAL+ ) :] ) by ARYTM_0 : 5 , ARYTM_2 : 20 , XBOOLE_0 : 3 ; 
+thus L17 : ; 
+L18 : ( C5 in ( REAL+ ) ) by L15 , XXREAL_0 : def 5 ; 
+end ; 

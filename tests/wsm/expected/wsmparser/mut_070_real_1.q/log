@@ -1,0 +1,44 @@
+== step 1: ["makeenv", "mut_070_real_1"]
+-- stdout (699 bytes)
+Make Environment, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+-Vocabularies -Vocabularies  [  18]
+-Constructors -Constructors  [  21]
+-Requirements -Requirements  [  23]
+-Registrations-Registrations [  22]
+-Notations    -Notations     [  20]
+-Identify     -Identify      [   1]
+-Reductions   -Reductions    [  22]
+-Properties   -Properties    [  22]
+-Definitions  -Definitions   [  24]
+-Equalities   -Equalities    [  25]
+-Expansions   -Expansions    [  26]
+-Theorems     -Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]-Theorems      [  27]
+
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["verifier", "-q", "-p", "mut_070_real_1"]
+-- stdout (235 bytes)
+Verifier based on More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: mut_070_real_1.miz
+
+Parser   [   1 *4]   0:00
+MSM      [   1 *4]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 1
+== step 3: ["wsmparser", "-q", "mut_070_real_1"]
+-- stdout (210 bytes)
+Pure Parser for Mizar, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: mut_070_real_1.miz
+
+Parser   [   1 *4]   0:00
+**** 4 errors detected
+
+
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 1

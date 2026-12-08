@@ -1,0 +1,1098 @@
+
+begin 
+
+reserve R1 for Group ; 
+
+reserve R2 for ( Subgroup of R1 ) ; 
+
+reserve R3 , R4 , R5 , R6 , R7 for ( Element of R1 ) ; 
+
+reserve R8 for ( Homomorphism of R1 , R1 ) ; 
+
+reserve R9 , R10 for set ; 
+L1 : ( for R1 holds ( for R2 holds ( ( for R3 holds ( for R4 holds ( ( R4 is ( Element of R2 ) ) implies ( ( ( R4 ) |^ ( R3 ) ) in R2 ) ) ) ) implies ( R2 is normal ) ) ) ) 
+proof 
+let R1 ; 
+let R2 ; 
+assume L2 : ( for R3 holds ( for R4 holds ( ( R4 is ( Element of R2 ) ) implies ( ( ( R4 ) |^ ( R3 ) ) in R2 ) ) ) ) ; 
+L3 : 
+now 
+let R3 ; 
+thus L4 : ( ( ( R2 ) * ( R3 ) ) c= ( ( R3 ) * ( R2 ) ) ) 
+proof 
+set D1 = ( carr ( R2 ) ) ; 
+let C4 be object ; 
+assume L5 : ( C4 in ( ( R2 ) * ( R3 ) ) ) ; 
+consider R4 such that 
+L6 : ( C4 = ( ( R4 ) * ( R3 ) ) ) and 
+L7 : ( R4 in R2 ) by L5 , GROUP_2 : 104 ; 
+L8 : ( R4 is ( Element of R2 ) ) by L7 , STRUCT_0 : def 5 ; 
+L9 : ( ( ( R4 ) |^ ( R3 ) ) in R2 ) by L8 , L2 ; 
+L10 : ( ( ( R4 ) |^ ( R3 ) ) in D1 ) by L9 , STRUCT_0 : def 5 ; 
+L11 : ( ( ( R3 ) * ( ( ( ( ( ( ( R3 ) " ) ) * ( R4 ) ) ) * ( R3 ) ) ) ) in ( ( R3 ) * ( D1 ) ) ) by L10 , GROUP_2 : 27 ; 
+L12 : ( ( ( R3 ) * ( ( ( ( ( R3 ) " ) ) * ( ( ( R4 ) * ( R3 ) ) ) ) ) ) in ( ( R3 ) * ( D1 ) ) ) by L11 , GROUP_1 : def 3 ; 
+L13 : ( ( ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) * ( ( ( R4 ) * ( R3 ) ) ) ) in ( ( R3 ) * ( D1 ) ) ) by L12 , GROUP_1 : def 3 ; 
+L14 : ( ( ( ( ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) * ( R4 ) ) ) * ( R3 ) ) in ( ( R3 ) * ( D1 ) ) ) by L13 , GROUP_1 : def 3 ; 
+L15 : ( ( ( ( ( ( 1_ ( R1 ) ) ) * ( R4 ) ) ) * ( R3 ) ) in ( ( R3 ) * ( D1 ) ) ) by L14 , GROUP_1 : def 5 ; 
+thus L16 : thesis by L15 , L6 , GROUP_1 : def 4 ; 
+end ; 
+end ; 
+thus L5 : thesis by L3 , GROUP_3 : 119 ; 
+end ; 
+L6 : ( for R1 holds ( for R2 holds ( ( R2 is normal ) implies ( for R3 holds ( for R4 holds ( ( R4 is ( Element of R2 ) ) implies ( ( ( R4 ) |^ ( R3 ) ) in R2 ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R2 ; 
+assume L7 : ( R2 is normal ) ; 
+set D2 = ( carr ( R2 ) ) ; 
+let R3 ; 
+let R4 ; 
+L8 : ( ( ( R2 ) * ( R3 ) ) = ( ( R3 ) * ( R2 ) ) ) by L7 , GROUP_3 : 117 ; 
+L9 : ( ( ( ( ( ( ( R3 ) " ) ) * ( R2 ) ) ) * ( R3 ) ) = ( ( ( ( R3 ) " ) ) * ( ( ( R3 ) * ( R2 ) ) ) ) ) by L8 , GROUP_2 : 106 ; 
+L10 : ( ( ( ( ( ( ( R3 ) " ) ) * ( R2 ) ) ) * ( R3 ) ) = ( ( ( ( ( ( R3 ) " ) ) * ( R3 ) ) ) * ( R2 ) ) ) by L9 , GROUP_2 : 105 ; 
+L11 : ( ( ( ( ( ( ( R3 ) " ) ) * ( R2 ) ) ) * ( R3 ) ) = ( ( ( 1_ ( R1 ) ) ) * ( R2 ) ) ) by L10 , GROUP_1 : def 5 ; 
+L12 : ( ( ( ( ( ( ( R3 ) " ) ) * ( R2 ) ) ) * ( R3 ) ) = D2 ) by L11 , GROUP_2 : 109 ; 
+L13 : ( ( the carrier of ( ( R2 ) |^ ( R3 ) ) ) = D2 ) by L12 , GROUP_3 : 59 ; 
+L14 : ( ( ( D2 ) |^ ( R3 ) ) = D2 ) by L13 , GROUP_3 : def 6 ; 
+assume L15 : ( R4 is ( Element of R2 ) ) ; 
+L16 : ( ( ( ( ( R3 ) " ) ) * ( R4 ) ) in ( ( ( ( R3 ) " ) ) * ( D2 ) ) ) by L15 , GROUP_2 : 27 ; 
+L17 : ( ( ( ( ( ( ( R3 ) " ) ) * ( R4 ) ) ) * ( R3 ) ) in ( ( ( ( ( ( R3 ) " ) ) * ( D2 ) ) ) * ( R3 ) ) ) by L16 , GROUP_2 : 28 ; 
+L18 : ( ( ( R4 ) |^ ( R3 ) ) in D2 ) by L17 , L14 , GROUP_3 : 50 ; 
+thus L19 : thesis by L18 , STRUCT_0 : def 5 ; 
+end ; 
+
+theorem L20 : 
+  ( for R1 holds ( for R2 holds ( ( for R3 holds ( for R4 holds ( ( R4 is ( Element of R2 ) ) implies ( ( ( R4 ) |^ ( R3 ) ) in R2 ) ) ) ) iff ( R2 is normal ) ) ) ) by L1 , L6 ; 
+
+definition 
+let C10 be Group ; 
+func Aut C10 -> ( FUNCTION_DOMAIN of ( the carrier of C10 ) , ( the carrier of C10 ) ) means 
+: L21 : ( ( for B9 be ( Element of it ) holds ( B9 is ( Homomorphism of C10 , C10 ) ) ) & ( for B10 be ( Homomorphism of C10 , C10 ) holds ( ( B10 in it ) iff ( ( B10 is one-to-one ) & ( B10 is onto ) ) ) ) ) ; 
+existence 
+proof 
+set D3 = { B13 where B13 is ( Element of ( Funcs ( ( the carrier of C10 ) , ( the carrier of C10 ) ) ) ) : ( ex B14 be ( Homomorphism of C10 , C10 ) st ( ( ( B13 = B14 ) & ( B14 is one-to-one ) ) & ( B14 is onto ) ) ) } ; 
+L22 : ( ( id ( ( the carrier of C10 ) ) ) in D3 ) 
+proof 
+set D4 = ( id ( ( the carrier of C10 ) ) ) ; 
+L23 : ( D4 in ( Funcs ( ( the carrier of C10 ) , ( the carrier of C10 ) ) ) ) by FUNCT_2 : 8 ; 
+reconsider D5 = D4 as ( Homomorphism of C10 , C10 ) by GROUP_6 : 38 ; 
+L24 : ( ( rng ( D5 ) ) = ( the carrier of C10 ) ) by RELAT_1 : 45 ; 
+L25 : ( D5 is onto ) by L24 ; 
+thus L26 : thesis by L25 , L23 ; 
+end ; 
+reconsider D6 = D3 as set ; 
+L27 : ( D6 is functional ) 
+proof 
+let C11 be object ; 
+assume L28 : ( C11 in D6 ) ; 
+L29 : ( ex B17 be ( Element of ( Funcs ( ( the carrier of C10 ) , ( the carrier of C10 ) ) ) ) st ( ( C11 = B17 ) & ( ex B18 be ( Homomorphism of C10 , C10 ) st ( ( ( B18 = B17 ) & ( B18 is one-to-one ) ) & ( B18 is onto ) ) ) ) ) by L28 ; 
+thus L30 : thesis by L29 ; 
+end ; 
+reconsider D7 = D6 as functional non empty set by L27 , L22 ; 
+L31 : ( D7 is ( FUNCTION_DOMAIN of ( the carrier of C10 ) , ( the carrier of C10 ) ) ) 
+proof 
+let C12 be ( Element of D7 ) ; 
+L32 : ( C12 in D7 ) ; 
+L33 : ( ex B21 be ( Element of ( Funcs ( ( the carrier of C10 ) , ( the carrier of C10 ) ) ) ) st ( ( C12 = B21 ) & ( ex B22 be ( Homomorphism of C10 , C10 ) st ( ( ( B22 = B21 ) & ( B22 is one-to-one ) ) & ( B22 is onto ) ) ) ) ) by L32 ; 
+thus L34 : thesis by L33 ; 
+end ; 
+reconsider D8 = D7 as ( FUNCTION_DOMAIN of ( the carrier of C10 ) , ( the carrier of C10 ) ) by L31 ; 
+take D8 ; 
+thus L35 : 
+now 
+let C13 be ( Element of D8 ) ; 
+L36 : ( C13 in D8 ) ; 
+L37 : ( ex B25 be ( Element of ( Funcs ( ( the carrier of C10 ) , ( the carrier of C10 ) ) ) ) st ( ( C13 = B25 ) & ( ex B26 be ( Homomorphism of C10 , C10 ) st ( ( ( B26 = B25 ) & ( B26 is one-to-one ) ) & ( B26 is onto ) ) ) ) ) by L36 ; 
+thus L38 : ( C13 is ( Homomorphism of C10 , C10 ) ) by L37 ; 
+end ; 
+let C14 be ( Homomorphism of C10 , C10 ) ; 
+thus L39 : 
+now 
+assume L40 : ( C14 in D8 ) ; 
+L41 : ( ex B29 be ( Element of ( Funcs ( ( the carrier of C10 ) , ( the carrier of C10 ) ) ) ) st ( ( B29 = C14 ) & ( ex B30 be ( Homomorphism of C10 , C10 ) st ( ( ( B30 = B29 ) & ( B30 is one-to-one ) ) & ( B30 is onto ) ) ) ) ) by L40 ; 
+thus L42 : ( ( C14 is one-to-one ) & ( C14 is onto ) ) by L41 ; 
+end ; 
+L43 : ( C14 is ( Element of ( Funcs ( ( the carrier of C10 ) , ( the carrier of C10 ) ) ) ) ) by FUNCT_2 : 8 ; 
+assume L44 : ( ( C14 is one-to-one ) & ( C14 is onto ) ) ; 
+thus L45 : thesis by L44 , L43 ; 
+end ; 
+uniqueness 
+proof 
+let C15 , C16 be ( FUNCTION_DOMAIN of ( the carrier of C10 ) , ( the carrier of C10 ) ) ; 
+assume that 
+L46 : ( for B33 be ( Element of C15 ) holds ( B33 is ( Homomorphism of C10 , C10 ) ) ) and 
+L47 : ( for B35 be ( Homomorphism of C10 , C10 ) holds ( ( B35 in C15 ) iff ( ( B35 is one-to-one ) & ( B35 is onto ) ) ) ) and 
+L48 : ( for B37 be ( Element of C16 ) holds ( B37 is ( Homomorphism of C10 , C10 ) ) ) and 
+L49 : ( for B39 be ( Homomorphism of C10 , C10 ) holds ( ( B39 in C16 ) iff ( ( B39 is one-to-one ) & ( B39 is onto ) ) ) ) ; 
+L50 : ( C16 c= C15 ) 
+proof 
+let C17 be object ; 
+assume L51 : ( C17 in C16 ) ; 
+reconsider D9 = C17 as ( Homomorphism of C10 , C10 ) by L51 , L48 ; 
+L52 : ( ( D9 is one-to-one ) & ( D9 is onto ) ) by L49 , L51 ; 
+thus L53 : thesis by L52 , L47 ; 
+end ; 
+L54 : ( C15 c= C16 ) 
+proof 
+let C18 be object ; 
+assume L55 : ( C18 in C15 ) ; 
+reconsider D10 = C18 as ( Homomorphism of C10 , C10 ) by L55 , L46 ; 
+L56 : ( ( D10 is one-to-one ) & ( D10 is onto ) ) by L47 , L55 ; 
+thus L57 : thesis by L56 , L49 ; 
+end ; 
+thus L58 : thesis by L54 , L50 , XBOOLE_0 : def 10 ; 
+end ; 
+end ; 
+
+theorem L60 : 
+  ( for R1 holds ( ( Aut ( R1 ) ) c= ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) 
+proof 
+let R1 ; 
+let C20 be object ; 
+assume L61 : ( C20 in ( Aut ( R1 ) ) ) ; 
+L62 : ( ex B41 be ( Element of ( Aut ( R1 ) ) ) st ( B41 = C20 ) ) by L61 ; 
+thus L63 : thesis by L62 , FUNCT_2 : 9 ; 
+end ; 
+
+theorem L64 : 
+  ( for R1 holds ( ( id ( ( the carrier of R1 ) ) ) is ( Element of ( Aut ( R1 ) ) ) ) ) 
+proof 
+let R1 ; 
+L65 : ( ( id ( ( the carrier of R1 ) ) ) is ( Homomorphism of R1 , R1 ) ) by GROUP_6 : 38 ; 
+consider R8 such that 
+L66 : ( R8 = ( id ( ( the carrier of R1 ) ) ) ) by L65 ; 
+L67 : ( ( rng ( R8 ) ) = ( the carrier of R1 ) ) by L66 , RELAT_1 : 45 ; 
+L68 : ( R8 is onto ) by L67 ; 
+thus L69 : thesis by L68 , L66 , L21 ; 
+end ; 
+
+theorem L70 : 
+  ( for R1 holds ( for R8 holds ( ( R8 in ( Aut ( R1 ) ) ) iff ( R8 is bijective ) ) ) ) by L21 ; 
+L71 : ( for R1 holds ( for B44 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( dom ( B44 ) ) = ( rng ( B44 ) ) ) & ( ( dom ( B44 ) ) = ( the carrier of R1 ) ) ) ) ) 
+proof 
+let R1 ; 
+let C24 be ( Element of ( Aut ( R1 ) ) ) ; 
+reconsider D11 = C24 as ( Homomorphism of R1 , R1 ) by L21 ; 
+L72 : ( D11 is bijective ) by L70 ; 
+L73 : ( ( dom ( D11 ) ) = ( the carrier of R1 ) ) by L72 , GROUP_6 : 61 ; 
+thus L74 : thesis by L73 , L72 , GROUP_6 : 61 ; 
+end ; 
+
+theorem L75 : 
+  ( for R1 holds ( for B46 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( B46 ) " ) is ( Homomorphism of R1 , R1 ) ) ) ) 
+proof 
+let R1 ; 
+let C26 be ( Element of ( Aut ( R1 ) ) ) ; 
+reconsider D12 = C26 as ( Homomorphism of R1 , R1 ) by L21 ; 
+L76 : ( D12 is bijective ) by L70 ; 
+thus L77 : thesis by L76 , GROUP_6 : 62 ; 
+end ; 
+
+theorem L78 : 
+  ( for R1 holds ( for B48 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( B48 ) " ) is ( Element of ( Aut ( R1 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let C28 be ( Element of ( Aut ( R1 ) ) ) ; 
+reconsider D13 = C28 as ( Homomorphism of R1 , R1 ) by L21 ; 
+reconsider D14 = ( ( D13 ) " ) as ( Homomorphism of R1 , R1 ) by L75 ; 
+L79 : ( D13 is bijective ) by L70 ; 
+L80 : ( D14 is bijective ) by L79 , GROUP_6 : 63 ; 
+thus L81 : thesis by L80 , L21 ; 
+end ; 
+
+theorem L82 : 
+  ( for R1 holds ( for B50 , B51 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( B50 ) * ( B51 ) ) is ( Element of ( Aut ( R1 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let C30 , C31 be ( Element of ( Aut ( R1 ) ) ) ; 
+reconsider D15 = C30 , D16 = C31 as ( Homomorphism of R1 , R1 ) by L21 ; 
+L83 : ( ( D15 is bijective ) & ( D16 is bijective ) ) by L70 ; 
+L84 : ( ( ( D15 ) * ( D16 ) ) is bijective ) by L83 ; 
+thus L85 : thesis by L84 , L70 ; 
+end ; 
+
+definition 
+let R1 ; 
+func AutComp R1 -> ( BinOp of ( Aut ( R1 ) ) ) means 
+: L86 : ( for B54 , B55 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( it ) . ( B54 , B55 ) ) = ( ( B54 ) * ( B55 ) ) ) ) ; 
+existence 
+proof 
+defpred S1 [ ( Element of ( Aut ( R1 ) ) ) , ( Element of ( Aut ( R1 ) ) ) , set ] means ( $3 = ( ( $1 ) * ( $2 ) ) ) ; 
+L87 : ( for B58 , B59 be ( Element of ( Aut ( R1 ) ) ) holds ( ex B60 be ( Element of ( Aut ( R1 ) ) ) st S1 [ B58 , B59 , B60 ] ) ) 
+proof 
+let C33 , C34 be ( Element of ( Aut ( R1 ) ) ) ; 
+reconsider D17 = C33 , D18 = C34 as ( Homomorphism of R1 , R1 ) by L21 ; 
+reconsider D19 = ( ( D17 ) * ( D18 ) ) as ( Element of ( Aut ( R1 ) ) ) by L82 ; 
+take D19 ; 
+thus L88 : thesis ; 
+end ; 
+thus L89 : ( ex B64 be ( BinOp of ( Aut ( R1 ) ) ) st ( for B65 , B66 be ( Element of ( Aut ( R1 ) ) ) holds S1 [ B65 , B66 , ( ( B64 ) . ( B65 , B66 ) ) ] ) ) from BINOP_1 : sch 3 ( L87 ) ; 
+end ; 
+uniqueness 
+proof 
+let C35 , C36 be ( BinOp of ( Aut ( R1 ) ) ) ; 
+assume that 
+L90 : ( for B70 , B71 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( C35 ) . ( B70 , B71 ) ) = ( ( B70 ) * ( B71 ) ) ) ) and 
+L91 : ( for B74 , B75 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( C36 ) . ( B74 , B75 ) ) = ( ( B74 ) * ( B75 ) ) ) ) ; 
+L92 : ( for B78 , B79 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( C35 ) . ( B78 , B79 ) ) = ( ( C36 ) . ( B78 , B79 ) ) ) ) 
+proof 
+let C37 , C38 be ( Element of ( Aut ( R1 ) ) ) ; 
+thus L93 : ( ( ( C35 ) . ( C37 , C38 ) ) = ( ( C37 ) * ( C38 ) ) ) by L90 
+.= ( ( C36 ) . ( C37 , C38 ) ) by L91 ; 
+end ; 
+thus L94 : thesis by L92 ; 
+end ; 
+end ; 
+
+definition 
+let R1 ; 
+func AutGroup R1 -> strict Group equals multMagma (# ( Aut ( R1 ) ) , ( AutComp ( R1 ) ) #) ; 
+coherence 
+proof 
+set D20 = multMagma (# ( Aut ( R1 ) ) , ( AutComp ( R1 ) ) #) ; 
+L97 : ( ex B82 be ( Element of D20 ) st ( for B83 be ( Element of D20 ) holds ( ( ( ( ( B83 ) * ( B82 ) ) = B83 ) & ( ( ( B82 ) * ( B83 ) ) = B83 ) ) & ( ex B84 be ( Element of D20 ) st ( ( ( ( B83 ) * ( B84 ) ) = B82 ) & ( ( ( B84 ) * ( B83 ) ) = B82 ) ) ) ) ) ) 
+proof 
+reconsider D21 = ( id ( ( the carrier of R1 ) ) ) as ( Element of D20 ) by L64 ; 
+take D21 ; 
+let C40 be ( Element of D20 ) ; 
+consider C41 be ( Element of ( Aut ( R1 ) ) ) such that 
+L98 : ( C41 = C40 ) ; 
+L99 : ( ( ( C40 ) * ( D21 ) ) = ( ( C41 ) * ( ( id ( ( the carrier of R1 ) ) ) ) ) ) by L98 , L86 
+.= C41 by FUNCT_2 : 17 ; 
+thus L100 : ( ( ( C40 ) * ( D21 ) ) = C40 ) by L99 , L98 ; 
+L101 : ( ( ( D21 ) * ( C40 ) ) = ( ( ( id ( ( the carrier of R1 ) ) ) ) * ( C41 ) ) ) by L98 , L86 
+.= C41 by FUNCT_2 : 17 ; 
+thus L102 : ( ( ( D21 ) * ( C40 ) ) = C40 ) by L101 , L98 ; 
+reconsider D22 = ( ( C41 ) " ) as ( Element of D20 ) by L78 ; 
+take D22 ; 
+reconsider D23 = C41 as ( Homomorphism of R1 , R1 ) by L21 ; 
+L103 : ( D23 is one-to-one ) by L21 ; 
+L104 : ( D23 is onto ) by L21 ; 
+L105 : ( ( rng ( D23 ) ) = ( the carrier of R1 ) ) by L104 ; 
+thus L106 : ( ( ( C40 ) * ( D22 ) ) = ( ( D23 ) * ( ( ( D23 ) " ) ) ) ) by L98 , L86 
+.= D21 by L103 , L105 , FUNCT_2 : 29 ; 
+thus L107 : ( ( ( D22 ) * ( C40 ) ) = ( ( ( ( D23 ) " ) ) * ( D23 ) ) ) by L98 , L86 
+.= D21 by L103 , L105 , FUNCT_2 : 29 ; 
+end ; 
+L108 : ( for B88 , B89 , B90 be ( Element of D20 ) holds ( ( ( ( ( B88 ) * ( B89 ) ) ) * ( B90 ) ) = ( ( B88 ) * ( ( ( B89 ) * ( B90 ) ) ) ) ) ) 
+proof 
+let C42 , C43 , C44 be ( Element of D20 ) ; 
+reconsider D24 = C42 , D25 = C43 , D26 = C44 as ( Element of ( Aut ( R1 ) ) ) ; 
+L109 : ( ( ( C43 ) * ( C44 ) ) = ( ( D25 ) * ( D26 ) ) ) by L86 ; 
+L110 : ( ( ( C42 ) * ( C43 ) ) = ( ( D24 ) * ( D25 ) ) ) by L86 ; 
+thus L111 : ( ( ( ( ( C42 ) * ( C43 ) ) ) * ( C44 ) ) = ( ( ( ( D24 ) * ( D25 ) ) ) * ( D26 ) ) ) by L110 , L86 
+.= ( ( D24 ) * ( ( ( D25 ) * ( D26 ) ) ) ) by RELAT_1 : 36 
+.= ( ( C42 ) * ( ( ( C43 ) * ( C44 ) ) ) ) by L109 , L86 ; 
+end ; 
+thus L112 : thesis by L108 , L97 , GROUP_1 : def 2 , GROUP_1 : def 3 ; 
+end ; 
+end ; 
+
+theorem L114 : 
+  ( for R1 holds ( for B94 , B95 be ( Element of ( AutGroup ( R1 ) ) ) holds ( for B96 , B97 be ( Element of ( Aut ( R1 ) ) ) holds ( ( ( B94 = B96 ) & ( B95 = B97 ) ) implies ( ( ( B94 ) * ( B95 ) ) = ( ( B96 ) * ( B97 ) ) ) ) ) ) ) by L86 ; 
+
+theorem L115 : 
+  ( for R1 holds ( ( id ( ( the carrier of R1 ) ) ) = ( 1_ ( ( AutGroup ( R1 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+set D27 = ( the ( Element of ( AutGroup ( R1 ) ) ) ) ; 
+reconsider D28 = ( id ( ( the carrier of R1 ) ) ) as ( Element of ( AutGroup ( R1 ) ) ) by L64 ; 
+consider C46 be ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) such that 
+L116 : ( C46 = D28 ) ; 
+L117 : ( D27 is ( Homomorphism of R1 , R1 ) ) by L21 ; 
+consider C47 be ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) such that 
+L118 : ( C47 = D27 ) by L117 ; 
+L119 : ( ( ( C47 = D27 ) & ( C46 = D28 ) ) implies ( ( ( C47 ) * ( C46 ) ) = ( ( D27 ) * ( D28 ) ) ) ) by L86 ; 
+thus L120 : thesis by L119 , L116 , L118 , FUNCT_2 : 17 , GROUP_1 : 7 ; 
+end ; 
+
+theorem L121 : 
+  ( for R1 holds ( for B102 be ( Element of ( Aut ( R1 ) ) ) holds ( for B103 be ( Element of ( AutGroup ( R1 ) ) ) holds ( ( B102 = B103 ) implies ( ( ( B102 ) " ) = ( ( B103 ) " ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let C49 be ( Element of ( Aut ( R1 ) ) ) ; 
+let C50 be ( Element of ( AutGroup ( R1 ) ) ) ; 
+consider C51 be ( Element of ( Aut ( R1 ) ) ) such that 
+L122 : ( C51 = ( ( C50 ) " ) ) ; 
+assume L123 : ( C49 = C50 ) ; 
+L124 : ( ( ( C51 ) * ( C49 ) ) = ( ( ( ( C50 ) " ) ) * ( C50 ) ) ) by L123 , L122 , L86 ; 
+L125 : ( ( ( C51 ) * ( C49 ) ) = ( 1_ ( ( AutGroup ( R1 ) ) ) ) ) by L124 , GROUP_1 : def 5 ; 
+L126 : ( ( ( C51 ) * ( C49 ) ) = ( id ( ( the carrier of R1 ) ) ) ) by L125 , L115 ; 
+L127 : ( C49 is ( Homomorphism of R1 , R1 ) ) by L21 ; 
+L128 : ( C49 is one-to-one ) by L127 , L21 ; 
+L129 : ( ( rng ( C49 ) ) = ( dom ( C49 ) ) ) by L71 
+.= ( the carrier of R1 ) by L71 ; 
+thus L130 : thesis by L129 , L122 , L128 , L126 , FUNCT_2 : 30 ; 
+end ; 
+
+definition 
+let R1 ; 
+func InnAut R1 -> ( FUNCTION_DOMAIN of ( the carrier of R1 ) , ( the carrier of R1 ) ) means 
+: L131 : ( for B106 be ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) holds ( ( B106 in it ) iff ( ex R3 st ( for R6 holds ( ( ( B106 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) ) ) ; 
+existence 
+proof 
+set D29 = ( id ( ( the carrier of R1 ) ) ) ; 
+set D30 = { B110 where B110 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) : ( ex R3 st ( for R6 holds ( ( ( B110 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) } ; 
+L132 : ( ex R3 st ( for R6 holds ( ( ( D29 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) 
+proof 
+take D31 = ( 1_ ( R1 ) ) ; 
+let R6 ; 
+L133 : ( ( ( D31 ) " ) = ( 1_ ( R1 ) ) ) by GROUP_1 : 8 ; 
+thus L134 : ( ( ( D29 ) . ( R6 ) ) = R6 ) 
+.= ( ( R6 ) * ( D31 ) ) by GROUP_1 : def 4 
+.= ( ( R6 ) |^ ( D31 ) ) by L133 , GROUP_1 : def 4 ; 
+end ; 
+L135 : ( D29 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 8 ; 
+L136 : ( D29 in D30 ) by L135 , L132 ; 
+L137 : ( D30 is functional ) 
+proof 
+let C54 be object ; 
+assume L138 : ( C54 in D30 ) ; 
+L139 : ( ex B116 be ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) st ( ( B116 = C54 ) & ( ex R3 st ( for R6 holds ( ( ( B116 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) ) ) by L138 ; 
+thus L140 : thesis by L139 ; 
+end ; 
+reconsider D32 = D30 as functional non empty set by L137 , L136 ; 
+L141 : ( D32 is ( FUNCTION_DOMAIN of ( the carrier of R1 ) , ( the carrier of R1 ) ) ) 
+proof 
+let C55 be ( Element of D32 ) ; 
+L142 : ( C55 in D32 ) ; 
+L143 : ( ex B120 be ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) st ( ( B120 = C55 ) & ( ex R3 st ( for R6 holds ( ( ( B120 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) ) ) by L142 ; 
+thus L144 : thesis by L143 ; 
+end ; 
+reconsider D33 = D32 as ( FUNCTION_DOMAIN of ( the carrier of R1 ) , ( the carrier of R1 ) ) by L141 ; 
+take D33 ; 
+let C56 be ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ; 
+thus L145 : 
+now 
+assume L146 : ( C56 in D33 ) ; 
+L147 : ( ex B124 be ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) st ( ( B124 = C56 ) & ( ex R3 st ( for R6 holds ( ( ( B124 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) ) ) by L146 ; 
+thus L148 : ( ex R3 st ( for R6 holds ( ( ( C56 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) by L147 ; 
+end ; 
+thus L149 : thesis ; 
+end ; 
+uniqueness 
+proof 
+let C57 , C58 be ( FUNCTION_DOMAIN of ( the carrier of R1 ) , ( the carrier of R1 ) ) ; 
+assume that 
+L150 : ( for B130 be ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) holds ( ( B130 in C57 ) iff ( ex R3 st ( for R6 holds ( ( ( B130 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) ) ) and 
+L151 : ( for B134 be ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) holds ( ( B134 in C58 ) iff ( ex R3 st ( for R6 holds ( ( ( B134 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) ) ) ; 
+L152 : ( C58 c= C57 ) 
+proof 
+let C59 be object ; 
+assume L153 : ( C59 in C58 ) ; 
+L154 : ( C59 is ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) ) by L153 , FUNCT_2 : def 12 ; 
+reconsider D34 = C59 as ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) by L154 , FUNCT_2 : 9 ; 
+L155 : ( ex R3 st ( for R6 holds ( ( ( D34 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) by L151 , L153 ; 
+thus L156 : thesis by L155 , L150 ; 
+end ; 
+L157 : ( C57 c= C58 ) 
+proof 
+let C60 be object ; 
+assume L158 : ( C60 in C57 ) ; 
+L159 : ( C60 is ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) ) by L158 , FUNCT_2 : def 12 ; 
+reconsider D35 = C60 as ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) by L159 , FUNCT_2 : 9 ; 
+L160 : ( ex R3 st ( for R6 holds ( ( ( D35 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) by L150 , L158 ; 
+thus L161 : thesis by L160 , L151 ; 
+end ; 
+thus L162 : thesis by L157 , L152 , XBOOLE_0 : def 10 ; 
+end ; 
+end ; 
+
+theorem L164 : 
+  ( for R1 holds ( ( InnAut ( R1 ) ) c= ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) 
+proof 
+let R1 ; 
+let C62 be object ; 
+assume L165 : ( C62 in ( InnAut ( R1 ) ) ) ; 
+L166 : ( ex B142 be ( Element of ( InnAut ( R1 ) ) ) st ( B142 = C62 ) ) by L165 ; 
+thus L167 : thesis by L166 , FUNCT_2 : 9 ; 
+end ; 
+
+theorem L168 : 
+  ( for R1 holds ( for B144 be ( Element of ( InnAut ( R1 ) ) ) holds ( B144 is ( Element of ( Aut ( R1 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let C64 be ( Element of ( InnAut ( R1 ) ) ) ; 
+L169 : ( C64 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 9 ; 
+L170 : 
+now 
+let R6 ; 
+let R7 ; 
+consider R3 such that 
+L171 : ( for R6 holds ( ( ( C64 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) by L169 , L131 ; 
+thus L172 : ( ( ( C64 ) . ( ( ( R6 ) * ( R7 ) ) ) ) = ( ( ( ( R6 ) * ( R7 ) ) ) |^ ( R3 ) ) ) by L171 
+.= ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R6 ) ) ) * ( R7 ) ) ) * ( R3 ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( R3 ) " ) ) * ( R6 ) ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R6 ) ) ) * ( ( 1_ ( R1 ) ) ) ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) by GROUP_1 : def 4 
+.= ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R6 ) ) ) * ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) by GROUP_1 : def 5 
+.= ( ( ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R6 ) ) ) * ( R3 ) ) ) * ( ( ( R3 ) " ) ) ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R6 ) ) ) * ( R3 ) ) ) * ( ( ( R3 ) " ) ) ) ) * ( R7 ) ) ) * ( R3 ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R6 ) ) ) * ( R3 ) ) ) * ( ( ( ( ( R3 ) " ) ) * ( R7 ) ) ) ) ) * ( R3 ) ) by GROUP_1 : def 3 
+.= ( ( ( ( R6 ) |^ ( R3 ) ) ) * ( ( ( R7 ) |^ ( R3 ) ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( C64 ) . ( R6 ) ) ) * ( ( ( R7 ) |^ ( R3 ) ) ) ) by L171 
+.= ( ( ( ( C64 ) . ( R6 ) ) ) * ( ( ( C64 ) . ( R7 ) ) ) ) by L171 ; 
+end ; 
+reconsider D36 = C64 as ( Homomorphism of R1 , R1 ) by L170 , GROUP_6 : def 6 ; 
+L173 : ( D36 is one-to-one ) 
+proof 
+let C68 , C69 be object ; 
+assume that 
+L174 : ( ( C68 in ( dom ( D36 ) ) ) & ( C69 in ( dom ( D36 ) ) ) ) and 
+L175 : ( ( ( D36 ) . ( C68 ) ) = ( ( D36 ) . ( C69 ) ) ) ; 
+consider R6 , R7 such that 
+L176 : ( ( R6 = C68 ) & ( R7 = C69 ) ) by L174 ; 
+consider R3 such that 
+L177 : ( for R6 holds ( ( ( D36 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) by L169 , L131 ; 
+L178 : ( ( ( D36 ) . ( R6 ) ) = ( ( R7 ) |^ ( R3 ) ) ) by L177 , L175 , L176 ; 
+L179 : ( ( ( R6 ) |^ ( R3 ) ) = ( ( R7 ) |^ ( R3 ) ) ) by L178 , L177 ; 
+L180 : ( ( ( R3 ) * ( ( ( ( ( R3 ) " ) ) * ( ( ( R6 ) * ( R3 ) ) ) ) ) ) = ( ( R3 ) * ( ( ( ( ( ( ( R3 ) " ) ) * ( R7 ) ) ) * ( R3 ) ) ) ) ) by L179 , GROUP_1 : def 3 ; 
+L181 : ( ( ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) * ( ( ( R6 ) * ( R3 ) ) ) ) = ( ( R3 ) * ( ( ( ( ( ( ( R3 ) " ) ) * ( R7 ) ) ) * ( R3 ) ) ) ) ) by L180 , GROUP_1 : def 3 ; 
+L182 : ( ( ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) * ( ( ( R6 ) * ( R3 ) ) ) ) = ( ( R3 ) * ( ( ( ( ( R3 ) " ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) ) ) ) by L181 , GROUP_1 : def 3 ; 
+L183 : ( ( ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) * ( ( ( R6 ) * ( R3 ) ) ) ) = ( ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) ) by L182 , GROUP_1 : def 3 ; 
+L184 : ( ( ( ( 1_ ( R1 ) ) ) * ( ( ( R6 ) * ( R3 ) ) ) ) = ( ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) ) by L183 , GROUP_1 : def 5 ; 
+L185 : ( ( ( ( 1_ ( R1 ) ) ) * ( ( ( R6 ) * ( R3 ) ) ) ) = ( ( ( 1_ ( R1 ) ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) ) by L184 , GROUP_1 : def 5 ; 
+L186 : ( ( ( R6 ) * ( R3 ) ) = ( ( ( 1_ ( R1 ) ) ) * ( ( ( R7 ) * ( R3 ) ) ) ) ) by L185 , GROUP_1 : def 4 ; 
+L187 : ( ( ( ( ( R6 ) * ( R3 ) ) ) * ( ( ( R3 ) " ) ) ) = ( ( ( ( R7 ) * ( R3 ) ) ) * ( ( ( R3 ) " ) ) ) ) by L186 , GROUP_1 : def 4 ; 
+L188 : ( ( ( R6 ) * ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) ) = ( ( ( ( R7 ) * ( R3 ) ) ) * ( ( ( R3 ) " ) ) ) ) by L187 , GROUP_1 : def 3 ; 
+L189 : ( ( ( R6 ) * ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) ) = ( ( R7 ) * ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) ) ) by L188 , GROUP_1 : def 3 ; 
+L190 : ( ( ( R6 ) * ( ( 1_ ( R1 ) ) ) ) = ( ( R7 ) * ( ( ( R3 ) * ( ( ( R3 ) " ) ) ) ) ) ) by L189 , GROUP_1 : def 5 ; 
+L191 : ( ( ( R6 ) * ( ( 1_ ( R1 ) ) ) ) = ( ( R7 ) * ( ( 1_ ( R1 ) ) ) ) ) by L190 , GROUP_1 : def 5 ; 
+L192 : ( R6 = ( ( R7 ) * ( ( 1_ ( R1 ) ) ) ) ) by L191 , GROUP_1 : def 4 ; 
+thus L193 : thesis by L192 , L176 , GROUP_1 : def 4 ; 
+end ; 
+L194 : ( for B148 be object holds ( ( B148 in ( the carrier of R1 ) ) implies ( ex B149 be object st ( ( B149 in ( dom ( D36 ) ) ) & ( B148 = ( ( D36 ) . ( B149 ) ) ) ) ) ) ) 
+proof 
+let C73 be object ; 
+assume L195 : ( C73 in ( the carrier of R1 ) ) ; 
+consider R7 such that 
+L196 : ( R7 = C73 ) by L195 ; 
+consider R3 such that 
+L197 : ( for R6 holds ( ( ( D36 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) by L169 , L131 ; 
+take D37 = ( ( ( ( R3 ) * ( R7 ) ) ) * ( ( ( R3 ) " ) ) ) ; 
+L198 : ( ex B153 be Function st ( ( ( D36 = B153 ) & ( ( dom ( B153 ) ) = ( the carrier of R1 ) ) ) & ( ( rng ( B153 ) ) c= ( the carrier of R1 ) ) ) ) by L169 , FUNCT_2 : def 2 ; 
+thus L199 : ( D37 in ( dom ( D36 ) ) ) by L198 ; 
+L200 : ( R7 = ( ( ( 1_ ( R1 ) ) ) * ( R7 ) ) ) by GROUP_1 : def 4 
+.= ( ( ( ( ( 1_ ( R1 ) ) ) * ( R7 ) ) ) * ( ( 1_ ( R1 ) ) ) ) by GROUP_1 : def 4 
+.= ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R3 ) ) ) * ( R7 ) ) ) * ( ( 1_ ( R1 ) ) ) ) by GROUP_1 : def 5 
+.= ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R3 ) ) ) * ( R7 ) ) ) * ( ( ( ( ( R3 ) " ) ) * ( R3 ) ) ) ) by GROUP_1 : def 5 
+.= ( ( ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R3 ) ) ) * ( R7 ) ) ) * ( ( ( R3 ) " ) ) ) ) * ( R3 ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( ( ( R3 ) " ) ) * ( R3 ) ) ) * ( ( ( R7 ) * ( ( ( R3 ) " ) ) ) ) ) ) * ( R3 ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( R3 ) " ) ) * ( ( ( R3 ) * ( ( ( R7 ) * ( ( ( R3 ) " ) ) ) ) ) ) ) ) * ( R3 ) ) by GROUP_1 : def 3 
+.= ( ( D37 ) |^ ( R3 ) ) by GROUP_1 : def 3 
+.= ( ( D36 ) . ( D37 ) ) by L197 ; 
+thus L201 : thesis by L200 , L196 ; 
+end ; 
+L202 : ( ( the carrier of R1 ) c= ( rng ( D36 ) ) ) by L194 , FUNCT_1 : 9 ; 
+L203 : ( ( rng ( D36 ) ) = ( the carrier of R1 ) ) by L202 , XBOOLE_0 : def 10 ; 
+L204 : ( D36 is onto ) by L203 ; 
+thus L205 : thesis by L204 , L173 , L21 ; 
+end ; 
+
+theorem L206 : 
+  ( for R1 holds ( ( InnAut ( R1 ) ) c= ( Aut ( R1 ) ) ) ) 
+proof 
+let R1 ; 
+let C77 be object ; 
+assume L207 : ( C77 in ( InnAut ( R1 ) ) ) ; 
+consider C78 be ( Element of ( InnAut ( R1 ) ) ) such that 
+L208 : ( C78 = C77 ) by L207 ; 
+L209 : ( C78 is ( Element of ( Aut ( R1 ) ) ) ) by L168 ; 
+thus L210 : ( C77 in ( Aut ( R1 ) ) ) by L209 , L208 ; 
+end ; 
+
+theorem L211 : 
+  ( for R1 holds ( for B155 , B156 be ( Element of ( InnAut ( R1 ) ) ) holds ( ( ( ( AutComp ( R1 ) ) ) . ( B155 , B156 ) ) = ( ( B155 ) * ( B156 ) ) ) ) ) 
+proof 
+let R1 ; 
+let C80 , C81 be ( Element of ( InnAut ( R1 ) ) ) ; 
+L212 : ( ( C80 is ( Element of ( Aut ( R1 ) ) ) ) & ( C81 is ( Element of ( Aut ( R1 ) ) ) ) ) by L168 ; 
+thus L213 : thesis by L212 , L86 ; 
+end ; 
+
+theorem L214 : 
+  ( for R1 holds ( ( id ( ( the carrier of R1 ) ) ) is ( Element of ( InnAut ( R1 ) ) ) ) ) 
+proof 
+let R1 ; 
+set D38 = ( id ( ( the carrier of R1 ) ) ) ; 
+L215 : ( ex R3 st ( for R6 holds ( ( ( D38 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) 
+proof 
+take D39 = ( 1_ ( R1 ) ) ; 
+let R6 ; 
+L216 : ( ( ( D39 ) " ) = ( 1_ ( R1 ) ) ) by GROUP_1 : 8 ; 
+thus L217 : ( ( ( D38 ) . ( R6 ) ) = R6 ) 
+.= ( ( R6 ) * ( D39 ) ) by GROUP_1 : def 4 
+.= ( ( R6 ) |^ ( D39 ) ) by L216 , GROUP_1 : def 4 ; 
+end ; 
+L218 : ( D38 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 8 ; 
+thus L219 : thesis by L218 , L215 , L131 ; 
+end ; 
+
+theorem L220 : 
+  ( for R1 holds ( for B161 be ( Element of ( InnAut ( R1 ) ) ) holds ( ( ( B161 ) " ) is ( Element of ( InnAut ( R1 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let C85 be ( Element of ( InnAut ( R1 ) ) ) ; 
+reconsider D40 = C85 as ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) by FUNCT_2 : 9 ; 
+L221 : ( D40 = C85 ) ; 
+consider C86 be ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) such that 
+L222 : ( C86 = C85 ) by L221 ; 
+L223 : ( ex R3 st ( for R6 holds ( ( ( ( ( C85 ) " ) ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) 
+proof 
+consider R4 such that 
+L224 : ( for R7 holds ( ( ( C86 ) . ( R7 ) ) = ( ( R7 ) |^ ( R4 ) ) ) ) by L222 , L131 ; 
+take D41 = ( ( R4 ) " ) ; 
+let R6 ; 
+L225 : ( C86 is ( Element of ( Aut ( R1 ) ) ) ) by L222 , L168 ; 
+reconsider D42 = C86 as ( Homomorphism of R1 , R1 ) by L225 , L21 ; 
+L226 : ( D42 is bijective ) by L225 , L70 ; 
+consider C89 be ( Element of R1 ) such that 
+L227 : ( R6 = ( ( D42 ) . ( C89 ) ) ) by L226 , GROUP_6 : 58 ; 
+L228 : ( ( ( ( ( D42 ) " ) ) . ( R6 ) ) = C89 ) by L226 , L227 , FUNCT_2 : 26 
+.= ( ( ( 1_ ( R1 ) ) ) * ( C89 ) ) by GROUP_1 : def 4 
+.= ( ( ( ( ( 1_ ( R1 ) ) ) * ( C89 ) ) ) * ( ( 1_ ( R1 ) ) ) ) by GROUP_1 : def 4 
+.= ( ( ( ( ( ( R4 ) * ( ( ( R4 ) " ) ) ) ) * ( C89 ) ) ) * ( ( 1_ ( R1 ) ) ) ) by GROUP_1 : def 5 
+.= ( ( ( ( ( ( R4 ) * ( ( ( R4 ) " ) ) ) ) * ( C89 ) ) ) * ( ( ( R4 ) * ( ( ( R4 ) " ) ) ) ) ) by GROUP_1 : def 5 
+.= ( ( ( ( ( ( ( ( R4 ) * ( ( ( R4 ) " ) ) ) ) * ( C89 ) ) ) * ( R4 ) ) ) * ( ( ( R4 ) " ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( R4 ) * ( ( ( R4 ) " ) ) ) ) * ( ( ( C89 ) * ( R4 ) ) ) ) ) * ( ( ( R4 ) " ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( R4 ) * ( ( ( ( ( R4 ) " ) ) * ( ( ( C89 ) * ( R4 ) ) ) ) ) ) ) * ( ( ( R4 ) " ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( R4 ) * ( ( ( C89 ) |^ ( R4 ) ) ) ) ) * ( ( ( R4 ) " ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( R4 ) * ( R6 ) ) ) * ( ( ( R4 ) " ) ) ) by L224 , L227 
+.= ( ( ( ( ( ( D41 ) " ) ) * ( R6 ) ) ) * ( D41 ) ) ; 
+thus L229 : thesis by L228 , L222 ; 
+end ; 
+L230 : ( C85 is ( Element of ( Aut ( R1 ) ) ) ) by L168 ; 
+reconsider D43 = C85 as ( Homomorphism of R1 , R1 ) by L230 , L21 ; 
+L231 : ( D43 = C85 ) ; 
+consider C90 be ( Homomorphism of R1 , R1 ) such that 
+L232 : ( C90 = C85 ) by L231 ; 
+L233 : ( C90 is onto ) by L230 , L232 , L21 ; 
+L234 : ( ( rng ( C90 ) ) = ( the carrier of R1 ) ) by L233 ; 
+L235 : ( C90 is one-to-one ) by L230 , L232 , L21 ; 
+L236 : ( ( ( C85 ) " ) is ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) ) by L235 , L232 , L234 , FUNCT_2 : 25 ; 
+L237 : ( ( ( C85 ) " ) is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by L236 , FUNCT_2 : 9 ; 
+thus L238 : thesis by L237 , L223 , L131 ; 
+end ; 
+
+theorem L239 : 
+  ( for R1 holds ( for B166 , B167 be ( Element of ( InnAut ( R1 ) ) ) holds ( ( ( B166 ) * ( B167 ) ) is ( Element of ( InnAut ( R1 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let C92 , C93 be ( Element of ( InnAut ( R1 ) ) ) ; 
+L240 : ( C93 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 9 ; 
+L241 : ( C92 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 9 ; 
+L242 : ( ex R3 st ( for R6 holds ( ( ( ( ( C92 ) * ( C93 ) ) ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) ) 
+proof 
+consider R5 such that 
+L243 : ( for B172 be ( Element of R1 ) holds ( ( ( C93 ) . ( B172 ) ) = ( ( B172 ) |^ ( R5 ) ) ) ) by L240 , L131 ; 
+consider R4 such that 
+L244 : ( for B174 be ( Element of R1 ) holds ( ( ( C92 ) . ( B174 ) ) = ( ( B174 ) |^ ( R4 ) ) ) ) by L241 , L131 ; 
+take D44 = ( ( R5 ) * ( R4 ) ) ; 
+let R6 ; 
+L245 : ( ( ( ( ( C92 ) * ( C93 ) ) ) . ( R6 ) ) = ( ( C92 ) . ( ( ( C93 ) . ( R6 ) ) ) ) ) by FUNCT_2 : 15 
+.= ( ( C92 ) . ( ( ( R6 ) |^ ( R5 ) ) ) ) by L243 
+.= ( ( ( ( ( ( ( ( R5 ) " ) ) * ( R6 ) ) ) * ( R5 ) ) ) |^ ( R4 ) ) by L244 
+.= ( ( ( ( R4 ) " ) ) * ( ( ( ( ( ( ( ( ( R5 ) " ) ) * ( R6 ) ) ) * ( R5 ) ) ) * ( R4 ) ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( R4 ) " ) ) * ( ( ( ( ( ( ( R5 ) " ) ) * ( ( ( R6 ) * ( R5 ) ) ) ) ) * ( R4 ) ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( R4 ) " ) ) * ( ( ( ( ( R5 ) " ) ) * ( ( ( ( ( R6 ) * ( R5 ) ) ) * ( R4 ) ) ) ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( R4 ) " ) ) * ( ( ( R5 ) " ) ) ) ) * ( ( ( ( ( R6 ) * ( R5 ) ) ) * ( R4 ) ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( R4 ) " ) ) * ( ( ( R5 ) " ) ) ) ) * ( ( ( R6 ) * ( ( ( R5 ) * ( R4 ) ) ) ) ) ) by GROUP_1 : def 3 
+.= ( ( ( ( ( ( ( ( R4 ) " ) ) * ( ( ( R5 ) " ) ) ) ) * ( R6 ) ) ) * ( ( ( R5 ) * ( R4 ) ) ) ) by GROUP_1 : def 3 
+.= ( ( R6 ) |^ ( D44 ) ) by GROUP_1 : 17 ; 
+thus L246 : thesis by L245 ; 
+end ; 
+L247 : ( ( ( C92 ) * ( C93 ) ) is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 9 ; 
+thus L248 : thesis by L247 , L242 , L131 ; 
+end ; 
+
+definition 
+let R1 ; 
+func InnAutGroup R1 -> normal strict ( Subgroup of ( AutGroup ( R1 ) ) ) means 
+: L249 : ( ( the carrier of it ) = ( InnAut ( R1 ) ) ) ; 
+existence 
+proof 
+reconsider D45 = ( Aut ( R1 ) ) as set ; 
+reconsider D46 = ( InnAut ( R1 ) ) as ( Subset of D45 ) by L206 ; 
+L250 : ( for R9 holds ( ( R9 in [: D46 , D46 :] ) implies ( ( ( ( AutComp ( R1 ) ) ) . ( R9 ) ) in D46 ) ) ) 
+proof 
+let R9 ; 
+assume L251 : ( R9 in [: D46 , D46 :] ) ; 
+consider C99 , C100 be object such that 
+L252 : ( ( C99 in D46 ) & ( C100 in D46 ) ) and 
+L253 : ( R9 = [ C99 , C100 ] ) by L251 , ZFMISC_1 : def 2 ; 
+reconsider D47 = C99 , D48 = C100 as ( Element of ( InnAut ( R1 ) ) ) by L252 ; 
+L254 : ( ( ( D47 ) * ( D48 ) ) is ( Element of ( InnAut ( R1 ) ) ) ) by L239 ; 
+L255 : ( ( ( ( AutComp ( R1 ) ) ) . ( R9 ) ) = ( ( ( AutComp ( R1 ) ) ) . ( D47 , D48 ) ) ) by L253 
+.= ( ( D47 ) * ( D48 ) ) by L211 ; 
+thus L256 : thesis by L255 , L254 ; 
+end ; 
+L257 : ( ( AutComp ( R1 ) ) is ( Presv of D45 , D46 ) ) by L250 , REALSET1 : def 4 ; 
+reconsider D49 = ( ( ( AutComp ( R1 ) ) ) || ( ( InnAut ( R1 ) ) ) ) as ( BinOp of ( InnAut ( R1 ) ) ) by L257 , REALSET1 : 6 ; 
+set D50 = multMagma (# ( InnAut ( R1 ) ) , D49 #) ; 
+L258 : 
+now 
+let C101 , C102 be ( Element of D50 ) ; 
+let C103 , C104 be ( Element of ( InnAut ( R1 ) ) ) ; 
+L259 : ( [ C103 , C104 ] in [: ( InnAut ( R1 ) ) , ( InnAut ( R1 ) ) :] ) by ZFMISC_1 : def 2 ; 
+assume L260 : ( ( C101 = C103 ) & ( C102 = C104 ) ) ; 
+thus L261 : ( ( ( C101 ) * ( C102 ) ) = ( ( ( AutComp ( R1 ) ) ) . ( C103 , C104 ) ) ) by L260 , L259 , FUNCT_1 : 49 
+.= ( ( C103 ) * ( C104 ) ) by L211 ; 
+end ; 
+L262 : ( for B177 , B178 , B179 be ( Element of D50 ) holds ( ( ( ( ( B177 ) * ( B178 ) ) ) * ( B179 ) ) = ( ( B177 ) * ( ( ( B178 ) * ( B179 ) ) ) ) ) ) 
+proof 
+let C105 , C106 , C107 be ( Element of D50 ) ; 
+reconsider D51 = C105 , D52 = C106 , D53 = C107 as ( Element of ( InnAut ( R1 ) ) ) ; 
+L263 : ( ( ( C106 ) * ( C107 ) ) = ( ( D52 ) * ( D53 ) ) ) by L258 ; 
+L264 : ( ( ( C105 ) * ( C106 ) ) = ( ( D51 ) * ( D52 ) ) ) by L258 ; 
+thus L265 : ( ( ( ( ( C105 ) * ( C106 ) ) ) * ( C107 ) ) = ( ( ( ( D51 ) * ( D52 ) ) ) * ( D53 ) ) ) by L264 , L258 
+.= ( ( D51 ) * ( ( ( D52 ) * ( D53 ) ) ) ) by RELAT_1 : 36 
+.= ( ( C105 ) * ( ( ( C106 ) * ( C107 ) ) ) ) by L258 , L263 ; 
+end ; 
+L266 : ( ex B183 be ( Element of D50 ) st ( for B184 be ( Element of D50 ) holds ( ( ( ( ( B184 ) * ( B183 ) ) = B184 ) & ( ( ( B183 ) * ( B184 ) ) = B184 ) ) & ( ex B185 be ( Element of D50 ) st ( ( ( ( B184 ) * ( B185 ) ) = B183 ) & ( ( ( B185 ) * ( B184 ) ) = B183 ) ) ) ) ) ) 
+proof 
+reconsider D54 = ( id ( ( the carrier of R1 ) ) ) as ( Element of D50 ) by L214 ; 
+take D54 ; 
+let C108 be ( Element of D50 ) ; 
+consider C109 be ( Element of ( InnAut ( R1 ) ) ) such that 
+L267 : ( C109 = C108 ) ; 
+L268 : ( ( ( C108 ) * ( D54 ) ) = ( ( C109 ) * ( ( id ( ( the carrier of R1 ) ) ) ) ) ) by L258 , L267 
+.= C109 by FUNCT_2 : 17 ; 
+thus L269 : ( ( ( C108 ) * ( D54 ) ) = C108 ) by L268 , L267 ; 
+L270 : ( ( ( D54 ) * ( C108 ) ) = ( ( ( id ( ( the carrier of R1 ) ) ) ) * ( C109 ) ) ) by L258 , L267 
+.= C109 by FUNCT_2 : 17 ; 
+thus L271 : ( ( ( D54 ) * ( C108 ) ) = C108 ) by L270 , L267 ; 
+reconsider D55 = ( ( C109 ) " ) as ( Element of D50 ) by L220 ; 
+take D55 ; 
+reconsider D56 = C109 as ( Element of ( Aut ( R1 ) ) ) by L168 ; 
+reconsider D57 = D56 as ( Homomorphism of R1 , R1 ) by L21 ; 
+L272 : ( D57 is one-to-one ) by L21 ; 
+L273 : ( D57 is onto ) by L21 ; 
+L274 : ( ( rng ( D57 ) ) = ( the carrier of R1 ) ) by L273 ; 
+thus L275 : ( ( ( C108 ) * ( D55 ) ) = ( ( D57 ) * ( ( ( D57 ) " ) ) ) ) by L258 , L267 
+.= D54 by L272 , L274 , FUNCT_2 : 29 ; 
+thus L276 : ( ( ( D55 ) * ( C108 ) ) = ( ( ( ( D57 ) " ) ) * ( D57 ) ) ) by L258 , L267 
+.= D54 by L272 , L274 , FUNCT_2 : 29 ; 
+end ; 
+reconsider D58 = D50 as Group by L266 , L262 , GROUP_1 : def 2 , GROUP_1 : def 3 ; 
+L277 : ( ( the carrier of D58 ) c= ( the carrier of ( AutGroup ( R1 ) ) ) ) by L206 ; 
+reconsider D59 = D58 as strict ( Subgroup of ( AutGroup ( R1 ) ) ) by L277 , GROUP_2 : def 5 ; 
+L278 : ( for B189 , B190 be ( Element of ( AutGroup ( R1 ) ) ) holds ( ( B190 is ( Element of D59 ) ) implies ( ( ( B190 ) |^ ( B189 ) ) in D59 ) ) ) 
+proof 
+let C110 , C111 be ( Element of ( AutGroup ( R1 ) ) ) ; 
+consider C112 be ( Element of ( Aut ( R1 ) ) ) such that 
+L279 : ( C112 = C110 ) ; 
+assume L280 : ( C111 is ( Element of D59 ) ) ; 
+consider C113 be ( Element of ( InnAut ( R1 ) ) ) such that 
+L281 : ( C113 = C111 ) by L280 ; 
+reconsider D60 = C113 as ( Element of ( Aut ( R1 ) ) ) by L168 ; 
+L282 : ( C113 is ( Element of ( Aut ( R1 ) ) ) ) by L168 ; 
+consider C114 be ( Element of ( Aut ( R1 ) ) ) such that 
+L283 : ( C114 = C113 ) by L282 ; 
+L284 : ( C114 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 8 ; 
+consider R3 such that 
+L285 : ( for R6 holds ( ( ( C114 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) by L284 , L283 , L131 ; 
+L286 : ( ( ( ( ( ( ( C112 ) " ) ) * ( C114 ) ) ) * ( C112 ) ) is ( Element of ( InnAut ( R1 ) ) ) ) 
+proof 
+L287 : ( C112 is ( Homomorphism of R1 , R1 ) ) by L21 ; 
+L288 : ( C112 is one-to-one ) by L287 , L21 ; 
+L289 : ( ( rng ( C112 ) ) = ( dom ( C112 ) ) ) by L71 
+.= ( the carrier of R1 ) by L71 ; 
+L290 : ( ( ( C112 ) " ) is ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) ) by L289 , L288 , FUNCT_2 : 25 ; 
+L291 : ( ( ( ( ( C112 ) " ) ) * ( C114 ) ) is ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) ) by L290 , FUNCT_2 : 13 ; 
+L292 : ( ( ( ( ( ( ( C112 ) " ) ) * ( C114 ) ) ) * ( C112 ) ) is ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) ) by L291 , FUNCT_2 : 13 ; 
+L293 : ( ( ( ( ( ( ( C112 ) " ) ) * ( C114 ) ) ) * ( C112 ) ) is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by L292 , FUNCT_2 : 8 ; 
+L294 : ( ( ( C112 ) " ) is ( Element of ( Aut ( R1 ) ) ) ) by L78 ; 
+L295 : ( ( ( C112 ) " ) is ( Homomorphism of R1 , R1 ) ) by L294 , L21 ; 
+consider C116 be ( Homomorphism of R1 , R1 ) such that 
+L296 : ( C116 = ( ( C112 ) " ) ) by L295 ; 
+L297 : ( ( ( C116 ) * ( C112 ) ) = ( id ( ( the carrier of R1 ) ) ) ) by L288 , L289 , L296 , FUNCT_2 : 29 ; 
+L298 : 
+now 
+let R7 ; 
+thus L299 : ( ( ( ( ( ( ( ( ( C112 ) " ) ) * ( C114 ) ) ) * ( C112 ) ) ) . ( R7 ) ) = ( ( ( ( ( ( C112 ) " ) ) * ( ( ( C114 ) * ( C112 ) ) ) ) ) . ( R7 ) ) ) by RELAT_1 : 36 
+.= ( ( ( ( C112 ) " ) ) . ( ( ( ( ( C114 ) * ( C112 ) ) ) . ( R7 ) ) ) ) by FUNCT_2 : 15 
+.= ( ( ( ( C112 ) " ) ) . ( ( ( C114 ) . ( ( ( C112 ) . ( R7 ) ) ) ) ) ) by FUNCT_2 : 15 
+.= ( ( ( ( C112 ) " ) ) . ( ( ( ( ( C112 ) . ( R7 ) ) ) |^ ( R3 ) ) ) ) by L285 
+.= ( ( ( ( C116 ) . ( ( ( ( ( R3 ) " ) ) * ( ( ( C112 ) . ( R7 ) ) ) ) ) ) ) * ( ( ( C116 ) . ( R3 ) ) ) ) by L296 , GROUP_6 : def 6 
+.= ( ( ( ( ( ( C116 ) . ( ( ( R3 ) " ) ) ) ) * ( ( ( C116 ) . ( ( ( C112 ) . ( R7 ) ) ) ) ) ) ) * ( ( ( C116 ) . ( R3 ) ) ) ) by GROUP_6 : def 6 
+.= ( ( ( ( ( ( C116 ) . ( ( ( R3 ) " ) ) ) ) * ( ( ( ( ( C116 ) * ( C112 ) ) ) . ( R7 ) ) ) ) ) * ( ( ( C116 ) . ( R3 ) ) ) ) by FUNCT_2 : 15 
+.= ( ( ( ( ( ( C116 ) . ( ( ( R3 ) " ) ) ) ) * ( R7 ) ) ) * ( ( ( C116 ) . ( R3 ) ) ) ) by L297 
+.= ( ( R7 ) |^ ( ( ( C116 ) . ( R3 ) ) ) ) by GROUP_6 : 32 ; 
+end ; 
+thus L300 : thesis by L298 , L293 , L131 ; 
+end ; 
+L301 : ( ( ( ( ( ( ( C112 ) " ) ) * ( C113 ) ) ) * ( C112 ) ) in ( InnAut ( R1 ) ) ) by L286 , L283 ; 
+reconsider D61 = ( ( C112 ) " ) as ( Element of ( Aut ( R1 ) ) ) by L78 ; 
+consider R9 such that 
+L302 : ( R9 = ( ( ( ( ( ( C110 ) " ) ) * ( C111 ) ) ) * ( C110 ) ) ) ; 
+L303 : ( ( ( C112 ) " ) = ( ( C110 ) " ) ) by L279 , L121 ; 
+L304 : ( ( ( D61 ) * ( D60 ) ) = ( ( ( ( C110 ) " ) ) * ( C111 ) ) ) by L303 , L281 , L86 ; 
+L305 : ( R9 in ( carr ( D59 ) ) ) by L304 , L279 , L301 , L302 , L86 ; 
+thus L306 : thesis by L305 , L302 , STRUCT_0 : def 5 ; 
+end ; 
+reconsider D62 = D59 as normal strict ( Subgroup of ( AutGroup ( R1 ) ) ) by L278 , L1 ; 
+take D62 ; 
+thus L307 : thesis ; 
+end ; 
+uniqueness by GROUP_2 : 59 ; 
+end ; 
+
+theorem L309 : 
+  ( for R1 holds ( for B194 , B195 be ( Element of ( InnAutGroup ( R1 ) ) ) holds ( for B196 , B197 be ( Element of ( InnAut ( R1 ) ) ) holds ( ( ( B194 = B196 ) & ( B195 = B197 ) ) implies ( ( ( B194 ) * ( B195 ) ) = ( ( B196 ) * ( B197 ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let C120 , C121 be ( Element of ( InnAutGroup ( R1 ) ) ) ; 
+let C122 , C123 be ( Element of ( InnAut ( R1 ) ) ) ; 
+L310 : ( ( C120 is ( Element of ( AutGroup ( R1 ) ) ) ) & ( C121 is ( Element of ( AutGroup ( R1 ) ) ) ) ) by GROUP_2 : 42 ; 
+consider C124 , C125 be ( Element of ( AutGroup ( R1 ) ) ) such that 
+L311 : ( ( C124 = C120 ) & ( C125 = C121 ) ) by L310 ; 
+L312 : ( ( C122 is ( Element of ( Aut ( R1 ) ) ) ) & ( C123 is ( Element of ( Aut ( R1 ) ) ) ) ) by L168 ; 
+consider C126 , C127 be ( Element of ( Aut ( R1 ) ) ) such that 
+L313 : ( ( C126 = C122 ) & ( C127 = C123 ) ) by L312 ; 
+assume L314 : ( ( C120 = C122 ) & ( C121 = C123 ) ) ; 
+L315 : ( ( ( C124 ) * ( C125 ) ) = ( ( C126 ) * ( C127 ) ) ) by L314 , L313 , L311 , L86 ; 
+thus L316 : thesis by L315 , L313 , L311 , GROUP_2 : 43 ; 
+end ; 
+
+theorem L317 : 
+  ( for R1 holds ( ( id ( ( the carrier of R1 ) ) ) = ( 1_ ( ( InnAutGroup ( R1 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+L318 : ( ( id ( ( the carrier of R1 ) ) ) = ( 1_ ( ( AutGroup ( R1 ) ) ) ) ) by L115 ; 
+thus L319 : thesis by L318 , GROUP_2 : 44 ; 
+end ; 
+
+theorem L320 : 
+  ( for R1 holds ( for B202 be ( Element of ( InnAut ( R1 ) ) ) holds ( for B203 be ( Element of ( InnAutGroup ( R1 ) ) ) holds ( ( B202 = B203 ) implies ( ( ( B202 ) " ) = ( ( B203 ) " ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let C130 be ( Element of ( InnAut ( R1 ) ) ) ; 
+let C131 be ( Element of ( InnAutGroup ( R1 ) ) ) ; 
+L321 : ( C131 is ( Element of ( AutGroup ( R1 ) ) ) ) by GROUP_2 : 42 ; 
+consider C132 be ( Element of ( AutGroup ( R1 ) ) ) such that 
+L322 : ( C132 = C131 ) by L321 ; 
+L323 : ( C130 is ( Element of ( Aut ( R1 ) ) ) ) by L168 ; 
+consider C133 be ( Element of ( Aut ( R1 ) ) ) such that 
+L324 : ( C133 = C130 ) by L323 ; 
+assume L325 : ( C130 = C131 ) ; 
+L326 : ( ( ( C133 ) " ) = ( ( C132 ) " ) ) by L325 , L324 , L322 , L121 ; 
+thus L327 : thesis by L326 , L324 , L322 , GROUP_2 : 48 ; 
+end ; 
+
+definition 
+let R1 ; 
+let R4 ; 
+func Conjugate R4 -> ( Element of ( InnAut ( R1 ) ) ) means 
+: L328 : ( for R3 holds ( ( ( it ) . ( R3 ) ) = ( ( R3 ) |^ ( R4 ) ) ) ) ; 
+existence 
+proof 
+deffunc H1 ( ( Element of R1 ) ) = ( ( $1 ) |^ ( R4 ) ) ; 
+consider C136 be ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) such that 
+L329 : ( for R3 holds ( ( ( C136 ) . ( R3 ) ) = H1 ( R3 ) ) ) from FUNCT_2 : sch 4 ; 
+L330 : ( C136 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 8 ; 
+reconsider D63 = C136 as ( Element of ( InnAut ( R1 ) ) ) by L330 , L329 , L131 ; 
+take D63 ; 
+let R3 ; 
+thus L331 : thesis by L329 ; 
+end ; 
+uniqueness 
+proof 
+let C138 , C139 be ( Element of ( InnAut ( R1 ) ) ) ; 
+assume that 
+L332 : ( for R3 holds ( ( ( C138 ) . ( R3 ) ) = ( ( R3 ) |^ ( R4 ) ) ) ) and 
+L333 : ( for R3 holds ( ( ( C139 ) . ( R3 ) ) = ( ( R3 ) |^ ( R4 ) ) ) ) ; 
+L334 : ( for R3 holds ( ( ( C138 ) . ( R3 ) ) = ( ( C139 ) . ( R3 ) ) ) ) 
+proof 
+let R3 ; 
+thus L335 : ( ( ( C138 ) . ( R3 ) ) = ( ( R3 ) |^ ( R4 ) ) ) by L332 
+.= ( ( C139 ) . ( R3 ) ) by L333 ; 
+end ; 
+thus L336 : ( C138 = C139 ) by L334 ; 
+end ; 
+end ; 
+
+theorem L338 : 
+  ( for R1 holds ( for R3 holds ( for R4 holds ( ( Conjugate ( ( ( R3 ) * ( R4 ) ) ) ) = ( ( ( Conjugate ( R4 ) ) ) * ( ( Conjugate ( R3 ) ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R3 ; 
+let R4 ; 
+set D64 = ( Conjugate ( ( ( R3 ) * ( R4 ) ) ) ) ; 
+set D65 = ( ( ( Conjugate ( R4 ) ) ) * ( ( Conjugate ( R3 ) ) ) ) ; 
+L339 : ( for R5 holds ( ( ( D64 ) . ( R5 ) ) = ( ( ( ( R5 ) |^ ( R3 ) ) ) |^ ( R4 ) ) ) ) 
+proof 
+let R5 ; 
+L340 : ( ( ( R5 ) |^ ( ( ( R3 ) * ( R4 ) ) ) ) = ( ( ( ( R5 ) |^ ( R3 ) ) ) |^ ( R4 ) ) ) by GROUP_3 : 24 ; 
+thus L341 : thesis by L340 , L328 ; 
+end ; 
+L342 : ( for R5 holds ( ( ( D64 ) . ( R5 ) ) = ( ( ( Conjugate ( R4 ) ) ) . ( ( ( R5 ) |^ ( R3 ) ) ) ) ) ) 
+proof 
+let R5 ; 
+L343 : ( ( ( ( ( R5 ) |^ ( R3 ) ) ) |^ ( R4 ) ) = ( ( ( Conjugate ( R4 ) ) ) . ( ( ( R5 ) |^ ( R3 ) ) ) ) ) by L328 ; 
+thus L344 : thesis by L343 , L339 ; 
+end ; 
+L345 : ( for R5 holds ( ( ( D64 ) . ( R5 ) ) = ( ( ( Conjugate ( R4 ) ) ) . ( ( ( ( Conjugate ( R3 ) ) ) . ( R5 ) ) ) ) ) ) 
+proof 
+let R5 ; 
+L346 : ( ( ( ( Conjugate ( R4 ) ) ) . ( ( ( R5 ) |^ ( R3 ) ) ) ) = ( ( ( Conjugate ( R4 ) ) ) . ( ( ( ( Conjugate ( R3 ) ) ) . ( R5 ) ) ) ) ) by L328 ; 
+thus L347 : thesis by L346 , L342 ; 
+end ; 
+L348 : ( for R5 holds ( ( ( D64 ) . ( R5 ) ) = ( ( D65 ) . ( R5 ) ) ) ) 
+proof 
+let R5 ; 
+L349 : ( ( ( ( Conjugate ( R4 ) ) ) . ( ( ( ( Conjugate ( R3 ) ) ) . ( R5 ) ) ) ) = ( ( D65 ) . ( R5 ) ) ) by FUNCT_2 : 15 ; 
+thus L350 : thesis by L349 , L345 ; 
+end ; 
+thus L351 : thesis by L348 ; 
+end ; 
+
+theorem L352 : 
+  ( for R1 holds ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) = ( id ( ( the carrier of R1 ) ) ) ) ) 
+proof 
+let R1 ; 
+L353 : ( for R3 holds ( ( ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) . ( R3 ) ) = R3 ) ) 
+proof 
+let R3 ; 
+L354 : ( ( ( R3 ) |^ ( ( 1_ ( R1 ) ) ) ) = R3 ) by GROUP_3 : 19 ; 
+thus L355 : thesis by L354 , L328 ; 
+end ; 
+L356 : ( for B218 be object holds ( ( B218 in ( the carrier of R1 ) ) implies ( ( ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) . ( B218 ) ) = B218 ) ) ) by L353 ; 
+thus L357 : thesis by L356 ; 
+end ; 
+
+theorem L358 : 
+  ( for R1 holds ( for R3 holds ( ( ( H0 ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) ) . ( R3 ) ) = R3 ) ) ) 
+proof 
+let R1 ; 
+let R3 ; 
+thus L359 : ( ( ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) . ( R3 ) ) = ( ( R3 ) |^ ( ( 1_ ( R1 ) ) ) ) ) by L328 
+.= R3 by GROUP_3 : 19 ; 
+end ; 
+
+theorem L360 : 
+  ( for R1 holds ( for R3 holds ( ( ( ( Conjugate ( R3 ) ) ) * ( ( Conjugate ( ( ( R3 ) " ) ) ) ) ) = ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R3 ; 
+set D66 = ( ( ( Conjugate ( R3 ) ) ) * ( ( Conjugate ( ( ( R3 ) " ) ) ) ) ) ; 
+set D67 = ( Conjugate ( ( 1_ ( R1 ) ) ) ) ; 
+L361 : ( for R4 holds ( ( ( D66 ) . ( R4 ) ) = R4 ) ) 
+proof 
+let R4 ; 
+L362 : ( ( ( ( Conjugate ( R3 ) ) ) . ( ( ( ( Conjugate ( ( ( R3 ) " ) ) ) ) . ( R4 ) ) ) ) = ( ( ( Conjugate ( R3 ) ) ) . ( ( ( R4 ) |^ ( ( ( R3 ) " ) ) ) ) ) ) by L328 
+.= ( ( ( ( R4 ) |^ ( ( ( R3 ) " ) ) ) ) |^ ( R3 ) ) by L328 
+.= R4 by GROUP_3 : 25 ; 
+thus L363 : thesis by L362 , FUNCT_2 : 15 ; 
+end ; 
+L364 : ( for R4 holds ( ( ( D66 ) . ( R4 ) ) = ( ( D67 ) . ( R4 ) ) ) ) 
+proof 
+let R4 ; 
+thus L365 : ( ( ( D66 ) . ( R4 ) ) = R4 ) by L361 
+.= ( ( D67 ) . ( R4 ) ) by L358 ; 
+end ; 
+thus L366 : thesis by L364 ; 
+end ; 
+
+theorem L367 : 
+  ( for R1 holds ( for R3 holds ( ( ( ( Conjugate ( ( ( R3 ) " ) ) ) ) * ( ( Conjugate ( R3 ) ) ) ) = ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R3 ; 
+set D68 = ( ( ( Conjugate ( ( ( R3 ) " ) ) ) ) * ( ( Conjugate ( R3 ) ) ) ) ; 
+set D69 = ( Conjugate ( ( 1_ ( R1 ) ) ) ) ; 
+L368 : ( for R4 holds ( ( ( D68 ) . ( R4 ) ) = R4 ) ) 
+proof 
+let R4 ; 
+L369 : ( ( ( ( Conjugate ( ( ( R3 ) " ) ) ) ) . ( ( ( ( Conjugate ( R3 ) ) ) . ( R4 ) ) ) ) = ( ( ( Conjugate ( ( ( R3 ) " ) ) ) ) . ( ( ( R4 ) |^ ( R3 ) ) ) ) ) by L328 
+.= ( ( ( ( R4 ) |^ ( R3 ) ) ) |^ ( ( ( R3 ) " ) ) ) by L328 
+.= R4 by GROUP_3 : 25 ; 
+thus L370 : thesis by L369 , FUNCT_2 : 15 ; 
+end ; 
+L371 : ( for R4 holds ( ( ( D68 ) . ( R4 ) ) = ( ( D69 ) . ( R4 ) ) ) ) 
+proof 
+let R4 ; 
+thus L372 : ( ( ( D68 ) . ( R4 ) ) = R4 ) by L368 
+.= ( ( D69 ) . ( R4 ) ) by L358 ; 
+end ; 
+thus L373 : thesis by L371 ; 
+end ; 
+
+theorem L374 : 
+  ( for R1 holds ( for R3 holds ( ( Conjugate ( ( ( R3 ) " ) ) ) = ( ( ( Conjugate ( R3 ) ) ) " ) ) ) ) 
+proof 
+let R1 ; 
+let R3 ; 
+set D70 = ( Conjugate ( R3 ) ) ; 
+set D71 = ( Conjugate ( ( ( R3 ) " ) ) ) ; 
+L375 : ( ( ( D71 ) * ( D70 ) ) = ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) by L367 
+.= ( id ( ( the carrier of R1 ) ) ) by L352 ; 
+L376 : ( D70 is ( Element of ( Aut ( R1 ) ) ) ) by L168 ; 
+L377 : ( D70 is ( Homomorphism of R1 , R1 ) ) by L376 , L21 ; 
+L378 : ( D70 is one-to-one ) by L377 , L376 , L21 ; 
+L379 : ( ( rng ( D70 ) ) = ( dom ( D70 ) ) ) by L376 , L71 
+.= ( the carrier of R1 ) by L376 , L71 ; 
+thus L380 : thesis by L379 , L375 , L378 , FUNCT_2 : 30 ; 
+end ; 
+
+theorem L381 : 
+  ( for R1 holds ( for R3 holds ( ( ( ( ( Conjugate ( R3 ) ) ) * ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) ) = ( Conjugate ( R3 ) ) ) & ( ( ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) * ( ( Conjugate ( R3 ) ) ) ) = ( Conjugate ( R3 ) ) ) ) ) ) 
+proof 
+let R1 ; 
+let R3 ; 
+L382 : ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) = ( id ( ( the carrier of R1 ) ) ) ) by L352 ; 
+thus L383 : thesis by L382 , FUNCT_2 : 17 ; 
+end ; 
+
+theorem L384 : 
+  ( for R1 holds ( for B229 be ( Element of ( InnAut ( R1 ) ) ) holds ( ( ( ( B229 ) * ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) ) = B229 ) & ( ( ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) ) * ( B229 ) ) = B229 ) ) ) ) 
+proof 
+let R1 ; 
+let C165 be ( Element of ( InnAut ( R1 ) ) ) ; 
+L385 : ( ( Conjugate ( ( 1_ ( R1 ) ) ) ) = ( id ( ( the carrier of R1 ) ) ) ) by L352 ; 
+thus L386 : thesis by L385 , FUNCT_2 : 17 ; 
+end ; 
+
+theorem L387 : 
+  ( for R1 holds ( ( InnAutGroup ( R1 ) ) , ( ( R1 ) ./. ( ( center ( R1 ) ) ) ) are_isomorphic ) ) 
+proof 
+let R1 ; 
+deffunc H2 ( ( Element of R1 ) ) = ( Conjugate ( ( ( $1 ) " ) ) ) ; 
+consider C167 be ( Function of ( the carrier of R1 ) , ( InnAut ( R1 ) ) ) such that 
+L388 : ( for R3 holds ( ( ( C167 ) . ( R3 ) ) = H2 ( R3 ) ) ) from FUNCT_2 : sch 4 ; 
+reconsider D72 = C167 as ( Function of ( the carrier of R1 ) , ( the carrier of ( InnAutGroup ( R1 ) ) ) ) by L249 ; 
+L389 : 
+now 
+let R3 ; 
+let R4 ; 
+L390 : ( ( ( D72 ) . ( ( ( R3 ) * ( R4 ) ) ) ) = ( Conjugate ( ( ( ( ( R3 ) * ( R4 ) ) ) " ) ) ) ) by L388 
+.= ( Conjugate ( ( ( ( ( R4 ) " ) ) * ( ( ( R3 ) " ) ) ) ) ) by GROUP_1 : 17 
+.= ( ( ( Conjugate ( ( ( R3 ) " ) ) ) ) * ( ( Conjugate ( ( ( R4 ) " ) ) ) ) ) by L338 ; 
+L391 : 
+now 
+let C170 , C171 be ( Element of ( InnAutGroup ( R1 ) ) ) ; 
+assume L392 : ( ( C170 = ( ( D72 ) . ( R3 ) ) ) & ( C171 = ( ( D72 ) . ( R4 ) ) ) ) ; 
+L393 : ( ( C170 = ( Conjugate ( ( ( R3 ) " ) ) ) ) & ( C171 = ( Conjugate ( ( ( R4 ) " ) ) ) ) ) by L392 , L388 ; 
+thus L394 : ( ( ( D72 ) . ( ( ( R3 ) * ( R4 ) ) ) ) = ( ( ( ( D72 ) . ( R3 ) ) ) * ( ( ( D72 ) . ( R4 ) ) ) ) ) by L393 , L390 , L392 , L309 ; 
+end ; 
+thus L395 : ( ( ( D72 ) . ( ( ( R3 ) * ( R4 ) ) ) ) = ( ( ( ( D72 ) . ( R3 ) ) ) * ( ( ( D72 ) . ( R4 ) ) ) ) ) by L391 ; 
+end ; 
+reconsider D73 = D72 as ( Homomorphism of R1 , ( InnAutGroup ( R1 ) ) ) by L389 , GROUP_6 : def 6 ; 
+L396 : ( ( Ker ( D73 ) ) = ( center ( R1 ) ) ) 
+proof 
+set D74 = { R3 where R3 : ( for R4 holds ( ( ( R3 ) * ( R4 ) ) = ( ( R4 ) * ( R3 ) ) ) ) } ; 
+set D75 = ( the carrier of ( Ker ( D73 ) ) ) ; 
+L397 : ( D75 = { R3 where R3 : ( ( ( D73 ) . ( R3 ) ) = ( 1_ ( ( InnAutGroup ( R1 ) ) ) ) ) } ) by GROUP_6 : def 9 ; 
+L398 : ( D75 c= D74 ) 
+proof 
+let C172 be object ; 
+assume L399 : ( C172 in D75 ) ; 
+L400 : ( ( 1_ ( ( InnAutGroup ( R1 ) ) ) ) = ( id ( ( the carrier of R1 ) ) ) ) by L317 ; 
+consider R6 such that 
+L401 : ( C172 = R6 ) and 
+L402 : ( ( ( D73 ) . ( R6 ) ) = ( id ( ( the carrier of R1 ) ) ) ) by L400 , L397 , L399 ; 
+L403 : ( for R4 holds ( ( ( ( Conjugate ( ( ( R6 ) " ) ) ) ) . ( R4 ) ) = R4 ) ) 
+proof 
+let R4 ; 
+L404 : ( ( ( ( id ( ( the carrier of R1 ) ) ) ) . ( R4 ) ) = R4 ) ; 
+thus L405 : thesis by L404 , L388 , L402 ; 
+end ; 
+L406 : ( for R4 holds ( ( ( R4 ) |^ ( ( ( R6 ) " ) ) ) = R4 ) ) 
+proof 
+let R4 ; 
+L407 : ( ( ( ( Conjugate ( ( ( R6 ) " ) ) ) ) . ( R4 ) ) = ( ( R4 ) |^ ( ( ( R6 ) " ) ) ) ) by L328 ; 
+thus L408 : thesis by L407 , L403 ; 
+end ; 
+L409 : ( for R4 holds ( ( ( R6 ) * ( R4 ) ) = ( ( R4 ) * ( R6 ) ) ) ) 
+proof 
+let R4 ; 
+L410 : ( ( ( R4 ) |^ ( ( ( R6 ) " ) ) ) = ( ( ( ( R6 ) * ( R4 ) ) ) * ( ( ( R6 ) " ) ) ) ) ; 
+L411 : ( ( ( ( ( ( ( R6 ) * ( R4 ) ) ) * ( ( ( R6 ) " ) ) ) ) * ( R6 ) ) = ( ( R4 ) * ( R6 ) ) ) by L410 , L406 ; 
+L412 : ( ( ( ( ( R6 ) * ( R4 ) ) ) * ( ( ( ( ( R6 ) " ) ) * ( R6 ) ) ) ) = ( ( R4 ) * ( R6 ) ) ) by L411 , GROUP_1 : def 3 ; 
+L413 : ( ( ( ( ( R6 ) * ( R4 ) ) ) * ( ( 1_ ( R1 ) ) ) ) = ( ( R4 ) * ( R6 ) ) ) by L412 , GROUP_1 : def 5 ; 
+thus L414 : thesis by L413 , GROUP_1 : def 4 ; 
+end ; 
+thus L415 : thesis by L409 , L401 ; 
+end ; 
+L416 : ( D74 c= D75 ) 
+proof 
+let C177 be object ; 
+assume L417 : ( C177 in D74 ) ; 
+consider R6 such that 
+L418 : ( R6 = C177 ) and 
+L419 : ( for R4 holds ( ( ( R6 ) * ( R4 ) ) = ( ( R4 ) * ( R6 ) ) ) ) by L417 ; 
+consider C179 be ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) such that 
+L420 : ( C179 = ( Conjugate ( ( ( R6 ) " ) ) ) ) ; 
+L421 : ( for R4 holds ( R4 = ( ( ( Conjugate ( ( ( R6 ) " ) ) ) ) . ( R4 ) ) ) ) 
+proof 
+let R4 ; 
+L422 : ( ( ( ( ( R6 ) * ( R4 ) ) ) * ( ( ( R6 ) " ) ) ) = ( ( ( ( R4 ) * ( R6 ) ) ) * ( ( ( R6 ) " ) ) ) ) by L419 ; 
+L423 : ( ( ( ( ( R6 ) * ( R4 ) ) ) * ( ( ( R6 ) " ) ) ) = ( ( R4 ) * ( ( ( R6 ) * ( ( ( R6 ) " ) ) ) ) ) ) by L422 , GROUP_1 : def 3 ; 
+L424 : ( ( ( ( ( R6 ) * ( R4 ) ) ) * ( ( ( R6 ) " ) ) ) = ( ( R4 ) * ( ( 1_ ( R1 ) ) ) ) ) by L423 , GROUP_1 : def 5 ; 
+L425 : ( R4 = ( ( R4 ) |^ ( ( ( R6 ) " ) ) ) ) by L424 , GROUP_1 : def 4 ; 
+thus L426 : thesis by L425 , L328 ; 
+end ; 
+L427 : ( for R4 holds ( ( ( ( id ( ( the carrier of R1 ) ) ) ) . ( R4 ) ) = ( ( C179 ) . ( R4 ) ) ) ) by L421 , L420 ; 
+L428 : ( C179 = ( id ( ( the carrier of R1 ) ) ) ) by L427 ; 
+L429 : ( ( Conjugate ( ( ( R6 ) " ) ) ) = ( 1_ ( ( InnAutGroup ( R1 ) ) ) ) ) by L428 , L420 , L317 ; 
+L430 : ( ( ( D73 ) . ( R6 ) ) = ( 1_ ( ( InnAutGroup ( R1 ) ) ) ) ) by L429 , L388 ; 
+thus L431 : thesis by L430 , L397 , L418 ; 
+end ; 
+L432 : ( D75 = D74 ) by L416 , L398 , XBOOLE_0 : def 10 ; 
+thus L433 : thesis by L432 , GROUP_5 : def 10 ; 
+end ; 
+L434 : ( ( the carrier of ( InnAutGroup ( R1 ) ) ) = ( InnAut ( R1 ) ) ) by L249 ; 
+L435 : ( for B240 be object holds ( ( B240 in ( the carrier of ( InnAutGroup ( R1 ) ) ) ) implies ( ex B241 be object st ( ( B241 in ( the carrier of R1 ) ) & ( B240 = ( ( D73 ) . ( B241 ) ) ) ) ) ) ) 
+proof 
+let C181 be object ; 
+assume L436 : ( C181 in ( the carrier of ( InnAutGroup ( R1 ) ) ) ) ; 
+L437 : ( C181 is ( Element of ( InnAut ( R1 ) ) ) ) by L436 , L249 ; 
+consider C182 be ( Function of ( the carrier of R1 ) , ( the carrier of R1 ) ) such that 
+L438 : ( C182 = C181 ) by L437 ; 
+L439 : ( C182 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 9 ; 
+consider R4 such that 
+L440 : ( for R3 holds ( ( ( C182 ) . ( R3 ) ) = ( ( R3 ) |^ ( R4 ) ) ) ) by L439 , L434 , L436 , L438 , L131 ; 
+take D76 = ( ( R4 ) " ) ; 
+thus L441 : ( D76 in ( the carrier of R1 ) ) ; 
+L442 : ( ( ( D73 ) . ( D76 ) ) = ( Conjugate ( ( ( ( ( R4 ) " ) ) " ) ) ) ) by L388 
+.= ( Conjugate ( R4 ) ) ; 
+thus L443 : thesis by L442 , L437 , L438 , L440 , L328 ; 
+end ; 
+L444 : ( ( rng ( D73 ) ) = ( the carrier of ( InnAutGroup ( R1 ) ) ) ) by L435 , FUNCT_2 : 10 ; 
+L445 : ( D73 is onto ) by L444 ; 
+L446 : ( ( InnAutGroup ( R1 ) ) = ( Image ( D73 ) ) ) by L445 , GROUP_6 : 57 ; 
+thus L447 : thesis by L446 , L396 , GROUP_6 : 78 ; 
+end ; 
+
+theorem L448 : 
+  ( for R1 holds ( ( R1 is commutative Group ) implies ( for B245 be ( Element of ( InnAutGroup ( R1 ) ) ) holds ( B245 = ( 1_ ( ( InnAutGroup ( R1 ) ) ) ) ) ) ) ) 
+proof 
+let R1 ; 
+assume L449 : ( R1 is commutative Group ) ; 
+let C185 be ( Element of ( InnAutGroup ( R1 ) ) ) ; 
+L450 : ( ( the carrier of ( InnAutGroup ( R1 ) ) ) = ( InnAut ( R1 ) ) ) by L249 ; 
+consider C186 be ( Element of ( InnAut ( R1 ) ) ) such that 
+L451 : ( C186 = C185 ) by L450 ; 
+L452 : ( C186 is ( Element of ( Funcs ( ( the carrier of R1 ) , ( the carrier of R1 ) ) ) ) ) by FUNCT_2 : 8 ; 
+consider R3 such that 
+L453 : ( for R6 holds ( ( ( C186 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) ) by L452 , L131 ; 
+L454 : ( for R6 holds ( ( ( C186 ) . ( R6 ) ) = R6 ) ) 
+proof 
+let R6 ; 
+thus L455 : ( ( ( C186 ) . ( R6 ) ) = ( ( R6 ) |^ ( R3 ) ) ) by L453 
+.= R6 by L449 , GROUP_3 : 29 ; 
+end ; 
+L456 : ( for R6 holds ( ( ( C186 ) . ( R6 ) ) = ( ( ( id ( ( the carrier of R1 ) ) ) ) . ( R6 ) ) ) ) by L454 ; 
+L457 : ( C186 = ( id ( ( the carrier of R1 ) ) ) ) by L456 ; 
+thus L458 : thesis by L457 , L451 , L317 ; 
+end ; 
+
+registration 
+let C189 be strict Group ; 
+cluster -> multiplicative for ( Element of ( Aut ( C189 ) ) ) ; 
+correctness by L21 ; 
+end ; 
+
+registration 
+let C190 be Group ; 
+cluster ( AutGroup ( C190 ) ) -> non empty constituted-Functions ; 
+coherence by MONOID_0 : 80 ; 
+end ; 

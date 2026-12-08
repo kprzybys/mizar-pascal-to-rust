@@ -433,3 +433,13 @@ Interface and golden: tests/parsertools/INTERFACE.md, work/pt_golden (step R3.0 
 - `inacc` — SaveEdtFile's lPos is uninitialised: an end entry (code 1) before any start writes a deletion from position 0 0.
 - `refrem` — the same check has two message spellings: `Wrong error number,` (with a comma, at a reference of a `by`) and `Wrong error number` (private reference); `FinishDrawing` is called twice at the end (around the errors message).
 - `unhereby` — scanner only: the `.edt` deletion starts at `CurPos.Col-5` (the column of `hereby`'s first letter for the usual spelling); no Mizar screen banner, `Parsing` without progress counter.
+
+## XML processors: wsmparser, msmprocessor, esmprocessor
+
+Interface and golden: tests/wsm/INTERFACE.md, work/wsm_golden (step R5.0 of work/rest_plan.md); details in rust/mizar-kernel/PORTING_NOTES.md, "The XML processors (R5)". Reproduced:
+- `esmprocessor` — InitProcessing examines `<art>.msm` (missing: `Can't open`, RC 1) but never reads it; the program then needs `.wsx` without FileExam: a missing `.wsx` is an unhandled `File not open`, RC 217, `1217` in the `.err`.
+- `wsmparser` — ParseArticle('', ...) writes no `.frx`; it reports the parser's errors only after the whole parse, all with CurPos line 1; the `.wsm` is printed after syntax errors too.
+- `msmprocessor`/`esmprocessor` — LoadFormats without Done (no effect on the output); a missing `.dct`/`.idx` is noticed only after First Identification, in Write_MSMizArticle's InitScannerNames (unhandled `File not found`, RC 217, at the last item's position).
+- Print_WSMizArticle/Print_MSMizArticle — the file is rewritten in {$I-}: an output that cannot be created (a directory, a read-only directory) is an unhandled `File not open`, RC 217, at the CurPos before printing (wsmparser: the `.wsx` reader's last position; msmprocessor: 1 1 of the Printing pass).
+- `.msm` — a `thus`/`hence` linkage `then` is dropped; labels are `L<serial>:` whatever their identifier.
+- `msmprocessor -s` stops on the first MSM error before the `.msx` is written; the displayed line is CurPos (the item's start), the `.err` has the error's own position.

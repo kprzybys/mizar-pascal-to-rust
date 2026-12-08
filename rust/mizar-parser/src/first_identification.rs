@@ -17,8 +17,8 @@
 //! stage (kernel/trans2analyzer.pas), are the methods `ms_read_...` of
 //! the .wsx reader with `ms` set, and `read_ms_miz_article`.
 //!
-//! Not ported: MSMizarPrinterObj and Print_MSMizArticle (unused by the
-//! verifier), the display on screen.
+//! MSMizarPrinterObj and Print_MSMizArticle are in `wsm_printer` (with
+//! WSMizarPrinterObj); the display on screen is errhan's `progress`.
 
 use crate::abstract_syntax::{
     Formula, MsLocalDef, MsVar, QualifiedSegment, ReservedDscrType, SegmentKind, Term, Type,

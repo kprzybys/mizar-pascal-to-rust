@@ -1,0 +1,40 @@
+== step 1: ["makeenv", "xboole_0"]
+-- stdout (456 bytes)
+Make Environment, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+-Vocabularies -Vocabularies  [  17]
+-Constructors -Constructors  [  19]
+-Requirements -Requirements  [   1]
+-Registrations-Registrations [   1]
+-Notations    -Notations     [  18]
+-Definitions  -Definitions   [  20]
+-Expansions   -Expansions    [  21]
+-Theorems     -Theorems      [  22]-Theorems      [  22]
+-Schemes      -Schemes       [  23]
+
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["verifier", "-q", "-p", "xboole_0"]
+-- stdout (223 bytes)
+Verifier based on More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: xboole_0.miz
+
+Parser   [   1]   0:00
+MSM      [   1]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0
+== setup: : > xboole_0.frx rc 0
+== step 3: ["msmprocessor", "-q", "xboole_0"]
+-- stdout (188 bytes)
+More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: xboole_0.wsx
+
+Time of mizaring: 0:00
+
+**** Internal Error ****
+-- stderr (0 bytes)
+-- rc 98

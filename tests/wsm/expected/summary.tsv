@@ -1,0 +1,147 @@
+edge	esmprocessor	edge.badname	0,0,0,1	0	-	
+edge	esmprocessor	edge.empty_frx	0,0,0,98	1	-	7503
+edge	esmprocessor	edge.empty_msm	0,0,0,0	0	-	
+edge	esmprocessor	edge.empty_wsx	0,0,0,98	1	-	7502
+edge	esmprocessor	edge.emptyarg	217	-	-	
+edge	esmprocessor	edge.emptyarg2	0,0,0,217	0	-	
+edge	esmprocessor	edge.env_other	0,0,0,217	1	-	1217
+edge	esmprocessor	edge.env_other_wsx	0,0,0,0	0	-	
+edge	esmprocessor	edge.errdir	0,0,0,1	-	-	
+edge	esmprocessor	edge.frm_as_frx	0,0,0,0	0	-	
+edge	esmprocessor	edge.garbage_frx	0,0,0,98	1	-	7506
+edge	esmprocessor	edge.garbage_wsx	0,0,0,98	1	-	7506
+edge	esmprocessor	edge.missing_art	0,0,0,1	0	-	
+edge	esmprocessor	edge.mizfiles_unset	0,0,0,1	0	-	
+edge	esmprocessor	edge.msm_dir	0,0,0,217	1	-	1217
+edge	esmprocessor	edge.msx_dir	0,0,0,217	1	-	1217
+edge	esmprocessor	edge.msx_wsx	0,0,0,0	0	-	
+edge	esmprocessor	edge.mut_192_autgroup.s	0,1,1,1	1	-	148
+edge	esmprocessor	edge.mut_269_normsp_0.s	0,1,1,1	1	-	140
+edge	esmprocessor	edge.mut_281_ali2.s	0,1,1,1	1	-	144
+edge	esmprocessor	edge.no_dct	0,0,0,217	1	-	1217
+edge	esmprocessor	edge.no_frx	0,0,0,1	0	-	
+edge	esmprocessor	edge.no_idx	0,0,0,217	1	-	1217
+edge	esmprocessor	edge.no_miz	0,0,0,0	0	-	
+edge	esmprocessor	edge.no_msm	0,0,0,1	0	-	
+edge	esmprocessor	edge.no_wsx	0,0,0,217	1	-	1217
+edge	esmprocessor	edge.noarg	2	-	-	
+edge	esmprocessor	edge.onlyopt	1	-	-	
+edge	esmprocessor	edge.plain	0,0,0,0	0	-	
+edge	esmprocessor	edge.readonly_dir	0,0,0,0	0	-	
+edge	esmprocessor	edge.s	0,0,0,0	0	-	
+edge	esmprocessor	edge.stale_err	0,0,0,0	0	-	
+edge	esmprocessor	edge.subdir	0,0,0,0	-	-	
+edge	esmprocessor	edge.trunc_wsx	0,0,0,98	1	-	7506
+edge	esmprocessor	edge.upper	0,0,0,1	0	-	
+edge	msmprocessor	edge.badname	0,0,1	0	-	
+edge	msmprocessor	edge.empty_frx	0,0,98	1	-	7503
+edge	msmprocessor	edge.empty_wsx	0,0,98	1	-	7502
+edge	msmprocessor	edge.emptyarg	217	-	-	
+edge	msmprocessor	edge.emptyarg2	0,0,217	0	-	
+edge	msmprocessor	edge.env_other	0,0,217	1	-	1217
+edge	msmprocessor	edge.env_other_wsx	0,0,0	0	-	
+edge	msmprocessor	edge.errdir	0,0,1	-	-	
+edge	msmprocessor	edge.frm_as_frx	0,0,0	0	-	
+edge	msmprocessor	edge.garbage_frx	0,0,98	1	-	7506
+edge	msmprocessor	edge.garbage_wsx	0,0,98	1	-	7506
+edge	msmprocessor	edge.missing_art	0,0,1	0	-	
+edge	msmprocessor	edge.mizfiles_unset	0,0,1	0	-	
+edge	msmprocessor	edge.msm_dir	0,0,217	1	-	1217
+edge	msmprocessor	edge.msx_dir	0,0,217	1	-	1217
+edge	msmprocessor	edge.msx_wsx	0,0,0	0	-	
+edge	msmprocessor	edge.mut_192_autgroup.s	0,1,1	1	-	148
+edge	msmprocessor	edge.mut_269_normsp_0.s	0,1,1	1	-	140
+edge	msmprocessor	edge.mut_281_ali2.s	0,1,1	1	-	144
+edge	msmprocessor	edge.no_dct	0,0,217	1	-	1217
+edge	msmprocessor	edge.no_frx	0,0,1	0	-	
+edge	msmprocessor	edge.no_idx	0,0,217	1	-	1217
+edge	msmprocessor	edge.no_miz	0,0,0	0	-	
+edge	msmprocessor	edge.no_wsx	0,0,1	0	-	
+edge	msmprocessor	edge.noarg	2	-	-	
+edge	msmprocessor	edge.onlyopt	1	-	-	
+edge	msmprocessor	edge.plain	0,0,0	0	-	
+edge	msmprocessor	edge.readonly_dir	0,0,217	1	-	1217
+edge	msmprocessor	edge.s	0,0,0	0	-	
+edge	msmprocessor	edge.stale_err	0,0,0	0	-	
+edge	msmprocessor	edge.subdir	0,0,0	-	-	
+edge	msmprocessor	edge.trunc_wsx	0,0,98	1	-	7506
+edge	msmprocessor	edge.upper	0,0,1	0	-	
+edge	wsmparser	edge.badname	0,0,1	0	-	
+edge	wsmparser	edge.empty_miz	0,0,1	1	-	213
+edge	wsmparser	edge.emptyarg	217	-	-	
+edge	wsmparser	edge.emptyarg2	0,0,217	0	-	
+edge	wsmparser	edge.env_other	0,0,101	1	-	1101
+edge	wsmparser	edge.env_other_wsx	0,0,0	0	-	
+edge	wsmparser	edge.errdir	0,0,1	-	-	
+edge	wsmparser	edge.idx_dir	0,0,101	1	-	1101
+edge	wsmparser	edge.missing_art	0,0,1	0	-	
+edge	wsmparser	edge.mizfiles_unset	0,0,1	0	-	
+edge	wsmparser	edge.no_dct	0,0,1	0	-	
+edge	wsmparser	edge.no_frm	0,0,1	0	-	
+edge	wsmparser	edge.no_miz	0,0,1	0	-	
+edge	wsmparser	edge.no_prf	0,0,2	1	-	1002
+edge	wsmparser	edge.noarg	2	-	-	
+edge	wsmparser	edge.onlyopt	1	-	-	
+edge	wsmparser	edge.readonly_dir	0,0,217	1	-	1217
+edge	wsmparser	edge.stale_err	0,0,0	0	-	
+edge	wsmparser	edge.stale_wsm	0,0,0	0	-	
+edge	wsmparser	edge.subdir	0,0,0	-	-	
+edge	wsmparser	edge.syntax	0,0,1	3	-	178,321,391
+edge	wsmparser	edge.syntax_s	0,0,1	1	-	321
+edge	wsmparser	edge.upper	0,0,1	0	-	
+edge	wsmparser	edge.wsm_dir	0,0,217	1	-	1217
+edge	wsmparser	edge.wsx_dir	0,0,101	1	-	1101
+fast	chain	boole	0,0,0,0,0	0	-	
+fast	chain	mut_056_struct_0	0,1,1,0,0	0	-	
+fast	chain	mut_065_tarski	0,1,1,0,0	0	-	
+fast	chain	mut_179_tarski	0,1,1,0,0	0	-	
+fast	chain	mut_201_boole	0,1,1,0,0	0	-	
+fast	chain	mut_269_normsp_0	0,1,1,1,1	4	-	140,142,374
+fast	chain	struct_0	0,0,0,0,0	0	-	
+fast	chain	tarski	0,0,0,0,0	0	-	
+fast	chain	xboole_0	0,0,0,0,0	0	-	
+opts	esmprocessor	mut_070_real_1.env2	0,1,0,0	0	-	
+opts	esmprocessor	mut_070_real_1.none	0,1,0,0	0	-	
+opts	esmprocessor	mut_070_real_1.q	0,1,0,0	0	-	
+opts	esmprocessor	mut_070_real_1.s	0,1,0,0	0	-	
+opts	esmprocessor	mut_070_real_1.zq	0,1,0,0	0	-	
+opts	esmprocessor	mut_192_autgroup.env2	0,1,1,1	1	-	148
+opts	esmprocessor	mut_192_autgroup.none	0,1,1,1	1	-	148
+opts	esmprocessor	mut_192_autgroup.q	0,1,1,1	1	-	148
+opts	esmprocessor	mut_192_autgroup.s	0,1,1,1	1	-	148
+opts	esmprocessor	mut_192_autgroup.zq	0,1,1,1	1	-	148
+opts	esmprocessor	xboole_0.env2	0,0,0,0	0	-	
+opts	esmprocessor	xboole_0.none	0,0,0,0	0	-	
+opts	esmprocessor	xboole_0.q	0,0,0,0	0	-	
+opts	esmprocessor	xboole_0.s	0,0,0,0	0	-	
+opts	esmprocessor	xboole_0.zq	0,0,0,0	0	-	
+opts	msmprocessor	mut_070_real_1.env2	0,1,0	0	-	
+opts	msmprocessor	mut_070_real_1.none	0,1,0	0	-	
+opts	msmprocessor	mut_070_real_1.q	0,1,0	0	-	
+opts	msmprocessor	mut_070_real_1.s	0,1,0	0	-	
+opts	msmprocessor	mut_070_real_1.zq	0,1,0	0	-	
+opts	msmprocessor	mut_192_autgroup.env2	0,1,1	1	-	148
+opts	msmprocessor	mut_192_autgroup.none	0,1,1	1	-	148
+opts	msmprocessor	mut_192_autgroup.q	0,1,1	1	-	148
+opts	msmprocessor	mut_192_autgroup.s	0,1,1	1	-	148
+opts	msmprocessor	mut_192_autgroup.zq	0,1,1	1	-	148
+opts	msmprocessor	xboole_0.env2	0,0,0	0	-	
+opts	msmprocessor	xboole_0.none	0,0,0	0	-	
+opts	msmprocessor	xboole_0.q	0,0,0	0	-	
+opts	msmprocessor	xboole_0.s	0,0,0	0	-	
+opts	msmprocessor	xboole_0.zq	0,0,0	0	-	
+opts	wsmparser	mut_070_real_1.env2	0,1,1	4	-	273,391,396
+opts	wsmparser	mut_070_real_1.none	0,1,1	4	-	273,391,396
+opts	wsmparser	mut_070_real_1.q	0,1,1	4	-	273,391,396
+opts	wsmparser	mut_070_real_1.s	0,1,1	1	-	273
+opts	wsmparser	mut_070_real_1.zq	0,1,1	4	-	273,391,396
+opts	wsmparser	mut_192_autgroup.env2	0,1,0	0	-	
+opts	wsmparser	mut_192_autgroup.none	0,1,0	0	-	
+opts	wsmparser	mut_192_autgroup.q	0,1,0	0	-	
+opts	wsmparser	mut_192_autgroup.s	0,1,0	0	-	
+opts	wsmparser	mut_192_autgroup.zq	0,1,0	0	-	
+opts	wsmparser	xboole_0.env2	0,0,0	0	-	
+opts	wsmparser	xboole_0.none	0,0,0	0	-	
+opts	wsmparser	xboole_0.q	0,0,0	0	-	
+opts	wsmparser	xboole_0.s	0,0,0	0	-	
+opts	wsmparser	xboole_0.zq	0,0,0	0	-	

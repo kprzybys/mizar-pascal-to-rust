@@ -1,0 +1,60 @@
+== step 1: ["makeenv", "boole"]
+-- stdout (478 bytes)
+Make Environment, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+-Vocabularies -Vocabularies  [  17]
+-Constructors -Constructors  [  19]
+-Requirements -Requirements  [   1]
+-Registrations-Registrations [   1]
+-Notations    -Notations     [  18]
+-Definitions  -Definitions   [  20]
+-Equalities   -Equalities    [  21]
+-Expansions   -Expansions    [  22]
+-Theorems     -Theorems      [  23]-Theorems      [  23]-Theorems      [  23]
+
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["verifier", "-q", "-p", "boole"]
+-- stdout (220 bytes)
+Verifier based on More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: boole.miz
+
+Parser   [   1]   0:00
+MSM      [   1]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0
+== step 3: ["wsmparser", "-q", "boole"]
+-- stdout (173 bytes)
+Pure Parser for Mizar, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: boole.miz
+
+Parser   [   1]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0
+== step 4: ["msmprocessor", "-q", "boole"]
+-- stdout (228 bytes)
+More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: boole.wsx
+
+First Identyfication  [ 135]   0:00
+Printing              [ 134]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0
+== step 5: ["esmprocessor", "-q", "boole"]
+-- stdout (228 bytes)
+More Strict Mizar Processor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: boole.msm
+
+First Identyfication  [ 135]   0:00
+Printing              [ 134]   0:00
+Time of mizaring: 0:00
+-- stderr (0 bytes)
+-- rc 0

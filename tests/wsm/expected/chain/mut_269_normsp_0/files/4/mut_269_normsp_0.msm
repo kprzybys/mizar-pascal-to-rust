@@ -1,0 +1,216 @@
+
+begin 
+
+definition 
+let C1 be non empty 1-sorted ; 
+let C2 be ( sequence of C1 ) ; 
+let C3 be Nat ; 
+redefine func C2 . C3 -> ( Element of C1 ) ; 
+coherence 
+proof 
+reconsider D1 = C3 as ( Element of ( NAT ) ) by ORDINAL1 : def 12 ; 
+L1 : ( ( ( C2 ) . ( D1 ) ) is ( Element of C1 ) ) ; 
+thus L2 : thesis by L1 ; 
+end ; 
+end ; 
+
+definition 
+struct ( 1-sorted ) N-Str (# carrier -> set , normF -> ( Function of the carrier , ( REAL ) ) #) ; 
+end ; 
+L5 : ( ( 0 ) in ( REAL ) ) by XREAL_0 : def 1 ; 
+reconsider D2 = ( op1 ) as ( Function of { ( 0 ) } , ( REAL ) ) by L5 , FUNCOP_1 : 46 ; 
+reconsider D3 = ( 0 ) as ( Element of { ( 0 ) } ) by TARSKI : def 1 ; 
+
+registration 
+cluster non empty strict for N-Str ; 
+existence 
+proof 
+take N-Str (# { ( 0 ) } , D2 #) ; 
+thus L6 : thesis ; 
+end ; 
+end ; 
+
+definition 
+let C4 be non empty N-Str ; 
+let C5 be ( Element of C4 ) ; 
+func ||. C5 .|| -> Real equals ( ( ( the normF of C4 ) ) . ( C5 ) ) ; 
+coherence ; 
+end ; 
+
+reserve R1 for non empty N-Str ; 
+
+definition 
+let R1 ; 
+let C7 be ( ( the carrier of R1 ) ) -valued Function ; 
+func ||. C7 .|| -> Function means 
+: L10 : ( ( ( dom ( it ) ) = ( dom ( C7 ) ) ) & ( for B1 be set holds ( ( B1 in ( dom ( it ) ) ) implies ( ( ( it ) . ( B1 ) ) = ||. ( ( C7 ) /. ( B1 ) ) .|| ) ) ) ) ; 
+existence 
+proof 
+deffunc H1 ( object ) = ||. ( ( C7 ) /. ( $1 ) ) .|| ; 
+consider C8 be Function such that 
+L11 : ( ( dom ( C8 ) ) = ( dom ( C7 ) ) ) and 
+L12 : ( for B3 be object holds ( ( B3 in ( dom ( C7 ) ) ) implies ( ( ( C8 ) . ( B3 ) ) = H1 ( B3 ) ) ) ) from FUNCT_1 : sch 3 ; 
+take C8 ; 
+thus L13 : thesis by L11 , L12 ; 
+end ; 
+uniqueness 
+proof 
+let C9 , C10 be Function ; 
+assume that 
+L14 : ( ( dom ( C9 ) ) = ( dom ( C7 ) ) ) and 
+L15 : ( for B5 be set holds ( ( B5 in ( dom ( C9 ) ) ) implies ( ( ( C9 ) . ( B5 ) ) = ||. ( ( C7 ) /. ( B5 ) ) .|| ) ) ) and 
+L16 : ( ( dom ( C10 ) ) = ( dom ( C7 ) ) ) and 
+L17 : ( for B7 be set holds ( ( B7 in ( dom ( C10 ) ) ) implies ( ( ( C10 ) . ( B7 ) ) = ||. ( ( C7 ) /. ( B7 ) ) .|| ) ) ) ; 
+thus L18 : ( ( dom ( C9 ) ) = ( dom ( C10 ) ) ) by L14 , L16 ; 
+let C11 be object ; 
+assume L19 : ( C11 in ( dom ( C9 ) ) ) ; 
+thus L20 : ( ( ( C9 ) . ( C11 ) ) = ||. ( ( C7 ) /. ( C11 ) ) .|| ) by L19 , L15 
+.= ( ( C10 ) . ( C11 ) ) by L14 , L16 , L17 , L19 ; 
+end ; 
+end ; 
+
+registration 
+let R1 ; 
+let C13 be ( ( the carrier of R1 ) ) -valued Function ; 
+cluster ||. C13 .|| -> ( ( REAL ) ) -valued ; 
+coherence 
+proof 
+let C14 be object ; 
+assume L22 : ( C14 in ( rng ( ||. C13 .|| ) ) ) ; 
+consider C15 be object such that 
+L23 : ( C15 in ( dom ( ||. C13 .|| ) ) ) and 
+L24 : ( C14 = ( ( ||. C13 .|| ) . ( C15 ) ) ) by L22 , FUNCT_1 : def 3 ; 
+L25 : ( ( ( ||. C13 .|| ) . ( C15 ) ) = ||. ( ( C13 ) /. ( C15 ) ) .|| ) by L23 , L10 ; 
+thus L26 : ( C14 in ( REAL ) ) by L25 , L24 ; 
+end ; 
+end ; 
+
+definition 
+let C16 be non empty set ; 
+let R1 ; 
+let C18 be ( PartFunc of C16 , ( the carrier of R1 ) ) ; 
+redefine func ||. C18 .|| -> ( PartFunc of C16 , ( REAL ) ) means 
+( ( ( dom ( it ) ) = ( dom ( C18 ) ) ) & ( for B9 be ( Element of C16 ) holds ( ( B9 in ( dom ( it ) ) ) implies ( ( ( it ) . ( B9 ) ) = ||. ( ( C18 ) /. ( B9 ) ) .|| ) ) ) ) ; 
+coherence 
+proof 
+L29 : ( ( dom ( ||. C18 .|| ) ) = ( dom ( C18 ) ) ) by L10 ; 
+L30 : ( ( dom ( ||. C18 .|| ) ) c= C16 ) by L29 , RELAT_1 : def 18 ; 
+L31 : ( ( rng ( ||. C18 .|| ) ) c= ( REAL ) ) 
+proof 
+let C19 be object ; 
+assume L32 : ( C19 in ( rng ( ||. C18 .|| ) ) ) ; 
+consider C20 be object such that 
+L33 : ( C20 in ( dom ( ||. C18 .|| ) ) ) and 
+L34 : ( C19 = ( ( ||. C18 .|| ) . ( C20 ) ) ) by L32 , FUNCT_1 : def 3 ; 
+L35 : ( C19 = ||. ( ( C18 ) /. ( C20 ) ) .|| ) by L33 , L34 , L10 ; 
+thus L36 : ( C19 in ( REAL ) ) by L35 ; 
+end ; 
+thus L37 : ( ||. C18 .|| is ( PartFunc of C16 , ( REAL ) ) ) by L31 , L30 , RELSET_1 : 4 ; 
+end ; 
+compatibility 
+proof 
+let C21 be ( PartFunc of C16 , ( REAL ) ) ; 
+thus L38 : ( ( C21 = ||. C18 .|| ) implies ( ( ( dom ( C21 ) ) = ( dom ( C18 ) ) ) & ( for B11 be ( Element of C16 ) holds ( ( B11 in ( dom ( C21 ) ) ) implies ( ( ( C21 ) . ( B11 ) ) = ||. ( ( C18 ) /. ( B11 ) ) .|| ) ) ) ) ) by L10 ; 
+assume that 
+L39 : ( ( dom ( C21 ) ) = ( dom ( C18 ) ) ) and 
+L40 : ( for B13 be ( Element of C16 ) holds ( ( B13 in ( dom ( C21 ) ) ) implies ( ( ( C21 ) . ( B13 ) ) = ||. ( ( C18 ) /. ( B13 ) ) .|| ) ) ) ; 
+L41 : ( for B15 be set holds ( ( B15 in ( dom ( C21 ) ) ) implies ( ( ( C21 ) . ( B15 ) ) = ||. ( ( C18 ) /. ( B15 ) ) .|| ) ) ) 
+proof 
+let C22 be set ; 
+assume L42 : ( C22 in ( dom ( C21 ) ) ) ; 
+L43 : ( ( dom ( C21 ) ) c= C16 ) by RELAT_1 : def 18 ; 
+reconsider D4 = C22 as ( Element of C16 ) by L43 , L42 ; 
+thus L44 : ( ( ( C21 ) . ( C22 ) ) = ||. ( ( C18 ) /. ( D4 ) ) .|| ) by L42 , L40 
+.= ||. ( ( C18 ) /. ( C22 ) ) .|| ; 
+end ; 
+thus L45 : ( C21 = ||. C18 .|| ) by L41 , L39 , L10 ; 
+end ; 
+end ; 
+
+definition 
+let R1 ; 
+let C24 be ( sequence of R1 ) ; 
+redefine func ||. C24 .|| -> Real_Sequence means 
+( for B17 be Nat holds ( ( ( it ) . ( B17 ) ) = ||. ( ( C24 ) . ( B17 ) ) .|| ) ) ; 
+coherence 
+proof 
+L48 : ( ( dom ( ||. C24 .|| ) ) = ( dom ( C24 ) ) ) by L10 
+.= ( NAT ) by PARTFUN1 : def 2 ; 
+L49 : ( ( rng ( ||. C24 .|| ) ) c= ( REAL ) ) by RELAT_1 : def 19 ; 
+thus L50 : ( ||. C24 .|| is Real_Sequence ) by L49 , L48 , FUNCT_2 : 2 ; 
+end ; 
+compatibility 
+proof 
+let C25 be Real_Sequence ; 
+L51 : ( ( dom ( C25 ) ) = ( NAT ) ) by PARTFUN1 : def 2 ; 
+L52 : ( ( dom ( C24 ) ) = ( NAT ) ) by PARTFUN1 : def 2 ; 
+thus L53 : ( ( C25 = ||. C24 .|| ) implies ( for B19 be Nat holds ( ( ( C25 ) . ( B19 ) ) = ||. ( ( C24 ) . ( B19 ) ) .|| ) ) ) 
+proof 
+assume L54 : ( C25 = ||. C24 .|| ) ; 
+let C26 be Nat ; 
+L55 : ( C26 in ( NAT ) ) by ORDINAL1 : def 12 ; 
+thus L56 : ( ( ( C25 ) . ( C26 ) ) = ( ( ||. C24 .|| ) . ( C26 ) ) ) by L54 
+.= ||. ( ( C24 ) /. ( C26 ) ) .|| by L10 , L51 , L54 , L55 
+.= ||. ( ( C24 ) . ( C26 ) ) .|| by L52 , L55 , PARTFUN1 : def 6 ; 
+end ; 
+assume L57 : ( for B21 be Nat holds ( ( ( C25 ) . ( B21 ) ) = ||. ( ( C24 ) . ( B21 ) ) .|| ) ) ; 
+L58 : ( for B23 be set holds ( ( B23 in ( dom ( C24 ) ) ) implies ( ( ( C25 ) . ( B23 ) ) = ||. ( ( C24 ) /. ( B23 ) ) .|| ) ) ) 
+proof 
+let C27 be set ; 
+assume L59 : ( C27 in ( dom ( C24 ) ) ) ; 
+reconsider D5 = C27 as ( Element of ( NAT ) ) by L59 , PARTFUN1 : def 2 ; 
+thus L60 : ( ( ( C25 ) . ( C27 ) ) = ||. ( ( C24 ) . ( D5 ) ) .|| ) by L57 
+.= ||. ( ( C24 ) /. ( C27 ) ) .|| by L59 , PARTFUN1 : def 6 ; 
+end ; 
+thus L61 : ( C25 = ||. C24 .|| ) by L58 , L51 , L52 , L10 ; 
+end ; 
+end ; 
+
+definition 
+struct ( N-Str , ZeroStr ) N-ZeroStr (# carrier -> set , ZeroF -> ( Element of the carrier ) , normF -> ( Function of the carrier , ( REAL ) ) #) ; 
+end ; 
+
+registration 
+cluster non empty strict for N-ZeroStr ; 
+existence 
+proof 
+take N-ZeroStr (# { ( 0 ) } , D3 , D2 #) ; 
+thus L64 : thesis ; 
+end ; 
+end ; 
+
+reserve R2 for non empty N-ZeroStr ; 
+
+reserve R3 for ( Element of R2 ) ; 
+
+definition 
+let R2 ; 
+attr X0 is  means 
+; 
+attr R2 is reflexive means 
+: L66 : ( ||. ( 0. ( R2 ) ) .|| = ( 0 ) ) ; 
+end ; 
+
+registration 
+cluster reflexive  for non empty strict N-ZeroStr ; 
+existence 
+proof 
+reconsider D6 = N-ZeroStr (# { ( 0 ) } , D3 , D2 #) as non empty strict N-ZeroStr ; 
+take D6 ; 
+L68 : ( ||. ( 0. ( D6 ) ) .|| = ( 0 ) ) by FUNCOP_1 : 7 ; 
+thus L69 : ( D6 is reflexive ) by L68 ; 
+let C29 be ( Element of D6 ) ; 
+thus L70 : thesis by TARSKI : def 1 ; 
+end ; 
+end ; 
+
+registration 
+let C30 be reflexive ( X0 )  N-ZeroStr ; 
+let C31 be zero ( Element of C30 ) ; 
+cluster ||. C31 .|| -> zero ; 
+coherence 
+proof 
+L72 : ( C31 = ( 0. ( C30 ) ) ) by STRUCT_0 : def 12 ; 
+thus L73 : thesis by L72 , L66 ; 
+end ; 
+end ; 

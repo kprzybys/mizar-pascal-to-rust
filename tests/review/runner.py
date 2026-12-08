@@ -7,12 +7,16 @@ Environment: MIZFILES (passed to the tools), REPO (repository root),
   REV_INPUTS (default REPO/work/rev_inputs: mutants with their environment),
   CHK_INPUTS (default REPO/work/chk_inputs: MML articles with their environment),
   PT_INPUTS (default REPO/work/pt_inputs: tests/parsertools/prepare_inputs.sh),
+  PARSE_INPUTS (default REPO/work/parse_inputs: tests/parser/run_mml.sh prepare
+  and mutate; MML articles and mut_* mutants, tests/wsm),
   TIMEOUT (seconds per run, default 1800; the run is then killed with SIGKILL
   and its RC recorded as "timeout").
 
 A case is {"set", "tool", "name", "art", "src": "rev"|"chk"|"pt", "steps": [...],
 "arthash": optional, true: files.txt ends with the sha256 of <art>.miz after
-the last step (parser tools, tests/parsertools)};
+the last step (parser tools, tests/parsertools); "keep": optional, the
+extensions of the created/changed files copied to files/ (default .err .edt
+.ali)};
 the files <art>.* of the src directory are copied into a fresh directory
 WORK/<tool>/<name>, then the steps run there: {"argv": [...]} (argv[0] is the
 tool name, run from BIN; "$CASE" and "$MIZFILES" are expanded), {"sh": cmd}
@@ -124,7 +128,8 @@ def main():
     repo = os.environ.get("REPO", os.getcwd())
     srcs = {"rev": os.environ.get("REV_INPUTS", os.path.join(repo, "work/rev_inputs")),
             "chk": os.environ.get("CHK_INPUTS", os.path.join(repo, "work/chk_inputs")),
-            "pt": os.environ.get("PT_INPUTS", os.path.join(repo, "work/pt_inputs"))}
+            "pt": os.environ.get("PT_INPUTS", os.path.join(repo, "work/pt_inputs")),
+            "parse": os.environ.get("PARSE_INPUTS", os.path.join(repo, "work/parse_inputs"))}
     mizfiles = os.environ.get("MIZFILES", "")
     timeout = float(os.environ.get("TIMEOUT", "1800"))
     tag = "c%d" % only[0] if only else "%d" % shard[0]
@@ -225,7 +230,7 @@ def main():
                     listing.append("~ %s %s %d" % (p, now[p][0], now[p][1]))
                 else:
                     continue
-                if p in now and (keepall or p.endswith(KEEP_EXT)) and not now[p][0].startswith("unreadable"):
+                if p in now and (keepall or p.endswith(tuple(c.get("keep", KEEP_EXT)))) and not now[p][0].startswith("unreadable"):
                     dst = os.path.join(o, "files", str(stepno), p)
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
                     with open(os.path.join(d, p), "rb") as fi, open(dst, "wb") as fo:

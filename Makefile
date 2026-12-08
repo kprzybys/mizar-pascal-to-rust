@@ -38,7 +38,9 @@ LIBDPR = $(wildcard $(MIZSRC)/libtools/*.dpr)
 
 USRDPR = $(wildcard $(MIZSRC)/usrtools/*.dpr)
 
-BASE_EXE = $(basename $(BASEDPR))
+# The XML processors (base/*.dpr) built from Rust (rust/mizar-kernel/src/bin)
+RUST_WSM = wsmparser msmprocessor esmprocessor
+BASE_EXE = $(filter-out $(addprefix $(MIZSRC)/base/,$(RUST_WSM)),$(basename $(BASEDPR)))
 # Programs built from Rust (rust/mizar-kernel/src/bin) instead of their
 # kernel/*.dpr; the Pascal sources stay as the reference for the tests.
 RUST_EXE = makeenv accom naccom verifier exporter transfer
@@ -64,7 +66,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_WSM)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean
