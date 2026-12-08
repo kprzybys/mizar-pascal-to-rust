@@ -47,12 +47,15 @@ RUST_TOOLS = errflag addfmsg remflags chkerr edtfile prune
 # The review tools (libtools/*.dpr, usrtools/*.dpr) built from Rust
 # (rust/mizar-kernel/src/bin: they need the kernel's preparator)
 RUST_REVIEW = relprem chkrprem relinfer reliters trivdemo
+# The parser tools (libtools/*.dpr, usrtools/*.dpr) built from Rust
+# (rust/mizar-tools/src/bin, on the Rust parser's hooks)
+RUST_PARSERTOOLS = absedt chklab inacc refrem renthlab dellink unhereby
 
 ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS)),$(basename $(ADDDPR)))
 
 KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
-LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW)),$(basename $(LIBDPR)))
-USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW)),$(basename $(USRDPR)))
+LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS)),$(basename $(LIBDPR)))
+USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS)),$(basename $(USRDPR)))
 
 .PHONY: all rust rust_bin
 all: dirs rust rust_bin fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
@@ -61,7 +64,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean

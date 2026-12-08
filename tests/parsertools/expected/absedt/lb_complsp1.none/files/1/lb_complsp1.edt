@@ -1,0 +1,26 @@
+g38 53 
+l
+g38 53 
+i:: LB_COMPLSP1:def 1
+d39 45 68 6 
+d73 44 74 12 
+g77 8 
+i :: LB_COMPLSP1:1
+g80 8 
+i :: LB_COMPLSP1:2
+g86 8 
+i :: LB_COMPLSP1:3
+g89 8 
+i :: LB_COMPLSP1:4
+d89 9 89 12 
+d90 73 91 17 
+g93 8 
+i :: LB_COMPLSP1:5
+d93 9 93 12 
+d94 77 100 3 
+g102 8 
+i :: LB_COMPLSP1:6
+d103 29 127 3 
+g129 8 
+i :: LB_COMPLSP1:7
+d130 33 157 3 

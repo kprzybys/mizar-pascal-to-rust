@@ -1,0 +1,8 @@
+== step 1: ["absedt", "-q", "lb_xboole_1"]
+-- stdout (120 bytes)
+Editing Abstract, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Parsing lb_xboole_1
+-- stderr (0 bytes)
+-- rc 0

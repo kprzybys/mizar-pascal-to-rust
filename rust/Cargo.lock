@@ -40,4 +40,5 @@ name = "mizar-tools"
 version = "0.1.0"
 dependencies = [
  "mizar-kernel",
+ "mizar-parser",
 ]

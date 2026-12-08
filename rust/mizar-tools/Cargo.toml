@@ -7,3 +7,4 @@ description = "Port of the addtools (errflag, addfmsg, remflags, chkerr, edtfile
 
 [dependencies]
 mizar-kernel = { path = "../mizar-kernel" }
+mizar-parser = { path = "../mizar-parser" }

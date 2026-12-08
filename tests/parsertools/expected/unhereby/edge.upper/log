@@ -1,0 +1,9 @@
+== step 1: ["unhereby", "-q", "XBOOLE_0"]
+-- stdout (169 bytes)
+hereby -> thus now, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found              ****
+**** Can't open ' XBOOLE_0.miz ' ****
+-- stderr (0 bytes)
+-- rc 1

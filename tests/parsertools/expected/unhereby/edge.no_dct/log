@@ -1,0 +1,10 @@
+== setup: rm -f xboole_0.dct rc 0
+== step 1: ["unhereby", "-q", "xboole_0"]
+-- stdout (176 bytes)
+hereby -> thus now, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Parsing
+**** File not found              ****
+**** Can't open ' xboole_0.dct ' ****
+-- stderr (0 bytes)
+-- rc 1

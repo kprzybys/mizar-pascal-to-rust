@@ -1,0 +1,51 @@
+g33 8 
+i :: LB_XBOOLE_1:1
+g36 8 
+i :: LB_XBOOLE_1:2
+g39 8 
+i :: LB_XBOOLE_1:3
+d39 9 39 12 
+d40 25 44 3 
+g46 8 
+i :: LB_XBOOLE_1:4
+d46 9 46 12 
+d47 32 64 3 
+g66 8 
+i :: LB_XBOOLE_1:5
+d67 39 73 3 
+g75 8 
+i :: LB_XBOOLE_1:6
+d76 25 81 3 
+g83 8 
+i :: LB_XBOOLE_1:7
+d83 9 83 12 
+d84 14 85 17 
+g87 8 
+i :: LB_XBOOLE_1:8
+d87 9 87 12 
+d88 38 96 3 
+g98 8 
+i :: LB_XBOOLE_1:9
+d99 34 108 3 
+g110 8 
+i :: LB_XBOOLE_1:10
+d111 29 115 3 
+g117 8 
+i :: LB_XBOOLE_1:11
+d118 29 122 3 
+g124 8 
+i :: LB_XBOOLE_1:12
+d124 9 124 13 
+d125 28 138 3 
+g140 8 
+i :: LB_XBOOLE_1:13
+d141 43 152 3 
+g154 8 
+i :: LB_XBOOLE_1:14
+d155 79 163 3 
+g165 8 
+i :: LB_XBOOLE_1:15
+g168 8 
+i :: LB_XBOOLE_1:16
+d168 9 168 13 
+d169 32 196 3 

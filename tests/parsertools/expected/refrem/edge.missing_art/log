@@ -1,0 +1,10 @@
+== setup: printf '1 1 602\n' > 'xboole_0.$er' rc 0
+== step 1: ["refrem", "-q", "nosuch"]
+-- stdout (187 bytes)
+Irrelevant References Editor, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found            ****
+**** Can't open ' nosuch.miz ' ****
+-- stderr (0 bytes)
+-- rc 1

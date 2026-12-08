@@ -1,0 +1,8 @@
+== step 1: ["unhereby"]
+-- stdout (123 bytes)
+hereby -> thus now, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Can't open ' .miz ' ****
+-- stderr (0 bytes)
+-- rc 1

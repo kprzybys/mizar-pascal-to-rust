@@ -63,6 +63,8 @@ files and the exit code, plus `counts.tsv`); the others are small text files.
 | `addtools_golden` | step R2.0: `BIN=work/oracle/newbuild17/bin OUT=work/addtools_golden tests/addtools/run_cases.sh` (errflag, addfmsg, remflags, chkerr, edtfile, prune; 2831 cases; see `tests/addtools/INTERFACE.md`) |
 | `rev_golden_opts` | step R1.0: `BIN=work/oracle/newbuild17/bin OUT=work/rev_golden_opts SET=golden tests/review/run_cases.sh` (relprem, chkrprem, relinfer, reliters, trivdemo: option matrix, mutants of `work/rev_inputs` from `tests/review/prepare_inputs.sh`, edge cases, `-q` on the 150 sample; see `tests/review/INTERFACE.md`) |
 | `rev_golden_full` | step R1.0: same with `OUT=work/rev_golden_full SET=full` (`-q` on `tests/review/rev_full_list.txt`) |
+| `pt_golden` | step R3.0: `BIN=work/oracle/newbuild17/bin OUT=work/pt_golden SET=golden tests/parsertools/run_cases.sh` (absedt, chklab, inacc, refrem, renthlab, dellink, unhereby: option matrix, mutants of `work/pt_inputs`, edge cases, the 150 sample; see `tests/parsertools/INTERFACE.md`; `times.tsv` not listed) |
+| `pt_inputs` | step R3.0: `tests/parsertools/prepare_inputs.sh` (copy of `work/rev_inputs`, label mutants `lb_*`, refrem inputs `.rpe`/`.cpe` from Pascal relprem/chkrprem) |
 
 ## Soundness tests: `tests/soundness_golden/`
 

@@ -12,6 +12,7 @@
 //! parseraddition.pas.
 
 use crate::errhan::Errors;
+use crate::hooks::{Hooks, VerifierHooks};
 use crate::mscanner::*;
 use crate::parseraddition::Addition;
 use crate::pragmas::set_parser_pragma;
@@ -164,7 +165,8 @@ fn set_max_args(list: &mut [i32], i: i32, v: i32) {
         .expect("index outside the .prf array") = v;
 }
 
-pub struct Parser {
+/// `H`: the overridden virtuals of BlockObj and ItemObj, see hooks.rs.
+pub struct Parser<H: Hooks = VerifierHooks> {
     pub scan: MScanner,
     pub err: Errors,
     /// StillCorrect
@@ -177,10 +179,18 @@ pub struct Parser {
     pub add: Addition,
     /// gVisibleNbr
     visible_nbr: i32,
+    /// The state of the program's BlockObj/ItemObj descendants.
+    pub hooks: H,
 }
 
 impl Parser {
     pub fn new(scan: MScanner, err: Errors, axioms_allowed: bool) -> Parser {
+        Parser::with_hooks(scan, err, axioms_allowed, VerifierHooks)
+    }
+}
+
+impl<H: Hooks> Parser<H> {
+    pub fn with_hooks(scan: MScanner, err: Errors, axioms_allowed: bool, hooks: H) -> Parser<H> {
         Parser {
             scan,
             err,
@@ -189,7 +199,40 @@ impl Parser {
             axioms_allowed,
             add: Addition::default(),
             visible_nbr: 0,
+            hooks,
         }
+    }
+
+    // The virtuals no parseraddition descendant overrides: hooks only.
+
+    /// ItemObj.StartTheoremBody
+    fn itm_start_theorem_body(&mut self) {
+        H::start_theorem_body(self);
+    }
+
+    /// ItemObj.FinishSchemeDeclaration
+    fn itm_finish_scheme_declaration(&mut self) {
+        H::finish_scheme_declaration(self);
+    }
+
+    /// ItemObj.StartEquals
+    fn itm_start_equals(&mut self) {
+        H::start_equals(self);
+    }
+
+    /// ItemObj.StartReferences
+    fn itm_start_references(&mut self) {
+        H::start_references(self);
+    }
+
+    /// ItemObj.FinishTheLibraryReferences
+    fn itm_finish_the_library_references(&mut self) {
+        H::finish_the_library_references(self);
+    }
+
+    /// ItemObj.FinishReferences
+    fn itm_finish_references(&mut self) {
+        H::finish_references(self);
     }
 
     fn kind(&self) -> TokenKind {
@@ -1191,6 +1234,7 @@ impl Parser {
 
     /// GetReferences
     fn get_references(&mut self) {
+        self.itm_start_references();
         loop {
             self.read_word();
             match self.kind() {
@@ -1219,6 +1263,7 @@ impl Parser {
                     } else {
                         self.missing_word(PA_COLON_EXP);
                     }
+                    self.itm_finish_the_library_references();
                 }
                 IDENTIFIER => {
                     self.itm_process_private_reference();
@@ -1230,6 +1275,7 @@ impl Parser {
                 break;
             }
         }
+        self.itm_finish_references();
     }
 
     /// GetSchemeReference
@@ -1237,7 +1283,9 @@ impl Parser {
         self.read_word();
         match self.kind() {
             MML_IDENTIFIER => {
-                self.itm_start_library_references(); // StartSchemeLibraryReference
+                if H::ADDITION {
+                    self.itm_start_library_references(); // StartSchemeLibraryReference
+                }
                 self.read_word();
                 if self.kind() == SY_COLON {
                     self.read_word();
@@ -1605,6 +1653,10 @@ impl Parser {
 
     /// extBlockObj.CreateBlock
     fn blk_create_block(&mut self, kind: BlockKind) {
+        if !H::ADDITION {
+            H::create_block(self, kind);
+            return;
+        }
         self.blk_init(kind);
     }
 
@@ -1908,7 +1960,7 @@ impl Parser {
         } else {
             self.itm_process_definiens_label();
         }
-        let expression = |p: &mut Parser| {
+        let expression = |p: &mut Parser<H>| {
             if term {
                 p.term_expression()
             } else {
@@ -1917,6 +1969,8 @@ impl Parser {
         };
         if !term {
             self.itm_start_definiens();
+        } else {
+            self.itm_start_equals();
         }
         expression(self);
         if self.kind() == SY_IF {
@@ -2460,6 +2514,7 @@ impl Parser {
         self.create_item(ItemKind::ItTheorem);
         self.read_word();
         self.process_lab();
+        self.itm_start_theorem_body();
         self.process_sentence();
         self.justification();
     }
@@ -2469,6 +2524,7 @@ impl Parser {
         self.create_item(ItemKind::ItAxiom);
         self.read_word();
         self.process_lab();
+        self.itm_start_theorem_body();
         self.process_sentence();
     }
 
@@ -2561,6 +2617,7 @@ impl Parser {
                 }
             }
         }
+        self.itm_finish_scheme_declaration();
         if self.kind() == SY_PROOF {
             self.kill_item(); // the only KillItem outside of Semicolon
             self.scheme_demonstration(scheme_pos, true);

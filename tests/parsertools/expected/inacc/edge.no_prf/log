@@ -1,0 +1,16 @@
+== setup: rm -f xboole_0.prf rc 0
+== step 1: ["inacc", "-q", "xboole_0"]
+-- stdout (151 bytes)
+Inaccessible Items Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Parsing
+**** Segmentation fault ****
+-- stderr (143 bytes)
+An unhandled exception occurred at $0000000000438243:
+EInOutError: File not found
+  $0000000000438243
+  $000000000043874A
+  $000000000040B2C1
+
+-- rc 217

@@ -1,0 +1,39 @@
+inputs 15 files
+setup + xboole_0.$er c311456a0174548d6dd74d645c9db3bccddeac9a34b372e4f732dd0b6f70786c 8
+setup + sub/xboole_0.$er c311456a0174548d6dd74d645c9db3bccddeac9a34b372e4f732dd0b6f70786c 8
+setup + sub/xboole_0.atr c53489cfd1b54354257fa23a654847b0230bcf7d0e0a845dffac92db8b4622cb 2360
+setup + sub/xboole_0.cho 9d958286c9270b86b997e0469273d42389aa6f29e888519585b369ccfc26db9a 71
+setup + sub/xboole_0.dct c37ab9b57047ef78322c27fd959263adfb7cb3315137289e266e9e87a02d1c15 2391
+setup + sub/xboole_0.dfs 18da33ed1302e872ec87c6eaeaaf05a5073d20630d5a919d27265cc86045ec76 5488
+setup + sub/xboole_0.dfx 18da33ed1302e872ec87c6eaeaaf05a5073d20630d5a919d27265cc86045ec76 5488
+setup + sub/xboole_0.ecl bbe8ecf8b7f5d7b029220cbfb4c5e5b1c24b2646d7549137bb1b282ed04e1442 159
+setup + sub/xboole_0.eno 0806489652d3ce4276ee0b9742c2a6dd7a2dc6a6c1d8e53e222bbe00c7f6c04c 2835
+setup + sub/xboole_0.ere e66bfffa83a1ad8f4a451fd0f78e026b0efb3fd6a164ce55b560dfde2526a37d 123
+setup + sub/xboole_0.esh 668d4b0554120f7d19e24d2f3a62871c962b38ac0221085ecb2e71077adbab9e 1393
+setup + sub/xboole_0.eth 4b044f058a62ef285d05b98fb577c4c0b77772d658a759b49e514c28aa229bb4 11162
+setup + sub/xboole_0.frm c3148d6f937a896ed43932eada3c215f6d2d9c89931194eb23759def753bf182 1811
+setup + sub/xboole_0.miz 039b9d989864a387dd34584be4558458b66b6ef8d99c72c4d78df9fb2f617fbd 7713
+setup + sub/xboole_0.prf 358075ac58a3cca244e5c0b2605be52001e94286c208b8d88e468820195d9944 62
+setup + sub/xboole_0.sgl eee71595582934a8367bc17c778969a22f426744b372a407e2e5696e86b22e64 62
+setup + sub/xboole_0.vcl dfeb777df006945bb5225fdfcf71a7acc42d206c4806eccdce52e7531f1d95d5 1670
+setup - xboole_0.$er
+setup - xboole_0.atr
+setup - xboole_0.cho
+setup - xboole_0.dct
+setup - xboole_0.dfs
+setup - xboole_0.dfx
+setup - xboole_0.ecl
+setup - xboole_0.eno
+setup - xboole_0.ere
+setup - xboole_0.esh
+setup - xboole_0.eth
+setup - xboole_0.frm
+setup - xboole_0.miz
+setup - xboole_0.prf
+setup - xboole_0.sgl
+setup - xboole_0.vcl
+step 1
++ sub/xboole_0.edt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0
++ sub/xboole_0.err e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0
++ sub/xboole_0.idx 3b2717ea3e9e5539445689cd65fcc87a142b37c64cbb2d1c3f0a73aa41e5d9d3 1331
+article -

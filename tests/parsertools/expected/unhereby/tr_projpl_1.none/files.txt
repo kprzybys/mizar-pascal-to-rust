@@ -1,0 +1,6 @@
+inputs 24 files
+step 1
++ tr_projpl_1.edt a7d060af56eab17ca649c32aed71153c1d564902c52a07f1f402f1e03da0e7de 113
++ tr_projpl_1.err ed78beb165e43dfea1ac5a02e0bf7a430c1732193be0d34b81d59eda7121b817 49
++ tr_projpl_1.idx 95068f3fb9ba736075440533e6a6df7b142eb11ceef0ba51d282dcb715cd39dc 2593
+article c440fbfe96e843bbeedae5586921be049b4e080c40b7e3fd4eda4637d9617ea2

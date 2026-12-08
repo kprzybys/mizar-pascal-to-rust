@@ -1,0 +1,9 @@
+== step 1: ["unhereby", "-q", "nosuch"]
+-- stdout (165 bytes)
+hereby -> thus now, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found            ****
+**** Can't open ' nosuch.miz ' ****
+-- stderr (0 bytes)
+-- rc 1

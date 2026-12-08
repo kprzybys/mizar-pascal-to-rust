@@ -1,0 +1,6 @@
+inputs 27 files
+step 1
++ lb_relat_2.edt 477f3675cf130a1ab729aa24a6b9a8eb1416c5bc5c3c2c4fdc90e0267a315260 69
++ lb_relat_2.err e34c084c20bca8ac3c47abc84672136b4f74cd48f82fe43423bdc6a8ce56d034 30
++ lb_relat_2.idx 7d38b89ee74eaf44711946f4f9a11cf2a7ceed6ada18093ba8ad6474e981227d 1833
+article aba321ea4cacf802a16cfa9abd52e9dc6d15780bd334d109b04ab749afcdef45

@@ -4,8 +4,10 @@
 //! the new notations, look up the formats of the symbols used, and report
 //! errors; and InitWsMizarArticle.
 //!
-//! Since the parser is only used with these descendants, the virtual
-//! methods are methods of `Parser` called directly by the parser: the
+//! The virtual methods are methods of `Parser` called directly by the
+//! parser (each returns at once, after calling the matching hook if there
+//! is one, when `H::ADDITION` is false: a tool with its own descendants,
+//! see hooks.rs): the
 //! methods of extBlockObj are `blk_*`, of extItemObj `itm_*`, of
 //! extSubexpObj `sub_*` (Pascal name in snake case after the prefix). The
 //! objects themselves are the stacks `Addition::blocks`, `items`, `subexps`
@@ -25,6 +27,7 @@
 use crate::abstract_syntax::{Adjective, Formula, QualifiedSegment, Term, Type, Variable};
 use crate::formats::Formats;
 use crate::mscanner::*;
+use crate::hooks::Hooks;
 use crate::parser::Parser;
 use crate::syntax::{BlockKind, ExpKind, ItemKind};
 use crate::wsm::*;
@@ -386,7 +389,7 @@ fn inference(item: &ExtItem) -> Justification {
     item.inference.clone().unwrap_or_else(|| nil("nInference"))
 }
 
-impl Parser {
+impl<H: Hooks> Parser<H> {
     /// GetIdentifier
     pub fn get_identifier(&self) -> i32 {
         if self.scan.cur_word.kind == IDENTIFIER {
@@ -406,6 +409,9 @@ impl Parser {
 
     /// extBlockObj.Init: creates and pushes the block.
     pub fn blk_init(&mut self, kind: BlockKind) {
+        if !H::ADDITION {
+            return;
+        }
         let cur_pos = self.scan.cur_pos;
         let a = &mut self.add;
         let mut b = ExtBlock {
@@ -466,6 +472,9 @@ impl Parser {
 
     /// extBlockObj.Pop, for the block just removed from the stack.
     pub fn blk_pop(&mut self, b: ExtBlock) {
+        if !H::ADDITION {
+            return;
+        }
         let cur_pos = self.scan.cur_pos;
         let a = &mut self.add;
         a.ws_text_proper.block_mut(a.last_ws_block).block_end_pos = cur_pos;
@@ -479,6 +488,10 @@ impl Parser {
 
     /// extBlockObj.ProcessBegin
     pub fn blk_process_begin(&mut self) {
+        if !H::ADDITION {
+            H::process_begin(self);
+            return;
+        }
         let cur_pos = self.scan.cur_pos;
         let a = &mut self.add;
         let item = a
@@ -494,6 +507,10 @@ impl Parser {
 
     /// extBlockObj.ProcessPragma
     pub fn blk_process_pragma(&mut self) {
+        if !H::ADDITION {
+            H::process_pragma(self);
+            return;
+        }
         let cur_pos = self.scan.cur_pos;
         let a = &mut self.add;
         let item = a
@@ -512,6 +529,9 @@ impl Parser {
 
     /// extBlockObj.StartProperText
     pub fn blk_start_proper_text(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let cur_pos = self.scan.cur_pos;
         self.add
             .ws_text_proper
@@ -521,11 +541,19 @@ impl Parser {
 
     /// extBlockObj.ProcessRedefine
     pub fn blk_process_redefine(&mut self) {
+        if !H::ADDITION {
+            H::process_redefine(self);
+            return;
+        }
         self.add.redefinitions = self.scan.cur_word.kind == SY_REDEFINE;
     }
 
     /// extBlockObj.ProcessLink
     pub fn blk_process_link(&mut self) {
+        if !H::ADDITION {
+            H::process_link(self);
+            return;
+        }
         if matches!(self.scan.cur_word.kind, SY_THEN | SY_HENCE) {
             if self.add.top_block().link_prohibited {
                 self.err_imm(164);
@@ -539,6 +567,10 @@ impl Parser {
 
     /// extBlockObj.StartSchemeDemonstration
     pub fn blk_start_scheme_demonstration(&mut self) {
+        if !H::ADDITION {
+            H::start_scheme_demonstration(self);
+            return;
+        }
         self.add.proof_cnt += 1;
         if !self.proof_pragma {
             let p = self.scan.cur_pos;
@@ -557,11 +589,19 @@ impl Parser {
 
     /// extBlockObj.FinishSchemeDemonstration
     pub fn blk_finish_scheme_demonstration(&mut self) {
+        if !H::ADDITION {
+            H::finish_scheme_demonstration(self);
+            return;
+        }
         self.add.proof_cnt -= 1;
     }
 
     /// extBlockObj.CreateItem: extItemObj.Init, pushing the item.
     pub fn create_item(&mut self, kind: ItemKind) {
+        if !H::ADDITION {
+            H::create_item(self, kind);
+            return;
+        }
         use ItemKind::*;
         let cur_pos = self.scan.cur_pos;
         let mut it = ExtItem {
@@ -734,6 +774,9 @@ impl Parser {
 
     /// extItemObj.Pop, for the item just removed from the stack.
     pub fn itm_pop(&mut self, mut it: ExtItem) {
+        if !H::ADDITION {
+            return;
+        }
         use ItemKind::*;
         let prev_pos = self.scan.prev_pos;
         let cur_pos = self.scan.cur_pos;
@@ -1092,6 +1135,9 @@ impl Parser {
     /// ProcessPredSynonym, ProcessPredAntonym, ProcessFuncSynonym,
     /// ProcessFuncIdentify (the same code).
     pub fn itm_process_synonym(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.new_pattern_pos = a.pattern_pos;
         a.new_pattern = a.pattern.clone();
@@ -1099,17 +1145,26 @@ impl Parser {
 
     /// extItemObj.StartAttributes
     pub fn itm_start_attributes(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.attr_coll = Some(Vec::new());
     }
 
     /// extItemObj.StartSentence
     pub fn itm_start_sentence(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         self.add.top_item().prop_pos = p;
     }
 
     /// extItemObj.FinishAntecedent
     pub fn itm_finish_antecedent(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.cluster_sort = ClusterRegistrationKind::ConditionalRegistration;
         a.antecedent = a.attr_coll.clone();
@@ -1117,12 +1172,18 @@ impl Parser {
 
     /// extItemObj.FinishConsequent
     pub fn itm_finish_consequent(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.consequent = a.attr_coll.clone();
     }
 
     /// extItemObj.FinishClusterTerm
     pub fn itm_finish_cluster_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.cluster_sort = ClusterRegistrationKind::FunctorialRegistration;
         a.cluster_term = a.last_term.clone();
@@ -1130,6 +1191,9 @@ impl Parser {
 
     /// extItemObj.CompleteFuncIdentify
     pub fn itm_complete_func_identify(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.idenify_eq_loci_list = None;
         if self.scan.cur_word.kind == SY_WHEN {
             self.add.idenify_eq_loci_list = Some(Vec::new());
@@ -1138,11 +1202,17 @@ impl Parser {
 
     /// extItemObj.ProcessLeftLocus
     pub fn itm_process_left_locus(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.left_locus = Some(Locus::new(self.scan.cur_pos, self.get_identifier()));
     }
 
     /// extItemObj.ProcessRightLocus
     pub fn itm_process_right_locus(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let right = Locus::new(self.scan.cur_pos, self.get_identifier());
         let prev_pos = self.scan.prev_pos;
         let a = &mut self.add;
@@ -1155,6 +1225,9 @@ impl Parser {
 
     /// extItemObj.ProcessFuncReduction
     pub fn itm_process_func_reduction(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.new_pattern_pos = a.pattern_pos;
         a.left_term_in_reduction = a.last_term.clone();
@@ -1162,28 +1235,43 @@ impl Parser {
 
     /// extItemObj.StartFixedVariables
     pub fn itm_start_fixed_variables(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.qualified_segment_list = Some(Vec::new());
     }
 
     /// extItemObj.StartFixedSegment
     pub fn itm_start_fixed_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.qualified_segment = Vec::new();
         self.add.segment_pos = self.scan.cur_pos;
     }
 
     /// extItemObj.ProcessFixedVariable
     pub fn itm_process_fixed_variable(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let v = Variable::new(self.scan.cur_pos, self.get_identifier());
         self.add.qualified_segment.push(v);
     }
 
     /// extItemObj.ProcessBeing
     pub fn itm_process_being(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_type = None;
     }
 
     /// extItemObj.FinishFixedSegment
     pub fn itm_finish_fixed_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let vars = std::mem::take(&mut a.qualified_segment);
         let list = a
@@ -1205,6 +1293,10 @@ impl Parser {
 
     /// extItemObj.FinishFixedVariables
     pub fn itm_finish_fixed_variables(&mut self) {
+        if !H::ADDITION {
+            H::finish_fixed_variables(self);
+            return;
+        }
         self.add.such_that_occ = self.scan.cur_word.kind == SY_SUCH;
         self.add.such_pos = self.scan.cur_pos;
         self.add.premises = None;
@@ -1212,17 +1304,27 @@ impl Parser {
 
     /// extItemObj.StartAssumption, StartCollectiveAssumption
     pub fn itm_start_assumption(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.premises = Some(Vec::new());
         self.add.that_pos = self.scan.cur_pos;
     }
 
     /// extItemObj.FinishAssumption
     pub fn itm_finish_assumption(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.top_block().has_assumptions = true;
     }
 
     /// extItemObj.ProcessMeans, ProcessEquals
     pub fn itm_process_means(&mut self, way: HowToDefine) {
+        if !H::ADDITION {
+            if way == HowToDefine::DfMeans { H::process_means(self) } else { H::process_equals(self) }
+            return;
+        }
         let p = self.scan.cur_pos;
         let a = &mut self.add;
         a.def_lab_id = 0;
@@ -1234,6 +1336,9 @@ impl Parser {
 
     /// extItemObj.FinishOtherwise
     pub fn itm_finish_otherwise(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.otherwise = if a.defining_way == HowToDefine::DfEquals {
             a.last_term.clone().map(DefExpr::Term)
@@ -1244,11 +1349,18 @@ impl Parser {
 
     /// extItemObj.StartDefiniens
     pub fn itm_start_definiens(&mut self) {
+        if !H::ADDITION {
+            H::start_definiens(self);
+            return;
+        }
         self.add.it_allowed = self.add.top_item().it_allowed;
     }
 
     /// extItemObj.StartGuard
     pub fn itm_start_guard(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         if a.partial_defs.is_none() {
             a.partial_defs = Some(Vec::new());
@@ -1263,6 +1375,9 @@ impl Parser {
 
     /// extItemObj.FinishGuard
     pub fn itm_finish_guard(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.it_allowed = self.add.top_item().it_allowed;
         let a = &mut self.add;
         let kind = match a.defining_way {
@@ -1280,11 +1395,17 @@ impl Parser {
 
     /// extItemObj.FinishSpecification, FinishConstructionType
     pub fn itm_finish_specification(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.specification = self.add.last_type.clone();
     }
 
     /// extItemObj.StartExpansion
     pub fn itm_start_expansion(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         if self.add.redefinitions {
             self.err_imm(271);
         }
@@ -1294,6 +1415,9 @@ impl Parser {
 
     /// extItemObj.StartAttributePattern
     pub fn itm_start_attribute_pattern(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.param_nbr = 0;
         self.add.params = None;
         self.add.locus = Some(Locus::new(self.scan.cur_pos, self.get_identifier()));
@@ -1301,6 +1425,9 @@ impl Parser {
 
     /// extItemObj.FinishAttributePattern
     pub fn itm_finish_attribute_pattern(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let cur = &self.scan.cur_word;
         if cur.kind == ATTRIBUTE_SYMBOL && self.still_correct {
             self.add
@@ -1320,6 +1447,9 @@ impl Parser {
 
     /// extItemObj.FinishSethoodProperties
     pub fn itm_finish_sethood_properties(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let it = self.add.items.last().expect("gItemPtr = nil");
         let (pos, id) = (it.item_pos, it.last_ws_item.expect("nLastWSItem"));
         let a = &mut self.add;
@@ -1330,6 +1460,9 @@ impl Parser {
 
     /// extItemObj.StartModePattern
     pub fn itm_start_mode_pattern(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.param_nbr = 0;
         a.params = None;
@@ -1339,6 +1472,9 @@ impl Parser {
 
     /// extItemObj.FinishModePattern
     pub fn itm_finish_mode_pattern(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         if self.still_correct {
             a.formats
@@ -1353,12 +1489,18 @@ impl Parser {
 
     /// extItemObj.StartPredicatePattern
     pub fn itm_start_predicate_pattern(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.param_nbr = 0;
         self.add.params = None;
     }
 
     /// extItemObj.ProcessPredicateSymbol
     pub fn itm_process_predicate_symbol(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.pattern_pos = self.scan.cur_pos;
         a.left_loci_nbr = a.param_nbr;
@@ -1369,6 +1511,9 @@ impl Parser {
 
     /// extItemObj.FinishPredicatePattern
     pub fn itm_finish_predicate_pattern(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         if self.still_correct {
             a.formats
@@ -1384,6 +1529,9 @@ impl Parser {
 
     /// extItemObj.StartFunctorPattern
     pub fn itm_start_functor_pattern(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let cur = &self.scan.cur_word;
         let a = &mut self.add;
         a.pattern_pos = self.scan.cur_pos;
@@ -1406,6 +1554,9 @@ impl Parser {
 
     /// extItemObj.ProcessFunctorSymbol
     pub fn itm_process_functor_symbol(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let cur = &self.scan.cur_word;
         let a = &mut self.add;
         a.pattern_pos = self.scan.cur_pos;
@@ -1420,6 +1571,9 @@ impl Parser {
 
     /// extItemObj.FinishFunctorPattern
     pub fn itm_finish_functor_pattern(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let params = a.params.clone().unwrap_or_default();
         match a.sub_item_kind {
@@ -1461,11 +1615,17 @@ impl Parser {
 
     /// extItemObj.StartVisible
     pub fn itm_start_visible(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.params = Some(Vec::new());
     }
 
     /// extItemObj.ProcessVisible
     pub fn itm_process_visible(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let l = Locus::new(self.scan.cur_pos, self.get_identifier());
         let a = &mut self.add;
         a.param_nbr += 1;
@@ -1476,6 +1636,9 @@ impl Parser {
 
     /// extItemObj.FinishPrefix
     pub fn itm_finish_prefix(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let t = a.last_type();
         a.struct_prefixes
@@ -1486,6 +1649,9 @@ impl Parser {
 
     /// extItemObj.ProcessStructureSymbol
     pub fn itm_process_structure_symbol(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let cur = &self.scan.cur_word;
         let a = &mut self.add;
         a.constructor_nr = 0;
@@ -1500,6 +1666,9 @@ impl Parser {
 
     /// extItemObj.StartFields
     pub fn itm_start_fields(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.formats
             .collect_prefix_form(b'L', a.constructor_nr, a.param_nbr);
@@ -1510,6 +1679,9 @@ impl Parser {
 
     /// extItemObj.FinishFields
     pub fn itm_finish_fields(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.formats
             .collect_prefix_form(b'G', a.constructor_nr, a.fields_nbr);
@@ -1517,12 +1689,18 @@ impl Parser {
 
     /// extItemObj.StartAggrPattSegment
     pub fn itm_start_aggr_patt_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.struct_fields_segment = Some(Vec::new());
         self.add.sgm_pos = self.scan.cur_pos;
     }
 
     /// extItemObj.ProcessField
     pub fn itm_process_field(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let nr = self.scan.cur_word.nr;
         let p = self.scan.cur_pos;
         let a = &mut self.add;
@@ -1536,6 +1714,9 @@ impl Parser {
 
     /// extItemObj.FinishAggrPattSegment
     pub fn itm_finish_aggr_patt_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let seg = FieldSegment::new(
             a.sgm_pos,
@@ -1552,6 +1733,9 @@ impl Parser {
 
     /// extItemObj.ProcessSchemeName
     pub fn itm_process_scheme_name(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.scheme_id_nr = self.get_identifier();
         self.add.scheme_id_pos = self.scan.cur_pos;
         self.add.scheme_params = Some(Vec::new());
@@ -1559,29 +1743,44 @@ impl Parser {
 
     /// extItemObj.StartSchemeQualification
     pub fn itm_start_scheme_qualification(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.sub_item_kind = self.scan.cur_word.kind;
         self.add.type_list = Vec::new();
     }
 
     /// extItemObj.FinishSchemeQualification
     pub fn itm_finish_scheme_qualification(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.sub_item_pos = self.scan.cur_pos;
     }
 
     /// extItemObj.StartSchemeSegment
     pub fn itm_start_scheme_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.sub_item_pos = self.scan.cur_pos;
         self.add.sch_var_ids = Vec::new();
     }
 
     /// extItemObj.ProcessSchemeVariable
     pub fn itm_process_scheme_variable(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let v = Variable::new(self.scan.cur_pos, self.get_identifier());
         self.add.sch_var_ids.push(v);
     }
 
     /// extItemObj.FinishSchemeSegment
     pub fn itm_finish_scheme_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let seg = match a.sub_item_kind {
             SY_LEFT_PARANTHESIS => SchemeSegment::functor_segment(
@@ -1606,12 +1805,18 @@ impl Parser {
 
     /// extItemObj.FinishSchemeThesis
     pub fn itm_finish_scheme_thesis(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.scheme_conclusion = self.add.last_formula.clone();
         self.add.scheme_premises = Some(Vec::new());
     }
 
     /// extItemObj.FinishSchemePremise
     pub fn itm_finish_scheme_premise(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let it = self.add.items.last().expect("gItemPtr = nil");
         let prop = Proposition::new(it.label.clone(), self.add.last_formula(), it.prop_pos);
         self.add
@@ -1623,12 +1828,18 @@ impl Parser {
 
     /// extItemObj.StartReservationSegment
     pub fn itm_start_reservation_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.res_idents = Some(Vec::new());
         self.add.res_pos = self.scan.cur_pos;
     }
 
     /// extItemObj.ProcessReservedIdentifier
     pub fn itm_process_reserved_identifier(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let v = Variable::new(self.scan.cur_pos, self.get_identifier());
         self.add
             .res_idents
@@ -1639,6 +1850,9 @@ impl Parser {
 
     /// extItemObj.FinishReservationSegment
     pub fn itm_finish_reservation_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (cur_pos, prev_pos) = (self.scan.cur_pos, self.scan.prev_pos);
         let a = &mut self.add;
         let item = a
@@ -1658,6 +1872,9 @@ impl Parser {
 
     /// extItemObj.StartPrivateDefiniendum
     pub fn itm_start_private_definiendum(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.private_id = self.get_identifier();
         self.add.private_id_pos = self.scan.cur_pos;
         self.add.dol_allowed = true;
@@ -1666,18 +1883,27 @@ impl Parser {
 
     /// extItemObj.FinishLocusType
     pub fn itm_finish_locus_type(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let t = self.add.last_type();
         self.add.type_list.push(t);
     }
 
     /// extItemObj.CreateExpression: extExpressionObj.Init
     pub fn create_expression(&mut self, _kind: ExpKind) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.exp_created = true;
         self.add.term_nbr = 0;
     }
 
     /// extItemObj.FinishPrivateConstant
     pub fn itm_finish_private_constant(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (cur_pos, prev_pos) = (self.scan.cur_pos, self.scan.prev_pos);
         let a = &mut self.add;
         let item_pos = a.items.last().expect("gItemPtr = nil").item_pos;
@@ -1699,17 +1925,26 @@ impl Parser {
     /// extItemObj.StartPrivateConstant, ProcessReconsideredVariable,
     /// ProcessExemplifyingVariable
     pub fn itm_start_private_constant(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.private_id = self.get_identifier();
         self.add.private_id_pos = self.scan.cur_pos;
     }
 
     /// extItemObj.StartPrivateDefiniens
     pub fn itm_start_private_definiens(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.dol_allowed = true;
     }
 
     /// extItemObj.FinishPrivateFuncDefinienition
     pub fn itm_finish_private_func_definienition(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let d = PrivateFunctorDefinition::new(
             Variable::new(a.private_id_pos, a.private_id),
@@ -1728,6 +1963,9 @@ impl Parser {
 
     /// extItemObj.FinishPrivatePredDefinienition
     pub fn itm_finish_private_pred_definienition(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let d = PrivatePredicateDefinition::new(
             Variable::new(a.private_id_pos, a.private_id),
@@ -1746,6 +1984,9 @@ impl Parser {
 
     /// extItemObj.FinishReconsideredTerm
     pub fn itm_finish_reconsidered_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let c = TypeChange::new(
             TypeChangeSort::Equating,
@@ -1760,6 +2001,9 @@ impl Parser {
 
     /// extItemObj.FinishDefaultTerm
     pub fn itm_finish_default_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let c = TypeChange::new(
             TypeChangeSort::VariableIdentifier,
@@ -1774,6 +2018,9 @@ impl Parser {
 
     /// extItemObj.FinishCondition
     pub fn itm_finish_condition(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let it = self.add.items.last().expect("gItemPtr = nil");
         let prop = Proposition::new(it.label.clone(), self.add.last_formula(), it.prop_pos);
         self.add.premises.get_or_insert_with(Vec::new).push(prop);
@@ -1781,6 +2028,9 @@ impl Parser {
 
     /// extItemObj.FinishHypothesis
     pub fn itm_finish_hypothesis(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         if let Some(premises) = &mut a.premises {
             let it = a.items.last().expect("gItemPtr = nil");
@@ -1794,6 +2044,9 @@ impl Parser {
 
     /// extItemObj.FinishExemplifyingVariable
     pub fn itm_finish_exemplifying_variable(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (cur_pos, prev_pos) = (self.scan.cur_pos, self.scan.prev_pos);
         let a = &mut self.add;
         let item_pos = a.items.last().expect("gItemPtr = nil").item_pos;
@@ -1816,6 +2069,9 @@ impl Parser {
 
     /// extItemObj.StartExemplifyingTerm
     pub fn itm_start_exemplifying_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let in_diffuse = self.add.blocks.last().expect("gBlockPtr = nil").in_diffuse;
         if self.scan.cur_word.kind == IDENTIFIER
             && in_diffuse
@@ -1830,6 +2086,9 @@ impl Parser {
 
     /// extItemObj.FinishExemplifyingTerm
     pub fn itm_finish_exemplifying_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (cur_pos, prev_pos) = (self.scan.cur_pos, self.scan.prev_pos);
         let a = &mut self.add;
         let item_pos = a.items.last().expect("gItemPtr = nil").item_pos;
@@ -1853,6 +2112,9 @@ impl Parser {
 
     /// extItemObj.ProcessCorrectness
     pub fn itm_process_correctness(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         if self.scan.cur_word.kind != SY_CORRECTNESS
             && self.add.correctness_conditions != CorrectnessConditionsSet::new()
             && !self.axioms_allowed
@@ -1864,6 +2126,9 @@ impl Parser {
 
     /// extItemObj.StartConstructionType
     pub fn itm_start_construction_type(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         if self.add.redefinitions && self.scan.cur_word.kind == SY_ARROW {
             self.add
                 .correctness_conditions
@@ -1873,6 +2138,10 @@ impl Parser {
 
     /// extItemObj.ProcessLabel
     pub fn itm_process_label(&mut self) {
+        if !H::ADDITION {
+            H::process_label(self);
+            return;
+        }
         let cur = &self.scan.cur_word;
         let mut nr = 0;
         if cur.kind == IDENTIFIER && self.scan.ahead_word.kind == SY_COLON {
@@ -1887,6 +2156,9 @@ impl Parser {
 
     /// extItemObj.StartRegularStatement
     pub fn itm_start_regular_statement(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let k = if self.scan.cur_word.kind == SY_NOW {
             RegularStatementKind::StDiffuseStatement
         } else {
@@ -1897,6 +2169,10 @@ impl Parser {
 
     /// extItemObj.ProcessDefiniensLabel
     pub fn itm_process_definiens_label(&mut self) {
+        if !H::ADDITION {
+            H::process_definiens_label(self);
+            return;
+        }
         let cur = &self.scan.cur_word;
         let a = &mut self.add;
         a.def_lab_id = 0;
@@ -1921,6 +2197,9 @@ impl Parser {
 
     /// extItemObj.ProcessSchemeReference
     pub fn itm_process_scheme_reference(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         if self.scan.cur_word.kind == IDENTIFIER {
             let (nr, p) = (self.scan.cur_word.nr, self.scan.cur_pos);
             let (_, id, pos) = self.scheme_justification();
@@ -1931,6 +2210,10 @@ impl Parser {
 
     /// extItemObj.StartLibraryReferences, StartSchemeLibraryReference
     pub fn itm_start_library_references(&mut self) {
+        if !H::ADDITION {
+            H::start_library_references(self);
+            return;
+        }
         self.add.the_file_nr = self.scan.cur_word.nr;
     }
 
@@ -1945,18 +2228,30 @@ impl Parser {
 
     /// extItemObj.ProcessPrivateReference
     pub fn itm_process_private_reference(&mut self) {
+        if !H::ADDITION {
+            H::process_private_reference(self);
+            return;
+        }
         let r = Reference::local_reference(self.get_identifier(), self.scan.cur_pos);
         self.references().push(r);
     }
 
     /// extItemObj.ProcessDef
     pub fn itm_process_def(&mut self) {
+        if !H::ADDITION {
+            H::process_def(self);
+            return;
+        }
         self.add.definitional =
             self.scan.cur_word.kind == REFERENCE_SORT && self.scan.cur_word.nr == SY_DEF_REF;
     }
 
     /// extItemObj.ProcessTheoremNumber
     pub fn itm_process_theorem_number(&mut self) {
+        if !H::ADDITION {
+            H::process_theorem_number(self);
+            return;
+        }
         if self.scan.cur_word.kind != NUMERAL {
             return;
         }
@@ -1979,6 +2274,9 @@ impl Parser {
 
     /// extItemObj.ProcessSchemeNumber
     pub fn itm_process_scheme_number(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         if self.scan.cur_word.kind != NUMERAL {
             return;
         }
@@ -1999,6 +2297,9 @@ impl Parser {
 
     /// extItemObj.StartJustification
     pub fn itm_start_justification(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         let mut j = None;
         if self.scan.cur_word.kind == SY_PROOF {
@@ -2013,6 +2314,10 @@ impl Parser {
 
     /// extItemObj.StartSimpleJustification
     pub fn itm_start_simple_justification(&mut self) {
+        if !H::ADDITION {
+            H::start_simple_justification(self);
+            return;
+        }
         let b = self.add.blocks.last().expect("gBlockPtr = nil");
         let (linked, link_pos) = (b.linked, b.link_pos);
         let j = match self.scan.cur_word.kind {
@@ -2025,6 +2330,10 @@ impl Parser {
 
     /// extItemObj.FinishSimpleJustification
     pub fn itm_finish_simple_justification(&mut self) {
+        if !H::ADDITION {
+            H::finish_simple_justification(self);
+            return;
+        }
         let still_correct = self.still_correct;
         let cur_kind = self.scan.cur_word.kind;
         let b = self.add.blocks.last().expect("gBlockPtr = nil");
@@ -2061,6 +2370,9 @@ impl Parser {
 
     /// extItemObj.FinishCompactStatement
     pub fn itm_finish_compact_statement(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         if self.scan.cur_word.kind == SY_DOT_EQUALS {
             let a = &mut self.add;
             a.iterative_last_formula = a.last_formula.clone();
@@ -2074,11 +2386,17 @@ impl Parser {
 
     /// extItemObj.StartIterativeStep
     pub fn itm_start_iterative_step(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.iter_pos = self.scan.cur_pos;
     }
 
     /// extItemObj.FinishIterativeStep
     pub fn itm_finish_iterative_step(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let step = IterativeStep::new(
             a.iter_pos,
@@ -2093,6 +2411,9 @@ impl Parser {
 
     /// extItemObj.FinishDefiniens
     pub fn itm_finish_definiens(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let (kind, last) = match a.defining_way {
             HowToDefine::DfMeans => (
@@ -2134,6 +2455,9 @@ impl Parser {
 
     /// extExpressionObj.CreateSubexpression: extSubexpObj.Init, pushing it.
     pub fn create_subexpression(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let t = self.add.term_nbr;
         let mut arg_list = vec![(0, 0); MAX_ARG_LIST_NBR + 1];
         arg_list[0].0 = t + 1;
@@ -2173,12 +2497,18 @@ impl Parser {
 
     /// extSubexpObj.StartAttributes
     pub fn sub_start_attributes(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.top_sub().attr_collection = Vec::new();
         self.add.last_type = None;
     }
 
     /// extSubexpObj.ProcessNon
     pub fn sub_process_non(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let non = self.scan.cur_word.kind == SY_NON;
         let p = self.scan.cur_pos;
         let s = self.add.top_sub();
@@ -2188,6 +2518,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessAttribute
     pub fn sub_process_attribute(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (cur, p) = (&self.scan.cur_word, self.scan.cur_pos);
         let a = &mut self.add;
         let term_base = a.top_sub().term_base;
@@ -2216,12 +2549,18 @@ impl Parser {
 
     /// extSubexpObj.StartAttributeArguments
     pub fn sub_start_attribute_arguments(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let t = self.add.term_nbr;
         self.add.top_sub().term_base = t;
     }
 
     /// extSubexpObj.CompleteAttributeArguments, FinishAttributeArguments
     pub fn sub_complete_attribute_arguments(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (p, t) = (self.scan.cur_pos, self.add.term_nbr);
         let s = self.add.top_sub();
         s.subexp_pos = p;
@@ -2230,12 +2569,18 @@ impl Parser {
 
     /// extSubexpObj.CompleteAdjectiveCluster
     pub fn sub_complete_adjective_cluster(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let list = std::mem::take(&mut self.add.top_sub().attr_collection);
         self.add.attr_coll = Some(list);
     }
 
     /// extSubexpObj.CompleteClusterTerm
     pub fn sub_complete_cluster_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let base = self.add.top_sub().term_base;
         if self.add.term_nbr - base > 1 {
             self.err_imm(379);
@@ -2245,17 +2590,26 @@ impl Parser {
 
     /// extSubexpObj.ProcessSimpleTerm
     pub fn sub_process_simple_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_term = Some(Term::simple_term(self.scan.cur_pos, self.get_identifier()));
     }
 
     /// extSubexpObj.ProcessQua
     pub fn sub_process_qua(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         self.add.top_sub().qua_pos = p;
     }
 
     /// extSubexpObj.FinishQualifiedTerm
     pub fn sub_finish_qualified_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let q = a.subexps.last().expect("gSubexpPtr = nil").qua_pos;
         let t = Term::qualified_term(q, a.term_at(a.term_nbr), a.last_type());
@@ -2264,6 +2618,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessExactly
     pub fn sub_process_exactly(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         let a = &mut self.add;
         a.top_sub().qua_pos = p;
@@ -2273,6 +2630,9 @@ impl Parser {
 
     /// extSubexpObj.FinishArgument
     pub fn sub_finish_argument(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         a.check_term_limit();
         a.term_nbr += 1;
@@ -2282,6 +2642,9 @@ impl Parser {
 
     /// extSubexpObj.FinishTerm
     pub fn sub_finish_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let k = usize::try_from(a.term_nbr).expect("Term index below 0");
         a.last_term = a.term[k].clone();
@@ -2290,11 +2653,17 @@ impl Parser {
 
     /// extSubexpObj.StartType
     pub fn sub_start_type(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_type = None;
     }
 
     /// extSubexpObj.ProcessModeSymbol
     pub fn sub_process_mode_symbol(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (cur, p) = (&self.scan.cur_word, self.scan.cur_pos);
         let s = self.add.subexps.last_mut().expect("gSubexpPtr = nil");
         s.mode_kind = cur.kind;
@@ -2307,6 +2676,9 @@ impl Parser {
 
     /// extSubexpObj.FinishType
     pub fn sub_finish_type(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let s = a.subexps.last().expect("gSubexpPtr = nil");
         let (kind, nr, pos, base) = (s.mode_kind, s.mode_nr, s.subexp_pos, s.term_base);
@@ -2331,11 +2703,17 @@ impl Parser {
 
     /// extSubexpObj.InsertIncorrType
     pub fn sub_insert_incorr_type(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_type = Some(Type::incorrect_type(self.scan.cur_pos));
     }
 
     /// extSubexpObj.CompleteType
     pub fn sub_complete_type(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let ty = a.last_type.take().expect("mizassert 5433");
         let s = a.subexps.last_mut().expect("gSubexpPtr = nil");
@@ -2348,6 +2726,9 @@ impl Parser {
 
     /// extSubexpObj.StartLongTerm
     pub fn sub_start_long_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let t = self.add.term_nbr;
         let s = self.add.top_sub();
         s.arg_list_nbr = 0;
@@ -2356,6 +2737,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessFunctorSymbol
     pub fn sub_process_functor_symbol(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (nr, p, t) = (self.scan.cur_word.nr, self.scan.cur_pos, self.add.term_nbr);
         let s = self.add.top_sub();
         s.arg_list_nbr += 1;
@@ -2372,6 +2756,9 @@ impl Parser {
 
     /// extSubexpObj.FinishArgList
     pub fn sub_finish_arg_list(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let t = self.add.term_nbr;
         let s = self.add.top_sub();
         let n = s.arg_list_nbr;
@@ -2382,6 +2769,9 @@ impl Parser {
     /// infix functors (by their formats) and the building of the term by
     /// the priorities.
     pub fn sub_finish_long_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let s = self.add.subexps.last().expect("gSubexpPtr = nil");
         let n = s.arg_list_nbr;
         let arg_list = s.arg_list.clone();
@@ -2551,29 +2941,44 @@ impl Parser {
 
     /// extSubexpObj.StartFraenkelTerm
     pub fn sub_start_fraenkel_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let t = self.add.last_term.clone();
         self.add.top_sub().sample = t;
     }
 
     /// extSubexpObj.StartPostqualification
     pub fn sub_start_postqualification(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.top_sub().post_qual_list = Vec::new();
     }
 
     /// extSubexpObj.StartPostqualifyingSegment, StartQualifiedSegment
     /// (without the position)
     pub fn sub_start_postqualifying_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.top_sub().segment_ident_coll = Vec::new();
     }
 
     /// extSubexpObj.ProcessPostqualifiedVariable, ProcessVariable
     pub fn sub_process_variable(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let v = Variable::new(self.scan.cur_pos, self.get_identifier());
         self.add.top_sub().segment_ident_coll.push(v);
     }
 
     /// extSubexpObj.StartPostqualificationSpecyfication
     pub fn sub_start_postqualification_specyfication(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         self.add.top_sub().segment_pos = p;
         self.add.last_type = None;
@@ -2581,6 +2986,9 @@ impl Parser {
 
     /// extSubexpObj.FinishPostqualifyingSegment
     pub fn sub_finish_postqualifying_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let ty = a.last_type.clone();
         let s = a.subexps.last_mut().expect("gSubexpPtr = nil");
@@ -2602,6 +3010,9 @@ impl Parser {
 
     /// extSubexpObj.FinishFraenkelTerm
     pub fn sub_finish_fraenkel_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         let a = &mut self.add;
         let f = a.last_formula();
@@ -2617,12 +3028,18 @@ impl Parser {
 
     /// extSubexpObj.StartSimpleFraenkelTerm
     pub fn sub_start_simple_fraenkel_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         self.add.top_sub().all_pos = p;
     }
 
     /// extSubexpObj.FinishSimpleFraenkelTerm
     pub fn sub_finish_simple_fraenkel_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let s = a.subexps.last_mut().expect("gSubexpPtr = nil");
         let sample = s.sample.clone().unwrap_or_else(|| nil("nSample"));
@@ -2635,6 +3052,9 @@ impl Parser {
 
     /// extSubexpObj.StartPrivateTerm
     pub fn sub_start_private_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (p, nr) = (self.scan.cur_pos, self.scan.cur_word.nr);
         let s = self.add.top_sub();
         s.subexp_pos = p;
@@ -2643,6 +3063,9 @@ impl Parser {
 
     /// extSubexpObj.FinishPrivateTerm
     pub fn sub_finish_private_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let s = a.subexps.last().expect("gSubexpPtr = nil");
         let (p, sp, base) = (s.subexp_pos, s.spelling, s.term_base);
@@ -2651,12 +3074,18 @@ impl Parser {
 
     /// extSubexpObj.StartBracketedTerm, StartAggregateTerm
     pub fn sub_start_bracketed_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let nr = self.scan.cur_word.nr;
         self.add.top_sub().symbol_nr = nr;
     }
 
     /// extSubexpObj.FinishBracketedTerm
     pub fn sub_finish_bracketed_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         if self.still_correct {
             let (r, p) = (self.scan.cur_word.nr, self.scan.cur_pos);
             let a = &mut self.add;
@@ -2676,6 +3105,9 @@ impl Parser {
 
     /// extSubexpObj.FinishAggregateTerm
     pub fn sub_finish_aggregate_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         let a = &mut self.add;
         let s = a.subexps.last().expect("gSubexpPtr = nil");
@@ -2688,6 +3120,9 @@ impl Parser {
 
     /// extSubexpObj.StartSelectorTerm, StartForgetfulTerm
     pub fn sub_start_selector_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (nr, p, ahead) = (
             self.scan.cur_word.nr,
             self.scan.cur_pos,
@@ -2701,6 +3136,9 @@ impl Parser {
 
     /// extSubexpObj.FinishSelectorTerm
     pub fn sub_finish_selector_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let s = a.subexps.last().expect("gSubexpPtr = nil");
         let (nr, p, next) = (s.symbol_nr, s.subexp_pos, s.next_word);
@@ -2719,6 +3157,9 @@ impl Parser {
 
     /// extSubexpObj.FinishForgetfulTerm
     pub fn sub_finish_forgetful_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let s = a.subexps.last().expect("gSubexpPtr = nil");
         let (nr, p) = (s.symbol_nr, s.subexp_pos);
@@ -2730,12 +3171,18 @@ impl Parser {
 
     /// extSubexpObj.StartChoiceTerm
     pub fn sub_start_choice_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         self.add.top_sub().subexp_pos = p;
     }
 
     /// extSubexpObj.FinishChoiceTerm
     pub fn sub_finish_choice_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let p = a.subexps.last().expect("gSubexpPtr = nil").subexp_pos;
         a.last_term = Some(Term::choice_term(p, a.last_type()));
@@ -2743,11 +3190,17 @@ impl Parser {
 
     /// extSubexpObj.ProcessNumeralTerm
     pub fn sub_process_numeral_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_term = Some(Term::numeral_term(self.scan.cur_pos, self.scan.cur_word.nr));
     }
 
     /// extSubexpObj.ProcessItTerm
     pub fn sub_process_it_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         if self.add.it_allowed {
             self.add.last_term = Some(Term::it_term(p));
@@ -2759,6 +3212,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessLocusTerm
     pub fn sub_process_locus_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         if self.add.dol_allowed {
             self.add.last_term = Some(Term::placeholder_term(p, self.scan.cur_word.nr));
@@ -2770,11 +3226,17 @@ impl Parser {
 
     /// extSubexpObj.InsertIncorrTerm
     pub fn sub_insert_incorr_term(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_term = Some(Term::incorrect_term(self.scan.cur_pos));
     }
 
     /// extSubexpObj.InsertIncorrBasic
     pub fn sub_insert_incorr_basic(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_formula = Some(Formula::incorrect_formula(self.scan.cur_pos));
         let base = self.add.top_sub().term_base;
         self.add.term_nbr = base;
@@ -2782,11 +3244,17 @@ impl Parser {
 
     /// extSubexpObj.InsertIncorrFormula
     pub fn sub_insert_incorr_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_formula = Some(Formula::incorrect_formula(self.scan.cur_pos));
     }
 
     /// extSubexpObj.ProcessThesis
     pub fn sub_process_thesis(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         if self.add.proof_cnt > 0 {
             self.add.last_formula = Some(Formula::thesis_formula(p));
@@ -2798,6 +3266,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessAtomicFormula
     pub fn sub_process_atomic_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         {
             let s = self.add.top_sub();
@@ -2824,6 +3295,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessPredicateSymbol
     pub fn sub_process_predicate_symbol(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (cur, p, t) = (&self.scan.cur_word, self.scan.cur_pos, self.add.term_nbr);
         let s = self.add.subexps.last_mut().expect("gSubexpPtr = nil");
         s.subexp_pos = p;
@@ -2837,6 +3311,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessRightSideOfPredicateSymbol
     pub fn sub_process_right_side_of_predicate_symbol(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (cur, p, t) = (&self.scan.cur_word, self.scan.cur_pos, self.add.term_nbr);
         let s = self.add.subexps.last_mut().expect("gSubexpPtr = nil");
         s.right_side_of_pred_pos = p;
@@ -2850,6 +3327,9 @@ impl Parser {
 
     /// extSubexpObj.FinishPredicativeFormula
     pub fn sub_finish_predicative_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let s = a.subexps.last().expect("gSubexpPtr = nil");
         let (nr, rb, tb, p) = (s.symbol_nr, s.right_arg_base, s.term_base, s.subexp_pos);
@@ -2863,6 +3343,9 @@ impl Parser {
 
     /// extSubexpObj.FinishRightSideOfPredicativeFormula
     pub fn sub_finish_right_side_of_predicative_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let mut frm = a
             .last_formula
@@ -2889,12 +3372,18 @@ impl Parser {
 
     /// extSubexpObj.StartMultiPredicativeFormula
     pub fn sub_start_multi_predicative_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let f = self.add.last_formula();
         self.add.top_sub().multi_predicate_list = vec![f];
     }
 
     /// extSubexpObj.FinishMultiPredicativeFormula
     pub fn sub_finish_multi_predicative_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let s = self.add.top_sub();
         let f = Formula::multi_predicative_formula(
             s.subexp_pos,
@@ -2905,6 +3394,9 @@ impl Parser {
 
     /// extSubexpObj.FinishQualifyingFormula
     pub fn sub_finish_qualifying_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let mut ty = a.last_type.clone().expect("mizassert 5430");
         let s = a.subexps.last().expect("gSubexpPtr = nil");
@@ -2924,6 +3416,9 @@ impl Parser {
 
     /// extSubexpObj.FinishAttributiveFormula
     pub fn sub_finish_attributive_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let subj = a.term_at(a.term_nbr);
         let s = a.subexps.last_mut().expect("gSubexpPtr = nil");
@@ -2941,6 +3436,9 @@ impl Parser {
 
     /// extSubexpObj.StartPrivateFormula
     pub fn sub_start_private_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (p, nr, t) = (self.scan.cur_pos, self.scan.cur_word.nr, self.add.term_nbr);
         let s = self.add.top_sub();
         s.term_base = t;
@@ -2950,6 +3448,9 @@ impl Parser {
 
     /// extSubexpObj.FinishPrivateFormula
     pub fn sub_finish_private_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let s = a.subexps.last().expect("gSubexpPtr = nil");
         let (p, sp, base) = (s.subexp_pos, s.spelling, s.term_base);
@@ -2962,11 +3463,17 @@ impl Parser {
 
     /// extSubexpObj.ProcessContradiction
     pub fn sub_process_contradiction(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_formula = Some(Formula::contradiction_formula(self.scan.cur_pos));
     }
 
     /// extSubexpObj.ProcessNegative
     pub fn sub_process_negative(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let f = self
             .add
             .last_formula
@@ -2977,6 +3484,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessNegation
     pub fn sub_process_negation(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         let s = self.add.top_sub();
         s.post_negated = !s.post_negated;
@@ -2985,6 +3495,9 @@ impl Parser {
 
     /// extSubexpObj.ProcessBinaryConnective
     pub fn sub_process_binary_connective(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let (k, p) = (self.scan.cur_word.kind, self.scan.cur_pos);
         let f = self.add.last_formula.clone();
         let s = self.add.top_sub();
@@ -2995,24 +3508,36 @@ impl Parser {
 
     /// extSubexpObj.ProcessFlexDisjunction, ProcessFlexConjunction
     pub fn sub_process_flex_disjunction(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let f = self.add.last_formula.clone();
         self.add.top_sub().first_sentential_operand = f;
     }
 
     /// extSubexpObj.StartRestriction
     pub fn sub_start_restriction(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         self.add.top_sub().restr_pos = p;
     }
 
     /// extSubexpObj.FinishRestriction
     pub fn sub_finish_restriction(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let f = self.add.last_formula.clone();
         self.add.top_sub().restriction = f;
     }
 
     /// extSubexpObj.FinishBinaryFormula
     pub fn sub_finish_binary_formula(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let right = a.last_formula.take().unwrap_or_else(|| nil("gLastFormula"));
         let s = a.subexps.last().expect("gSubexpPtr = nil");
@@ -3032,6 +3557,9 @@ impl Parser {
 
     /// extSubexpObj.FinishFlexDisjunction
     pub fn sub_finish_flex_disjunction(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let right = a.last_formula.take().unwrap_or_else(|| nil("gLastFormula"));
         let s = a.subexps.last().expect("gSubexpPtr = nil");
@@ -3048,6 +3576,9 @@ impl Parser {
 
     /// extSubexpObj.FinishFlexConjunction
     pub fn sub_finish_flex_conjunction(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let right = a.last_formula.take().unwrap_or_else(|| nil("gLastFormula"));
         let s = a.subexps.last().expect("gSubexpPtr = nil");
@@ -3064,6 +3595,9 @@ impl Parser {
 
     /// extSubexpObj.StartExistential, StartUniversal
     pub fn sub_start_quantified(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         let s = self.add.top_sub();
         s.qualified_segments = Vec::new();
@@ -3072,6 +3606,9 @@ impl Parser {
 
     /// extSubexpObj.StartQualifiedSegment
     pub fn sub_start_qualified_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let p = self.scan.cur_pos;
         let s = self.add.top_sub();
         s.segment_ident_coll = Vec::new();
@@ -3080,11 +3617,17 @@ impl Parser {
 
     /// extSubexpObj.StartQualifyingType
     pub fn sub_start_qualifying_type(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         self.add.last_type = None;
     }
 
     /// extSubexpObj.FinishQualifiedSegment
     pub fn sub_finish_qualified_segment(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let ty = a.last_type.clone();
         let s = a.subexps.last_mut().expect("gSubexpPtr = nil");
@@ -3108,6 +3651,9 @@ impl Parser {
 
     /// extSubexpObj.FinishExistential
     pub fn sub_finish_existential(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let mut f = a.last_formula.take();
         let s = a.subexps.last_mut().expect("gSubexpPtr = nil");
@@ -3125,6 +3671,9 @@ impl Parser {
 
     /// extSubexpObj.FinishUniversal
     pub fn sub_finish_universal(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
         let a = &mut self.add;
         let mut f = a.last_formula.take();
         let s = a.subexps.last_mut().expect("gSubexpPtr = nil");

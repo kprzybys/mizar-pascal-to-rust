@@ -1,0 +1,12 @@
+== setup: : > xboole_0.miz rc 0
+== step 1: ["inacc", "-q", "xboole_0"]
+-- stdout (143 bytes)
+Inaccessible Items Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Parsing
+
+**** 1 error detected
+
+-- stderr (0 bytes)
+-- rc 1

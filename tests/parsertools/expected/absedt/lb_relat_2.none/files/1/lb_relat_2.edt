@@ -1,0 +1,87 @@
+g34 33 
+l
+g34 33 
+i:: LB_RELAT_2:def 1
+d35 3 35 8 
+g37 35 
+l
+g37 35 
+i:: LB_RELAT_2:def 2
+d38 3 38 8 
+g40 33 
+l
+g40 33 
+i:: LB_RELAT_2:def 3
+d41 3 41 8 
+g43 37 
+l
+g43 37 
+i:: LB_RELAT_2:def 4
+d44 3 44 8 
+g46 34 
+l
+g46 34 
+i:: LB_RELAT_2:def 5
+g49 33 
+l
+g49 33 
+i:: LB_RELAT_2:def 6
+d50 3 50 8 
+g52 42 
+l
+g52 42 
+i:: LB_RELAT_2:def 7
+d53 3 53 8 
+g55 34 
+l
+g55 34 
+i:: LB_RELAT_2:def 8
+d56 3 56 8 
+g62 28 
+l
+g62 28 
+i:: LB_RELAT_2:def 9
+d63 3 63 8 
+g65 30 
+l
+g65 30 
+i:: LB_RELAT_2:def 10
+d66 3 66 9 
+g68 28 
+l
+g68 28 
+i:: LB_RELAT_2:def 11
+d69 3 69 9 
+g71 32 
+l
+g71 32 
+i:: LB_RELAT_2:def 12
+d72 3 72 9 
+g74 29 
+l
+g74 29 
+i:: LB_RELAT_2:def 13
+d75 3 75 9 
+g77 28 
+l
+g77 28 
+i:: LB_RELAT_2:def 14
+g80 37 
+l
+g80 37 
+i:: LB_RELAT_2:def 15
+g83 29 
+l
+g83 29 
+i:: LB_RELAT_2:def 16
+d84 3 84 9 
+d90 64 133 6 
+g136 8 
+i :: LB_RELAT_2:1
+d137 37 156 3 
+g158 8 
+i :: LB_RELAT_2:2
+d159 43 183 3 
+g185 8 
+i :: LB_RELAT_2:3
+d186 58 221 3 

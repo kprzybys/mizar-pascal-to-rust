@@ -417,3 +417,19 @@ Reproduced:
 - `trivdemo` — a proof's thesis is checked with only its negation when the block collected MaxPremNbr or more external references (the references are dropped, not the check), so such a proof is reported only if its thesis is obvious alone; the references of nested blocks are not passed to the enclosing block, and the enclosing block's nVarNbr is used.
 - `trivdemo` — trivdemo.dpr uses the in-memory Pascal front end instead of ReviewArticle: progress lines of the parser (three per item, one per block end), MSM (at each item start) and analyzer, and missing files are unhandled EInOutError "File not found" (exception dump, "Segmentation fault", rc 217, `1217` in the .err): no .prf at `1 0` (golden `edge.no_prf`), and with an environment name other than the article's, Write_WSMizArticle reads `<article>.dct` and crashes at the end of the parse (golden `edge.env_other`).
 - `trivdemo` — the in-memory passes share the global CurPos: the analyzer starts at the transfer's last position, so a canceled theorem (`::$CT`) before any other item gets the position of the article's last item end in the .xml (golden `borsuk_5.q`, `xprimes2.q`); with -s the MSM pass stops at its first error and writes no .msx (`ae_xboole_1.s`).
+
+## Parser-based tools: absedt, chklab, inacc, refrem, renthlab, dellink, unhereby
+
+Interface and golden: tests/parsertools/INTERFACE.md, work/pt_golden (step R3.0 of work/rest_plan.md). Recorded, not fixed:
+- `renthlab` — uses labelact, but InitAuxiliaryLabels/SaveAuxiliaryLabels/GenAuxiliaryLabel are never called: `auxlabs.doc` is ignored (output identical with, without, with garbage in, or a directory named `auxlabs.doc`).
+- `refrem` — an empty or missing `<art>.$er` halts silently with RC 0 after OpenErrors (only an empty `.err`); a non-numeric `.$er` crashes (Segmentation fault, RC 217); an error positioned after the last justification is ignored, RC 0, with no `unused errors` message; the message for a 603 without link is spelled `Wrong error numer`.
+- `chklab`, `inacc`, `renthlab`, `dellink`, `unhereby`, `refrem` — `.prf` is not checked by FileExam: a missing `.prf` is an unhandled I/O error, RC 217, `1217` in the `.err` (absedt checks it: `Can't open`, RC 1).
+- `dellink` — the only one with RC 2 and `Empty Parameter List` for no arguments; the others give `Can't open ' .miz '`, RC 1.
+
+- `dellink` — `arrLab: array[1..10000]` has no range check: the 10001st statement/label overwrites the memory after the array and the AnsiString assignment crashes (Access violation, RC 217, `1217` at the label's position in the `.err`); the `.edt` keeps only its full 256-byte buffers (golden `xprimes2.none`, crash at line 7083). Rust: an access violation at label index 10001 (rust/mizar-tools/src/bin/dellink.rs, `check_lab`).
+- `absedt` — the `.edt` is a Text with a 32768-byte buffer: a halt (stop on error) or crash leaves it truncated to whole buffers.
+- `chklab`, `inacc` — the reported irrelevant labels / inaccessible items are subtracted from ErrorNbr at the end (chklab: 1 per label; inacc: 2 per item + 1 per linkage), so the final `**** N errors ****` line counts only the other errors, while the `.err` keeps all of them.
+- `chklab` — RefNbr is a Word: 65536 references to one label wrap to 0 and the label is reported as irrelevant; MaxLabNbr 3000 labels in scope is `OverflowError 913`.
+- `inacc` — SaveEdtFile's lPos is uninitialised: an end entry (code 1) before any start writes a deletion from position 0 0.
+- `refrem` — the same check has two message spellings: `Wrong error number,` (with a comma, at a reference of a `by`) and `Wrong error number` (private reference); `FinishDrawing` is called twice at the end (around the errors message).
+- `unhereby` — scanner only: the `.edt` deletion starts at `CurPos.Col-5` (the column of `hereby`'s first letter for the usual spelling); no Mizar screen banner, `Parsing` without progress counter.
