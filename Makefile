@@ -57,11 +57,15 @@ RUST_PARSERTOOLS = absedt chklab inacc refrem renthlab dellink unhereby
 RUST_ENVTOOLS = envget irrvoc irrths tokenizer
 # The user tools (usrtools/*.dpr) built from Rust (rust/mizar-tools/src/bin)
 RUST_USRTOOLS = constr
+# The clrenv tools (addtools/*.dpr, libtools/createvd.dpr) built from Rust
+# (rust/mizar-tools/src/bin): mglue commextr msplit are addtools, createvd
+# is libtools
+RUST_R6TOOLS = mglue commextr createvd msplit
 
-ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS)),$(basename $(ADDDPR)))
+ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS) $(RUST_R6TOOLS)),$(basename $(ADDDPR)))
 
 KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
-LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS)),$(basename $(LIBDPR)))
+LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_R6TOOLS)),$(basename $(LIBDPR)))
 USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_USRTOOLS)),$(basename $(USRDPR)))
 
 .PHONY: all rust rust_bin
@@ -71,7 +75,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_USRTOOLS) $(RUST_WSM)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS) $(RUST_WSM)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean
