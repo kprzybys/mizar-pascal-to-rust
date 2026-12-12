@@ -9,10 +9,13 @@ Environment: MIZFILES (passed to the tools), REPO (repository root),
   PT_INPUTS (default REPO/work/pt_inputs: tests/parsertools/prepare_inputs.sh),
   PARSE_INPUTS (default REPO/work/parse_inputs: tests/parser/run_mml.sh prepare
   and mutate; MML articles and mut_* mutants, tests/wsm),
+  ENV_INPUTS (default REPO/work/env_inputs: tests/envtools/prepare_inputs.sh;
+  src "env" is its art/, "voc" its voc/),
   TIMEOUT (seconds per run, default 1800; the run is then killed with SIGKILL
   and its RC recorded as "timeout").
 
-A case is {"set", "tool", "name", "art", "src": "rev"|"chk"|"pt", "steps": [...],
+A case is {"set", "tool", "name", "art", "src": "rev"|"chk"|"pt"|"parse"|"env"|"voc", "steps": [...],
+"extra": optional, more files of the src directory to copy,
 "arthash": optional, true: files.txt ends with the sha256 of <art>.miz after
 the last step (parser tools, tests/parsertools); "keep": optional, the
 extensions of the created/changed files copied to files/ (default .err .edt
@@ -129,7 +132,9 @@ def main():
     srcs = {"rev": os.environ.get("REV_INPUTS", os.path.join(repo, "work/rev_inputs")),
             "chk": os.environ.get("CHK_INPUTS", os.path.join(repo, "work/chk_inputs")),
             "pt": os.environ.get("PT_INPUTS", os.path.join(repo, "work/pt_inputs")),
-            "parse": os.environ.get("PARSE_INPUTS", os.path.join(repo, "work/parse_inputs"))}
+            "parse": os.environ.get("PARSE_INPUTS", os.path.join(repo, "work/parse_inputs")),
+            "env": os.environ.get("ENV_INPUTS", os.path.join(repo, "work/env_inputs")) + "/art",
+            "voc": os.environ.get("ENV_INPUTS", os.path.join(repo, "work/env_inputs")) + "/voc"}
     mizfiles = os.environ.get("MIZFILES", "")
     timeout = float(os.environ.get("TIMEOUT", "1800"))
     tag = "c%d" % only[0] if only else "%d" % shard[0]
@@ -163,6 +168,8 @@ def main():
         for f in sorted(os.listdir(src)):
             if f.startswith(art + ".") and "." not in f[len(art) + 1:]:
                 shutil.copyfile(os.path.join(src, f), os.path.join(d, f))
+        for f in c.get("extra", []):
+            shutil.copyfile(os.path.join(src, f), os.path.join(d, f))
         caserep = [(d.encode(), b"$CASE"), (os.path.realpath(d).encode(), b"$CASE")]
 
         def norm(b):
