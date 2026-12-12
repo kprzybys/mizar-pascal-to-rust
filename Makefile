@@ -55,12 +55,14 @@ RUST_PARSERTOOLS = absedt chklab inacc refrem renthlab dellink unhereby
 # The environment/vocabulary tools (libtools/*.dpr, usrtools/*.dpr) built
 # from Rust (rust/mizar-tools/src/bin)
 RUST_ENVTOOLS = envget irrvoc irrths tokenizer
+# The user tools (usrtools/*.dpr) built from Rust (rust/mizar-tools/src/bin)
+RUST_USRTOOLS = constr
 
 ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS)),$(basename $(ADDDPR)))
 
 KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
 LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS)),$(basename $(LIBDPR)))
-USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS)),$(basename $(USRDPR)))
+USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_USRTOOLS)),$(basename $(USRDPR)))
 
 .PHONY: all rust rust_bin
 all: dirs rust rust_bin fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
@@ -69,7 +71,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_WSM)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_USRTOOLS) $(RUST_WSM)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean

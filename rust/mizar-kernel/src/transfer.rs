@@ -46,45 +46,45 @@ fn at_put(t: &mut [i32], i: i32, v: i32) {
 
 /// ConstrCounterObj: fNbr, per constructor kind the marked numbers
 #[derive(Default)]
-struct Counter {
+pub struct Counter {
     nbr: [BTreeSet<i32>; 7],
 }
 
 impl Counter {
-    fn up(&mut self, k: K, nr: i32) {
+    pub fn up(&mut self, k: K, nr: i32) {
         self.nbr[k.index()].insert(nr);
     }
 
-    fn marked(&self, k: K, nr: i32) -> bool {
+    pub fn marked(&self, k: K, nr: i32) -> bool {
         self.nbr[k.index()].contains(&nr)
     }
 
-    fn reset(&mut self) {
+    pub fn reset(&mut self) {
         for s in &mut self.nbr {
             s.clear();
         }
     }
 
-    fn trm_list(&mut self, l: &[Trm]) {
+    pub fn trm_list(&mut self, l: &[Trm]) {
         for t in l {
             self.trm(t);
         }
     }
 
-    fn typ_list(&mut self, l: &[Typ]) {
+    pub fn typ_list(&mut self, l: &[Typ]) {
         for t in l {
             self.typ(t);
         }
     }
 
-    fn attributes(&mut self, c: &AttrCollection) {
+    pub fn attributes(&mut self, c: &AttrCollection) {
         for a in &c.items {
             self.up(K::Attribute, a.nr);
             self.trm_list(&a.args);
         }
     }
 
-    fn typ(&mut self, t: &Typ) {
+    pub fn typ(&mut self, t: &Typ) {
         self.attributes(&t.lower);
         match t.sort {
             IK_TYP_MODE => {
@@ -99,13 +99,13 @@ impl Counter {
         }
     }
 
-    fn frm_list(&mut self, l: &[Frm]) {
+    pub fn frm_list(&mut self, l: &[Frm]) {
         for f in l {
             self.frm(f);
         }
     }
 
-    fn frm(&mut self, f: &Frm) {
+    pub fn frm(&mut self, f: &Frm) {
         match (f.sort, &f.kind) {
             (IK_FRM_NEG, FrmKind::Neg { arg }) => self.frm(arg),
             (IK_FRM_CONJ, FrmKind::Conj { conjuncts }) => self.frm_list(conjuncts),
@@ -144,7 +144,7 @@ impl Counter {
         }
     }
 
-    fn trm(&mut self, t: &Trm) {
+    pub fn trm(&mut self, t: &Trm) {
         match (t.sort, &t.kind) {
             (IK_TRM_INF_CONST, _) => {
                 // InferConstDef is empty in the transferer
@@ -178,7 +178,7 @@ impl Counter {
     }
 
     /// MarkConstr
-    fn constr(&mut self, c: &Constr) {
+    pub fn constr(&mut self, c: &Constr) {
         self.typ_list(&c.primaries);
         if c.kind.is_typed() {
             self.typ(c.typ());
@@ -204,7 +204,7 @@ impl Counter {
     }
 
     /// MarkPatternObj
-    fn pattern(&mut self, p: &Pattern) {
+    pub fn pattern(&mut self, p: &Pattern) {
         self.typ_list(&p.prim_types);
         self.up(constructor_kind(p.rconstr_kind), p.rconstr_nr);
         if let Some(e) = &p.expansion {
@@ -213,7 +213,7 @@ impl Counter {
     }
 
     /// MarkClusterObj
-    fn cluster(&mut self, c: &ImpCluster) {
+    pub fn cluster(&mut self, c: &ImpCluster) {
         match c {
             ImpCluster::R(c) => {
                 self.attributes(&c.consequent.lower);
@@ -238,7 +238,7 @@ impl Counter {
     }
 
     /// MarkIdentifyObj
-    fn identify(&mut self, id: &Identify) {
+    pub fn identify(&mut self, id: &Identify) {
         self.typ_list(&id.primary_list);
         match id.constr_kind {
             IK_TRM_FUNCTOR | IK_FRM_ATTR | IK_FRM_PRED => {
@@ -254,21 +254,21 @@ impl Counter {
     }
 
     /// MarkReductionObj
-    fn reduction(&mut self, r: &Reduction) {
+    pub fn reduction(&mut self, r: &Reduction) {
         self.typ_list(&r.primary_list);
         self.trm(&r.terms[0]);
         self.trm(&r.terms[1]);
     }
 
     /// MarkPropertyObj
-    fn property(&mut self, p: &PropertyReg) {
+    pub fn property(&mut self, p: &PropertyReg) {
         self.typ_list(&p.primary_list);
         if p.property_kind == PropertyKind::Sethood as i32 {
             self.typ(&p.object);
         }
     }
 
-    fn def_part(&mut self, p: &DefPart, def_sort: u8) {
+    pub fn def_part(&mut self, p: &DefPart, def_sort: u8) {
         match (def_sort, p) {
             (b'm', DefPart::Frm(f)) => self.frm(f),
             (b'e', DefPart::Trm(t)) => self.trm(t),
@@ -278,7 +278,7 @@ impl Counter {
     }
 
     /// MarkDefiniensObj
-    fn definiens(&mut self, d: &Definiens) {
+    pub fn definiens(&mut self, d: &Definiens) {
         self.up(constructor_kind(d.constr_kind), d.constr_nr);
         self.typ_list(&d.primary_list);
         if let Some(a) = &d.assumptions {
@@ -317,7 +317,7 @@ struct AllConstrs {
 }
 
 /// GetConstrNames (only skipped by the transferer)
-fn skip_constr_names(s: &mut MizXInStream) {
+pub fn skip_constr_names(s: &mut MizXInStream) {
     xml_assert(s.el_is(EL_SIGNATURE));
     s.next_element_state();
     while !s.at_end() {
@@ -329,7 +329,7 @@ fn skip_constr_names(s: &mut MizXInStream) {
 }
 
 /// In_ConstrCounts1
-fn in_constr_counts1(s: &mut MizXInStream, counts: &mut [i32; 7]) {
+pub fn in_constr_counts1(s: &mut MizXInStream, counts: &mut [i32; 7]) {
     while !s.at_end() {
         xml_assert(s.el_is(EL_CONSTR_COUNT));
         let (mut kind, mut nr) = (0u8, 0);
@@ -640,7 +640,7 @@ impl SymbolTrans {
 // The readers (the Get* constructors of impobjs)
 
 /// The clusters of a .dcl (In_Cluster)
-enum ImpCluster {
+pub enum ImpCluster {
     R(RCluster),
     F(FCluster),
     C(CCluster),
