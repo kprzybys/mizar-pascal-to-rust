@@ -72,9 +72,9 @@ the Makefile (`RUST_PARSERTOOLS`, excluded from `LIB_EXE`/`USR_EXE`).
 
 ## Environment tools (step R4 of work/rest_plan.md)
 
-envget (libtools/envget.dpr): literal port on the accommodator's
-environment reader, built by the Makefile (`RUST_ENVTOOLS`, excluded
-from `LIB_EXE`/`USR_EXE`).
+envget (libtools/envget.dpr) and irrvoc (usrtools/irrvoc.dpr):
+literal ports, built by the Makefile (`RUST_ENVTOOLS`, excluded from
+`LIB_EXE`/`USR_EXE`).
 
 - `src/bin/envget.rs` — the start of the Pascal program (librenv's
   init first: CheckCompatibility of mml.ini before the screen),
@@ -88,5 +88,12 @@ from `LIB_EXE`/`USR_EXE`).
   does it: a failure (a directory) is `RunError(2)`, not `Can't open`.
 - `src/names.rs` gains `get_environ_name` (the second non-option
   parameter, raw) next to `get_miz_file_name`.
+- `src/bin/irrvoc.rs` — ReadVCL (the `.vcl` reader of iocorrel's
+  In_Vocs, in the Pascal loop so that an empty `.vcl` is no vocabulary),
+  the cumulative `SymbolCounters` bases, ProcessText (MScanner with
+  EnvFileName.dct, LoadPrf read as FPC's text file, the identifier
+  counting), PrintProf (`.irv`) and ChkEVL (`load_evl`, error 709, the
+  `.$ev` with the unused vocabularies removed).
 - Tests: the frozen runner.py/compare.py on /harness/golden (see
-  work/R4-PROGRESS.md) — 1931 cases, 0 diffs (7674 files).
+  work/R4-PROGRESS.md) — envget 1931 cases, 0 diffs (7674 files);
+  irrvoc 1937 cases, 0 diffs (7830 files).

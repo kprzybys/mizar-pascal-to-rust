@@ -444,7 +444,7 @@ Interface and golden: tests/wsm/INTERFACE.md, work/wsm_golden (step R5.0 of work
 - `.msm` — a `thus`/`hence` linkage `then` is dropped; labels are `L<serial>:` whatever their identifier.
 - `msmprocessor -s` stops on the first MSM error before the `.msx` is written; the displayed line is CurPos (the item's start), the `.err` has the error's own position.
 
-## Environment/vocabulary tools: envget (R4)
+## Environment/vocabulary tools: envget, irrvoc (R4)
 
 Interface and golden: work/envtools_golden, tests/envtools; details in rust/mizar-tools/PORTING_NOTES.md, "Environment tools (R4)". Reproduced:
 - `envget` — an empty non-option argument crashes: `ParamStr(i)[1]` of an empty AnsiString is an access violation (EAccessViolation, RC 217; 3 backtrace frames in GetMizFileName, 2 in GetEnvironName; no `.err` yet).
@@ -452,3 +452,8 @@ Interface and golden: work/envtools_golden, tests/envtools; details in rust/miza
 - `envget` writes the `.evl` even when the environment had errors; the exit code is then 1 (`_Halt_(ExitCode)` at the exit procedure, not 0).
 - `envget` on an article that is a directory: FileExam's `reset` succeeds, the scanner's read fails -> RunError(2): `I/O error`/`File not found`, error `1002` at 1 1 in the `.err`, RC 2.
 - `envget` opens the `.err` with OpenErrors before anything is read: a missing/unwritable `.err` is `Can't open errors file '<art>.err' for writing`, RC 1 (no `.evl`).
+- `irrvoc` calls InitExitProc before GetArticleName (envget after): the access violation of an empty argument is then reported by `_Halt_`, which also prints `Segmentation fault` (RC 217; 3 backtrace frames in GetMizFileName, 2 in GetEnvironName).
+- `irrvoc` reports a vocabulary of the `.evl` with no used lexems as error 709 at the item's position and drops the item from the `.$ev` it stores (StoreEvl's Pack removes the nil items and keeps the insertion order; the `.$ev` is written only when there are errors).
+- `irrvoc` writes the `.irv` before the halt on errors (RC 1); the `.irv` lines are `<Kind><Nr> <count> ` per lexem, vocabularies with none omitted, each block ending `;`.
+- `irrvoc` reads `.dct`/`.prf` from EnvFileName (the second argument), the `.vcl` from MizFileName; a missing `.dct` is RunError(2) at 1 1 (`1002`, RC 2), a missing/garbage `.prf` an unhandled EInOutError (`1217` at 1 0, RC 217).
+- `irrvoc` on a garbage or empty `.evl`/`.vcl`: the XML parser's assertion -> `Internal Error`, RC 98 (`7502`/`7506` in the `.err`); a missing `.evl` is FileExam's `Can't open`, RC 1 (after the `.irv` is written).
