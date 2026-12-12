@@ -1,5 +1,12 @@
 # Parser-stage port: notes
 
+Build and checks: `make` (or `cargo build --release` in `rust/`) needs only
+cargo and make, no fpc. The Pascal oracle is built with `make pascal-ref`
+(tag `pascal-last`, needs fpc). `./test.sh` runs the unit and
+characterization tests; the golden masters are `tests/envtools/check.sh`,
+`tests/r6tools/check.sh` and `tests/mml/` (`run_verifier.sh`,
+`run_chktest.sh`). Recorded Pascal quirks and exemptions: `PASCAL_QUIRKS.md`.
+
 ## Status (step 2c): done
 
 Ported, behaviour reproduced (acceptance: `tests/parser/run_mml.sh parse`

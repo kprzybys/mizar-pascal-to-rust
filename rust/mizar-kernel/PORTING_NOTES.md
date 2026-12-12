@@ -1,5 +1,12 @@
 # mizar-kernel: porting notes
 
+Build and checks: `make` (or `cargo build --release` in `rust/`) needs only
+cargo and make, no fpc. The Pascal oracle is built with `make pascal-ref`
+(tag `pascal-last`, needs fpc). `./test.sh` runs the unit and
+characterization tests; the golden masters are `tests/envtools/check.sh`,
+`tests/r6tools/check.sh` and `tests/mml/` (`run_verifier.sh`,
+`run_chktest.sh`). Recorded Pascal quirks and exemptions: `PASCAL_QUIRKS.md`.
+
 This crate ports what the analyzer does to load its environment
 (`Load_EnvConstructors`, `LoadDefinitions`, `LoadPropertiesReg`), and the
 iocorrel XML writer (`OutVRFFileObj`). The binary `envdrv` writes the same
@@ -40,7 +47,7 @@ compared with `work/env_golden` using `diff -r`.
 | `prechecker` | prechecker.pas, ellipses.pas (the checker part) | `PreInstCollection` (`PreInst`, the evaluations as `Eval`), `PreCheck` and what it calls, `ExpandFlexAsTrue/False`, `ExpandFlex` |
 | `checker` | checker.pas | `InferenceChecker` up to the equalizer (the trace of the test driver) |
 | `driver` | verfinit.pas, monitor.pas | the pipeline up to `Analyze` and the run-time error exit, shared by `anadrv` and `chkdump` |
-| `ffi` | (kernel/rsanalyzer.pas, kernel/rschecker.pas) | the C interface the verifier and the exporter call: `mz_analyze*` (the analyzer stage), `mz_check` (a wrapper of `prepstage::check` with `ClassicalChecker`); see "The verifier's checker stage in Rust (step 3)" |
+| `analysis` | (kernel/rsanalyzer.pas, kernel/rschecker.pas) | the plain Rust API the verifier and the exporter call: `analyze` (the analyzer stage), `check` (a wrapper of `prepstage::check` with `ClassicalChecker`), `export`; see "The verifier's checker stage in Rust (step 3)" |
 
 The Pascal globals are the fields of `Kernel` (lib.rs). Procedures that only
 read the constructor tables and `gBuiltIn` take `&Tables`. The `Es*`
@@ -822,15 +829,15 @@ golden (7103640 records; wall time 1 h 48 min, sum of the article times
 The verifier (kernel/verifier.dpr, `MSMVerifyArticle` of verfinit.pas)
 runs the checker stage in Rust: `CheckArticle` of kernel/rschecker.pas
 replaces `ChkInference:=ClassicalChecker`, the main `MizPBlockObj`, its
-`InitPrepData` and `Prepare`. It calls `ffi::mz_check`, which does what
+`InitPrepData` and `Prepare`. It calls `analysis::check`, which does what
 `chktest`/`chkdump` do after the analyzer: a fresh `Kernel` (with
 StopOnError, SwitchOffUnifier, CurPos and the two pragma tables from the
 Pascal), `MarkTermsInTTColl` of the main block, `init_prep_data`,
-`prepare` with `ffi::ClassicalChecker` (`inference_checker`, then ErrImm
+`prepare` with `ClassicalChecker` (`inference_checker`, then ErrImm
 of each ChErrNr). The other programs with their own ChkInference and block
 objects (`ReviewArticle`: relprem, chkrprem, relinfer, reliters, and the
-test drivers chkdump/chktest of tests/) keep the Pascal preparator and
-checker, whose sources stay.
+test drivers chkdump/chktest of tests/) are separate characterization
+drivers (tests/checker, tests/analyzer), not part of the default build.
 
 As kernel/rsanalyzer.pas:
 - Errors go to `errhan.Error` in the order found. They are handed over
@@ -842,23 +849,23 @@ As kernel/rsanalyzer.pas:
   Prepare left it (the "Checker [line *n]" of FinishPass).
 - A run-time error (panic "OverflowError N", "MizAssert N",
   "RunTimeError N"; any other panic as RunError(216)) ends the program
-  through the panic hook of `mz_check`: the errors not yet handed over go
+  through the panic hook of `check`: the errors not yet handed over go
   to `error_cb`, then `crash_cb` sets CurPos and calls errhan's procedure
   (the exit procedure reports N at CurPos and halts with 97/98/99). With
   StopOnError, `Kernel::error` panics "StopOnError" and `error_cb` (errhan's
   Error) halts at the first error.
 - FileExam of .ere, .atr, .ecl (Load_EnvConstructors) is done by the
-  Pascal before the call; `mz_check` returns 1 (the Pascal then does
+  Pascal before the call; `check` returns 1 (the Pascal then does
   RunError(2), as reset did) when MizFileName.ref or .xml cannot be read.
 
 `UnexpectedElem` (iocorrel), `UnexpectedKind`/`UnexpectedNumber` (prephan)
-panic "RunTimeError N: ...", so that the bridges end with RunTimeError N
+panic "RunTimeError N: ...", so that the Rust port ends with RunTimeError N
 as the Pascal does (they are reached only on a broken .xml or environment).
 
 Differences (not on a correct input):
 - A missing .ref with a missing .ere: the Pascal ends with RunError(2) at
-  the reset of .ref, the bridge with FileExam of .ere. A missing .xml: both
-  RunError(2), the bridge before reading the environment.
+  the reset of .ref, the Rust port with FileExam of .ere. A missing .xml: both
+  RunError(2), the Rust port before reading the environment.
 - Pascal run-time errors without a Mizar number (an index out of range,
   a nil pointer, 216 or 217) are all RunError(216) here; the panic's
   message and location go to stderr. A panic naming "RunError N"
@@ -874,7 +881,7 @@ Differences (not on a correct input):
   (216 instead of 98/99): equalizer 2136, 4623, 3271; unifier 3891, 2550;
   prepobj 2142; schemes 2452 (its sort case folds the else into the
   last branch). No input is known to reach them.
-- A missing .xml or .ref with -c: the Pascal crashes (217), the bridge
+- A missing .xml or .ref with -c: the Pascal crashes (217), the Rust port
   ends with RunError(2) (error 1002, file not found).
 - Ctrl+C (SIGINT, RunTimeError(1255) from monitor.pas's handler) reports
   1255 at the CurPos of the last progress point and keeps the errors
@@ -1306,8 +1313,8 @@ mizaring"; ReportTime rounds the seconds without a carry (59.5 s gives
 
 `bin/verifier.rs` calls `verfinit::msm_verify_article`: kernel/verfinit.pas
 (InitVerifier, InitPass/FinishPass/FollowingPass, VerifierError,
-VerifierExitProc, MSMVerifyArticle) with the stages called as the Pascal
-bridges did (base/rsparser.pas ParseArticle/MSMArticle/Transfer,
+VerifierExitProc, MSMVerifyArticle) with the stages as the Pascal called
+them (base/rsparser.pas ParseArticle/MSMArticle/Transfer,
 kernel/rsanalyzer.pas AnalyzeArticle, kernel/rschecker.pas CheckArticle):
 the same FileExam's (.dct .frm; .frx; .ere .atr .ecl, the empty .xml, .eno;
 .ere .atr .ecl), RunError(2) when a stage cannot read its input,
@@ -1315,11 +1322,10 @@ RunError(101) when the parser cannot write, the errors reported in the
 order found with the display after each (PutError = VerifierError), and
 the crash callback (CurPos, then OverflowError/Mizassert/RunTimeError or
 RunError). The parser stages are called through
-`mizar_parser::ffi::{parse, parse_write, msm, transfer}` (the C wrappers
-mz_parse... stay for wsmparser and the Pascal exporter); the analyzer and
-the checker through the unchanged mz_analyze/mz_check with Rust
-`extern "C"` callbacks; `verfinit` reinstalls the monitor panic hook after
-them (mz_analyze_close and mz_check leave the default one).
+`mizar_parser::front::{parse, parse_write, msm_with, transfer}`; the analyzer and
+the checker through `mizar_kernel::analysis::{analyze, check}`;
+`verfinit` reinstalls the monitor panic hook after them (they leave the
+default one).
 
 Run-time additions: `monitor::set_exit_proc` (an exit procedure run once
 before _Halt_ at any halt, run-time error or signal; the verifier's is
@@ -1342,7 +1348,7 @@ The empty-argument crash of GetMizFileName/GetEnvironName prints FPC's
 Deviations: in the signal handler VerifierExitProc's DisplayLine and the
 buffer flush are skipped when the interrupted code holds the console's
 lock; a non-numbered panic in the parser, MSM or transfer stage aborts
-(as with the bridges) after flushing the console.
+(as the Pascal did) after flushing the console.
 
 ## The transfer (driver stage step 4)
 
@@ -1384,14 +1390,14 @@ MSMExportArticle with the passes "- Parsing" (FileExam .prf, the
 verifier's parse_article), "- MSM" (msm_article, transfer(true)),
 "- Signature" (rsanalyzer's AnalyzeExportArticle: Analyze(false) with
 AxiomsAllowed set after the parser, FileExam .vcl when gFormatsBase <
-gFormatsColl.Count, mz_analyze_export with FileExam .cho/.sgl and
+gFormatsColl.Count, `analysis::export` with FileExam .cho/.sgl and
 RunError(2) on failure, FileExam .sgl of ReadSignatureList) and, with no
 errors, "- Theorems". The start is `init_program(.., exporter)`: no
 EmptyParameterList, FileExam of the article before DrawArticleName, no
 exit procedure, PutError = WriteError (errors are not displayed); the
 EAccessViolation dump has 4 frames (the verifier's 5).
 
-"- Theorems" is `ffi::export_prep` (as mz_check: own kernel, panic hook,
+"- Theorems" is `analysis::export_prep` (as `check`: own kernel, panic hook,
 errors and displays through the callbacks): ReadSignatureList,
 ExtPBlockObj.InitPrepData (`Kernel::ext_init_prep_data`) and Prepare with
 e_prep's objects (`e_prep::prepare_ext`). The preparator gained
@@ -1448,8 +1454,8 @@ MizPBlockObj/MizPItemObj. In Rust:
   RelevantPremises' lReference). ClassicalChecker, chkdump and chktest
   pass `k.reference` (taken out and put back around the call).
 - `prepstage.rs`: ClassicalChecker, the exporter's checker, `check` (the
-  former body of mz_check: InitPrepData and Prepare with any hooks, with
-  the crash hook) and `export_prep`; ffi.rs keeps the extern "C" wrappers.
+  former body of the `check` wrapper: InitPrepData and Prepare with any hooks, with
+  the crash hook) and `export_prep`.
 - `verfinit::review_article(title, checker_pass, hooks)`: the start as
   the exporter's (no verifier exit procedure, PutError = WriteError, so
   errors are not displayed; FileExam then DrawArticleName) but with
@@ -1565,9 +1571,9 @@ without TRIVDEMO: no .edt, no TDArticleObj pass, no LoadEvl.
   stays; trivdemo's DisplayLine repeats it).
 - The global CurPos carries over between the in-memory passes: Analyze
   starts where the transfer left it (the last item's end, `Transfer::
-  cur_pos`, given to mz_analyze by `ffi::set_analyze_start_pos`), seen in
+  cur_pos`, given to `analysis::analyze` by `analysis::set_analyze_start_pos`), seen in
   the position of a canceled theorem (::$CT) that is the first item.
-  With -s MSMAnalyzer stops at its first error (`pffi::msm_with` with
+  With -s MSMAnalyzer stops at its first error (`front::msm_with` with
   errhan's StopOnError), so no .msx is written.
 - The in-memory front end's file errors are unhandled EInOutError "File
   not found" (FPC dump with three frames, ErrorCode 217, 1217 in the .err):

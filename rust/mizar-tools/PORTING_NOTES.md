@@ -1,5 +1,12 @@
 # Addtools port: notes (step R2 of work/rest_plan.md)
 
+Build and checks: `make` (or `cargo build --release` in `rust/`) needs only
+cargo and make, no fpc. The Pascal oracle is built with `make pascal-ref`
+(tag `pascal-last`, needs fpc). `./test.sh` runs the unit and
+characterization tests; the golden masters are `tests/envtools/check.sh`,
+`tests/r6tools/check.sh` and `tests/mml/` (`run_verifier.sh`,
+`run_chktest.sh`). Recorded Pascal quirks and exemptions: `PASCAL_QUIRKS.md`.
+
 The Rust errflag, addfmsg, remflags, chkerr (R2.1), edtfile and prune with
 edt_han as the library module `edt_han` (R2.2). Literal ports of
 addtools/*.dpr and libtools/edt_han.pas; the Pascal sources stay as the
