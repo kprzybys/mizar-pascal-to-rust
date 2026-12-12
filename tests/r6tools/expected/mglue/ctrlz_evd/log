@@ -1,0 +1,15 @@
+== step 1: ["msplit", "-q", "partfun4"]
+-- stdout (101 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4.miz
+-- stderr (0 bytes)
+-- rc 0
+== setup: printf 'ABC\032DEF' > partfun4.evd rc 0
+== step 2: ["mglue", "partfun4"]
+-- stdout (96 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4
+-- stderr (0 bytes)
+-- rc 0

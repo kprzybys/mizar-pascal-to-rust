@@ -1,0 +1,9 @@
+== step 1: ["constr", "-f", "sgl_neg", "tarski:th 1"]
+-- stdout (169 bytes)
+Required Constructors Directives, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Constructors for TARSKI:1 (with respect to sgl_neg)
+
+-- stderr (0 bytes)
+-- rc 0

@@ -1,0 +1,9 @@
+== step 1: ["mglue", "nosuch"]
+-- stdout (152 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found            ****
+**** Can't open ' nosuch.evd ' ****
+-- stderr (0 bytes)
+-- rc 1

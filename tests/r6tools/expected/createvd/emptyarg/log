@@ -1,0 +1,13 @@
+== step 1: ["createvd", ""]
+-- stdout (148 bytes)
+Creating Environment Description, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Segmentation fault ****
+-- stderr (130 bytes)
+An unhandled exception occurred at $000000000042FE9A:
+EAccessViolation: Access violation
+  $000000000042FE9A
+  $000000000040B76A
+
+-- rc 217

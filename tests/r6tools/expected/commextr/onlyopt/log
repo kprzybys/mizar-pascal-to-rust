@@ -1,0 +1,7 @@
+== step 1: ["commextr", "-q"]
+-- stdout (119 bytes)
+Comments Extractor,  Version 1.0  Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Can't open ' .miz ' ****
+-- stderr (0 bytes)
+-- rc 1

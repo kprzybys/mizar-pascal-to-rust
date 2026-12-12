@@ -1,0 +1,29 @@
+== step 1: ["msplit", "-q", "partfun4"]
+-- stdout (101 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4.miz
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["commextr", "partfun4"]
+-- stdout (110 bytes)
+Comments Extractor,  Version 1.0  Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4.evd
+
+-- stderr (0 bytes)
+-- rc 0
+== step 3: ["createvd", "partfun4"]
+-- stdout (137 bytes)
+Creating Environment Description, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: partfun4
+
+-- stderr (0 bytes)
+-- rc 0
+== step 4: ["mglue", "partfun4"]
+-- stdout (96 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4
+-- stderr (0 bytes)
+-- rc 0

@@ -1,0 +1,6 @@
+inputs 4 files
+setup + replthls.doc b1b0802606d2c66c0b430acc33e94aa153c95ce47ca99061b24d6c4478d0e7ea 34
+step 1
++ partfun4.edt 167fe890ade653acb6e013cefe1888971bfd181d1ea43adffbeec5d278299abc 3358
++ partfun4.err e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0
++ partfun4.idx 1b136b837d82bcac2b35b39c12d5f3baa29e4d7e608c1c4f858d2a36e57b16ba 2130

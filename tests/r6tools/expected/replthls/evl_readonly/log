@@ -1,0 +1,23 @@
+== setup: write replthls.doc
+== setup: chmod 444 partfun4.evl rc 0
+== step 1: ["replthls", "-q", "partfun4"]
+-- stdout (145 bytes)
+References Changer, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Processing
+**** Segmentation fault ****
+-- stderr (262 bytes)
+An unhandled exception occurred at $000000000048B7D3:
+EInOutError: File not open
+  $000000000048B7D3
+  $000000000048BFF4
+  $000000000048C039
+  $000000000048BD66
+  $000000000044A447
+  $000000000040C149
+  $0000000000440607
+  $0000000000447113
+  $000000000040C3E6
+
+-- rc 217

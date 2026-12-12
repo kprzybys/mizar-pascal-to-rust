@@ -1,0 +1,7 @@
+== step 1: ["msplit", "-q", "partfun4"]
+-- stdout (101 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4.miz
+-- stderr (0 bytes)
+-- rc 0

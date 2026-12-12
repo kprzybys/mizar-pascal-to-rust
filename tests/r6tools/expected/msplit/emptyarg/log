@@ -1,0 +1,11 @@
+== step 1: ["msplit", ""]
+-- stdout (77 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+-- stderr (130 bytes)
+An unhandled exception occurred at $0000000000433AA2:
+EAccessViolation: Access violation
+  $0000000000433AA2
+  $000000000040B39D
+
+-- rc 217

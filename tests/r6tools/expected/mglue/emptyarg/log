@@ -1,0 +1,11 @@
+== step 1: ["mglue", ""]
+-- stdout (76 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+-- stderr (130 bytes)
+An unhandled exception occurred at $0000000000425A3A:
+EAccessViolation: Access violation
+  $0000000000425A3A
+  $00000000004011C6
+
+-- rc 217

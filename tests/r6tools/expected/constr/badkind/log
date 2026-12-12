@@ -1,0 +1,9 @@
+== step 1: ["constr", "tarski:bad 1"]
+-- stdout (255 bytes)
+Required Constructors Directives, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Syntax:  constr [-f CheckingArticleFileName] <LibrRef>
+      where <LibrRef> is ArticleName[:[th|def|sch|exreg|funcreg|condreg] number]
+
+-- stderr (0 bytes)
+-- rc 2

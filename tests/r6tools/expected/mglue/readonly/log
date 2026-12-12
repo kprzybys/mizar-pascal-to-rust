@@ -1,0 +1,10 @@
+== setup: chmod 555 . rc 0
+== step 1: ["mglue", "partfun4"]
+-- stdout (156 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found              ****
+**** Can't open ' partfun4.evd ' ****
+-- stderr (0 bytes)
+-- rc 1

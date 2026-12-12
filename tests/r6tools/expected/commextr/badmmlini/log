@@ -1,0 +1,9 @@
+== setup: write mf/mml.ini
+== step 1: ["commextr", "partfun4"]
+-- stdout (165 bytes)
+Comments Extractor,  Version 1.0  Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found              ****
+**** Can't open ' partfun4.evd ' ****
+-- stderr (0 bytes)
+-- rc 1

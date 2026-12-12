@@ -1,0 +1,4 @@
+inputs 4 files
+step 1
++ partfun4.edt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0
++ partfun4.err be44c79ffb0df024d551b6050ef79c9745abfaae5ba8430e58d19afcd0716939 7

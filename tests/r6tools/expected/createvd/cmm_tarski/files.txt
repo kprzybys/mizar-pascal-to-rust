@@ -1,0 +1,4 @@
+inputs 4 files
+setup + tarski.cmm 64cea1f3da53cd1c08c468d573cf053b9147a88f35f1f8d9dd672f9ce856509b 14
+step 1
++ tarski.evd cabc8bf8d6b7ff182c7d4a6342cb530b6a6b5829bdee28a587f00a99e5cb2ec2 86

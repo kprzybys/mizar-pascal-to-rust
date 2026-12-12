@@ -1,0 +1,9 @@
+== setup: mkdir prel && echo garbage > prel/abian.the rc 0
+== step 1: ["constr", "abian:th 1"]
+-- stdout (144 bytes)
+Required Constructors Directives, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Internal Error ****
+-- stderr (0 bytes)
+-- rc 98

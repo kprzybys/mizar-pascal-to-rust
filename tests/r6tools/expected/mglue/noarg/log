@@ -1,0 +1,8 @@
+== step 1: ["mglue"]
+-- stdout (104 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Syntax:  mglue ArticleName
+
+-- stderr (0 bytes)
+-- rc 1

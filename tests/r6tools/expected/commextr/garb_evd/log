@@ -1,0 +1,8 @@
+== setup: echo garbage > partfun4.evd rc 0
+== step 1: ["commextr", "partfun4"]
+-- stdout (110 bytes)
+Comments Extractor,  Version 1.0  Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4.evd
+
+-- stderr (0 bytes)
+-- rc 0

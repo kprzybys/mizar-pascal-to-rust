@@ -1,0 +1,8 @@
+== step 1: ["replthls", "a-b"]
+-- stdout (171 bytes)
+References Changer, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Only letters, numbers and _ allowed in Mizar file names ****
+-- stderr (0 bytes)
+-- rc 1

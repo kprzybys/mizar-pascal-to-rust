@@ -1,0 +1,29 @@
+== step 1: ["msplit", "-q", "abian"]
+-- stdout (98 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing abian.miz
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["commextr", "abian"]
+-- stdout (107 bytes)
+Comments Extractor,  Version 1.0  Copyright (c) 1990-2025 Association of Mizar Users
+Processing abian.evd
+
+-- stderr (0 bytes)
+-- rc 0
+== step 3: ["createvd", "abian"]
+-- stdout (134 bytes)
+Creating Environment Description, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: abian
+
+-- stderr (0 bytes)
+-- rc 0
+== step 4: ["mglue", "abian"]
+-- stdout (93 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing abian
+-- stderr (0 bytes)
+-- rc 0

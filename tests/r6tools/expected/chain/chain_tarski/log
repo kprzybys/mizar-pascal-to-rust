@@ -1,0 +1,29 @@
+== step 1: ["msplit", "-q", "tarski"]
+-- stdout (99 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing tarski.miz
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["commextr", "tarski"]
+-- stdout (108 bytes)
+Comments Extractor,  Version 1.0  Copyright (c) 1990-2025 Association of Mizar Users
+Processing tarski.evd
+
+-- stderr (0 bytes)
+-- rc 0
+== step 3: ["createvd", "tarski"]
+-- stdout (135 bytes)
+Creating Environment Description, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: tarski
+
+-- stderr (0 bytes)
+-- rc 0
+== step 4: ["mglue", "tarski"]
+-- stdout (94 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing tarski
+-- stderr (0 bytes)
+-- rc 0
