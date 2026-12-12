@@ -443,3 +443,12 @@ Interface and golden: tests/wsm/INTERFACE.md, work/wsm_golden (step R5.0 of work
 - Print_WSMizArticle/Print_MSMizArticle — the file is rewritten in {$I-}: an output that cannot be created (a directory, a read-only directory) is an unhandled `File not open`, RC 217, at the CurPos before printing (wsmparser: the `.wsx` reader's last position; msmprocessor: 1 1 of the Printing pass).
 - `.msm` — a `thus`/`hence` linkage `then` is dropped; labels are `L<serial>:` whatever their identifier.
 - `msmprocessor -s` stops on the first MSM error before the `.msx` is written; the displayed line is CurPos (the item's start), the `.err` has the error's own position.
+
+## Environment/vocabulary tools: envget (R4)
+
+Interface and golden: work/envtools_golden, tests/envtools; details in rust/mizar-tools/PORTING_NOTES.md, "Environment tools (R4)". Reproduced:
+- `envget` — an empty non-option argument crashes: `ParamStr(i)[1]` of an empty AnsiString is an access violation (EAccessViolation, RC 217; 3 backtrace frames in GetMizFileName, 2 in GetEnvironName; no `.err` yet).
+- `envget` parses no options at all (`-q` has no effect); InsertHiddenFiles stays false, so only HIDDEN in vocabularies goes into the `.evl` (unlike makeenv, whose InitAccOptions sets it true).
+- `envget` writes the `.evl` even when the environment had errors; the exit code is then 1 (`_Halt_(ExitCode)` at the exit procedure, not 0).
+- `envget` on an article that is a directory: FileExam's `reset` succeeds, the scanner's read fails -> RunError(2): `I/O error`/`File not found`, error `1002` at 1 1 in the `.err`, RC 2.
+- `envget` opens the `.err` with OpenErrors before anything is read: a missing/unwritable `.err` is `Can't open errors file '<art>.err' for writing`, RC 1 (no `.evl`).

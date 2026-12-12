@@ -69,3 +69,24 @@ the Makefile (`RUST_PARSERTOOLS`, excluded from `LIB_EXE`/`USR_EXE`).
   missing .prf (EInOutError), with the golden frame counts.
 - Tests: `BIN=$PWD/bin tests/parsertools/check.sh golden` — 2738 cases,
   0 diffs (10462 files); `tests/parsertools/check.sh` (268 fast cases).
+
+## Environment tools (step R4 of work/rest_plan.md)
+
+envget (libtools/envget.dpr): literal port on the accommodator's
+environment reader, built by the Makefile (`RUST_ENVTOOLS`, excluded
+from `LIB_EXE`/`USR_EXE`).
+
+- `src/bin/envget.rs` — the start of the Pascal program (librenv's
+  init first: CheckCompatibility of mml.ini before the screen),
+  GetArticleName/GetEnvironName (`names::get_miz_file_name` with 3
+  backtrace frames for an empty argument, `names::get_environ_name` with
+  2), FileExam, OpenErrors, FileExam of mml.vct, ReadEnvironment
+  (`accom::envhan`, InsertHiddenFiles false, LongLines false), StoreEvl,
+  DrawErrorsMsg, FinishDrawing, and the exit procedure's
+  `_Halt_(ExitCode)` (`halt(Some(&err), 0)`: exit 1 when errors).
+- The scanner's read of the article is `std::fs::read` as mz_scan_open
+  does it: a failure (a directory) is `RunError(2)`, not `Can't open`.
+- `src/names.rs` gains `get_environ_name` (the second non-option
+  parameter, raw) next to `get_miz_file_name`.
+- Tests: the frozen runner.py/compare.py on /harness/golden (see
+  work/R4-PROGRESS.md) — 1931 cases, 0 diffs (7674 files).

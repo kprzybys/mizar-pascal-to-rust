@@ -111,6 +111,32 @@ pub fn get_miz_file_name(default_ext: &[u8], av_frames: usize) -> MizName {
     MizName::default()
 }
 
+/// GetEnvironName: EnvFileName, the second parameter whose first char is
+/// not '-' (the raw parameter, no extension handling), else MizFileName
+/// (GetArticleName first when that is empty). ParamStr(i)[1] of an empty
+/// parameter is an access violation reported from `av_frames` frames.
+pub fn get_environ_name(miz_file_name: &[u8], av_frames: usize) -> Vec<u8> {
+    let miz_file_name = if miz_file_name.is_empty() {
+        get_miz_file_name(b".miz", 3).miz_file_name
+    } else {
+        miz_file_name.to_vec()
+    };
+    let mut env_file_name = miz_file_name;
+    let mut c = 0;
+    for p in args() {
+        if p.is_empty() {
+            fpc::access_violation(av_frames);
+        }
+        if p[0] != b'-' {
+            c += 1;
+            if c == 2 {
+                env_file_name = p;
+            }
+        }
+    }
+    env_file_name
+}
+
 /// FileExam: an empty name gives "Can't open ' .miz '", a file that cannot
 /// be opened DrawIOResult (the message of its InOutRes 2..6, e.g. "Disk
 /// read error" for 5, then "Can't open ' name '"); then Halt(1)
