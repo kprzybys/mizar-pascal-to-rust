@@ -21,8 +21,8 @@ use mizar_kernel::runtime::monitor::{self, halt};
 use mizar_kernel::runtime::options::Options;
 use mizar_parser::errhan::Errors;
 use mizar_parser::mscanner::{MScanner, EOT};
-use mizar_parser::Position;
-use mizar_tools::fpc::{self, TextIn};
+use mizar_tools::env;
+use mizar_tools::fpc;
 use mizar_tools::names::{cat, file_exam, get_environ_name, get_miz_file_name};
 use std::collections::BTreeMap;
 
@@ -96,35 +96,6 @@ fn read_vcl(miz_file_name: &[u8]) -> Vec<IrrVocabulary> {
     collection
 }
 
-/// LoadPrf with FPC's text file: the three sizes, then the values, each
-/// read as an integer (a missing .prf: EInOutError File not found at
-/// CurPos 1 0; garbage: Invalid input)
-fn read_prf(name: &[u8]) -> (Vec<i32>, Vec<i32>, Vec<i32>) {
-    let prf_name = cat(name, b".prf");
-    let mut prf = match TextIn::reset(&prf_name) {
-        Ok(f) => f,
-        Err(code) => {
-            monitor::set_cur_pos(Position { line: 1, col: 0 });
-            fpc::io_crash(code, 3)
-        }
-    };
-    let m = prf.read_int();
-    fpc::iocheck(3);
-    let s = prf.read_int();
-    fpc::iocheck(3);
-    let p = prf.read_int();
-    fpc::iocheck(3);
-    let mut read = |n: i32| {
-        let mut v = vec![0];
-        for _ in 0..n {
-            v.push(prf.read_int());
-            fpc::iocheck(3);
-        }
-        v
-    };
-    (read(m), read(s), read(p))
-}
-
 /// ProcessText: scans MizFileName+ArticleExt with EnvFileName.dct and
 /// counts the identifiers per vocabulary
 fn process_text(
@@ -150,7 +121,7 @@ fn process_text(
     let mut scan = MScanner::init_scanning(source, dct, b"0 0 0", opt.long_lines);
     // LoadPrf(EnvFileName) at CurPos 1 0 (StartScaner)
     monitor::set_cur_pos(scan.cur_pos);
-    let (m, s, p) = read_prf(env_file_name);
+    let (m, s, p) = env::read_prf(env_file_name, 3);
     scan.mode_max_args = m;
     scan.struct_mode_max_args = s;
     scan.pred_max_args = p;

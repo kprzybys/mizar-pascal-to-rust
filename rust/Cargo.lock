@@ -41,4 +41,5 @@ version = "0.1.0"
 dependencies = [
  "mizar-kernel",
  "mizar-parser",
+ "mizar-scanner",
 ]

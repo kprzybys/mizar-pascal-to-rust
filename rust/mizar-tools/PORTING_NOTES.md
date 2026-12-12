@@ -94,6 +94,14 @@ literal ports, built by the Makefile (`RUST_ENVTOOLS`, excluded from
   EnvFileName.dct, LoadPrf read as FPC's text file, the identifier
   counting), PrintProf (`.irv`) and ChkEVL (`load_evl`, error 709, the
   `.$ev` with the unused vocabularies removed).
+- `src/bin/irrths.rs` — InitArticle (-a from ParamStr(2)/(3),
+  LoadEvl), ProcessText (scanner from `begin`, ImpTheorems/ImpSchemes
+  NatSets, FinishScanning's `.idx`) and FinishArticle (LoadDct as FPC's
+  text file, errors 706/707, `.$ev`).
+- `src/env.rs` — LoadPrf with FPC's text-file semantics (shared by
+  irrvoc and irrths, which differ in the backtrace frames of the
+  unhandled EInOutError).
 - Tests: the frozen runner.py/compare.py on /harness/golden (see
   work/R4-PROGRESS.md) — envget 1931 cases, 0 diffs (7674 files);
-  irrvoc 1937 cases, 0 diffs (7830 files).
+  irrvoc 1937 cases, 0 diffs (7830 files); irrths 1952 cases, 0 diffs
+  (6247 files).

@@ -18,6 +18,7 @@
 //! the Pascal one; see PORTING_NOTES.md and PASCAL_QUIRKS.md.
 
 pub mod edt_han;
+pub mod env;
 pub mod fpc;
 pub mod names;
 pub mod ptools;

@@ -444,7 +444,7 @@ Interface and golden: tests/wsm/INTERFACE.md, work/wsm_golden (step R5.0 of work
 - `.msm` — a `thus`/`hence` linkage `then` is dropped; labels are `L<serial>:` whatever their identifier.
 - `msmprocessor -s` stops on the first MSM error before the `.msx` is written; the displayed line is CurPos (the item's start), the `.err` has the error's own position.
 
-## Environment/vocabulary tools: envget, irrvoc (R4)
+## Environment/vocabulary tools: envget, irrvoc, irrths (R4)
 
 Interface and golden: work/envtools_golden, tests/envtools; details in rust/mizar-tools/PORTING_NOTES.md, "Environment tools (R4)". Reproduced:
 - `envget` — an empty non-option argument crashes: `ParamStr(i)[1]` of an empty AnsiString is an access violation (EAccessViolation, RC 217; 3 backtrace frames in GetMizFileName, 2 in GetEnvironName; no `.err` yet).
@@ -457,3 +457,7 @@ Interface and golden: work/envtools_golden, tests/envtools; details in rust/miza
 - `irrvoc` writes the `.irv` before the halt on errors (RC 1); the `.irv` lines are `<Kind><Nr> <count> ` per lexem, vocabularies with none omitted, each block ending `;`.
 - `irrvoc` reads `.dct`/`.prf` from EnvFileName (the second argument), the `.vcl` from MizFileName; a missing `.dct` is RunError(2) at 1 1 (`1002`, RC 2), a missing/garbage `.prf` an unhandled EInOutError (`1217` at 1 0, RC 217).
 - `irrvoc` on a garbage or empty `.evl`/`.vcl`: the XML parser's assertion -> `Internal Error`, RC 98 (`7502`/`7506` in the `.err`); a missing `.evl` is FileExam's `Can't open`, RC 1 (after the `.irv` is written).
+- `irrths` reads `.prf` too (InitScanning calls LoadPrf even though it never parses): a missing/garbage `.prf` is an unhandled EInOutError (`1217` at 1 0, RC 217, 4 backtrace frames).
+- `irrths`' LoadDct reads the `.dct` as FPC's text file (`readln(kind, nr, dummy, string)`): a garbage line is EInOutError Invalid input (RC 217); a theorem/scheme name absent from the `.dct` is `lToken^.fLexem.Nr` with a nil `lToken` (assertions off): EAccessViolation (RC 217, `1217` at the scanner's last CurPos, 2 frames).
+- `irrths` writes `EnvFileName.idx` (FinishScanning) and prints its own `**** N irrelevant ... directives detected.` lines instead of DrawErrorsMsg; the exit code is 1 when 706/707 were counted; the `.$ev` is rewritten only when some directive was irrelevant (Pack, order kept).
+- `irrths -a` takes the environment from `.$ev` (not `.evl`) when ParamStr(2) or ParamStr(3) is exactly `-a`.
