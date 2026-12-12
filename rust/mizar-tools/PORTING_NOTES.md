@@ -69,3 +69,39 @@ the Makefile (`RUST_PARSERTOOLS`, excluded from `LIB_EXE`/`USR_EXE`).
   missing .prf (EInOutError), with the golden frame counts.
 - Tests: `BIN=$PWD/bin tests/parsertools/check.sh golden` — 2738 cases,
   0 diffs (10462 files); `tests/parsertools/check.sh` (268 fast cases).
+
+## Vocabulary tools (step R4 of work/rest_plan.md)
+
+findvoc, listvoc (usrtools) and checkvoc (libtools): literal ports of
+`usrtools/findvoc.dpr`, `usrtools/listvoc.dpr`, `libtools/checkvoc.dpr`,
+built by the Makefile (`RUST_VOCTOOLS`, excluded from `LIB_EXE`/`USR_EXE`).
+
+- `src/voc.rs` — mml.vct (`LoadMmlVcb`: `TVocabulary.LoadVoc` reading the
+  counts with Pascal `Read`, `TSymbol.Load`; the sorted `MStringList` of
+  names with `AddObject`/`ObjectOf`), the sorted `MStringCollection` of
+  the name lists, `TSymbol.SymbolStr`, `GetPrivateVoc` and `MFileExists`.
+  The text is read with `fpc::TextIn`, so the Pascal quirks below come out
+  of the same primitives as in the addtools.
+- `src/bin/findvoc.rs` — InitParams (options, `\b`/`\l`/`\g` unescaping,
+  `GetFileName`), PrintAllVocs, PrintToken. mml.vct is loaded once and the
+  vocabularies are looked up by name.
+- `src/bin/listvoc.rs` — `-f`/`-a` (the file name split with
+  ExtractFileDir/ExtractFileName/ExtractFileExt, joined without a
+  separator, as mizenv's own functions do), `@file` name lists (SeekEof and
+  TrimString), PrintVocs.
+- `src/bin/checkvoc.rs` — the private dictionary lookup (name, name.voc,
+  dict/name.voc, dict/name), CheckWithMMLVocs (Equal symbols against
+  mml.vct), CheckSymbols (against mizar.dct through
+  `accdict::Tokens::load_dct`, then the malformed private symbols).
+
+The frame counts of the crash dumps (fpc `av_frames` / `iocheck`) are the
+golden ones of each call site: 2 for `lPattern[1]` and for the vct read
+after `eof`, 3 for `ParamStr(i)[1]`, 4 for a count that is not a number,
+6 for a nil `PString` in the sorted lists.
+
+## Tests
+
+- `python3 work/chk/check.py findvoc|listvoc|checkvoc` (scratch helper:
+  the frozen runner on all golden cases of the tool, then compare.py):
+  1689, 1283 and 1282 cases, 0 diffs.
+- Unit tests in voc.rs (UpperCase, SymbolStr, sorted names).

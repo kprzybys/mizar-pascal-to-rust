@@ -443,3 +443,18 @@ Interface and golden: tests/wsm/INTERFACE.md, work/wsm_golden (step R5.0 of work
 - Print_WSMizArticle/Print_MSMizArticle — the file is rewritten in {$I-}: an output that cannot be created (a directory, a read-only directory) is an unhandled `File not open`, RC 217, at the CurPos before printing (wsmparser: the `.wsx` reader's last position; msmprocessor: 1 1 of the Printing pass).
 - `.msm` — a `thus`/`hence` linkage `then` is dropped; labels are `L<serial>:` whatever their identifier.
 - `msmprocessor -s` stops on the first MSM error before the `.msx` is written; the displayed line is CurPos (the item's start), the `.err` has the error's own position.
+
+## Vocabulary tools (findvoc, listvoc, checkvoc)
+
+Details: rust/mizar-tools/PORTING_NOTES.md, section "Vocabulary tools (step R4 of work/rest_plan.md)".
+
+Reproduced:
+- `Pos(sub, s)` with an empty `sub` is 0 (not the first position): an empty search pattern matches nothing (`findvoc ''` after options, `findvoc -`).
+- `lPattern[1]` of an empty first argument (`findvoc ''`) and `ParamStr(i)[1]` of an empty parameter (`listvoc ''` and the other tools' GetMizFileName) dereference an empty AnsiString: EAccessViolation (crash).
+- `NewStr('')` is nil: inserting an empty vocabulary or name into a sorted list crashes on the next comparison or on `P^` when printed (crash); a list of names that already has entries crashes when the empty one is inserted.
+- A vocabulary name in mml.vct with no PString (a blank line) is not looked up safely: `ObjectOf` crashes in its binary search (crash).
+- A count that is not a number in a mml.vct counts line leaves FPC with an undefined count and crashes inside the loader (crash).
+- A duplicate vocabulary name in mml.vct is `StringListError(dupError)` -> RunError(217): "Segmentation fault" and exit 217 (no stderr).
+- A vocabulary file that is a directory (or cannot be read) is an unhandled EInOutError after the first read (crash).
+- `DrawMessage('Can''t open '' '+name,'')` of checkvoc has no closing quote after the name.
+Not reproduced: none (all are ported).
