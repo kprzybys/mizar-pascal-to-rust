@@ -1,6 +1,7 @@
 #!/bin/sh
 # Characterization test of base/numbers.pas: runs every call of cases.txt
-# through numdrv and compares the results with expected.txt, line by line.
+# through numdrv (the Rust driver of mizar-numbers; numdrv.dpr is kept as
+# reference) and compares the results with expected.txt, line by line.
 # expected.txt records the current behaviour, quirks included; regenerate it
 # only for an intended change in behaviour:
 #   python3 gen_cases.py > cases.txt && numdrv < cases.txt > expected.txt
@@ -11,17 +12,11 @@ ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 TMPDIR=$(mktemp -d)
 trap 'rm -rf "$TMPDIR"' EXIT INT TERM
 
-# The Rust library behind base/numbers.pas; same compiler mode as the
-# Makefile (-Sdg).
-(cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)
-if ! fpc -Sdg -Fu"$ROOT/base" -Fl"$ROOT/rust/target/release" -FE"$TMPDIR" -FU"$TMPDIR" "$DIR/numdrv.dpr" \
-     > "$TMPDIR/build.log" 2>&1; then
-  cat "$TMPDIR/build.log"
-  echo "COMPILE FAILED: numdrv"
-  exit 1
-fi
+(cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet -p mizar-numbers --bin numdrv)
+TARGET_DIR=${CARGO_TARGET_DIR:-$ROOT/rust/target}
+case $TARGET_DIR in /*) ;; *) TARGET_DIR=$ROOT/rust/$TARGET_DIR ;; esac
 
-"$TMPDIR/numdrv" < "$DIR/cases.txt" > "$TMPDIR/actual.txt"
+"$TARGET_DIR/release/numdrv" < "$DIR/cases.txt" > "$TMPDIR/actual.txt"
 if cmp -s "$DIR/expected.txt" "$TMPDIR/actual.txt"; then
   echo "numbers: $(wc -l < "$DIR/cases.txt") calls match"
   exit 0

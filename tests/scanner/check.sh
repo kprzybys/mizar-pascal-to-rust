@@ -6,8 +6,8 @@
 # only for an intended change in behaviour:
 #   python3 gen_cases.py && ./check.sh --update
 # Usage: check.sh [--update]
-# SCANDRV=<driver> checks that driver instead of building scandrv.dpr (e.g.
-# the Rust one, rust/target/release/scandrv).
+# SCANDRV=<driver> checks that driver instead of building the Rust one
+# (mizar-scanner's scandrv binary; scandrv.dpr is kept as reference).
 set -eu
 export LC_ALL=C
 
@@ -17,14 +17,10 @@ TMPDIR=$(mktemp -d)
 trap 'rm -rf "$TMPDIR"' EXIT INT TERM
 
 if [ -z "${SCANDRV:-}" ]; then
-  (cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)
-  if ! fpc -Sdg -Fu"$ROOT/base" -Fl"$ROOT/rust/target/release" -FE"$TMPDIR" -FU"$TMPDIR" \
-       "$DIR/scandrv.dpr" > "$TMPDIR/build.log" 2>&1; then
-    cat "$TMPDIR/build.log"
-    echo "COMPILE FAILED: scandrv"
-    exit 1
-  fi
-  SCANDRV=$TMPDIR/scandrv
+  (cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet -p mizar-scanner --bin scandrv)
+  TARGET_DIR=${CARGO_TARGET_DIR:-$ROOT/rust/target}
+  case $TARGET_DIR in /*) ;; *) TARGET_DIR=$ROOT/rust/$TARGET_DIR ;; esac
+  SCANDRV=$TARGET_DIR/release/scandrv
 fi
 
 # A minimal MIZFILES: the programs only check the version in mml.ini.
