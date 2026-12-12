@@ -28,7 +28,7 @@
 pub mod abstract_syntax;
 pub mod block_and_item;
 pub mod errhan;
-pub mod ffi;
+pub mod front;
 pub mod first_identification;
 pub mod formats;
 pub mod fpcnum;

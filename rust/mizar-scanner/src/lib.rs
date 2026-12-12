@@ -5,7 +5,6 @@
 //! as in Pascal; positions and the helpers `at` and `copy` are 1-based like
 //! the Pascal code they mirror.
 
-pub mod ffi;
 
 pub const MAX_LINE_LENGTH: usize = 80;
 pub const MAX_CONST_INT: i64 = 2147483647;

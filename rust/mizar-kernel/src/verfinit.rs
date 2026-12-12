@@ -17,10 +17,7 @@
 //! parser stages.
 
 use crate::e_prep::save_theorems_and_schemes;
-use crate::ffi::{
-    mz_analyze, mz_analyze_close, mz_analyze_constr_base, mz_analyze_cur_pos, mz_analyze_error, mz_analyze_error_count,
-    mz_analyze_export, Analysis,
-};
+use crate::analysis::{analyze as run_analyze, set_analyze_start_pos, Analysis, AnalyzeOptions};
 use crate::mizprep::PrepHooks;
 use crate::prepstage::{check, export_prep, CheckOptions, ClassicalChecker, Display};
 use crate::runtime::console::{
@@ -35,10 +32,10 @@ use crate::runtime::options::Options;
 use crate::runtime::empty_parameter_list;
 use mizar_parser::errhan::Errors;
 use mizar_parser::formats::Formats;
-use mizar_parser::ffi as pffi;
+use mizar_parser::front;
 use mizar_parser::pragmas::PragmaTables;
 use mizar_parser::Position;
-use std::ffi::{CString, OsStr};
+use std::ffi::OsStr;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
 use std::sync::OnceLock;
 
@@ -112,13 +109,13 @@ pub fn exam(name: &str) {
 }
 
 /// errhan's error callback of the bridges (ReportError): Error
-pub extern "C" fn report_error(line: i32, col: i32, nr: i32) {
+pub fn report_error(line: i32, col: i32, nr: i32) {
     error(Position { line, col }, nr);
 }
 
 /// The display callback of the checker stage (rschecker Display):
 /// CurPos := (line, col), DisplayLine
-pub extern "C" fn display(line: i32, col: i32) {
+pub fn display(line: i32, col: i32) {
     set_cur_pos(Position { line, col });
     display_line(line, error_nbr());
 }
@@ -126,7 +123,7 @@ pub extern "C" fn display(line: i32, col: i32) {
 /// The crash callback of the bridges (Crash): CurPos := (line, col),
 /// then OverflowError (97), Mizassert (98), RunTimeError (99) of `nr`, or
 /// RunError(code)
-pub extern "C" fn crash(code: i32, nr: i32, line: i32, col: i32) {
+pub fn crash(code: i32, nr: i32, line: i32, col: i32) {
     let pos = Position { line, col };
     set_cur_pos(pos);
     let rt = if (97..=99).contains(&code) { nr } else { 0 };
@@ -324,7 +321,7 @@ pub fn parse_article(frx: &str, wsx: &str) {
     let miz = format!("{}{}", a.miz_file_name, a.article_ext);
     let id = a.article_id.as_bytes();
     let front = FRONT_PROGRESS.load(Ordering::SeqCst);
-    let Some(mut p) = pffi::parse(OsStr::new(&miz), id, a.article_ext.as_bytes(), env, o.long_lines, o.axioms_allowed)
+    let Some(mut p) = front::parse(OsStr::new(&miz), id, a.article_ext.as_bytes(), env, o.long_lines, o.axioms_allowed)
     else {
         // The in-memory front end: LoadPrf's (or the .frm's) reset in
         // {$I+} after StartScaner (CurPos 1,0)
@@ -335,7 +332,7 @@ pub fn parse_article(frx: &str, wsx: &str) {
     };
     report_all(&p.err.list);
     let idx = format!("{env}.idx");
-    if !pffi::parse_write(&mut p, OsStr::new(frx), OsStr::new(&idx), wsx, &a.miz_file_name, id, a.mizfiles.as_bytes()) {
+    if !front::parse_write(&mut p, OsStr::new(frx), OsStr::new(&idx), wsx, &a.miz_file_name, id, a.mizfiles.as_bytes()) {
         // The in-memory front end: InitScannerNames of Write_WSMizArticle
         // resets MizFileName.dct and .idx in {$I+}
         if front {
@@ -379,7 +376,7 @@ pub fn msm_article() {
     // the .msx is written)
     let stop: Option<fn(&Errors)> =
         if FRONT_PROGRESS.load(Ordering::SeqCst) && options().stop_on_error { Some(|e| report_all(&e.list)) } else { None };
-    let Some(e) = pffi::msm_with(&a.miz_file_name, OsStr::new(&frm), stop) else { run_error(2) };
+    let Some(e) = front::msm_with(&a.miz_file_name, OsStr::new(&frm), stop) else { run_error(2) };
     report_all(&e.list);
 }
 
@@ -388,25 +385,19 @@ pub fn msm_article() {
 pub fn transfer(exporter: bool) -> PragmaTables {
     let a = article();
     exam(&format!("{}.frx", a.env_file_name));
-    let Some(t) = pffi::transfer(&a.env_file_name, &a.miz_file_name, exporter) else { run_error(2) };
+    let Some(t) = front::transfer(&a.env_file_name, &a.miz_file_name, exporter) else { run_error(2) };
     report_all(&t.err.list);
     if FRONT_PROGRESS.load(Ordering::SeqCst) {
         // The in-memory Analyze starts at the global CurPos the transfer
         // left (e.g. the position of a canceled theorem of the first item)
-        crate::ffi::set_analyze_start_pos(t.cur_pos);
+        set_analyze_start_pos(t.cur_pos);
     }
     t.pragmas
 }
 
-fn cstr(s: &str) -> CString {
-    // A name with a NUL cannot be opened: it becomes "" (as str_arg does
-    // with a name that is not UTF-8)
-    CString::new(s).unwrap_or_default()
-}
-
 /// Analyze(aVerifying) of rsanalyzer, with mconsole's AxiomsAllowed
 /// `axioms_allowed`: the open analysis
-fn analyze(verifying: bool, axioms_allowed: bool) -> *mut Analysis {
+fn analyze(verifying: bool, axioms_allowed: bool) -> Box<Analysis> {
     let a = article();
     let env = &a.env_file_name;
     exam(&format!("{env}.ere"));
@@ -419,44 +410,35 @@ fn analyze(verifying: bool, axioms_allowed: bool) -> *mut Analysis {
     }
     exam(&format!("{env}.eno"));
     let o = options();
-    let an = mz_analyze(
-        cstr(env).as_ptr(),
-        cstr(&a.miz_file_name).as_ptr(),
-        cstr(&a.article_id).as_ptr(),
-        cstr(&a.mizfiles).as_ptr(),
-        verifying as u8,
-        axioms_allowed as u8,
-        o.stop_on_error as u8,
+    let Some(an) = run_analyze(
+        env,
+        &a.miz_file_name,
+        a.article_id.as_bytes(),
+        a.mizfiles.as_bytes(),
+        AnalyzeOptions { verifying, axioms_allowed, stop_on_error: o.stop_on_error },
         report_error,
         crash,
-    );
-    if an.is_null() {
+    ) else {
         run_error(2);
+    };
+    for i in 0..an.error_count() {
+        let (line, col, nr) = an.error(i);
+        report_error(line, col, nr);
     }
-    // SAFETY: `an` is the open analysis just returned
-    unsafe {
-        for i in 0..mz_analyze_error_count(an) {
-            let (mut line, mut col, mut nr) = (0, 0, 0);
-            mz_analyze_error(an, i, &mut line, &mut col, &mut nr);
-            report_error(line, col, nr);
-        }
-        let (mut line, mut col) = (0, 0);
-        mz_analyze_cur_pos(an, &mut line, &mut col);
-        set_cur_pos(Position { line, col });
-        // The analyzer showed its progress after each item; the last one
-        // stays (shown by the analyzer itself with FRONT_PROGRESS)
-        if !FRONT_PROGRESS.load(Ordering::SeqCst) {
-            display_line(line, error_nbr());
-        }
+    let pos = an.cur_pos();
+    set_cur_pos(pos);
+    // The analyzer showed its progress after each item; the last one
+    // stays (shown by the analyzer itself with FRONT_PROGRESS)
+    if !FRONT_PROGRESS.load(Ordering::SeqCst) {
+        display_line(pos.line, error_nbr());
     }
     an
 }
 
-/// AnalyzeArticle of rsanalyzer (Analyze(true) and mz_analyze_close)
+/// AnalyzeArticle of rsanalyzer (Analyze(true) and the close)
 pub fn analyze_article() {
     let an = analyze(true, options().axioms_allowed);
-    // SAFETY: the open analysis, not used afterwards
-    unsafe { mz_analyze_close(an) };
+    an.close();
     monitor::install_panic_hook();
 }
 
@@ -465,13 +447,10 @@ pub fn analyze_article() {
 /// SaveProperties write the .dfr .. .dpr files; the .sgl is examined
 /// (ReadSignatureList, whose gImpSgnNames export_prep reads).
 fn analyze_export_article() -> [i32; 7] {
-    let an = analyze(false, true);
+    let mut an = analyze(false, true);
     let mut constr_base = [0; 7];
-    // SAFETY: the open analysis, closed at the end
-    unsafe {
-        for (c, b) in constr_base.iter_mut().enumerate() {
-            *b = mz_analyze_constr_base(an, c as i32);
-        }
+    for (c, b) in constr_base.iter_mut().enumerate() {
+        *b = an.constr_base(c as i32);
     }
     if error_nbr() == 0 {
         let a = article();
@@ -483,10 +462,7 @@ fn analyze_export_article() -> [i32; 7] {
                 exam(&format!("{env}.vcl"));
             }
         }
-        // SAFETY: as above
-        let r = unsafe {
-            mz_analyze_export(an, cstr(env).as_ptr(), cstr(&a.miz_file_name).as_ptr(), cstr(&a.article_name).as_ptr())
-        };
+        let r = an.export(env, &a.miz_file_name, &a.article_name);
         match r {
             2 => exam(&format!("{env}.cho")),
             3 => exam(&format!("{env}.sgl")),
@@ -497,8 +473,7 @@ fn analyze_export_article() -> [i32; 7] {
         }
         exam(&format!("{env}.sgl"));
     }
-    // SAFETY: not used afterwards
-    unsafe { mz_analyze_close(an) };
+    an.close();
     monitor::install_panic_hook();
     constr_base
 }

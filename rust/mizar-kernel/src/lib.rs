@@ -22,7 +22,7 @@ pub mod justhan;
 pub mod enums;
 pub mod equalizer;
 pub mod extunit;
-pub mod ffi;
+pub mod analysis;
 pub mod formats;
 pub mod identify;
 pub mod inlibr;

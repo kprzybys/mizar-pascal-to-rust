@@ -3,16 +3,6 @@
 version = 4
 
 [[package]]
-name = "mizar-ffi"
-version = "0.1.0"
-dependencies = [
- "mizar-kernel",
- "mizar-numbers",
- "mizar-parser",
- "mizar-scanner",
-]
-
-[[package]]
 name = "mizar-kernel"
 version = "0.1.0"
 dependencies = [

@@ -11,7 +11,7 @@
 //! handed to `error_cb`.
 
 use crate::e_prep::{prepare_ext, ExtPrep};
-use crate::ffi::crash_code;
+use crate::analysis::crash_code;
 use crate::mizprep::PrepHooks;
 use crate::prephan::prepare;
 use crate::Kernel;
@@ -19,11 +19,11 @@ use mizar_parser::Position;
 use std::sync::atomic::{AtomicPtr, AtomicUsize, Ordering};
 
 /// Reports one error: line, column, number.
-pub type ErrorCb = extern "C" fn(i32, i32, i32);
+pub type ErrorCb = fn(i32, i32, i32);
 /// Ends the program: exit code, error number, line, column.
-pub type CrashCb = extern "C" fn(i32, i32, i32, i32);
+pub type CrashCb = fn(i32, i32, i32, i32);
 /// Shows the progress: CurPos (line, column).
-pub type DisplayCb = extern "C" fn(i32, i32);
+pub type DisplayCb = fn(i32, i32);
 
 /// The kernel of the checker stage while it runs, for its panic hook
 static CHECKER: AtomicPtr<Kernel> = AtomicPtr::new(std::ptr::null_mut());

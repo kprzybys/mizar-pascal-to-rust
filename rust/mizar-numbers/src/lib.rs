@@ -13,7 +13,6 @@
 //! end; here it panics). Comments name the Pascal function each one ports.
 
 pub mod driver;
-pub mod ffi;
 
 /// Pascal `Rational`.
 #[derive(Clone, Debug, PartialEq, Eq)]
