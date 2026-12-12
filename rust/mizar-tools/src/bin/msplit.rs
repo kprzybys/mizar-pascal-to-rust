@@ -49,6 +49,8 @@ fn main() {
     let opt = Options::get("");
     let name = get_miz_file_name(b".miz", 2);
     let miz_name = cat(&name.miz_file_name, &name.article_ext);
+    // FileExam(MizFileName+'.miz') - the literal extension, before OpenErrors
+    file_exam(&cat(&name.miz_file_name, b".miz"));
     out(&format!(
         "Processing {}.miz\n",
         String::from_utf8_lossy(&name.miz_file_name)
