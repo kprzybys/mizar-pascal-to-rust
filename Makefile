@@ -18,7 +18,9 @@ MIZ_UNITS =base kernel usrtools libtools addtools
 
 # Rust libraries linked into the Pascal units (rust/, see base/numbers.pas)
 RUSTDIR=$(MIZSRC)/rust
-RUSTLIB=$(RUSTDIR)/target/release
+# Cargo's output directory (cargo itself also honours CARGO_TARGET_DIR)
+RUSTTARGET = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),$(RUSTDIR)/target)
+RUSTLIB=$(RUSTTARGET)/release
 CARGO = cargo build --release --locked -j 8
 
 # Compilers
@@ -71,8 +73,15 @@ KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename 
 LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_R6TOOLS)),$(basename $(LIBDPR)))
 USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS)),$(basename $(USRDPR)))
 
-.PHONY: all rust rust_bin
-all: dirs rust rust_bin fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
+.PHONY: all rust rust_bin pascal-ref
+# The default build is Rust only: it needs no fpc.
+all: dirs rust rust_bin
+
+# The Pascal reference build (the oracle for the golden masters): needs fpc.
+# It writes to its own bin-pascal/obj-pascal so it does not overwrite the
+# Rust binaries in bin/.
+pascal-ref: rust
+	$(MAKE) FPCBIN=bin-pascal FPCOBJ=obj-pascal dirs fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
 
 rust:
 	cd $(RUSTDIR) && $(CARGO)
