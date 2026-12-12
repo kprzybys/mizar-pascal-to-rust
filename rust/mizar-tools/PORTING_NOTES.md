@@ -105,3 +105,24 @@ after `eof`, 3 for `ParamStr(i)[1]`, 4 for a count that is not a number,
   the frozen runner on all golden cases of the tool, then compare.py):
   1689, 1283 and 1282 cases, 0 diffs.
 - Unit tests in voc.rs (UpperCase, SymbolStr, sorted names).
+
+## R6 tools (work/rest_plan.md, the optional group)
+
+No golden yet (built by another agent): compared against the Pascal
+binaries of /harness/pascal-bin on the articles of /harness/env_inputs/art
+and on synthetic inputs, byte for byte (stdout, stderr, exit code, file
+tree; work/r6/cmp.py).
+
+- `src/bin/replthls.rs` (libtools/replthls.dpr with ref_han.pas,
+  ref_unit.pas): the reference lists of replthls.doc, the sorted
+  `LibrRefCollection` (deduplicating), `AllReferences` (AllLocal and
+  LibRef), the hooks (CreateBlock, Start/FinishSimpleJustification,
+  ProcessDef, ProcessPrivateReference, StartLibraryReferences,
+  ProcessTheoremNumber, the main block's Pop = close the .edt and store
+  the .evl). The environment is read with
+  `accom::envhan::EnvironmentDescr::read_environment` (mizar.dct, the
+  article), and its theorems directive gets the new articles.
+  `edt_han::edt_delete_text` is the `EdtDeleteText` of the .edt.
+  Compared: 7 articles, replace/add docs, -q/-l, missing doc, empty doc
+  (both hang), malformed doc lines, unreadable .evl (217), a .evl
+  directory (217), missing .dct, missing .miz, no argument, no MIZFILES.

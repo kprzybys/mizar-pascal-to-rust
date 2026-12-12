@@ -55,12 +55,16 @@ RUST_PARSERTOOLS = absedt chklab inacc refrem renthlab dellink unhereby
 # The vocabulary tools (usrtools/findvoc.dpr, usrtools/listvoc.dpr,
 # libtools/checkvoc.dpr) built from Rust (rust/mizar-tools/src/bin)
 RUST_VOCTOOLS = findvoc listvoc checkvoc
+# The R6 tools built from Rust (rust/mizar-tools/src/bin): replthls
+# (libtools), lisppars (usrtools), msplit/commextr/mglue (addtools),
+# createvd (libtools)
+RUST_R6TOOLS = replthls
 
-ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS)),$(basename $(ADDDPR)))
+ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS) $(RUST_R6TOOLS)),$(basename $(ADDDPR)))
 
 KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
-LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_VOCTOOLS)),$(basename $(LIBDPR)))
-USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_VOCTOOLS)),$(basename $(USRDPR)))
+LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_VOCTOOLS) $(RUST_R6TOOLS)),$(basename $(LIBDPR)))
+USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_VOCTOOLS) $(RUST_R6TOOLS)),$(basename $(USRDPR)))
 
 .PHONY: all rust rust_bin
 all: dirs rust rust_bin fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
@@ -69,7 +73,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_VOCTOOLS) $(RUST_WSM)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_VOCTOOLS) $(RUST_R6TOOLS) $(RUST_WSM)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean

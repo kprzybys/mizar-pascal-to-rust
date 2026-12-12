@@ -18,6 +18,7 @@ use crate::fpc::{self, ioresult, TextIn, TextOut};
 use crate::names::change_file_ext;
 use mizar_kernel::runtime::console::{draw_message, out_bytes};
 use mizar_kernel::runtime::monitor::halt;
+use mizar_parser::Position;
 use std::collections::BTreeMap;
 
 /// scanner.MaxLineLength
@@ -41,6 +42,29 @@ pub fn trim_string_right(s: &[u8]) -> &[u8] {
         n -= 1;
     }
     &s[..n]
+}
+
+/// EdtPrintPos: Write(fEdt, fPos.Line, ' ', fPos.Col, ' ')
+pub fn edt_print_pos(f: &mut TextOut, p: Position) {
+    f.write(p.line.to_string().as_bytes());
+    f.write(b" ");
+    f.write(p.col.to_string().as_bytes());
+    f.write(b" ");
+}
+
+/// EdtDeleteText: 'd' start end
+pub fn edt_delete_text(f: &mut TextOut, start: Position, end: Position) {
+    f.write(b"d");
+    edt_print_pos(f, start);
+    edt_print_pos(f, end);
+    f.writeln(b"");
+}
+
+/// EdtGotoPos: 'g' pos
+pub fn edt_goto_pos(f: &mut TextOut, p: Position) {
+    f.write(b"g");
+    edt_print_pos(f, p);
+    f.writeln(b"");
 }
 
 struct Editor {

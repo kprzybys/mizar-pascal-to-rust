@@ -458,3 +458,13 @@ Reproduced:
 - A vocabulary file that is a directory (or cannot be read) is an unhandled EInOutError after the first read (crash).
 - `DrawMessage('Can''t open '' '+name,'')` of checkvoc has no closing quote after the name.
 Not reproduced: none (all are ported).
+
+## R6 tools: replthls (and lisppars, msplit, commextr, createvd, mglue below)
+
+No golden yet: compared against the Pascal binaries (work/r6/cmp.py).
+Reproduced, not fixed:
+- `replthls` — `UpperCase(fIdent)` is called as a statement, its result is discarded: an article name in `replthls.doc` matches only in upper case.
+- `replthls` — an empty `replthls.doc` (or a block without its final `;`): `ReadLn` at EOF returns an empty line without an error, and the inner `repeat ... until l = ';'` loops forever (the run hangs).
+- `replthls` — a `.evl` that cannot be rewritten (read-only file, a directory): the XML stream's text file is not open, the first write raises EInOutError, the exit chain reports 217 at CurPos ("Segmentation fault", `1217` in the `.err`), then FPC's unhandled-exception report on stderr, exit 217.
+- `replthls` — `IntArray = array[0..ArraySize]` with `ArraySize = 100`: a `replthls.doc` with more than 101 substituted references writes out of bounds (not reproduced; the extra entries are ignored).
+- `replthls` — a missing `replthls.doc`: message `!!!  File replthls.doc does not exist  !!!` and `Halt(20)` (the `.err` gets `1 1 20`, "Internal Error"), the empty `.edt` already created.
