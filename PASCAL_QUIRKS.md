@@ -444,7 +444,7 @@ Interface and golden: tests/wsm/INTERFACE.md, work/wsm_golden (step R5.0 of work
 - `.msm` — a `thus`/`hence` linkage `then` is dropped; labels are `L<serial>:` whatever their identifier.
 - `msmprocessor -s` stops on the first MSM error before the `.msx` is written; the displayed line is CurPos (the item's start), the `.err` has the error's own position.
 
-## Environment/vocabulary tools: envget, irrvoc, irrths (R4)
+## Environment/vocabulary tools: envget, irrvoc, irrths, tokenizer (R4)
 
 Interface and golden: work/envtools_golden, tests/envtools; details in rust/mizar-tools/PORTING_NOTES.md, "Environment tools (R4)". Reproduced:
 - `envget` — an empty non-option argument crashes: `ParamStr(i)[1]` of an empty AnsiString is an access violation (EAccessViolation, RC 217; 3 backtrace frames in GetMizFileName, 2 in GetEnvironName; no `.err` yet).
@@ -461,3 +461,7 @@ Interface and golden: work/envtools_golden, tests/envtools; details in rust/miza
 - `irrths`' LoadDct reads the `.dct` as FPC's text file (`readln(kind, nr, dummy, string)`): a garbage line is EInOutError Invalid input (RC 217); a theorem/scheme name absent from the `.dct` is `lToken^.fLexem.Nr` with a nil `lToken` (assertions off): EAccessViolation (RC 217, `1217` at the scanner's last CurPos, 2 frames).
 - `irrths` writes `EnvFileName.idx` (FinishScanning) and prints its own `**** N irrelevant ... directives detected.` lines instead of DrawErrorsMsg; the exit code is 1 when 706/707 were counted; the `.$ev` is rewritten only when some directive was irrelevant (Pack, order kept).
 - `irrths -a` takes the environment from `.$ev` (not `.evl`) when ParamStr(2) or ParamStr(3) is exactly `-a`.
+- `tokenizer` draws no Mizar screen and opens no `.err`: the scanner's errors are only counted, and the exit procedure turns them into exit code 1 (`_Halt_(ExitCode)`).
+- `tokenizer`'s AddToken stores `gScanner^.fLexem`, the token *after* CurWord: the first token is skipped and EOT is stored last (the `.tok` holds t1..EOT).
+- `tokenizer` calls InitExitProc before GetArticleName (empty argument: access violation plus `Segmentation fault`, RC 217) and FileExam of the `.dct` before the scanner (`Can't open`, RC 1, unlike the RunError(2) of the other tools).
+- `tokenizer` in a read-only directory: the `.tok` rewrite fails, the writes do nothing, and Done's Close reports EInOutError `File not open` (103), RC 217, 7 backtrace lines.

@@ -98,10 +98,14 @@ literal ports, built by the Makefile (`RUST_ENVTOOLS`, excluded from
   LoadEvl), ProcessText (scanner from `begin`, ImpTheorems/ImpSchemes
   NatSets, FinishScanning's `.idx`) and FinishArticle (LoadDct as FPC's
   text file, errors 706/707, `.$ev`).
+- `src/bin/tokenizer.rs` — ProcessArticle (AddToken = ReadToken then
+  `gScanner^.fLexem`, so the first token is skipped and EOT stored),
+  WriteTOCfile (`.tok`, the XML writer) and FinishScanning (`.idx`); no
+  screen and no `.err`, the exit code 1 when errors were counted.
 - `src/env.rs` — LoadPrf with FPC's text-file semantics (shared by
-  irrvoc and irrths, which differ in the backtrace frames of the
-  unhandled EInOutError).
+  irrvoc, irrths and tokenizer, which differ in the backtrace frames of
+  the unhandled EInOutError).
 - Tests: the frozen runner.py/compare.py on /harness/golden (see
   work/R4-PROGRESS.md) — envget 1931 cases, 0 diffs (7674 files);
   irrvoc 1937 cases, 0 diffs (7830 files); irrths 1952 cases, 0 diffs
-  (6247 files).
+  (6247 files); tokenizer 1931 cases, 0 diffs (3863 files).

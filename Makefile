@@ -54,7 +54,7 @@ RUST_REVIEW = relprem chkrprem relinfer reliters trivdemo
 RUST_PARSERTOOLS = absedt chklab inacc refrem renthlab dellink unhereby
 # The environment/vocabulary tools (libtools/*.dpr, usrtools/*.dpr) built
 # from Rust (rust/mizar-tools/src/bin)
-RUST_ENVTOOLS = envget irrvoc irrths
+RUST_ENVTOOLS = envget irrvoc irrths tokenizer
 
 ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS)),$(basename $(ADDDPR)))
 
