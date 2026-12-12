@@ -109,3 +109,75 @@ literal ports, built by the Makefile (`RUST_ENVTOOLS`, excluded from
   work/R4-PROGRESS.md) — envget 1931 cases, 0 diffs (7674 files);
   irrvoc 1937 cases, 0 diffs (7830 files); irrths 1952 cases, 0 diffs
   (6247 files); tokenizer 1931 cases, 0 diffs (3863 files).
+## Vocabulary tools (step R4 of work/rest_plan.md)
+
+findvoc, listvoc (usrtools) and checkvoc (libtools): literal ports of
+`usrtools/findvoc.dpr`, `usrtools/listvoc.dpr`, `libtools/checkvoc.dpr`,
+built by the Makefile (`RUST_VOCTOOLS`, excluded from `LIB_EXE`/`USR_EXE`).
+
+- `src/voc.rs` — mml.vct (`LoadMmlVcb`: `TVocabulary.LoadVoc` reading the
+  counts with Pascal `Read`, `TSymbol.Load`; the sorted `MStringList` of
+  names with `AddObject`/`ObjectOf`), the sorted `MStringCollection` of
+  the name lists, `TSymbol.SymbolStr`, `GetPrivateVoc` and `MFileExists`.
+  The text is read with `fpc::TextIn`, so the Pascal quirks below come out
+  of the same primitives as in the addtools.
+- `src/bin/findvoc.rs` — InitParams (options, `\b`/`\l`/`\g` unescaping,
+  `GetFileName`), PrintAllVocs, PrintToken. mml.vct is loaded once and the
+  vocabularies are looked up by name.
+- `src/bin/listvoc.rs` — `-f`/`-a` (the file name split with
+  ExtractFileDir/ExtractFileName/ExtractFileExt, joined without a
+  separator, as mizenv's own functions do), `@file` name lists (SeekEof and
+  TrimString), PrintVocs.
+- `src/bin/checkvoc.rs` — the private dictionary lookup (name, name.voc,
+  dict/name.voc, dict/name), CheckWithMMLVocs (Equal symbols against
+  mml.vct), CheckSymbols (against mizar.dct through
+  `accdict::Tokens::load_dct`, then the malformed private symbols).
+
+The frame counts of the crash dumps (fpc `av_frames` / `iocheck`) are the
+golden ones of each call site: 2 for `lPattern[1]` and for the vct read
+after `eof`, 3 for `ParamStr(i)[1]`, 4 for a count that is not a number,
+6 for a nil `PString` in the sorted lists.
+
+## Tests
+
+- `python3 work/chk/check.py findvoc|listvoc|checkvoc` (scratch helper:
+  the frozen runner on all golden cases of the tool, then compare.py):
+  1689, 1283 and 1282 cases, 0 diffs.
+- Unit tests in voc.rs (UpperCase, SymbolStr, sorted names).
+
+## R6 tools (work/rest_plan.md, the optional group)
+
+Golden master: tests/r6tools (9928 cases, work/R6-GOLDEN-REPORT.md);
+self-check with `tests/r6tools/check.sh golden`. Ported here: replthls
+(1972/1972 cases) and lisppars (1968/1969; `edge.empty_prf` is
+uninitialized-memory behaviour, see PASCAL_QUIRKS.md).
+
+- `src/bin/replthls.rs` (libtools/replthls.dpr with ref_han.pas,
+  ref_unit.pas): the reference lists of replthls.doc, the sorted
+  `LibrRefCollection` (deduplicating), `AllReferences` (AllLocal and
+  LibRef), the hooks (CreateBlock, Start/FinishSimpleJustification,
+  ProcessDef, ProcessPrivateReference, StartLibraryReferences,
+  ProcessTheoremNumber, the main block's Pop = close the .edt and store
+  the .evl). The environment is read with
+  `accom::envhan::EnvironmentDescr::read_environment` (mizar.dct, the
+  article), and its theorems directive gets the new articles.
+  `edt_han::edt_delete_text` is the `EdtDeleteText` of the .edt.
+  Compared: 7 articles, replace/add docs, -q/-l, missing doc, empty doc
+  (both hang), malformed doc lines, unreadable .evl (217), a .evl
+  directory (217), missing .dct, missing .miz, no argument, no MIZFILES.
+- `src/bin/lisppars.rs` (usrtools/lisppars.dpr with lispscan.pas): the
+  sentence printer to `<art>.lsp` (`((pos L C) ...)`, tokens spaced from
+  their positions), the quoting/parenthesis state machine of the
+  SubexpObj virtuals it overrides, and the token hook (LispReadToken).
+  mizar-parser's `Hooks` gained `read_token_proc` and the SubexpObj
+  virtuals a tool overrides (parentheses, sentences, quantified
+  formulas, qualified segments, atomic/private formulas); the call sites
+  are the ones of base/parser.pas.
+  Compared: 7 articles, -q, a syntax-error article, missing .miz/.dct/
+  .prf, an .lsp that is a directory (217), no MIZFILES.
+  The `.prf` is read with FPC text-file semantics (mizar-parser's
+  `fpcnum` moved from `mizar_tools::fpc`): EOF gives 0, an invalid number
+  is the EInOutError of the `{$I+}` check. `ptools::names` reproduces the
+  `ParamStr(i)[1]` access violation of an empty argument and
+  `ptools::finish_scanning_checked` the "File not open" crash of an
+  unwritable `.idx`.

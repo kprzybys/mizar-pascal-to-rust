@@ -61,6 +61,28 @@ pub trait Hooks: Sized {
     fn process_theorem_number(_p: &mut Parser<Self>) {}
     fn finish_the_library_references(_p: &mut Parser<Self>) {}
     fn finish_references(_p: &mut Parser<Self>) {}
+
+    /// ReadTokenProc (lisppars reads the tokens through its own procedure)
+    fn read_token_proc(p: &mut Parser<Self>) {
+        p.plain_read_token();
+    }
+
+    // The SubexpObj virtuals that a ported tool overrides
+    fn process_left_parenthesis(_p: &mut Parser<Self>) {}
+    fn process_right_parenthesis(_p: &mut Parser<Self>) {}
+    fn start_sentence(_p: &mut Parser<Self>) {}
+    fn finish_sentence(_p: &mut Parser<Self>) {}
+    fn start_existential(_p: &mut Parser<Self>) {}
+    fn start_universal(_p: &mut Parser<Self>) {}
+    fn finish_quantified(_p: &mut Parser<Self>) {}
+    fn start_qualified_segment(_p: &mut Parser<Self>) {}
+    fn finish_qualified_segment(_p: &mut Parser<Self>) {}
+    fn start_atomic_formula(_p: &mut Parser<Self>) {}
+    fn finish_predicative_formula(_p: &mut Parser<Self>) {}
+    fn finish_qualifying_formula(_p: &mut Parser<Self>) {}
+    fn finish_attributive_formula(_p: &mut Parser<Self>) {}
+    fn start_private_formula(_p: &mut Parser<Self>) {}
+    fn finish_private_formula(_p: &mut Parser<Self>) {}
 }
 
 /// The verifier: parseraddition.pas, no hooks.

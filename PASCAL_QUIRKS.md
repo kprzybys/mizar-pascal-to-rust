@@ -480,3 +480,35 @@ Interface and golden: tests/r6tools, /harness/golden6; details in rust/mizar-too
 - `msplit` creates the `.err` (OpenErrors) but its text is always lost: the Pascal `Halt(1)` after `**** N error(s) detected.` does not flush the text buffer, so the `.err` is empty in every golden case (including scanner errors).
 - `msplit` does not call InitExitProc: a source or `.dct` that cannot be read (a directory) is FPC's `Runtime error 2` on stderr with 4 backtrace lines, RC 2 (not `_Halt_`). It uses InitSourceFile, not InitScanning: no `.prf` is read.
 - `msplit` splits at `CurPos` of `begin` minus 4 columns: the `.evd` is everything before it (the rest of that line kept only when not blank) and the `.tpr` from it on; the source text is always MizFileName+'.miz' (not ArticleExt).
+## Vocabulary tools (findvoc, listvoc, checkvoc)
+
+Details: rust/mizar-tools/PORTING_NOTES.md, section "Vocabulary tools (step R4 of work/rest_plan.md)".
+
+Reproduced:
+- `Pos(sub, s)` with an empty `sub` is 0 (not the first position): an empty search pattern matches nothing (`findvoc ''` after options, `findvoc -`).
+- `lPattern[1]` of an empty first argument (`findvoc ''`) and `ParamStr(i)[1]` of an empty parameter (`listvoc ''` and the other tools' GetMizFileName) dereference an empty AnsiString: EAccessViolation (crash).
+- `NewStr('')` is nil: inserting an empty vocabulary or name into a sorted list crashes on the next comparison or on `P^` when printed (crash); a list of names that already has entries crashes when the empty one is inserted.
+- A vocabulary name in mml.vct with no PString (a blank line) is not looked up safely: `ObjectOf` crashes in its binary search (crash).
+- A count that is not a number in a mml.vct counts line leaves FPC with an undefined count and crashes inside the loader (crash).
+- A duplicate vocabulary name in mml.vct is `StringListError(dupError)` -> RunError(217): "Segmentation fault" and exit 217 (no stderr).
+- A vocabulary file that is a directory (or cannot be read) is an unhandled EInOutError after the first read (crash).
+- `DrawMessage('Can''t open '' '+name,'')` of checkvoc has no closing quote after the name.
+Not reproduced: none (all are ported).
+
+## R6 tools: replthls (and lisppars, msplit, commextr, createvd, mglue below)
+
+Golden master: tests/r6tools (work/R6-GOLDEN-REPORT.md); self-check with
+`tests/r6tools/check.sh golden`.
+Reproduced, not fixed:
+- `replthls` — `UpperCase(fIdent)` is called as a statement, its result is discarded: an article name in `replthls.doc` matches only in upper case.
+- `replthls` — an empty `replthls.doc` (or a block without its final `;`): `ReadLn` at EOF returns an empty line without an error, and the inner `repeat ... until l = ';'` loops forever (the run hangs).
+- `replthls` — a `.evl` that cannot be rewritten (read-only file, a directory): the XML stream's text file is not open, the first write raises EInOutError, the exit chain reports 217 at CurPos ("Segmentation fault", `1217` in the `.err`), then FPC's unhandled-exception report on stderr, exit 217.
+- `replthls` — `IntArray = array[0..ArraySize]` with `ArraySize = 100`: a `replthls.doc` with more than 101 substituted references writes out of bounds (not reproduced; the extra entries are ignored).
+- `replthls` — a missing `replthls.doc`: message `!!!  File replthls.doc does not exist  !!!` and `Halt(20)` (the `.err` gets `1 1 20`, "Internal Error"), the empty `.edt` already created.
+- `lisppars` — an `.lsp` that cannot be created (a directory): `OutFile.OpenFile` does not check the rewrite, the exit chain reports 217 at the scanner's initial CurPos (`1 0 1217` in the `.err`, "Segmentation fault"), then FPC's unhandled EInOutError ("File not open") on stderr, exit 217.
+- `lisppars`, `replthls` (and the other parser tools) — an empty command-line parameter: `GetMizFileName` reads `ParamStr(i)[1]` of an empty AnsiString, an EAccessViolation (3 backtrace lines on stderr, "Segmentation fault" on stdout, exit 217).
+- `lisppars`, `replthls` (and the other parser tools) — `LoadPrf` reads the `.prf` with FPC's text `Read(integer)`: a read at EOF gives 0, a number FPC's `Val` rejects raises EInOutError "Invalid input" (exit 217). An empty `.prf` therefore parses with all-zero max-args arrays.
+- `lisppars` — a `.idx` that cannot be written (a directory): `SaveXDct`'s rewrite fails, the writes are no-ops and `Close` of the unopened file raises EInOutError "File not open" (217 at the scanner's CurPos, `305 6 1217` in the `.err`); the buffered `.lsp` is never flushed and stays empty.
+
+Not reproduced:
+- `lisppars` with an empty `.prf` (`edge.empty_prf`) reads `IntSequence.fList^[i]` beyond the values in the file (parser.pas indexes the array directly, no bounds check): the values are uninitialized memory whose contents depend on the process environment (the same Pascal binary gives 91 errors with a plain shell environment and 54 under the harness's). The port reads 0 there and drops the writes.

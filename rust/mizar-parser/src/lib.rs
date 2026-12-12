@@ -31,6 +31,7 @@ pub mod errhan;
 pub mod ffi;
 pub mod first_identification;
 pub mod formats;
+pub mod fpcnum;
 pub mod hooks;
 pub mod inout;
 pub mod lexicon;

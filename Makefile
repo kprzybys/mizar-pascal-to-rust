@@ -55,18 +55,21 @@ RUST_PARSERTOOLS = absedt chklab inacc refrem renthlab dellink unhereby
 # The environment/vocabulary tools (libtools/*.dpr, usrtools/*.dpr) built
 # from Rust (rust/mizar-tools/src/bin)
 RUST_ENVTOOLS = envget irrvoc irrths tokenizer
+# The vocabulary tools (usrtools/findvoc.dpr, usrtools/listvoc.dpr,
+# libtools/checkvoc.dpr) built from Rust (rust/mizar-tools/src/bin)
+RUST_VOCTOOLS = findvoc listvoc checkvoc
 # The user tools (usrtools/*.dpr) built from Rust (rust/mizar-tools/src/bin)
 RUST_USRTOOLS = constr
-# The clrenv tools (addtools/*.dpr, libtools/createvd.dpr) built from Rust
-# (rust/mizar-tools/src/bin): mglue commextr msplit are addtools, createvd
-# is libtools
-RUST_R6TOOLS = mglue commextr createvd msplit
+# The R6 tools built from Rust (rust/mizar-tools/src/bin): replthls
+# (libtools), lisppars (usrtools), msplit/commextr/mglue (addtools),
+# createvd (libtools)
+RUST_R6TOOLS = replthls lisppars mglue commextr createvd msplit
 
 ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS) $(RUST_R6TOOLS)),$(basename $(ADDDPR)))
 
 KERNEL_EXE = $(filter-out $(addprefix $(MIZSRC)/kernel/,$(RUST_EXE)),$(basename $(KERNELDPR)))
-LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_R6TOOLS)),$(basename $(LIBDPR)))
-USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_USRTOOLS)),$(basename $(USRDPR)))
+LIB_EXE = $(filter-out $(addprefix $(MIZSRC)/libtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_R6TOOLS)),$(basename $(LIBDPR)))
+USR_EXE = $(filter-out $(addprefix $(MIZSRC)/usrtools/,$(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS)),$(basename $(USRDPR)))
 
 .PHONY: all rust rust_bin
 all: dirs rust rust_bin fpc_base fpc_kernel fpc_add fpc_lib fpc_usr
@@ -75,7 +78,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS) $(RUST_WSM)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS) $(RUST_WSM)) $(FPCBIN)/
 
 clean: fpc_clean
 	cd $(RUSTDIR) && cargo clean

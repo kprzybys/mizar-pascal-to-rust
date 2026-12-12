@@ -149,20 +149,19 @@ fn closed_term_beg(k: TokenKind) -> bool {
     )
 }
 
-/// Pascal `fList^[i]` of an IntSequence; outside the array (which Pascal
-/// does not check) panics.
+/// Pascal `fList^[i]` of an IntSequence: no bounds check (parser.pas
+/// reads the array directly), so an index past the .prf values reads
+/// whatever follows the allocation. That is uninitialized memory whose
+/// contents depend on the process's heap layout; the port reads 0 there
+/// (and drops the writes), deterministically.
 fn max_args(list: &[i32], i: i32) -> i32 {
-    *usize::try_from(i)
-        .ok()
-        .and_then(|i| list.get(i))
-        .expect("index outside the .prf array")
+    usize::try_from(i).ok().and_then(|i| list.get(i)).copied().unwrap_or(0)
 }
 
 fn set_max_args(list: &mut [i32], i: i32, v: i32) {
-    *usize::try_from(i)
-        .ok()
-        .and_then(|i| list.get_mut(i))
-        .expect("index outside the .prf array") = v;
+    if let Some(x) = usize::try_from(i).ok().and_then(|i| list.get_mut(i)) {
+        *x = v;
+    }
 }
 
 /// `H`: the overridden virtuals of BlockObj and ItemObj, see hooks.rs.
@@ -256,6 +255,11 @@ impl<H: Hooks> Parser<H> {
 
     /// ReadTokenProc
     fn read_token_proc(&mut self) {
+        H::read_token_proc(self);
+    }
+
+    /// ReadToken (the scanner's), the default ReadTokenProc
+    pub fn plain_read_token(&mut self) {
         self.scan.read_token(&mut self.err);
     }
 
@@ -347,6 +351,7 @@ impl<H: Hooks> Parser<H> {
     fn open_parenth(&mut self) -> i32 {
         let mut cnt = 0;
         while self.kind() == SY_LEFT_PARANTHESIS {
+            H::process_left_parenthesis(self);
             self.read_word();
             cnt += 1;
         }
@@ -357,6 +362,7 @@ impl<H: Hooks> Parser<H> {
     fn close_parenth(&mut self, cnt: &mut i32) {
         while self.kind() == SY_RIGHT_PARANTHESIS && *cnt > 0 {
             *cnt -= 1;
+            H::process_right_parenthesis(self);
             self.read_word();
         }
     }
@@ -567,8 +573,10 @@ impl<H: Hooks> Parser<H> {
                 self.read_word();
                 match self.kind() {
                     SY_LEFT_PARANTHESIS => {
+                        H::process_left_parenthesis(self);
                         self.read_word();
                         self.get_arguments(MAX_VIS_ARG_NBR);
+                        H::process_right_parenthesis(self);
                         self.accept(SY_RIGHT_PARANTHESIS, PA_RIGHT_PARENTH_EXP);
                     }
                     k if closed_term_beg(k) => {
@@ -610,6 +618,7 @@ impl<H: Hooks> Parser<H> {
                 self.arguments_tail(MAX_VIS_ARG_NBR - 1);
                 if cnt > 0 && self.kind() == SY_RIGHT_PARANTHESIS {
                     cnt -= 1;
+                    H::process_right_parenthesis(self);
                     self.read_word();
                 }
             }
@@ -618,6 +627,7 @@ impl<H: Hooks> Parser<H> {
             }
         }
         while cnt > 0 {
+            H::process_right_parenthesis(self);
             self.accept(SY_RIGHT_PARANTHESIS, PA_RIGHT_PARENTH_EXP);
             cnt -= 1;
         }
@@ -666,6 +676,7 @@ impl<H: Hooks> Parser<H> {
     fn radix_type_subexpression(&mut self) {
         let mut cnt = 0;
         if self.kind() == SY_LEFT_PARANTHESIS {
+            H::process_left_parenthesis(self);
             self.read_word();
             cnt += 1;
         }
@@ -704,6 +715,7 @@ impl<H: Hooks> Parser<H> {
             }
         }
         if cnt > 0 {
+            H::process_right_parenthesis(self);
             self.accept(SY_RIGHT_PARANTHESIS, PA_RIGHT_PARENTH_EXP);
         }
         self.sub_finish_type();
@@ -740,6 +752,7 @@ impl<H: Hooks> Parser<H> {
         while cnt > 0 {
             self.arguments_tail(MAX_VIS_ARG_NBR - 1);
             cnt -= 1;
+            H::process_right_parenthesis(self);
             self.accept(SY_RIGHT_PARANTHESIS, PA_RIGHT_PARENTH_EXP);
             if self.kind() != INFIX_OPERATOR_SYMBOL {
                 self.missing_word(PA_FUNCT_EXP);
@@ -795,6 +808,7 @@ impl<H: Hooks> Parser<H> {
     fn existential_formula(&mut self) {
         self.sub_start_quantified();
         self.quantified_variables();
+        H::finish_quantified(self);
         self.accept(SY_ST, PA_ST_EXP);
         self.formula_subexpression();
         self.sub_finish_existential();
@@ -804,6 +818,7 @@ impl<H: Hooks> Parser<H> {
     fn universal_formula(&mut self) {
         self.sub_start_quantified();
         self.quantified_variables();
+        H::finish_quantified(self);
         if self.kind() == SY_ST {
             self.sub_start_restriction();
             self.read_word();
@@ -880,6 +895,7 @@ impl<H: Hooks> Parser<H> {
                 self.arguments_tail(MAX_VIS_ARG_NBR - 1);
                 if *cnt > 0 && self.kind() == SY_RIGHT_PARANTHESIS {
                     *cnt -= 1;
+                    H::process_right_parenthesis(self);
                     self.read_word();
                     if self.kind() != INFIX_OPERATOR_SYMBOL {
                         self.missing_word(PA_FUNCT_EXP);
@@ -983,11 +999,13 @@ impl<H: Hooks> Parser<H> {
             }
             // NotPrivate:
             k if closed_term_beg(k) => {
+                H::start_atomic_formula(self);
                 self.get_closed_subterm();
                 self.complete_argument(&mut cnt);
                 self.complete_atomic_formula(&mut cnt);
             }
             INFIX_OPERATOR_SYMBOL | PREDICATE_SYMBOL | SY_DOES | SY_DO | SY_EQUAL => {
+                H::start_atomic_formula(self);
                 self.complete_atomic_formula(&mut cnt);
             }
             _ => {
@@ -997,6 +1015,7 @@ impl<H: Hooks> Parser<H> {
         }
         while cnt > 0 {
             self.conditional_tail();
+            H::process_right_parenthesis(self);
             self.accept(SY_RIGHT_PARANTHESIS, PA_RIGHT_PARENTH_EXP);
             cnt -= 1;
             self.close_parenth(&mut cnt);
@@ -1118,6 +1137,7 @@ impl<H: Hooks> Parser<H> {
     fn process_sentence(&mut self) {
         self.itm_start_sentence();
         self.formula_expression();
+        H::finish_sentence(self);
     }
 
     /// InCorrSentence
@@ -1128,6 +1148,7 @@ impl<H: Hooks> Parser<H> {
         self.sub_insert_incorr_formula();
         self.kill_subexpression();
         self.kill_expression();
+        H::finish_sentence(self);
     }
 
     /// InCorrStatement
