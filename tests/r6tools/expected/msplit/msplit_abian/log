@@ -1,0 +1,7 @@
+== step 1: ["msplit", "-q", "abian"]
+-- stdout (98 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing abian.miz
+-- stderr (0 bytes)
+-- rc 0

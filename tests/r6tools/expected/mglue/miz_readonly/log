@@ -1,0 +1,21 @@
+== step 1: ["msplit", "-q", "partfun4"]
+-- stdout (101 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4.miz
+-- stderr (0 bytes)
+-- rc 0
+== setup: chmod 444 partfun4.miz rc 0
+== step 2: ["mglue", "partfun4"]
+-- stdout (129 bytes)
+Mglue, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4
+
+**** Segmentation fault ****
+-- stderr (102 bytes)
+An unhandled exception occurred at $00000000004012CF:
+EInOutError: Access denied
+  $00000000004012CF
+
+-- rc 217

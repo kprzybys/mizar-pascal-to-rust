@@ -1,0 +1,13 @@
+== step 1: ["constr", ":th 1"]
+-- stdout (148 bytes)
+Required Constructors Directives, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Segmentation fault ****
+-- stderr (130 bytes)
+An unhandled exception occurred at $000000000046B3B1:
+EAccessViolation: Access violation
+  $000000000046B3B1
+  $000000000040CF0B
+
+-- rc 217

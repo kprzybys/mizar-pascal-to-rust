@@ -1,0 +1,10 @@
+== step 1: ["createvd", "nosuch"]
+-- stdout (210 bytes)
+Creating Environment Description, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: nosuch
+
+**** File not found            ****
+**** Can't open ' nosuch.evl ' ****
+-- stderr (0 bytes)
+-- rc 1

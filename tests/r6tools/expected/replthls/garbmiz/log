@@ -1,0 +1,11 @@
+== setup: write replthls.doc
+== setup: echo garbage > partfun4.miz rc 0
+== step 1: ["replthls", "-q", "partfun4"]
+-- stdout (114 bytes)
+References Changer, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Processing
+
+-- stderr (0 bytes)
+-- rc 1

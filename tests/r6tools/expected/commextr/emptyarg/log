@@ -1,0 +1,10 @@
+== step 1: ["commextr", ""]
+-- stdout (85 bytes)
+Comments Extractor,  Version 1.0  Copyright (c) 1990-2025 Association of Mizar Users
+-- stderr (130 bytes)
+An unhandled exception occurred at $00000000004260AA:
+EAccessViolation: Access violation
+  $00000000004260AA
+  $000000000040118B
+
+-- rc 217

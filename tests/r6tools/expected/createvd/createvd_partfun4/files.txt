@@ -1,0 +1,3 @@
+inputs 4 files
+step 1
++ partfun4.evd ca4da703f5b115771efdbcbbea0c80c038e13f85bd0253200634d19dcb3acb75 1066

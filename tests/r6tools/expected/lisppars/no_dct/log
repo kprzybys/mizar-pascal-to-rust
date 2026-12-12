@@ -1,0 +1,11 @@
+== setup: rm partfun4.dct rc 0
+== step 1: ["lisppars", "-q", "partfun4"]
+-- stdout (191 bytes)
+Lisp Parser, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Parsing partfun4
+**** File not found              ****
+**** Can't open ' partfun4.dct ' ****
+-- stderr (0 bytes)
+-- rc 1

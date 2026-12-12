@@ -1,0 +1,83 @@
+== step 1: ["constr", "abian:def 0"]
+-- stdout (1010 bytes)
+Required Constructors Directives, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Constructors for ABIAN:def 1
+INT_1
+ABIAN
+
+Constructors for ABIAN:def 2
+ORDINAL1
+XCMPLX_0
+ABIAN
+
+Constructors for ABIAN:def 3
+RELAT_1
+FUNCT_1
+XTUPLE_0
+ABIAN
+
+Constructors for ABIAN:def 4
+XBOOLE_0
+ZFMISC_1
+SUBSET_1
+FUNCT_1
+FUNCT_2
+ABIAN
+
+Constructors for ABIAN:def 5
+RELAT_1
+FUNCT_1
+ABIAN
+
+Constructors for ABIAN:def 6
+TARSKI
+SUBSET_1
+ABIAN
+
+Constructors for ABIAN:def 7
+TARSKI
+ZFMISC_1
+SUBSET_1
+ORDINAL1
+FUNCT_1
+PARTFUN1
+FUNCT_2
+RELAT_2
+ABIAN
+    ==================================================
+    ==== Constructors for all theorems and schemes ====
+ABIAN
+FUNCT_1
+FUNCT_2
+INT_1
+ORDINAL1
+PARTFUN1
+RELAT_1
+RELAT_2
+SUBSET_1
+TARSKI
+XBOOLE_0
+XCMPLX_0
+XTUPLE_0
+ZFMISC_1
+    ===================================================
+    ============ Constructors for all items ===========
+ABIAN
+FUNCT_1
+FUNCT_2
+INT_1
+ORDINAL1
+PARTFUN1
+RELAT_1
+RELAT_2
+SUBSET_1
+TARSKI
+XBOOLE_0
+XCMPLX_0
+XTUPLE_0
+ZFMISC_1
+
+-- stderr (0 bytes)
+-- rc 0

@@ -1,0 +1,8 @@
+== setup: write mf/mml.ini
+== step 1: ["replthls", "partfun4"]
+-- stdout (135 bytes)
+
+**** Mizar System ver. 8.2.1 is incompatible with the MML version imported (1.0.0) ****
+**** Please check $CASE/mf/mml.ini    ****
+-- stderr (0 bytes)
+-- rc 1

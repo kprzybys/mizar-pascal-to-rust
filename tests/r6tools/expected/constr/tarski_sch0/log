@@ -1,0 +1,13 @@
+== step 1: ["constr", "tarski:sch 0"]
+-- stdout (370 bytes)
+Required Constructors Directives, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Constructors for TARSKI:sch 1
+    ==================================================
+    ==== Constructors for all theorems and schemes ====
+    ===================================================
+    ============ Constructors for all items ===========
+
+-- stderr (0 bytes)
+-- rc 0

@@ -1,0 +1,14 @@
+== step 1: ["msplit", "-q", "tarski"]
+-- stdout (99 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing tarski.miz
+-- stderr (0 bytes)
+-- rc 0
+== step 2: ["commextr", "tarski"]
+-- stdout (108 bytes)
+Comments Extractor,  Version 1.0  Copyright (c) 1990-2025 Association of Mizar Users
+Processing tarski.evd
+
+-- stderr (0 bytes)
+-- rc 0

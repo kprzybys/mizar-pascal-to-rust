@@ -1,0 +1,17 @@
+== setup: write replthls.doc
+== setup: rm partfun4.prf rc 0
+== step 1: ["replthls", "-q", "partfun4"]
+-- stdout (145 bytes)
+References Changer, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Processing
+**** Segmentation fault ****
+-- stderr (143 bytes)
+An unhandled exception occurred at $000000000043D843:
+EInOutError: File not found
+  $000000000043D843
+  $000000000043DD4A
+  $000000000040C3E1
+
+-- rc 217

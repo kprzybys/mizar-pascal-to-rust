@@ -1,0 +1,11 @@
+== setup: write replthls.doc
+== step 1: ["replthls", "-q", "tarski", "other"]
+-- stdout (186 bytes)
+References Changer, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Processing
+**** File not found           ****
+**** Can't open ' other.dct ' ****
+-- stderr (0 bytes)
+-- rc 1

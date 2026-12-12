@@ -1,0 +1,8 @@
+== step 1: ["createvd", "a-b"]
+-- stdout (185 bytes)
+Creating Environment Description, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Only letters, numbers and _ allowed in Mizar file names ****
+-- stderr (0 bytes)
+-- rc 1

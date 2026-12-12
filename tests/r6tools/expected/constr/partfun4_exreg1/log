@@ -1,0 +1,22 @@
+== step 1: ["constr", "partfun4:exreg 1"]
+-- stdout (264 bytes)
+Required Constructors Directives, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Constructors for PARTFUN4:exreg 1
+RELAT_1
+XBOOLE_0
+ZFMISC_1
+SUBSET_1
+NUMBERS
+FUNCT_1
+PARTFUN1
+FUNCT_2
+STRUCT_0
+PRE_TOPC
+VALUED_0
+PSCOMP_1
+PARTFUN3
+
+-- stderr (0 bytes)
+-- rc 0

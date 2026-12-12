@@ -14,8 +14,8 @@ Environment: MIZFILES (passed to the tools), REPO (repository root),
   TIMEOUT (seconds per run, default 1800; the run is then killed with SIGKILL
   and its RC recorded as "timeout").
 
-A case is {"set", "tool", "name", "art", "src": "rev"|"chk"|"pt"|"parse"|"env"|"voc", "steps": [...],
-"extra": optional, more files of the src directory to copy,
+A case is {"set", "tool", "name", "art", "src": "rev"|"chk"|"pt"|"parse"|"env"|"voc"|"r6",
+"steps": [...], "extra": optional, more files of the src directory to copy,
 "arthash": optional, true: files.txt ends with the sha256 of <art>.miz after
 the last step (parser tools, tests/parsertools); "keep": optional, the
 extensions of the created/changed files copied to files/ (default .err .edt
@@ -23,7 +23,10 @@ extensions of the created/changed files copied to files/ (default .err .edt
 the files <art>.* of the src directory are copied into a fresh directory
 WORK/<tool>/<name>, then the steps run there: {"argv": [...]} (argv[0] is the
 tool name, run from BIN; "$CASE" and "$MIZFILES" are expanded), {"sh": cmd}
-(setup by /bin/sh), {"unset": [vars]}, {"setenv": {var: value}}.
+(setup by /bin/sh), {"write": {file: content}} (setup: writes the files;
+content is a string, encoded as UTF-8, or {"b64": ...} for raw bytes),
+{"unset": [vars]}, {"setenv": {var: value}}.
+src "r6" is R6_INPUTS (default REPO/work/r6_inputs, tests/r6tools/prepare_inputs.sh).
 Recorded under OUT/<tool>/<name>/:
   log        per step: argv (unexpanded), stdout, stderr (raw bytes, the BIN,
              MIZFILES, case and repository paths replaced by $BIN, $MIZFILES,
@@ -39,6 +42,7 @@ last step, "-" if absent; codes: the distinct error codes of the .err), and
 "tool name wall user sys maxrss_kb" per step to OUT/times.<shard>.tsv (not
 compared).
 """
+import base64
 import hashlib
 import json
 import os
@@ -134,7 +138,8 @@ def main():
             "pt": os.environ.get("PT_INPUTS", os.path.join(repo, "work/pt_inputs")),
             "parse": os.environ.get("PARSE_INPUTS", os.path.join(repo, "work/parse_inputs")),
             "env": os.environ.get("ENV_INPUTS", os.path.join(repo, "work/env_inputs")) + "/art",
-            "voc": os.environ.get("ENV_INPUTS", os.path.join(repo, "work/env_inputs")) + "/voc"}
+            "voc": os.environ.get("ENV_INPUTS", os.path.join(repo, "work/env_inputs")) + "/voc",
+            "r6": os.environ.get("R6_INPUTS", os.path.join(repo, "work/r6_inputs"))}
     mizfiles = os.environ.get("MIZFILES", "")
     timeout = float(os.environ.get("TIMEOUT", "1800"))
     tag = "c%d" % only[0] if only else "%d" % shard[0]
@@ -189,10 +194,20 @@ def main():
         listing.append("inputs %d files" % len(prev))
         stepno = 0
         for st in c["steps"]:
-            if "sh" in st:
-                r = subprocess.run(["/bin/sh", "-c", st["sh"]], cwd=d, env=env,
-                                   stdin=subprocess.DEVNULL, capture_output=True)
-                log.append(b"== setup: %s rc %d\n" % (st["sh"].encode(), r.returncode))
+            if "sh" in st or "write" in st:
+                if "sh" in st:
+                    r = subprocess.run(["/bin/sh", "-c", st["sh"]], cwd=d, env=env,
+                                       stdin=subprocess.DEVNULL, capture_output=True)
+                    log.append(b"== setup: %s rc %d\n" % (st["sh"].encode(), r.returncode))
+                else:
+                    for p, content in sorted(st["write"].items()):
+                        full = os.path.join(d, p)
+                        os.makedirs(os.path.dirname(full) or d, exist_ok=True)
+                        data = base64.b64decode(content["b64"]) if isinstance(content, dict) \
+                            else content.encode("utf-8")
+                        with open(full, "wb") as fh:
+                            fh.write(data)
+                    log.append(b"== setup: write %s\n" % ", ".join(sorted(st["write"])).encode())
                 now = snapshot(d, norm)
                 for p in sorted(set(prev) | set(now)):
                     if p not in now:

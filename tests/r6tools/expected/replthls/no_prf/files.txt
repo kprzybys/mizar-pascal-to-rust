@@ -1,0 +1,6 @@
+inputs 4 files
+setup + replthls.doc 3460969f18ddd2f7e7a18d8e799bbf31ff304f1e11034eb5a87a487f6e025c38 38
+setup - partfun4.prf
+step 1
++ partfun4.edt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0
++ partfun4.err 4a16fe750861152d8485171c01f034fa023b3ff81aca107f65e289d2e4887831 9

@@ -1,0 +1,10 @@
+== setup: chmod 555 . rc 0
+== step 1: ["msplit", "partfun4"]
+-- stdout (165 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing partfun4.miz
+
+**** Can't open errors file 'partfun4.err' for writing ****
+-- stderr (0 bytes)
+-- rc 1

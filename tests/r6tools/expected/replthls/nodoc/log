@@ -1,0 +1,13 @@
+== step 1: ["replthls", "-q", "partfun4"]
+-- stdout (177 bytes)
+References Changer, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+
+!!!  File replthls.doc does not exist  !!!
+
+
+
+**** Internal Error ****
+-- stderr (0 bytes)
+-- rc 20

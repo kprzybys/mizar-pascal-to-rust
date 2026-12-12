@@ -1,0 +1,14 @@
+== step 1: ["replthls", ""]
+-- stdout (134 bytes)
+References Changer, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Segmentation fault ****
+-- stderr (150 bytes)
+An unhandled exception occurred at $000000000043C67A:
+EAccessViolation: Access violation
+  $000000000043C67A
+  $000000000043C7B6
+  $000000000040C31C
+
+-- rc 217

@@ -1,0 +1,7 @@
+== step 1: ["msplit", "-l", "tarski"]
+-- stdout (99 bytes)
+Msplit, Mizar Ver. 8.2.01
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing tarski.miz
+-- stderr (0 bytes)
+-- rc 0

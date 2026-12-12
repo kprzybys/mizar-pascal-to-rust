@@ -1,0 +1,334 @@
+d47 3 47 27 
+iby 
+iJORDAN5A:27
+i,TOPMETR:17
+d54 21 54 34 
+iby 
+iJGRAPH_2:19
+d55 38 55 50 
+iby 
+iTOPMETR:17
+d56 20 56 35 
+iby 
+iFUNCT_2:def 1
+d57 21 57 36 
+iby 
+iFUNCT_2:def 1
+d58 25 58 40 
+iby 
+iFUNCT_2:def 1
+d59 60 59 64 
+iby 
+iA1
+d60 18 60 37 
+iby 
+iA3
+i,
+iVALUED_1:def 1
+d61 18 61 34 
+iby 
+iA2
+i,
+iJORDAN5A:27
+d69 21 69 34 
+iby 
+iJGRAPH_2:21
+d70 38 70 50 
+iby 
+iTOPMETR:17
+d71 20 71 35 
+iby 
+iFUNCT_2:def 1
+d72 21 72 36 
+iby 
+iFUNCT_2:def 1
+d73 25 73 40 
+iby 
+iFUNCT_2:def 1
+d76 15 76 31 
+iby 
+iA4
+i,
+iVALUED_1:12
+d77 18 77 34 
+iby 
+iA6
+i,
+iVALUED_1:14
+d78 18 78 34 
+iby 
+iA5
+i,
+iJORDAN5A:27
+d86 21 86 34 
+iby 
+iJGRAPH_2:25
+d87 38 87 50 
+iby 
+iTOPMETR:17
+d88 20 88 35 
+iby 
+iFUNCT_2:def 1
+d89 21 89 36 
+iby 
+iFUNCT_2:def 1
+d90 25 90 40 
+iby 
+iFUNCT_2:def 1
+d91 60 91 64 
+iby 
+iA7
+d92 20 92 39 
+iby 
+iA9
+i,
+iVALUED_1:def 4
+d93 18 93 34 
+iby 
+iA8
+i,
+iJORDAN5A:27
+d102 54 102 78 
+iby 
+iJORDAN5A:27
+i,TOPMETR:17
+d107 21 107 33 
+iby 
+iJGRAPH_4:8
+d108 38 108 50 
+iby 
+iTOPMETR:17
+d109 15 109 30 
+iby 
+iFUNCT_2:def 1
+d110 16 110 31 
+iby 
+iFUNCT_2:def 1
+d111 55 111 59 
+iby 
+iA1
+d112 17 112 32 
+iby 
+iA3
+i,
+iVALUED_1:9
+d113 18 113 34 
+iby 
+iA2
+i,
+iJORDAN5A:27
+d122 54 122 78 
+iby 
+iJORDAN5A:27
+i,TOPMETR:17
+d127 21 127 33 
+iby 
+iJGRAPH_4:7
+d128 38 128 50 
+iby 
+iTOPMETR:17
+d129 15 129 30 
+iby 
+iFUNCT_2:def 1
+d130 16 130 31 
+iby 
+iFUNCT_2:def 1
+d131 58 131 62 
+iby 
+iA1
+d132 20 132 40 
+iby 
+iA3
+i,
+iVALUED_1:def 11
+d133 18 133 34 
+iby 
+iA2
+i,
+iJORDAN5A:27
+d145 15 145 30 
+iby 
+iFUNCT_2:def 1
+d147 17 147 29 
+iby 
+iFUNCOP_1:8
+d152 18 152 34 
+iby 
+iA2
+i,
+iZFMISC_1:31
+d153 28 153 41 
+iby 
+iRELAT_1:133
+d154 20 154 36 
+iby 
+iA3
+i,
+iXBOOLE_1:28
+d155 14 155 30 
+iby 
+iA1
+i,
+iRELAT_1:134
+d162 22 162 38 
+iby 
+iA2
+i,
+iZFMISC_1:50
+d163 28 163 41 
+iby 
+iRELAT_1:133
+d164 17 164 36 
+iby 
+iA4
+i,
+iXBOOLE_0:def 7
+d171 36 171 51 
+iby 
+iXREAL_0:def 1
+d180 17 180 22 
+iby 
+iLm1
+d187 17 187 22 
+iby 
+iLm1
+d197 54 197 78 
+iby 
+iJORDAN5A:27
+i,TOPMETR:17
+d204 17 204 32 
+iby 
+iFUNCT_2:def 1
+d205 25 205 40 
+iby 
+iFUNCT_1:def 3
+d206 20 206 36 
+iby 
+iPARTFUN3:def 4
+d211 21 211 33 
+iby 
+iJGRAPH_3:5
+d212 38 212 50 
+iby 
+iTOPMETR:17
+d213 15 213 30 
+iby 
+iFUNCT_2:def 1
+d214 16 214 31 
+iby 
+iFUNCT_2:def 1
+d215 60 215 64 
+iby 
+iA1
+d216 21 216 40 
+iby 
+iA3
+i,
+iPARTFUN3:def 5
+d217 18 217 34 
+iby 
+iA2
+i,
+iJORDAN5A:27
+d226 54 226 78 
+iby 
+iJORDAN5A:27
+i,TOPMETR:17
+d231 21 231 34 
+iby 
+iJGRAPH_2:23
+d232 38 232 50 
+iby 
+iTOPMETR:17
+d233 15 233 30 
+iby 
+iFUNCT_2:def 1
+d234 16 234 31 
+iby 
+iFUNCT_2:def 1
+d235 58 235 62 
+iby 
+iA1
+d236 20 236 39 
+iby 
+iA3
+i,
+iVALUED_1:def 5
+d237 18 237 34 
+iby 
+iA2
+i,
+iJORDAN5A:27
+d247 54 247 78 
+iby 
+iJORDAN5A:27
+i,TOPMETR:17
+d252 17 252 32 
+iby 
+iFUNCT_2:def 1
+d258 21 258 34 
+iby 
+iJGRAPH_2:26
+d259 38 259 50 
+iby 
+iTOPMETR:17
+d263 25 263 29 
+iby 
+iA1
+d264 23 264 39 
+iby 
+iXCMPLX_0:def 9
+d267 15 267 30 
+iby 
+iFUNCT_2:def 1
+d268 24 268 39 
+iby 
+iFUNCT_2:def 1
+d269 17 269 36 
+iby 
+iA3
+i,
+iRFUNCT_1:def 2
+d270 18 270 34 
+iby 
+iA2
+i,
+iJORDAN5A:27
+d280 61 281 11 
+iby 
+iJORDAN5A:27
+i,TOPMETR:17
+d286 17 286 32 
+iby 
+iFUNCT_2:def 1
+d292 21 292 34 
+iby 
+iJGRAPH_2:27
+d293 38 293 50 
+iby 
+iTOPMETR:17
+d297 29 297 33 
+iby 
+iA1
+d298 25 298 41 
+iby 
+iXCMPLX_0:def 9
+d300 20 300 35 
+iby 
+iFUNCT_2:def 1
+d301 21 301 36 
+iby 
+iFUNCT_2:def 1
+d302 35 302 50 
+iby 
+iFUNCT_2:def 1
+d303 18 303 37 
+iby 
+iA3
+i,
+iRFUNCT_1:def 1
+d304 18 304 34 
+iby 
+iA2
+i,
+iJORDAN5A:27

@@ -1,0 +1,11 @@
+== step 1: ["constr", "abian:condreg 1"]
+-- stdout (168 bytes)
+Required Constructors Directives, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Constructors for ABIAN:condreg 1
+ZFMISC_1
+SETFAM_1
+
+-- stderr (0 bytes)
+-- rc 0
