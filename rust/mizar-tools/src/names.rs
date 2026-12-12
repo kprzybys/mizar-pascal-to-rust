@@ -73,6 +73,22 @@ pub fn get_file_ext_name(nr: usize, default_ext: &[u8]) -> (Vec<u8>, Vec<u8>) {
     }
 }
 
+/// GetFileName(nr, default_ext): ParamStr(nr), with `default_ext` when it
+/// has no extension; empty without the parameter
+pub fn get_file_name(nr: usize, default_ext: &[u8]) -> Vec<u8> {
+    let a = args();
+    match a.get(nr - 1) {
+        None => Vec::new(),
+        Some(p) => {
+            if extract_file_ext(p).is_empty() {
+                change_file_ext(p, default_ext)
+            } else {
+                p.clone()
+            }
+        }
+    }
+}
+
 /// The article names of GetMizFileName (MizFileName, ArticleExt,
 /// ArticleName)
 #[derive(Default, Debug, Clone)]

@@ -21,3 +21,4 @@ pub mod edt_han;
 pub mod fpc;
 pub mod names;
 pub mod ptools;
+pub mod voc;
