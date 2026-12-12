@@ -126,3 +126,13 @@ tree; work/r6/cmp.py).
   Compared: 7 articles, replace/add docs, -q/-l, missing doc, empty doc
   (both hang), malformed doc lines, unreadable .evl (217), a .evl
   directory (217), missing .dct, missing .miz, no argument, no MIZFILES.
+- `src/bin/lisppars.rs` (usrtools/lisppars.dpr with lispscan.pas): the
+  sentence printer to `<art>.lsp` (`((pos L C) ...)`, tokens spaced from
+  their positions), the quoting/parenthesis state machine of the
+  SubexpObj virtuals it overrides, and the token hook (LispReadToken).
+  mizar-parser's `Hooks` gained `read_token_proc` and the SubexpObj
+  virtuals a tool overrides (parentheses, sentences, quantified
+  formulas, qualified segments, atomic/private formulas); the call sites
+  are the ones of base/parser.pas.
+  Compared: 7 articles, -q, a syntax-error article, missing .miz/.dct/
+  .prf, an .lsp that is a directory (217), no MIZFILES.

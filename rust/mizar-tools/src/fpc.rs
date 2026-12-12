@@ -114,6 +114,21 @@ pub fn io_crash(code: i32, frames: usize) -> ! {
     crash("EInOutError", &io_message(code), frames)
 }
 
+/// FPC's report of the unhandled EInOutError of a write to a file that is
+/// not open (the exit chain of a RunError(217) that then fails): the
+/// addresses are the same placeholder (the harness masks them), `frames`
+/// the backtrace lines
+pub fn file_not_open_report(frames: usize) {
+    use std::io::Write;
+    let z = "$0000000000000000";
+    let mut s = format!("An unhandled exception occurred at {z}:\nEInOutError: File not open\n");
+    for _ in 0..frames {
+        s.push_str(&format!("  {z}\n"));
+    }
+    s.push('\n');
+    let _ = std::io::stderr().write_all(s.as_bytes());
+}
+
 /// An access violation (a char of an empty AnsiString: a nil pointer)
 pub fn access_violation(frames: usize) -> ! {
     crash("EAccessViolation", "Access violation", frames)

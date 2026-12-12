@@ -1154,6 +1154,7 @@ impl<H: Hooks> Parser<H> {
     /// extItemObj.StartSentence
     pub fn itm_start_sentence(&mut self) {
         if !H::ADDITION {
+            H::start_sentence(self);
             return;
         }
         let p = self.scan.cur_pos;
@@ -3328,6 +3329,7 @@ impl<H: Hooks> Parser<H> {
     /// extSubexpObj.FinishPredicativeFormula
     pub fn sub_finish_predicative_formula(&mut self) {
         if !H::ADDITION {
+            H::finish_predicative_formula(self);
             return;
         }
         let a = &mut self.add;
@@ -3395,6 +3397,7 @@ impl<H: Hooks> Parser<H> {
     /// extSubexpObj.FinishQualifyingFormula
     pub fn sub_finish_qualifying_formula(&mut self) {
         if !H::ADDITION {
+            H::finish_qualifying_formula(self);
             return;
         }
         let a = &mut self.add;
@@ -3417,6 +3420,7 @@ impl<H: Hooks> Parser<H> {
     /// extSubexpObj.FinishAttributiveFormula
     pub fn sub_finish_attributive_formula(&mut self) {
         if !H::ADDITION {
+            H::finish_attributive_formula(self);
             return;
         }
         let a = &mut self.add;
@@ -3437,6 +3441,7 @@ impl<H: Hooks> Parser<H> {
     /// extSubexpObj.StartPrivateFormula
     pub fn sub_start_private_formula(&mut self) {
         if !H::ADDITION {
+            H::start_private_formula(self);
             return;
         }
         let (p, nr, t) = (self.scan.cur_pos, self.scan.cur_word.nr, self.add.term_nbr);
@@ -3449,6 +3454,7 @@ impl<H: Hooks> Parser<H> {
     /// extSubexpObj.FinishPrivateFormula
     pub fn sub_finish_private_formula(&mut self) {
         if !H::ADDITION {
+            H::finish_private_formula(self);
             return;
         }
         let a = &mut self.add;
@@ -3596,6 +3602,11 @@ impl<H: Hooks> Parser<H> {
     /// extSubexpObj.StartExistential, StartUniversal
     pub fn sub_start_quantified(&mut self) {
         if !H::ADDITION {
+            if self.scan.cur_word.kind == SY_EX {
+                H::start_existential(self);
+            } else {
+                H::start_universal(self);
+            }
             return;
         }
         let p = self.scan.cur_pos;
@@ -3607,6 +3618,7 @@ impl<H: Hooks> Parser<H> {
     /// extSubexpObj.StartQualifiedSegment
     pub fn sub_start_qualified_segment(&mut self) {
         if !H::ADDITION {
+            H::start_qualified_segment(self);
             return;
         }
         let p = self.scan.cur_pos;
@@ -3626,6 +3638,7 @@ impl<H: Hooks> Parser<H> {
     /// extSubexpObj.FinishQualifiedSegment
     pub fn sub_finish_qualified_segment(&mut self) {
         if !H::ADDITION {
+            H::finish_qualified_segment(self);
             return;
         }
         let a = &mut self.add;

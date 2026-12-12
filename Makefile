@@ -58,7 +58,7 @@ RUST_VOCTOOLS = findvoc listvoc checkvoc
 # The R6 tools built from Rust (rust/mizar-tools/src/bin): replthls
 # (libtools), lisppars (usrtools), msplit/commextr/mglue (addtools),
 # createvd (libtools)
-RUST_R6TOOLS = replthls
+RUST_R6TOOLS = replthls lisppars
 
 ADD_EXE = $(filter-out $(addprefix $(MIZSRC)/addtools/,$(RUST_TOOLS) $(RUST_R6TOOLS)),$(basename $(ADDDPR)))
 

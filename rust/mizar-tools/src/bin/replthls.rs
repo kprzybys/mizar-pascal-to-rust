@@ -160,19 +160,6 @@ struct Repl {
 
 type P = Parser<Repl>;
 
-/// FPC's report of the unhandled EInOutError of a write to an unopened file
-/// (the addresses are the same placeholder: the harness masks them)
-fn file_not_open_report(frames: usize) {
-    use std::io::Write;
-    let z = "$0000000000000000";
-    let mut s = format!("An unhandled exception occurred at {z}:\nEInOutError: File not open\n");
-    for _ in 0..frames {
-        s.push_str(&format!("  {z}\n"));
-    }
-    s.push('\n');
-    let _ = std::io::stderr().write_all(s.as_bytes());
-}
-
 /// The doc file's ReadLn(f, s)
 fn readln_str(f: &mut TextIn) -> Vec<u8> {
     let s = f.read_str();
@@ -336,7 +323,7 @@ impl Hooks for Repl {
                     // the write of the unopened text file raises EInOutError,
                     // which the exit chain (_Halt_(217)) does not handle: FPC's
                     // report on stderr, then the 217 exit
-                    file_not_open_report(9);
+                    fpc::file_not_open_report(9);
                     monitor::run_error(217, 0, monitor::cur_pos(), Some(ptools::errors()))
                 }
             }
