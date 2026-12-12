@@ -149,20 +149,19 @@ fn closed_term_beg(k: TokenKind) -> bool {
     )
 }
 
-/// Pascal `fList^[i]` of an IntSequence; outside the array (which Pascal
-/// does not check) panics.
+/// Pascal `fList^[i]` of an IntSequence: no bounds check (parser.pas
+/// reads the array directly), so an index past the .prf values reads
+/// whatever follows the allocation. That is uninitialized memory whose
+/// contents depend on the process's heap layout; the port reads 0 there
+/// (and drops the writes), deterministically.
 fn max_args(list: &[i32], i: i32) -> i32 {
-    *usize::try_from(i)
-        .ok()
-        .and_then(|i| list.get(i))
-        .expect("index outside the .prf array")
+    usize::try_from(i).ok().and_then(|i| list.get(i)).copied().unwrap_or(0)
 }
 
 fn set_max_args(list: &mut [i32], i: i32, v: i32) {
-    *usize::try_from(i)
-        .ok()
-        .and_then(|i| list.get_mut(i))
-        .expect("index outside the .prf array") = v;
+    if let Some(x) = usize::try_from(i).ok().and_then(|i| list.get_mut(i)) {
+        *x = v;
+    }
 }
 
 /// `H`: the overridden virtuals of BlockObj and ItemObj, see hooks.rs.

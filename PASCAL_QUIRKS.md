@@ -461,7 +461,8 @@ Not reproduced: none (all are ported).
 
 ## R6 tools: replthls (and lisppars, msplit, commextr, createvd, mglue below)
 
-No golden yet: compared against the Pascal binaries (work/r6/cmp.py).
+Golden master: tests/r6tools (work/R6-GOLDEN-REPORT.md); self-check with
+`tests/r6tools/check.sh golden`.
 Reproduced, not fixed:
 - `replthls` — `UpperCase(fIdent)` is called as a statement, its result is discarded: an article name in `replthls.doc` matches only in upper case.
 - `replthls` — an empty `replthls.doc` (or a block without its final `;`): `ReadLn` at EOF returns an empty line without an error, and the inner `repeat ... until l = ';'` loops forever (the run hangs).
@@ -469,3 +470,9 @@ Reproduced, not fixed:
 - `replthls` — `IntArray = array[0..ArraySize]` with `ArraySize = 100`: a `replthls.doc` with more than 101 substituted references writes out of bounds (not reproduced; the extra entries are ignored).
 - `replthls` — a missing `replthls.doc`: message `!!!  File replthls.doc does not exist  !!!` and `Halt(20)` (the `.err` gets `1 1 20`, "Internal Error"), the empty `.edt` already created.
 - `lisppars` — an `.lsp` that cannot be created (a directory): `OutFile.OpenFile` does not check the rewrite, the exit chain reports 217 at the scanner's initial CurPos (`1 0 1217` in the `.err`, "Segmentation fault"), then FPC's unhandled EInOutError ("File not open") on stderr, exit 217.
+- `lisppars`, `replthls` (and the other parser tools) — an empty command-line parameter: `GetMizFileName` reads `ParamStr(i)[1]` of an empty AnsiString, an EAccessViolation (3 backtrace lines on stderr, "Segmentation fault" on stdout, exit 217).
+- `lisppars`, `replthls` (and the other parser tools) — `LoadPrf` reads the `.prf` with FPC's text `Read(integer)`: a read at EOF gives 0, a number FPC's `Val` rejects raises EInOutError "Invalid input" (exit 217). An empty `.prf` therefore parses with all-zero max-args arrays.
+- `lisppars` — a `.idx` that cannot be written (a directory): `SaveXDct`'s rewrite fails, the writes are no-ops and `Close` of the unopened file raises EInOutError "File not open" (217 at the scanner's CurPos, `305 6 1217` in the `.err`); the buffered `.lsp` is never flushed and stays empty.
+
+Not reproduced:
+- `lisppars` with an empty `.prf` (`edge.empty_prf`) reads `IntSequence.fList^[i]` beyond the values in the file (parser.pas indexes the array directly, no bounds check): the values are uninitialized memory whose contents depend on the process environment (the same Pascal binary gives 91 errors with a plain shell environment and 54 under the harness's). The port reads 0 there and drops the writes.

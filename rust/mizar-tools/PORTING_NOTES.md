@@ -108,10 +108,10 @@ after `eof`, 3 for `ParamStr(i)[1]`, 4 for a count that is not a number,
 
 ## R6 tools (work/rest_plan.md, the optional group)
 
-No golden yet (built by another agent): compared against the Pascal
-binaries of /harness/pascal-bin on the articles of /harness/env_inputs/art
-and on synthetic inputs, byte for byte (stdout, stderr, exit code, file
-tree; work/r6/cmp.py).
+Golden master: tests/r6tools (9928 cases, work/R6-GOLDEN-REPORT.md);
+self-check with `tests/r6tools/check.sh golden`. Ported here: replthls
+(1972/1972 cases) and lisppars (1968/1969; `edge.empty_prf` is
+uninitialized-memory behaviour, see PASCAL_QUIRKS.md).
 
 - `src/bin/replthls.rs` (libtools/replthls.dpr with ref_han.pas,
   ref_unit.pas): the reference lists of replthls.doc, the sorted
@@ -136,3 +136,9 @@ tree; work/r6/cmp.py).
   are the ones of base/parser.pas.
   Compared: 7 articles, -q, a syntax-error article, missing .miz/.dct/
   .prf, an .lsp that is a directory (217), no MIZFILES.
+  The `.prf` is read with FPC text-file semantics (mizar-parser's
+  `fpcnum` moved from `mizar_tools::fpc`): EOF gives 0, an invalid number
+  is the EInOutError of the `{$I+}` check. `ptools::names` reproduces the
+  `ParamStr(i)[1]` access violation of an empty argument and
+  `ptools::finish_scanning_checked` the "File not open" crash of an
+  unwritable `.idx`.

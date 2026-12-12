@@ -264,7 +264,7 @@ fn main() {
         monitor::run_error(217, 0, monitor::cur_pos(), Some(ptools::errors()));
     }
     p.parse();
-    ptools::finish_scanning(&a, &p.scan);
+    ptools::finish_scanning_checked(&a, &p.scan, 7);
     let _ = p.hooks.out.done();
     draw_errors_msg(p.err.error_nbr);
     finish_drawing();

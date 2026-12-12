@@ -302,6 +302,47 @@ pub struct MScanner {
     pub mode_max_args: Vec<i32>,
     pub struct_mode_max_args: Vec<i32>,
     pub pred_max_args: Vec<i32>,
+    /// The InOutRes left by LoadPrf's reads of the .prf (0: none; 106 for
+    /// an invalid number): the caller reports it as the {$I+} check does.
+    pub prf_in_out_res: i32,
+}
+
+/// read(f, n) of an Integer from the text `prf` (fpc_Read_Text_SInt):
+/// whitespace is skipped, at most 255 chars are taken up to the next one
+/// <= ' ', and Val'd; EOF gives 0, a bad number sets `res` to 106.
+fn read_prf_int(prf: &[u8], pos: &mut usize, res: &mut i32) -> i32 {
+    if *res != 0 {
+        return 0;
+    }
+    let mut hs: Vec<u8> = Vec::new();
+    if *pos < prf.len() {
+        let mut p = *pos;
+        // IgnoreSpaces
+        while p < prf.len() && prf[p] <= b' ' {
+            p += 1;
+        }
+        if p >= prf.len() {
+            *pos = p;
+            return 0;
+        }
+        // ReadNumeric
+        while p < prf.len() {
+            hs.push(prf[p]);
+            p += 1;
+            if hs.len() == 255 || p >= prf.len() || prf[p] <= b' ' {
+                break;
+            }
+        }
+        *pos = p;
+    }
+    if hs.is_empty() {
+        return 0;
+    }
+    let (n, code) = crate::fpcnum::val_int(&hs);
+    if code != 0 {
+        *res = 106;
+    }
+    n
 }
 
 impl MScanner {
@@ -321,6 +362,7 @@ impl MScanner {
             mode_max_args: Vec::new(),
             struct_mode_max_args: Vec::new(),
             pred_max_args: Vec::new(),
+            prf_in_out_res: 0,
         };
         s.start_scaner();
         s.load_prf(prf);
@@ -361,29 +403,25 @@ impl MScanner {
     }
 
     /// LoadPrf: three sizes, then the values of the three arrays, all read
-    /// with Read(integer).
+    /// with Read(integer) of an FPC text file: a read at EOF gives 0, an
+    /// invalid number leaves InOutRes 106 (fpc_Read_Text_SInt).
     pub fn load_prf(&mut self, prf: &[u8]) {
-        let mut nums = prf
-            .split(|c| c.is_ascii_whitespace())
-            .filter(|w| !w.is_empty())
-            .map(|w| {
-                std::str::from_utf8(w)
-                    .ok()
-                    .and_then(|w| w.parse::<i32>().ok())
-                    .expect("LoadPrf: an integer")
-            });
-        let mut next = || nums.next().expect("LoadPrf: unexpected end of file");
-        let (m, s, p) = (next(), next(), next());
-        let mut read = |n: i32| {
+        let mut pos = 0;
+        let mut res = 0;
+        let m = read_prf_int(prf, &mut pos, &mut res);
+        let s = read_prf_int(prf, &mut pos, &mut res);
+        let p = read_prf_int(prf, &mut pos, &mut res);
+        let read = |n: i32, pos: &mut usize, res: &mut i32| {
             let mut v = vec![0];
             for _ in 0..n {
-                v.push(next());
+                v.push(read_prf_int(prf, pos, res));
             }
             v
         };
-        self.mode_max_args = read(m);
-        self.struct_mode_max_args = read(s);
-        self.pred_max_args = read(p);
+        self.mode_max_args = read(m, &mut pos, &mut res);
+        self.struct_mode_max_args = read(s, &mut pos, &mut res);
+        self.pred_max_args = read(p, &mut pos, &mut res);
+        self.prf_in_out_res = res;
     }
 
     /// FinishScanning: gScanner^.fIdents.SaveXDct(EnvFileName+'.idx'); the

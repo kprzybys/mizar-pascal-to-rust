@@ -77,6 +77,11 @@ pub fn init_exit_proc() {
 /// for the errors)
 pub fn names(mizfiles: String) -> (Article, Options) {
     ensure_errors();
+    // GetMizFileName reads ParamStr(i)[1] of every parameter: an empty one
+    // is an access violation (3 frames, as in the golden logs)
+    if std::env::args().skip(1).any(|p| p.is_empty()) {
+        fpc::access_violation(3);
+    }
     let art = mizenv::get_article_name(mizfiles, ".miz");
     let opt = Options::get(&art.article_ext);
     set_quiet(opt.quiet);
@@ -135,7 +140,13 @@ pub fn scanner(a: &Article, o: &Options, frames: usize) -> MScanner {
         monitor::set_cur_pos(Position { line: 1, col: 0 });
         fpc::crash("EInOutError", "File not found", frames)
     };
-    MScanner::init_scanning(text, dct, &prf, o.long_lines)
+    let scan = MScanner::init_scanning(text, dct, &prf, o.long_lines);
+    if scan.prf_in_out_res != 0 {
+        // the {$I+} check after Read: CurPos is the scanner's 1 0
+        monitor::set_cur_pos(Position { line: 1, col: 0 });
+        fpc::io_crash(scan.prf_in_out_res, frames)
+    }
+    scan
 }
 
 /// The scanner's CurPos is the program's from now on (unhereby)
@@ -146,6 +157,16 @@ pub fn track_scanner(s: &mut MScanner) {
 /// FinishScanning: the .idx of EnvFileName
 pub fn finish_scanning(a: &Article, s: &MScanner) {
     let _ = std::fs::write(format!("{}.idx", a.env_file_name), s.finish_scanning(a.article_id.as_bytes(), a.mizfiles.as_bytes()));
+}
+
+/// FinishScanning when the .idx cannot be written (SaveXDct's OpenFile
+/// rewrites it in {$I+}; the writes are then no-ops and Done's Close of
+/// the unopened file raises EInOutError "File not open"): the crash is
+/// reported from `frames` frames, at the scanner's CurPos
+pub fn finish_scanning_checked(a: &Article, s: &MScanner, frames: usize) {
+    if std::fs::write(format!("{}.idx", a.env_file_name), s.finish_scanning(a.article_id.as_bytes(), a.mizfiles.as_bytes())).is_err() {
+        fpc::io_crash(103, frames)
+    }
 }
 
 /// The end of the program: Halt(0) through the exit procedures (exit code
