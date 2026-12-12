@@ -179,9 +179,15 @@ pub fn read_sorted_names(f: &mut TextIn, names: &mut Vec<Vec<u8>>) {
     }
 }
 
-/// Insert of a name into the sorted MStringCollection (NewStr of an empty
-/// name is nil; a comparison with it is an access violation from 6 frames)
+/// Insert of a name into the sorted MStringCollection: a name already
+/// there is dropped (Duplicates is False), an empty one is the nil PString
+/// of NewStr (a comparison with it is an access violation from 6 frames)
 pub fn add_name(names: &mut Vec<Vec<u8>>, name: Vec<u8>) {
+    // Compare(KeyOf(item), Key) with Key = PString(nil)^: the dereference
+    // of the searched name (when a comparison is made)
+    if name.is_empty() && !names.is_empty() {
+        fpc::access_violation(6);
+    }
     let (mut l, mut h) = (0i64, names.len() as i64 - 1);
     while l <= h {
         let i = ((l + h) >> 1) as usize;
@@ -190,7 +196,8 @@ pub fn add_name(names: &mut Vec<Vec<u8>>, name: Vec<u8>) {
         }
         match names[i].cmp(&name) {
             std::cmp::Ordering::Less => l = i as i64 + 1,
-            _ => h = i as i64 - 1,
+            std::cmp::Ordering::Equal => return,
+            std::cmp::Ordering::Greater => h = i as i64 - 1,
         }
     }
     names.insert(l as usize, name);
