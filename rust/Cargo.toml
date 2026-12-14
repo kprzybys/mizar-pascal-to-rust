@@ -6,3 +6,7 @@ resolver = "2"
 # unwind into Pascal frames.
 [profile.release]
 panic = "abort"
+# Measured 2026-12-14 (tests/pascal/bench.sh, 16 articles): about 7% faster verifier
+# than the default profile; output unchanged. target-cpu=native gave nothing.
+lto = "fat"
+codegen-units = 1
