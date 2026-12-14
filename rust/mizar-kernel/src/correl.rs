@@ -1851,12 +1851,19 @@ impl AttrCollection {
         }
         let mut c = 0;
         for a in &self.items {
+            let (na, la) = tabs.adjust_attr(a);
             for b in &other.items {
+                // es_attr fails on other numbers or negations before it
+                // touches subst: no copy of subst is needed for them
+                let (nb, lb) = tabs.adjust_attr(b);
+                if na != nb || a.neg != b.neg {
+                    continue;
+                }
                 let saved = subst.clone();
                 let ok = if rev {
-                    es_attr(tabs, subst, a, b)
+                    es_trm_list(tabs, subst, la, lb)
                 } else {
-                    es_attr(tabs, subst, b, a)
+                    es_trm_list(tabs, subst, lb, la)
                 };
                 if ok {
                     c += 1;

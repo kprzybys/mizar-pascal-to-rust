@@ -18,6 +18,9 @@ pub struct CondClList {
     pub attr_clusters: [Vec<Vec<usize>>; 2],
     /// nInitClFire: the antecedent counts
     pub init_cl_fire: Vec<i32>,
+    /// The (sorted) indices of the clusters with an empty antecedent: the
+    /// first jobs of every RoundUpCluster (kept here, not recounted)
+    pub init_jobs: Vec<usize>,
 }
 
 impl Default for CondClList {
@@ -26,6 +29,7 @@ impl Default for CondClList {
             items: Vec::new(),
             attr_clusters: [vec![Vec::new(); MAX_ATTR_NBR + 1], vec![Vec::new(); MAX_ATTR_NBR + 1]],
             init_cl_fire: Vec::new(),
+            init_jobs: Vec::new(),
         }
     }
 }
@@ -50,6 +54,9 @@ impl CondClList {
             insert_elem(&mut self.attr_clusters[a.neg as usize][nr as usize], k);
         }
         self.init_cl_fire.push(cl.antecedent.items.len() as i32);
+        if cl.antecedent.items.is_empty() {
+            self.init_jobs.push(k);
+        }
         self.items.push(Rc::new(cl));
     }
 }
@@ -116,13 +123,8 @@ impl Kernel {
     /// the clusters with them in the antecedent fire again.
     pub fn round_up_cluster(&mut self, cl: &RefCell<AttrCollection>, typ: &Typ) {
         let mut cl_fire = self.conditional_cluster.init_cl_fire.clone();
-        let mut jobs: Vec<usize> = Vec::new();
+        let mut jobs: Vec<usize> = self.conditional_cluster.init_jobs.clone();
         let mut old: [BTreeMap<i32, i32>; 2] = [BTreeMap::new(), BTreeMap::new()];
-        for (j, &f) in cl_fire.iter().enumerate() {
-            if f == 0 {
-                insert_elem(&mut jobs, j);
-            }
-        }
         // HandleUsageAndFire
         let handle = |this: &Kernel,
                           cl_fire: &mut Vec<i32>,
