@@ -1,0 +1,12 @@
+== step 1: ["irrths", ""]
+-- stdout (125 bytes)
+Irrelevant 'theorems' & 'schemes' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+-- stderr (150 bytes)
+An unhandled exception occurred at $000000000043C0BA:
+EAccessViolation: Access violation
+  $000000000043C0BA
+  $000000000043C1F6
+  $000000000040B837
+
+-- rc 217

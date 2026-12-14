@@ -1,0 +1,8 @@
+== step 1: ["checkvoc", "X_MML"]
+-- stdout (139 bytes)
+Checking Vocabulary, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Can't open ' X_MML.voc ****
+-- stderr (0 bytes)
+-- rc 0

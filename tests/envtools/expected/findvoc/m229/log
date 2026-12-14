@@ -1,0 +1,679 @@
+== step 1: ["findvoc", "-isGKLMORUV", "set"]
+-- stdout (9079 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: ABCMIZ_1
+OVarPoset 
+
+vocabulary: ABCMIZ_A
+Oset-constr 
+Oset-type 
+
+vocabulary: AIMLOOP
+OSubLoop_As_Coset 
+OCoset_Loop_Op 
+V-coset 
+
+vocabulary: ALGGEO_1
+MAlgebraic_Set 
+Opolyset 
+OAlg_Sets 
+Valgebraic_set_from_ideal 
+
+vocabulary: ALTCAT_2
+Othe_hom_sets_of 
+
+vocabulary: AMISTD_1
+MIL-Subset 
+
+vocabulary: AOFA_A00
+MManySortedMSSet 
+
+vocabulary: AOFA_L00
+MVariableSet 
+
+vocabulary: ARMSTRNG
+MSubset-Relation 
+MDependency-set 
+Osaturated-subsets 
+Oclosed_attribute_subset 
+Ris_generator-set_of 
+Vwithout_proper_subsets 
+Ocharact_set 
+
+vocabulary: ASYMPT_1
+OPOWEROF2SET 
+
+vocabulary: AUTALG_1
+MMSFunctionSet 
+
+vocabulary: BAGORDER
+OPosetMin 
+OPosetMax 
+OFinPoset 
+
+vocabulary: BAGORD_2
+Mmultiset 
+
+vocabulary: BCIALG_1
+OAtomSet 
+
+vocabulary: BCIALG_2
+OIConSet 
+OConSet 
+OLConSet 
+ORConSet 
+
+vocabulary: BHSP_5
+Osetop_SUM 
+Osetopfunc 
+Osetop_xPre_PROD 
+Osetop_xPROD 
+
+vocabulary: BHSP_6
+Osetsum 
+Vsummable_set 
+Vweakly_summable_set 
+Ris_summable_set_by 
+
+vocabulary: CALCUL_1
+Oset_of_CQC-WFF-seq 
+
+vocabulary: CANTOR_1
+Othe_Cantor_set  200
+
+vocabulary: CHORD
+O.followSet 
+O.AdjacentSet 
+
+vocabulary: CIRCUIT1
+OSet-Constants 
+
+vocabulary: CLASSES1
+Vsubset-closed 
+
+vocabulary: CLASSES2
+OFinSETS  200
+OSETS  200
+MFinSet 
+MSet 
+
+vocabulary: CLASSES5
+V-set 
+MSets 
+OSurroundedSet 
+OCatToSet 
+OSetToCat 
+MCategorySet 
+
+vocabulary: CLOSURE1
+MMSSetOp 
+
+vocabulary: CLOSURE2
+MSubsetFamily 
+MSetOp 
+
+vocabulary: COH_SP
+OToler_on_subsets 
+
+vocabulary: COMPLSP1
+OComplexOpenSets 
+
+vocabulary: CONLAT_1
+MSet-of-FormalConcepts 
+
+vocabulary: COUSIN
+Oset_of_tagged_Division 
+
+vocabulary: CSSPACE
+Othe_set_of_ComplexSequences 
+Othe_set_of_l2ComplexSequences 
+
+vocabulary: CSSPACE3
+Othe_set_of_l1ComplexSequences 
+
+vocabulary: CSSPACE4
+Othe_set_of_BoundedComplexSequences 
+
+vocabulary: DECOMP_1
+Malpha-set 
+
+vocabulary: DILWORTH
+MStableSet 
+VStableSet-wise 
+
+vocabulary: DIOPHAN2
+OHWZSet 
+OHWZSet1 
+OZeroPointSet 
+
+vocabulary: EC_PF_1
+OEC_SetProjCo 
+
+vocabulary: EC_PF_3
+OEC_SetAffCo 
+
+vocabulary: EQUATION
+OSuperAlgebraSet 
+MEqualSet 
+
+vocabulary: E_TRANS1
+Odenomi-set 
+
+vocabulary: FIELD_12
+OExt_Set 
+
+vocabulary: FINANCE1
+Oset_of_random_variables_on 
+Ohalf_open_sets 
+
+vocabulary: FINANCE2
+OSubset_of_REAL1 
+OSubset_of_REAL2 
+
+vocabulary: FINANCE3
+OSet1_of_SigmaField3 
+OSet1_for_RandomVariable 
+OSet2_of_SigmaField3 
+OSet2_for_RandomVariable 
+OSet3_for_RandomVariable 
+OSet4_for_RandomVariable 
+OSetForCall-Option 
+
+vocabulary: FINANCE4
+OStoppingSetExt 
+OStoppingSet 
+OSpecial_StoppingSet 
+
+vocabulary: FINANCE5
+OBorelsubsets_help 
+OExt_Borel_Sets 
+OExtBorelsubsets 
+OExt_Borelsubsets_help 
+OExt_StoppingSet1 
+Oext_half_open_sets 
+OBorelSubsets 
+Oext_right_closed_sets 
+Oext_left_closed_sets 
+
+vocabulary: FINANCE6
+Oset_of_constant_RV 
+Oset_of_chi_RV 
+
+vocabulary: FINSEQ_2
+MFinSequenceSet 
+
+vocabulary: FOMODEL0
+OAppliedPairwiseTo 
+O-freeCountableSet 
+
+vocabulary: FOMODEL4
+MRuleSet 
+
+vocabulary: FREEALG
+OFreeGenSetNSG 
+OFreeGenSetZAO 
+
+vocabulary: FUZNUM_1
+MFuzzySet 
+
+vocabulary: GAUSSINT
+OG_RAT_SET 
+OG_INT_SET 
+
+vocabulary: GCD_1
+MAmpleSet 
+
+vocabulary: GENEALG1
+MGene-Set 
+
+vocabulary: GLIB_000
+O.set  160
+
+vocabulary: GLIB_002
+O.componentSet()  160
+
+vocabulary: GLIB_014
+MGraphUnionSet 
+MGraphMeetSet 
+
+vocabulary: GRAPH_2
+O-VSet 
+
+vocabulary: GRAPH_3
+O-CycleSet 
+O-PathSet 
+
+vocabulary: GRAPH_4
+O-SVSet 
+O-TVSet 
+
+vocabulary: GRCAT_1
+MMapsSet 
+
+vocabulary: GROUP_10
+Othe_subsets_of_card 
+
+vocabulary: GROUP_12
+OProjSet 
+
+vocabulary: GROUP_18
+OOrdset 
+
+vocabulary: GROUP_2
+OLeft_Cosets  128
+ORight_Cosets  128
+
+vocabulary: GROUP_6
+OCosets  148
+
+vocabulary: GROUP_8
+ODouble_Cosets 
+
+vocabulary: GROUP_9
+Othe_stable_subset_generated_by 
+
+vocabulary: GRZLOG_1
+OGRZ-formula-set 
+MGRZ-formula-finset 
+
+vocabulary: HEYTING3
+OSubstPoset 
+
+vocabulary: HILBERT3
+MSetValuation 
+OSetVal 
+
+vocabulary: HILBERT4
+MSetValuation0 
+OSetVal0 
+
+vocabulary: HUFFMAN1
+OLeavesSet 
+
+vocabulary: INTEGRA1
+Odivset 
+Oupper_sum_set 
+Olower_sum_set 
+
+vocabulary: INTERVA1
+MIntervalSet 
+OIntervalSets 
+ORoughSets 
+
+vocabulary: ISOMICHI
+Vwith_1st_class_subsets 
+Vwith_2nd_class_subsets 
+Vwith_3rd_class_subsets 
+
+vocabulary: KURATO_1
+OKurat14Set 
+OKurat7Set 
+OKurExSet 
+
+vocabulary: LATTICE3
+OLattPOSet 
+
+vocabulary: LATTICE4
+MClosedSubset 
+OSetImp 
+
+vocabulary: LATTICE5
+Onew_set 
+OConsecutiveSet 
+ONextSet 
+
+vocabulary: LATTICE7
+MRing_of_sets 
+
+vocabulary: LATTICE8
+Onew_set2 
+OConsecutiveSet2 
+ONextSet2 
+
+vocabulary: LEXBFS
+Vnatsubset-yielding 
+O.incSubset 
+
+vocabulary: LFUZZY_0
+ORealPoset 
+
+vocabulary: LMODFREE
+OPhiSet 
+
+vocabulary: LMOD_XX1
+Oset_End 
+Oset_Hom 
+
+vocabulary: LOPCLSET
+OOpenClosedSet 
+OOpenClosedSetLatt 
+Oultraset 
+
+vocabulary: LPSPACC1
+OCCosetSet 
+OaddCCoset 
+OzeroCCoset 
+OlmultCCoset 
+
+vocabulary: LP_SPACE
+Othe_set_of_RealSequences_l^ 
+
+vocabulary: MATRIX11
+O2Set 
+
+vocabulary: MATROID0
+MSubsetFamilyStr 
+OLinearlyIndependentSubsets 
+
+vocabulary: MEASURE1
+MN_Sub_set_fam 
+
+vocabulary: MEASURE8
+MSet_Sequence 
+
+vocabulary: METRIC_1
+OSet_to_zero 
+
+vocabulary: METRIC_2
+Oset_in_rel 
+
+vocabulary: MIDSP_1
+Osetvect 
+
+vocabulary: MODELC_1
+OEvalSet 
+
+vocabulary: MONOID_1
+OMultiSet_over 
+MMultiset 
+Ofinite-MultiSet_over 
+
+vocabulary: MSAFREE
+MGeneratorSet 
+
+vocabulary: MSALIMIT
+OMSS_set 
+
+vocabulary: MSATERM
+MSetWithCompoundTerm 
+
+vocabulary: MSINST_1
+OMSAlg_set 
+
+vocabulary: MSSUBFAM
+MMSSubsetFamily 
+
+vocabulary: MSUALG_2
+MMSSubset 
+
+vocabulary: MSUALG_8
+OEqRelSet 
+
+vocabulary: NEWTON
+OSetPrimes 
+OSetPrimenumber 
+
+vocabulary: NOMIN_1
+MNominativeSet 
+
+vocabulary: NORMSP_3
+ONormCoset 
+ONormVSets 
+
+vocabulary: OPENLATT
+OOpen_setLatt 
+OF_primeSet 
+OSet_Union 
+OSet_Meet 
+
+vocabulary: OPOSET_1
+OTrivPoset 
+MPreOrthoPoset 
+MQuasiOrthoPoset 
+MOrthoPoset 
+
+vocabulary: ORDERS_2
+MPoset 
+
+vocabulary: ORDERS_3
+VPOSet_set-like 
+MPOSet_set 
+
+vocabulary: OSAFREE
+MOSGeneratorSet 
+
+vocabulary: OSALG_1
+OConstOSSet 
+MOrderSortedSet 
+
+vocabulary: OSALG_2
+MOrderSortedSubset 
+MOSSubset 
+
+vocabulary: PARTIT1
+Ris_a_dependent_set_of 
+
+vocabulary: PBOOLE
+MManySortedSet 
+MManySortedSubset 
+
+vocabulary: PCOMPS_1
+OFamily_open_set 
+
+vocabulary: PCS_0
+OMSSet 
+
+vocabulary: PENCIL_2
+MSegre-Coset 
+
+vocabulary: PENCIL_4
+OSubspaceSet 
+OPairSet 
+OPairSetFamily 
+
+vocabulary: PETERSON
+MEventSet 
+
+vocabulary: PETRI_2
+UColoredSet 
+
+vocabulary: PETRI_3
+Vwith-nontrivial-ColoredSet 
+Ofirable_set_on 
+
+vocabulary: POLNOT_1
+OPolish-expression-set 
+OPolish-WFF-set 
+
+vocabulary: POLNOT_2
+MPolish-ext-set 
+
+vocabulary: POSET_1
+OiterSet 
+OConPoset 
+
+vocabulary: POSET_2
+OFlatPoset 
+Ris_well_founded_with_minimal_set 
+
+vocabulary: PROB_1
+MField_Subset 
+MSetSequence 
+OBorel_Sets 
+
+vocabulary: PROOFS_1
+MFormula-finset 
+
+vocabulary: PRSUBSET
+Rexist_subset_sum_eq 
+
+vocabulary: RANDOM_2
+OReal-Valued-Random-Variables-Set 
+
+vocabulary: REALSET1
+V-subsetpreserving 
+
+vocabulary: REARRAN1
+Vlength_equal_card_of_set 
+
+vocabulary: RFUNCT_3
+MPartFunc-set 
+
+vocabulary: RINGFRAC
+OUnit_Set 
+OZeroDiv_Set 
+ONon_ZeroDiv_Set 
+
+vocabulary: RING_3
+OCharSet 
+
+vocabulary: RLSUB_1
+MCoset 
+
+vocabulary: ROUGHS_1
+MRoughSet 
+
+vocabulary: ROUGHS_4
+Vwith_op-closed_subsets 
+Vwith_op-open_subsets 
+Vwithout_3rd_class_subsets 
+
+vocabulary: RSSPACE
+Othe_set_of_RealSequences 
+Othe_set_of_l2RealSequences 
+
+vocabulary: RSSPACE3
+Othe_set_of_l1RealSequences 
+
+vocabulary: RSSPACE4
+Othe_set_of_BoundedRealSequences 
+
+vocabulary: RUSUB_7
+OOrt_CompSet 
+
+vocabulary: RVSUM_3
+OHetSet 
+
+vocabulary: SETFAM_1
+MSubset-Family 
+Vwith_proper_subsets 
+
+vocabulary: SETLIM_1
+Oinferior_setsequence 
+Osuperior_setsequence 
+
+vocabulary: SGRAPH1
+OTWOELEMENTSETS 
+Ris_SetOfSimpleGraphs_of 
+
+vocabulary: SIMPLEX0
+Osubset-closed_closure_of 
+Othe_subsets_with_limited_card 
+
+vocabulary: SRINGS_1
+Msemiring_of_sets 
+
+vocabulary: SRINGS_3
+Msemialgebra_of_sets 
+
+vocabulary: SRINGS_5
+Othe_set_of_all_left_open_real_bounded_intervals 
+Othe_set_of_all_right_open_real_bounded_intervals 
+Othe_set_of_all_closed_real_bounded_intervals 
+Othe_set_of_all_open_real_bounded_intervals 
+
+vocabulary: STACKS_1
+Ocoset 
+
+vocabulary: SUBSET_1
+MSubset 
+
+vocabulary: SUBSTLAT
+OSubstitutionSet 
+
+vocabulary: SUPINF_1
+OSetMajorant 
+OSetMinorant 
+
+vocabulary: SUPINF_2
+MDenum_Set_of_R_EAL 
+
+vocabulary: SURREALO
+Oborn_eq_set 
+
+vocabulary: SUSZKO_1
+OSCI-formula-set 
+
+vocabulary: TEX_4
+Vanti-discrete-set-family 
+OMaxADSet 
+
+vocabulary: TOLER_1
+MTolSet 
+OTolSets 
+
+vocabulary: TOPGEN_4
+OBorelSets 
+
+vocabulary: TOPZARI1
+OmultClSet 
+
+vocabulary: TREES_3
+MDTree-set 
+
+vocabulary: TURING_1
+Ooffset 
+
+vocabulary: UNIALG_2
+OUniAlgSetClosed 
+
+vocabulary: VECTSP10
+OCosetSet 
+OaddCoset 
+OzeroCoset 
+OlmultCoset 
+
+vocabulary: WAYBEL16
+Ris_FG_set 
+
+vocabulary: WAYBEL19
+MTopPoset 
+
+vocabulary: WAYBEL22
+Ris_FreeGen_set_of 
+
+vocabulary: WAYBEL35
+OSetBelow 
+
+vocabulary: WAYBEL_4
+OMonSet 
+
+vocabulary: WAYBEL_5
+MDoubleIndexedSet 
+
+vocabulary: YELLOW16
+VPoset-yielding 
+
+vocabulary: YELLOW18
+Vset-id-inheriting 
+
+vocabulary: YELLOW21
+OPOSETS 
+
+vocabulary: YELLOW_1
+OInclPoset 
+OBoolePoset 
+
+vocabulary: YELLOW_6
+Mnet_set 
+
+vocabulary: ZF_MODEL
+Othe_axiom_of_power_sets  128
+
+vocabulary: ZMODLAT3
+ODualSet 
+
+
+-- stderr (0 bytes)
+-- rc 0

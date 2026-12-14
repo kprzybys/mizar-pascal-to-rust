@@ -1,0 +1,17 @@
+== step 1: ["findvoc", "a", "TRAIL.VCT"]
+-- stdout (123 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Segmentation fault ****
+-- stderr (210 bytes)
+An unhandled exception occurred at $0000000000416368:
+EAccessViolation: Access violation
+  $0000000000416368
+  $0000000000434277
+  $00000000004342F1
+  $000000000040AF3D
+  $000000000040B2C9
+  $000000000040BC21
+
+-- rc 217

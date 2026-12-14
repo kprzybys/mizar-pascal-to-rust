@@ -512,3 +512,4 @@ Reproduced, not fixed:
 
 Not reproduced:
 - `lisppars` with an empty `.prf` (`edge.empty_prf`) reads `IntSequence.fList^[i]` beyond the values in the file (parser.pas indexes the array directly, no bounds check): the values are uninitialized memory whose contents depend on the process environment (the same Pascal binary gives 91 errors with a plain shell environment and 54 under the harness's). The port reads 0 there and drops the writes.
+  Details, the evidence and how the tests treat this case: `VERIFICATION.md`.

@@ -1,0 +1,13 @@
+== setup: rm partfun4.prf rc 0
+== step 1: ["tokenizer", "-q", "partfun4"]
+-- stdout (33 bytes)
+
+**** Segmentation fault ****
+-- stderr (143 bytes)
+An unhandled exception occurred at $0000000000431363:
+EInOutError: File not found
+  $0000000000431363
+  $000000000043186A
+  $000000000040B5CD
+
+-- rc 217

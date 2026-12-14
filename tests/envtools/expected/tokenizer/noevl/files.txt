@@ -1,0 +1,5 @@
+inputs 5 files
+setup - partfun4.evl
+step 1
++ partfun4.idx 1b136b837d82bcac2b35b39c12d5f3baa29e4d7e608c1c4f858d2a36e57b16ba 2130
++ partfun4.tok 0df840c443515bd534e17a5302fe7d952de7389704f7734bd6df5d361df1ca1f 105234

@@ -1,0 +1,77 @@
+== step 1: ["findvoc", "empty"]
+-- stdout (1080 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: ALTCAT_2
+Othe_empty_category 
+
+vocabulary: AOFA_000
+Vwith_empty-instruction 
+Vcomplying_with_empty-instruction 
+
+vocabulary: AOFA_L00
+V1s-empty 
+Vua-non-empty 
+
+vocabulary: CONLAT_1
+Vquasi-empty 
+
+vocabulary: E_SIEC
+Oempty_e_net 
+OTempty_e_net 
+OPempty_e_net 
+OPTempty_e_net 
+
+vocabulary: FF_SIEC
+OPTempty_f_net 
+OTempty_f_net 
+OPempty_f_net 
+Oempty_f_net 
+
+vocabulary: INCSP_1
+Vwith_non-empty_planes 
+
+vocabulary: MARGREL1
+Oempty_rel 
+
+vocabulary: MEMSTR_0
+Vwith_non-empty_values 
+
+vocabulary: PCS_0
+OemptyTolStr 
+Opcs-empty 
+
+vocabulary: PRVECT_1
+Vnon-empty-addLoopStr-yielding 
+
+vocabulary: RELAT_1
+Vnon-empty 
+Vempty-yielding 
+
+vocabulary: ROUGHS_2
+Vempty-preserving 
+
+vocabulary: SETFAM_1
+Vwith_non-empty_elements 
+Vempty-membered 
+Vwith_non-empty_element 
+
+vocabulary: SIMPLEX0
+Vwith_empty_element 
+
+vocabulary: STACKS_1
+Us_empty 
+Vpush-non-empty 
+
+vocabulary: TRIANG_1
+Vlower_non-empty 
+
+vocabulary: XBOOLE_0
+Vempty 
+
+vocabulary: YELLOW_6
+Vyielding_non-empty_carriers 
+
+
+-- stderr (0 bytes)
+-- rc 0

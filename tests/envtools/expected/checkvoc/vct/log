@@ -1,0 +1,13 @@
+== step 1: ["checkvoc", "x_mml", "SMALL.VCT"]
+-- stdout (189 bytes)
+Checking Vocabulary, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Equal symbols:
+mizar:    A=
+x_mml:    R=
+Equal symbols:
+mizar:    Aset
+x_mml:    Mset
+
+-- stderr (0 bytes)
+-- rc 0

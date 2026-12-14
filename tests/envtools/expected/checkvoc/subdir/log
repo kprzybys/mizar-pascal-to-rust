@@ -1,0 +1,26 @@
+== setup: mkdir sub && cp x_mml.voc sub/ rc 0
+== step 1: ["checkvoc", "sub/x_mml"]
+-- stdout (397 bytes)
+Checking Vocabulary, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Equal symbols:
+PRE_TOPC: GTopStruct
+x_mml:    GTopStruct
+Equal symbols:
+TARSKI:   Ounion 128
+x_mml:    Ounion
+Equal symbols:
+XBOOLE_0: Vempty
+x_mml:    Vempty
+Equal symbols:
+XBOOLE_0: O\/ 32
+x_mml:    O\/ 62
+Equal symbols:
+mizar:    A=
+x_mml:    R=
+Equal symbols:
+mizar:    Aset
+x_mml:    Mset
+
+-- stderr (0 bytes)
+-- rc 0

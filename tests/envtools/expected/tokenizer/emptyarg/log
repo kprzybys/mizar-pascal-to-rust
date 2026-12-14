@@ -1,0 +1,12 @@
+== step 1: ["tokenizer", ""]
+-- stdout (33 bytes)
+
+**** Segmentation fault ****
+-- stderr (150 bytes)
+An unhandled exception occurred at $000000000042F6BA:
+EAccessViolation: Access violation
+  $000000000042F6BA
+  $000000000042F7F6
+  $000000000040B529
+
+-- rc 217

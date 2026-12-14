@@ -1,0 +1,10 @@
+== step 1: ["irrvoc", "-q", "partfun4", "other"]
+-- stdout (178 bytes)
+Irrelevant 'vocabulary' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Scanning
+**** I/O error      ****
+**** File not found ****
+-- stderr (0 bytes)
+-- rc 2

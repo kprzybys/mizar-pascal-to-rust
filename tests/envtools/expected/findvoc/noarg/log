@@ -1,0 +1,26 @@
+== step 1: ["findvoc"]
+-- stdout (566 bytes)
+Find Vocabulary, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Syntax:  findvoc [-iswGKLMORUV] searchstring
+
+Options are one or more option characters preceeded by "-"
+   -i  Ignore case
+   -w  Word search
+   -s  Ignore special symbols
+   -G  structure symbol
+   -K  left bracket symbol
+   -L  right bracket symbol
+   -M  mode symbol
+   -O  functor symbol
+   -R  predicate symbol
+   -U  selector symbol
+   -V  attribute symbol
+The following symbols are treated specially:
+   \b  |
+   \l  <
+   \g  >
+   \  quote next character:
+
+-- stderr (0 bytes)
+-- rc 2

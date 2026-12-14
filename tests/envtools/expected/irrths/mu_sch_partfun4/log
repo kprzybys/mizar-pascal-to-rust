@@ -1,0 +1,21 @@
+== step 1: ["irrths", "-q", "mu_sch_partfun4"]
+-- stdout (185 bytes)
+Irrelevant 'theorems' & 'schemes' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Scanning
+**** 2 irrelevant 'schemes' directives detected.
+
+-- stderr (0 bytes)
+-- rc 1
+== setup: cp mu_sch_partfun4.evl mu_sch_partfun4.\$ev rc 0
+== step 2: ["irrths", "-q", "mu_sch_partfun4", "-a"]
+-- stdout (185 bytes)
+Irrelevant 'theorems' & 'schemes' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Scanning
+**** 2 irrelevant 'schemes' directives detected.
+
+-- stderr (0 bytes)
+-- rc 1

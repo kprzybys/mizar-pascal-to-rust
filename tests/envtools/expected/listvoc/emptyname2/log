@@ -1,0 +1,15 @@
+== step 1: ["listvoc", "tarski", ""]
+-- stdout (103 bytes)
+List of Vocabularies, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+-- stderr (210 bytes)
+An unhandled exception occurred at $0000000000415DD8:
+EAccessViolation: Access violation
+  $0000000000415DD8
+  $0000000000432982
+  $0000000000432811
+  $000000000043BD84
+  $000000000040B5CD
+  $000000000040B650
+
+-- rc 217

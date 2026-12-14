@@ -1,0 +1,17 @@
+== step 1: ["checkvoc", "tarski"]
+-- stdout (271 bytes)
+Checking Vocabulary, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Equal symbols:
+TARSKI:   Rc=
+tarski:   Rc=
+Equal symbols:
+TARSKI:   Ounion 128
+tarski:   Ounion 128
+Equal symbols:
+TARSKI:   Rare_equipotent
+tarski:   Rare_equipotent
+
+
+-- stderr (0 bytes)
+-- rc 0

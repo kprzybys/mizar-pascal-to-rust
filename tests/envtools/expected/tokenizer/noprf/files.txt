@@ -1,0 +1,3 @@
+inputs 5 files
+setup - partfun4.prf
+step 1

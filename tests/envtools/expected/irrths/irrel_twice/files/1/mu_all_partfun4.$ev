@@ -1,0 +1,120 @@
+<?xml version="1.0"?>
+<Environ aid="MU_ALL_PARTFUN4">
+ <Directive name="vocabularies" argnr="26">
+  <Ident name="HIDDEN" line="1" col="1"/>
+  <Ident name="ANALOAF" line="16" col="21"/>
+  <Ident name="BINOP_1" line="16" col="30"/>
+  <Ident name="NUMBERS" line="20" col="21"/>
+  <Ident name="ARYTM_3" line="20" col="30"/>
+  <Ident name="XXREAL_0" line="20" col="40"/>
+  <Ident name="CARD_1" line="20" col="48"/>
+  <Ident name="RELAT_1" line="20" col="57"/>
+  <Ident name="SQUARE_1" line="20" col="67"/>
+  <Ident name="FUNCT_1" line="20" col="76"/>
+  <Ident name="TARSKI" line="21" col="12"/>
+  <Ident name="XBOOLE_0" line="21" col="22"/>
+  <Ident name="FUNCOP_1" line="21" col="32"/>
+  <Ident name="ARYTM_1" line="21" col="41"/>
+  <Ident name="SUBSET_1" line="21" col="51"/>
+  <Ident name="ORDINAL4" line="21" col="61"/>
+  <Ident name="VALUED_1" line="21" col="71"/>
+  <Ident name="COMPLEX1" line="22" col="14"/>
+  <Ident name="PRE_TOPC" line="22" col="24"/>
+  <Ident name="ORDINAL2" line="22" col="34"/>
+  <Ident name="PSCOMP_1" line="22" col="44"/>
+  <Ident name="STRUCT_0" line="22" col="54"/>
+  <Ident name="TOPMETR" line="22" col="63"/>
+  <Ident name="REAL_1" line="22" col="71"/>
+  <Ident name="RCOMP_1" line="23" col="13"/>
+  <Ident name="PARTFUN3" line="23" col="23"/>
+ </Directive>
+ <Directive name="notations" argnr="21">
+  <Ident name="TARSKI" line="24" col="17"/>
+  <Ident name="XBOOLE_0" line="24" col="27"/>
+  <Ident name="SUBSET_1" line="24" col="37"/>
+  <Ident name="ORDINAL1" line="24" col="47"/>
+  <Ident name="COMPLEX1" line="24" col="57"/>
+  <Ident name="SQUARE_1" line="24" col="67"/>
+  <Ident name="FUNCT_1" line="24" col="76"/>
+  <Ident name="RELSET_1" line="25" col="14"/>
+  <Ident name="PSCOMP_1" line="25" col="24"/>
+  <Ident name="VALUED_1" line="25" col="34"/>
+  <Ident name="NUMBERS" line="25" col="43"/>
+  <Ident name="XCMPLX_0" line="25" col="53"/>
+  <Ident name="XXREAL_0" line="25" col="63"/>
+  <Ident name="XREAL_0" line="25" col="72"/>
+  <Ident name="REAL_1" line="26" col="12"/>
+  <Ident name="FUNCOP_1" line="26" col="22"/>
+  <Ident name="RCOMP_1" line="26" col="31"/>
+  <Ident name="STRUCT_0" line="26" col="41"/>
+  <Ident name="PRE_TOPC" line="26" col="51"/>
+  <Ident name="TOPALG_2" line="26" col="61"/>
+  <Ident name="PARTFUN3" line="26" col="71"/>
+ </Directive>
+ <Directive name="definitions" argnr="1">
+  <Ident name="PSCOMP_1" line="33" col="21"/>
+ </Directive>
+ <Directive name="theorems" argnr="17">
+  <Ident name="FUNCT_2" line="35" col="17"/>
+  <Ident name="RELAT_1" line="35" col="26"/>
+  <Ident name="FUNCT_1" line="35" col="35"/>
+  <Ident name="ZFMISC_1" line="35" col="45"/>
+  <Ident name="JGRAPH_2" line="35" col="55"/>
+  <Ident name="XBOOLE_1" line="35" col="65"/>
+  <Ident name="XBOOLE_0" line="35" col="75"/>
+  <Ident name="FUNCOP_1" line="36" col="14"/>
+  <Ident name="TOPMETR" line="36" col="23"/>
+  <Ident name="RFUNCT_1" line="36" col="33"/>
+  <Ident name="XCMPLX_0" line="36" col="43"/>
+  <Ident name="JGRAPH_3" line="36" col="53"/>
+  <Ident name="JGRAPH_4" line="36" col="63"/>
+  <Ident name="VALUED_1" line="36" col="73"/>
+  <Ident name="PARTFUN3" line="37" col="14"/>
+  <Ident name="JORDAN5A" line="37" col="24"/>
+  <Ident name="XREAL_0" line="37" col="33"/>
+ </Directive>
+ <Directive name="schemes" argnr="0">
+ </Directive>
+ <Directive name="registrations" argnr="16">
+  <Ident name="XBOOLE_0" line="29" col="23"/>
+  <Ident name="FUNCT_1" line="29" col="32"/>
+  <Ident name="RELSET_1" line="29" col="42"/>
+  <Ident name="NUMBERS" line="29" col="51"/>
+  <Ident name="XCMPLX_0" line="29" col="61"/>
+  <Ident name="XXREAL_0" line="29" col="71"/>
+  <Ident name="XREAL_0" line="30" col="13"/>
+  <Ident name="MEMBERED" line="30" col="23"/>
+  <Ident name="STRUCT_0" line="30" col="33"/>
+  <Ident name="PRE_TOPC" line="30" col="43"/>
+  <Ident name="TOPMETR" line="30" col="52"/>
+  <Ident name="VALUED_0" line="30" col="62"/>
+  <Ident name="FUNCT_2" line="30" col="71"/>
+  <Ident name="PSCOMP_1" line="31" col="14"/>
+  <Ident name="PARTFUN3" line="31" col="24"/>
+  <Ident name="RELAT_1" line="31" col="33"/>
+ </Directive>
+ <Directive name="constructors" argnr="9">
+  <Ident name="REAL_1" line="27" col="20"/>
+  <Ident name="SQUARE_1" line="27" col="30"/>
+  <Ident name="COMPLEX1" line="27" col="40"/>
+  <Ident name="RCOMP_1" line="27" col="49"/>
+  <Ident name="FUNCOP_1" line="27" col="59"/>
+  <Ident name="TOPALG_2" line="27" col="69"/>
+  <Ident name="PSCOMP_1" line="28" col="14"/>
+  <Ident name="PARTFUN3" line="28" col="24"/>
+  <Ident name="NUMBERS" line="28" col="33"/>
+ </Directive>
+ <Directive name="requirements" argnr="5">
+  <Ident name="NUMERALS" line="32" col="22"/>
+  <Ident name="BOOLE" line="32" col="29"/>
+  <Ident name="SUBSET" line="32" col="37"/>
+  <Ident name="REAL" line="32" col="43"/>
+  <Ident name="ARITHM" line="32" col="51"/>
+ </Directive>
+ <Directive name="equalities" argnr="2">
+  <Ident name="STRUCT_0" line="34" col="20"/>
+  <Ident name="ORDINAL1" line="34" col="30"/>
+ </Directive>
+ <Directive name="expansions" argnr="0">
+ </Directive>
+</Environ>

@@ -1,0 +1,29 @@
+== step 1: ["listvoc", "@names.lst"]
+-- stdout (278 bytes)
+List of Vocabularies, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Vocabulary: TARSKI
+
+Rc=
+Ounion 128
+Rare_equipotent
+
+Vocabulary: nosuch
+
+
+Vocabulary: xboole_0
+
+Vempty
+O{} 128
+O\/ 32
+O/\
+O\ 32
+O\+\ 30
+Rmisses
+Rc<
+Rare_c=-comparable
+Rmeets
+
+
+-- stderr (0 bytes)
+-- rc 0

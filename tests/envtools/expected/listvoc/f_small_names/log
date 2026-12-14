@@ -1,0 +1,20 @@
+== step 1: ["listvoc", "-fSmall.vct", "a", "b", "C"]
+-- stdout (180 bytes)
+List of Vocabularies, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Vocabulary: C
+
+
+Vocabulary: a
+
+Rbar is_bar
+Vbaz
+
+Vocabulary: b
+
+Mfoo
+O+ 32
+
+
+-- stderr (0 bytes)
+-- rc 0

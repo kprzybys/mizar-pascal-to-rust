@@ -1,0 +1,10 @@
+== step 1: ["findvoc", "-w", "\\b"]
+-- stdout (120 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: RELAT_1
+O|  100
+
+
+-- stderr (0 bytes)
+-- rc 0

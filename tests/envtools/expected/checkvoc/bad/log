@@ -1,0 +1,37 @@
+== step 1: ["checkvoc", "x_bad"]
+-- stdout (626 bytes)
+Checking Vocabulary, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Equal symbols:
+ARYTM_1:  O- 32
+x_bad:    O- 63
+
+Equal symbols:
+ARYTM_3:  Oone 128
+x_bad:    Kone
+Equal symbols:
+ARYTM_3:  O+ 32
+x_bad:    O+
+Equal symbols:
+NOMIN_4:  Oless
+x_bad:    Rless is_less
+Equal symbols:
+XBOOLE_0: Vempty
+x_bad:    Vempty
+Equal symbols:
+mizar:    A=
+x_bad:    R=
+Equal symbols:
+mizar:    Aand
+x_bad:    Oand
+Equal symbols:
+mizar:    Aset
+x_bad:    Mset
+comment "::" in symbol: O:: 30
+one letter symbol: Vx
+wrong character in symbol: Lét
+wrong character in symbol: Mctl
+comment "::" in symbol: Va::b
+
+-- stderr (0 bytes)
+-- rc 0

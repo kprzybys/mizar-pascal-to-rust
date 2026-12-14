@@ -1,0 +1,9 @@
+== setup: mkdir d.voc rc 0
+== step 1: ["checkvoc", "d"]
+-- stdout (135 bytes)
+Checking Vocabulary, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Can't open ' d.voc ****
+-- stderr (0 bytes)
+-- rc 0

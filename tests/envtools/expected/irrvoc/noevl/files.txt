@@ -1,0 +1,5 @@
+inputs 5 files
+setup - partfun4.evl
+step 1
++ partfun4.err e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0
++ partfun4.irv a73b696668e8b5af044c9a1f984f39038252bc8d23a702e139caf6380482fbb9 479

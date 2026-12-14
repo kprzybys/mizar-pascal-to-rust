@@ -1,0 +1,8 @@
+inputs 5 files
+step 1
++ mu_ths_pardepap.$ev fbce1cfe0b7575fb0cd65d8c2d368f20e0010beda02bbe5e25c7ffa4fd5dbdf4 1637
++ mu_ths_pardepap.err 5d76fdd2d3d9ab215782bd511cf9f66aa53fba6f90f5bf2f19ff77cf785b9152 20
++ mu_ths_pardepap.idx e26ab72d27bc9eb4e0f309ababd94ebf927c85420b942710badcb66336865066 3177
+setup + mu_ths_pardepap.$ev 6390d6ebea554028d2f3a372e057347730ea41140b7ff1a1ab6bc8067b9fd76d 1728
+step 2
+~ mu_ths_pardepap.$ev fbce1cfe0b7575fb0cd65d8c2d368f20e0010beda02bbe5e25c7ffa4fd5dbdf4 1637

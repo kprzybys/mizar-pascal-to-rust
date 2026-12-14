@@ -1,0 +1,6 @@
+== setup: mkdir sub && mv partfun4.* sub/ rc 0
+== step 1: ["tokenizer", "-q", "sub/partfun4"]
+-- stdout (1 bytes)
+
+-- stderr (0 bytes)
+-- rc 0

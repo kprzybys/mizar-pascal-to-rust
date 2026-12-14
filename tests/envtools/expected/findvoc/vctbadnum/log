@@ -1,0 +1,15 @@
+== step 1: ["findvoc", "a", "BADNUM.VCT"]
+-- stdout (123 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Segmentation fault ****
+-- stderr (170 bytes)
+An unhandled exception occurred at $000000000043E848:
+EAccessViolation: Access violation
+  $000000000043E848
+  $000000000043ED5F
+  $000000000043F276
+  $000000000040BC1C
+
+-- rc 217

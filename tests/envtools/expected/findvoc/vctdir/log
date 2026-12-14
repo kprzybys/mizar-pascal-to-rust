@@ -1,0 +1,14 @@
+== setup: mkdir d.vct rc 0
+== step 1: ["findvoc", "a", "d.vct"]
+-- stdout (123 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** Segmentation fault ****
+-- stderr (122 bytes)
+An unhandled exception occurred at $000000000043F2A7:
+EInOutError: Access denied
+  $000000000043F2A7
+  $000000000040BC1C
+
+-- rc 217

@@ -1,0 +1,4 @@
+inputs 4 files
+setup + dict/x_dict.voc 0ef2a1d54be7f26016f778e907d4a55c32b07d15a958e0973abda21c31a3dc89 17
+setup - x_dict.voc
+step 1

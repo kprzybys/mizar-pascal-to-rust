@@ -1,0 +1,13 @@
+== step 1: ["listvoc", "tarski"]
+-- stdout (156 bytes)
+List of Vocabularies, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Vocabulary: tarski
+
+Rc=
+Ounion 128
+Rare_equipotent
+
+
+-- stderr (0 bytes)
+-- rc 0

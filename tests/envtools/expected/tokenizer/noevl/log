@@ -1,0 +1,6 @@
+== setup: rm partfun4.evl rc 0
+== step 1: ["tokenizer", "-q", "partfun4"]
+-- stdout (1 bytes)
+
+-- stderr (0 bytes)
+-- rc 0

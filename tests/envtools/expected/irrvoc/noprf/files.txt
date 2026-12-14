@@ -1,0 +1,4 @@
+inputs 5 files
+setup - partfun4.prf
+step 1
++ partfun4.err 4a16fe750861152d8485171c01f034fa023b3ff81aca107f65e289d2e4887831 9

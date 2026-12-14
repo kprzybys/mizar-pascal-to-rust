@@ -1,0 +1,33 @@
+== step 1: ["findvoc", "-iO", "ABS"]
+-- stdout (396 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: BINARITH
+OAbsval 
+
+vocabulary: BINARI_6
+OExAbsval 
+
+vocabulary: BKMODEL1
+Oabsolute 
+Oabsolute_to_REAL2 
+OREAL2_to_absolute 
+
+vocabulary: COMPLEX1
+Oabs  150
+
+vocabulary: COMPLSP1
+Oabscomplex  128
+
+vocabulary: EUCLID
+Oabsreal 
+
+vocabulary: INT_3
+Oabsint 
+
+vocabulary: REALALG2
+Oabsolute_value 
+
+
+-- stderr (0 bytes)
+-- rc 0

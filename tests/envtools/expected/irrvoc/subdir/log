@@ -1,0 +1,9 @@
+== setup: mkdir sub && mv partfun4.* sub/ rc 0
+== step 1: ["irrvoc", "-q", "sub/partfun4"]
+-- stdout (125 bytes)
+Irrelevant 'vocabulary' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Scanning
+-- stderr (0 bytes)
+-- rc 0

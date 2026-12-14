@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<Environ aid="MU_THS_PARDEPAP">
+ <Directive name="vocabularies" argnr="8">
+  <Ident name="HIDDEN" line="1" col="1"/>
+  <Ident name="DIRAF" line="18" col="19"/>
+  <Ident name="AFF_2" line="18" col="26"/>
+  <Ident name="SUBSET_1" line="18" col="36"/>
+  <Ident name="ANALOAF" line="18" col="45"/>
+  <Ident name="AFF_1" line="18" col="52"/>
+  <Ident name="INCSP_1" line="18" col="61"/>
+  <Ident name="VECTSP_1" line="18" col="71"/>
+ </Directive>
+ <Directive name="notations" argnr="6">
+  <Ident name="STRUCT_0" line="19" col="19"/>
+  <Ident name="ANALOAF" line="19" col="28"/>
+  <Ident name="DIRAF" line="19" col="35"/>
+  <Ident name="AFF_1" line="19" col="42"/>
+  <Ident name="AFF_2" line="19" col="49"/>
+  <Ident name="PAPDESAF" line="19" col="59"/>
+ </Directive>
+ <Directive name="definitions" argnr="0">
+ </Directive>
+ <Directive name="theorems" argnr="6">
+  <Ident name="XREAL_1" line="16" col="17"/>
+  <Ident name="SUBSET_1" line="16" col="27"/>
+  <Ident name="AFF_1" line="22" col="15"/>
+  <Ident name="AFF_2" line="22" col="22"/>
+  <Ident name="PAPDESAF" line="22" col="32"/>
+  <Ident name="DIRAF" line="22" col="39"/>
+ </Directive>
+ <Directive name="schemes" argnr="0">
+ </Directive>
+ <Directive name="registrations" argnr="2">
+  <Ident name="STRUCT_0" line="21" col="23"/>
+  <Ident name="PAPDESAF" line="21" col="33"/>
+ </Directive>
+ <Directive name="constructors" argnr="3">
+  <Ident name="AFF_1" line="20" col="19"/>
+  <Ident name="AFF_2" line="20" col="26"/>
+  <Ident name="TRANSLAC" line="20" col="36"/>
+ </Directive>
+ <Directive name="requirements" argnr="0">
+ </Directive>
+ <Directive name="equalities" argnr="0">
+ </Directive>
+ <Directive name="expansions" argnr="0">
+ </Directive>
+</Environ>

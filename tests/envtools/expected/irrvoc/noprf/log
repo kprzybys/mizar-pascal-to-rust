@@ -1,0 +1,16 @@
+== setup: rm partfun4.prf rc 0
+== step 1: ["irrvoc", "-q", "partfun4"]
+-- stdout (157 bytes)
+Irrelevant 'vocabulary' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Scanning
+**** Segmentation fault ****
+-- stderr (143 bytes)
+An unhandled exception occurred at $000000000043D9F3:
+EInOutError: File not found
+  $000000000043D9F3
+  $000000000040BEF5
+  $000000000040C158
+
+-- rc 217

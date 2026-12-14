@@ -1,0 +1,10 @@
+== setup: for e in dct prf vcl evl; do cp partfun4.$e other.$e; done rc 0
+== step 1: ["irrths", "-q", "partfun4", "other"]
+-- stdout (136 bytes)
+Irrelevant 'theorems' & 'schemes' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Scanning
+
+-- stderr (0 bytes)
+-- rc 0

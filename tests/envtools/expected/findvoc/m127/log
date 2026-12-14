@@ -1,0 +1,135 @@
+== step 1: ["findvoc", "-O", "+"]
+-- stdout (1420 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: AOFA_I00
+O+=  32
+
+vocabulary: ARYTM_2
+OREAL+ 
+
+vocabulary: ARYTM_3
+ORAT+ 
+O+  32
+
+vocabulary: CARD_2
+O+`  32
+
+vocabulary: COHSP_1
+OU+ 
+
+vocabulary: FIELD_9
+OX^2+ 
+OX+ 
+Oalpha+1 
+Oalpha"+1 
+OX^2+X+1 
+OX^2+X 
+OX^2+1 
+
+vocabulary: FLEXARY1
+O+...+ 
+O+... 
+
+vocabulary: FOMODEL0
+O+*1 
+O+*2 
+O+*3 
+
+vocabulary: FUNCT_4
+O+* 
+O+~ 
+
+vocabulary: INTEGR25
+Oimproper_integral_+infty 
+
+vocabulary: KNASTER
+O+. 
+
+vocabulary: LIMFUNC1
+Olim_in+infty 
+
+vocabulary: MATHMORP
+O(+)  32
+
+vocabulary: MEMBER_1
+O++  32
+
+vocabulary: MESFUNC5
+Ointegral+ 
+
+vocabulary: MMLQUERY
+OATMOST+ 
+OEXACTLY+- 
+
+vocabulary: MONOID_0
+O<REAL,+> 
+O<NAT,+> 
+O<NAT,+,0> 
+O*+^ 
+O*+^+<0> 
+
+vocabulary: NUMBER05
+O4k+3_Primes 
+
+vocabulary: NUMBER10
+O6n+1_Primes 
+O<=6n+1 
+OLP<=6n+1 
+
+vocabulary: ORDINAL2
+O+^  32
+
+vocabulary: POLYVIE1
+O(++) 
+
+vocabulary: RADIX_1
+O'+'  128
+
+vocabulary: REWRITE2
+O^+ 
+
+vocabulary: RFUNCT_3
+Omax+  200
+
+vocabulary: SCMFSA_1
+OSCM+FSA-Data-Loc 
+OSCM+FSA-Data*-Loc 
+OSCM+FSA-Memory 
+OSCM+FSA-Instr 
+OSCM+FSA-OK 
+OSCM+FSA-Chg 
+OSCM+FSA-Exec-Res 
+OSCM+FSA-Exec 
+
+vocabulary: SCMFSA_2
+OSCM+FSA 
+
+vocabulary: SETLIM_2
+O(\+\)  30
+
+vocabulary: STIRLIN1
+Ox_+_ 
+Oax_+_b 
+
+vocabulary: SURREALR
+O+' 
+
+vocabulary: VALUED_2
+O[+] 
+O<+> 
+O<++> 
+
+vocabulary: WAYBEL_9
+O+id 
+Oopp+id 
+
+vocabulary: XBOOLE_0
+O\+\  30
+
+vocabulary: XXREAL_0
+O+infty  200
+
+
+-- stderr (0 bytes)
+-- rc 0

@@ -1,0 +1,174 @@
+== step 1: ["findvoc", "-i", "\\\\"]
+-- stdout (1881 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: AMISTD_4
+OOut_\_Inp 
+
+vocabulary: AOFA_000
+O\;  16
+
+vocabulary: AOFA_A00
+O\true 
+O\not  124
+O\and  112
+O\or  100
+O\imp  88
+O\iff  88
+O\0 
+O\1 
+
+vocabulary: AOFA_A01
+O\2 
+O\false 
+
+vocabulary: AOFA_L00
+O\true_ 
+O\for  128
+O\ex  128
+O\Cup 
+O\Cap 
+
+vocabulary: ARMSTRNG
+Ris_/\-irreducible_in 
+Ris_/\-reducible_in 
+O/\-IRR 
+
+vocabulary: BSPACE
+O\*\ 
+
+vocabulary: DICKSON
+O\~ 
+
+vocabulary: EQREL_1
+O"\/" 
+
+vocabulary: FDIFF_12
+O`\ 
+
+vocabulary: FILTER_1
+O/\/  128
+
+vocabulary: FOMODEL0
+Otyped/\ 
+O/\typed 
+O_\ 
+Otyped\ 
+O\typed/ 
+
+vocabulary: GLIB_014
+V\/-tolerating 
+V/\-tolerating 
+
+vocabulary: INTERVA1
+O_/\_ 
+O_\/_ 
+O_\_ 
+
+vocabulary: INT_1
+K[\ 
+L\] 
+
+vocabulary: LATTAD_1
+V/\-Associative 
+Oexample32"/\" 
+Oexample32"\/" 
+Oexample32/\ 
+Oexample32\/ 
+Oexample33"/\" 
+Oexample33"\/" 
+Oexample33/\ 
+Oexample33\/ 
+
+vocabulary: LATTICE3
+V\/-distributive 
+V/\-distributive 
+
+vocabulary: LATTICE4
+V"\/"-preserving 
+V"/\"-preserving 
+
+vocabulary: LATTICES
+G/\-SemiLattStr 
+G\/-SemiLattStr 
+O"/\" 
+
+vocabulary: LATWAL_1
+Oex123"/\" 
+Oex123"\/" 
+Oex123\/ 
+Oex123/\ 
+
+vocabulary: LATWAL_2
+Oex1234"/\" 
+Oex1234"\/" 
+Oex1234/\ 
+Oex1234\/ 
+
+vocabulary: LEXBFS
+O.\/ 
+
+vocabulary: MMLQUER2
+O\, 
+
+vocabulary: MMLQUERY
+O\& 
+
+vocabulary: MSUALG_7
+V/\-inheriting 
+V\/-inheriting 
+
+vocabulary: NAT_1
+O^\ 
+
+vocabulary: OSALG_2
+O"\/"_os 
+
+vocabulary: PARTIT1
+O'/\' 
+O'\/' 
+
+vocabulary: RING_3
+Ocarrier/\ 
+
+vocabulary: ROBBINS1
+O\delta 
+O\beta 
+
+vocabulary: ROBBINS3
+G\/-SemiLattRelStr 
+G/\-SemiLattRelStr 
+
+vocabulary: ROUGHS_4
+V\/-preserving 
+V/\-preserving 
+
+vocabulary: SETLIM_2
+O(/\) 
+O(\/)  32
+O(\)  32
+O(\+\)  30
+
+vocabulary: WAYBEL_0
+V/\-complete 
+
+vocabulary: WAYBEL_5
+O\// 
+O/\\ 
+
+vocabulary: XBOOLEAN
+O'\' 
+
+vocabulary: XBOOLE_0
+O\/  32
+O/\ 
+O\  32
+O\+\  30
+
+vocabulary: YELLOW_2
+O\\/ 
+O//\ 
+
+
+-- stderr (0 bytes)
+-- rc 0

@@ -1,0 +1,191 @@
+== step 1: ["findvoc", "-", "^"]
+-- stdout (1828 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: AFINSQ_1
+O^omega 
+
+vocabulary: ALTCAT_1
+K<^ 
+L^> 
+
+vocabulary: ARMSTRNG
+R^|^ 
+
+vocabulary: ASYMPT_1
+Oseq_a^ 
+Oseq_n^ 
+
+vocabulary: COMPUT_1
+O[^] 
+
+vocabulary: DECOMP_1
+O^alpha 
+
+vocabulary: FIELD_10
+OX^2-2 
+OX^3-2 
+OX^3-1 
+
+vocabulary: FIELD_15
+OX^ 
+
+vocabulary: FIELD_9
+OX^2- 
+OX^2+ 
+OX^2+X+1 
+OX^2+X 
+OX^2+1 
+OX^2 
+
+vocabulary: FINTOPO2
+O^Fodelta 
+O^Fob 
+O^Foi 
+O^Fos 
+O^Fon 
+O^Fodel_i 
+O^Fodel_o 
+
+vocabulary: FINTOPO3
+O^d 
+
+vocabulary: FINTOPO8
+OFMT_R^1 
+Ogen_NS_R^1 
+Ogen_R^1 
+
+vocabulary: FIN_TOPO
+O^delta 
+O^deltai 
+O^deltao 
+O^i 
+O^b 
+O^s 
+O^n 
+O^f 
+O^fb 
+O^fi 
+
+vocabulary: FLANG_3
+O|^.. 
+
+vocabulary: FOMODEL0
+K^^^ 
+
+vocabulary: GRAPH_2
+O^' 
+
+vocabulary: INTPRO_2
+Oneg^2 
+Oneg^3 
+Oneg^4 
+Oneg^5 
+
+vocabulary: LP_SPACE
+Othe_set_of_RealSequences_l^ 
+Ol_norm^ 
+Ol_Space^ 
+
+vocabulary: METRIC_1
+OEmpty^2-to-zero 
+
+vocabulary: MONOID_0
+O*+^ 
+O*+^+<0> 
+
+vocabulary: MONOID_1
+O.:^2  230
+
+vocabulary: NAT_1
+O^\ 
+
+vocabulary: NEWTON
+O|^  90
+
+vocabulary: ORDINAL2
+O+^  32
+O*^ 
+
+vocabulary: ORDINAL3
+O-^  32
+Odiv^  32
+Omod^  32
+
+vocabulary: ORDINAL4
+O^ 
+
+vocabulary: ORDINAL5
+O|^|^ 
+OSum^ 
+
+vocabulary: PCS_0
+K[^ 
+L^] 
+O^`1 
+O^`2 
+
+vocabulary: POLYEQ_3
+O^3  254
+
+vocabulary: POLYNOM5
+O`^ 
+
+vocabulary: PRE_POLY
+O^^ 
+
+vocabulary: RAMSEY_1
+O||^ 
+
+vocabulary: REALALG3
+O^- 
+
+vocabulary: RELSET_2
+O.:^ 
+
+vocabulary: REWRITE1
+O$^ 
+
+vocabulary: REWRITE2
+O^+ 
+
+vocabulary: RFINSEQ
+O/^ 
+
+vocabulary: ROBBINS3
+O|^| 
+O"|^|" 
+
+vocabulary: ROUGHS_1
+Rc=^ 
+R_c=^ 
+R=^ 
+R_=^ 
+
+vocabulary: SQUARE_1
+O^2  254
+
+vocabulary: STIRLIN1
+Ris_C^1-Class_on 
+
+vocabulary: SURREALC
+ONo_omega^ 
+
+vocabulary: TOPALG_7
+OR^1-TIMES  110
+
+vocabulary: TOPMETR
+OR^1 
+
+vocabulary: TOPREAL1
+OR^2-unit_square 
+
+vocabulary: VECTSP13
+O^* 
+
+vocabulary: WAYBEL30
+O^0 
+
+
+-- stderr (0 bytes)
+-- rc 0

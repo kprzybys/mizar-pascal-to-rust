@@ -1,0 +1,9 @@
+== step 1: ["listvoc", "-fnocnt"]
+-- stdout (177 bytes)
+List of Vocabularies, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found           ****
+**** Can't open ' NOCNT.vct ' ****
+-- stderr (0 bytes)
+-- rc 1

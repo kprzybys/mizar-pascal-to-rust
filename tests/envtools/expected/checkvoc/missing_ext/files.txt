@@ -1,0 +1,2 @@
+inputs 3 files
+step 1

@@ -1,0 +1,12 @@
+== step 1: ["envget", ""]
+-- stdout (101 bytes)
+Environment Dumper, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+-- stderr (150 bytes)
+An unhandled exception occurred at $000000000043161A:
+EAccessViolation: Access violation
+  $000000000043161A
+  $0000000000431756
+  $000000000040B233
+
+-- rc 217

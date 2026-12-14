@@ -1,0 +1,20 @@
+== step 1: ["listvoc", "XBOOLE_0"]
+-- stdout (205 bytes)
+List of Vocabularies, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Vocabulary: XBOOLE_0
+
+Vempty
+O{} 128
+O\/ 32
+O/\
+O\ 32
+O\+\ 30
+Rmisses
+Rc<
+Rare_c=-comparable
+Rmeets
+
+
+-- stderr (0 bytes)
+-- rc 0

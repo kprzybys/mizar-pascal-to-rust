@@ -1,0 +1,20 @@
+== step 1: ["irrvoc", "-q", "mu_all_partfun4"]
+-- stdout (149 bytes)
+Irrelevant 'vocabulary' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Scanning
+**** 2 errors detected
+
+-- stderr (0 bytes)
+-- rc 1
+== step 2: ["irrvoc", "-q", "mu_all_partfun4"]
+-- stdout (149 bytes)
+Irrelevant 'vocabulary' Detector, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+Scanning
+**** 2 errors detected
+
+-- stderr (0 bytes)
+-- rc 1

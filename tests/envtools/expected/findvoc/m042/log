@@ -1,0 +1,176 @@
+== step 1: ["findvoc", "-x", "\\b"]
+-- stdout (1693 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: ALTCAT_1
+K{| 
+L|} 
+
+vocabulary: ARMSTRNG
+R>|> 
+R^|^ 
+
+vocabulary: CAT_6
+R|> 
+
+vocabulary: CAT_8
+O[|x|] 
+
+vocabulary: COMPLEX1
+K|. 
+L.| 
+
+vocabulary: CQC_THE1
+R|- 
+
+vocabulary: CQC_THE3
+R|-| 
+
+vocabulary: EUCLID
+K|[ 
+L]| 
+
+vocabulary: EUCLID_5
+K|{ 
+L}| 
+
+vocabulary: FDIFF_1
+O`| 
+
+vocabulary: FINSEQ_2
+O|-> 
+
+vocabulary: FINSEQ_4
+O-|  32
+O|--  32
+
+vocabulary: FLANG_3
+O|^.. 
+
+vocabulary: FOMODEL0
+O|1 
+Otyped| 
+
+vocabulary: FUNCT_4
+K|: 
+L:| 
+
+vocabulary: IDEAL_1
+Oadd| 
+Omult| 
+
+vocabulary: INTEGRA9
+K|||( 
+L)||| 
+K||.. 
+L..|| 
+
+vocabulary: INTPRO_2
+R|-_IPC 
+
+vocabulary: LIOUVIL1
+O|_ 
+
+vocabulary: LTLAXIO5
+R|=0 
+R|-0 
+
+vocabulary: MODELC_1
+O|** 
+R|/= 
+
+vocabulary: NAT_3
+O|-count 
+
+vocabulary: NDIFF_7
+O`partial`1| 
+O`partial`2| 
+
+vocabulary: NEWTON
+O|^  90
+
+vocabulary: NOMIN_3
+R||= 
+
+vocabulary: NORMSP_1
+K||. 
+L.|| 
+
+vocabulary: ORDINAL5
+O|^|^ 
+
+vocabulary: PARSP_1
+R'||' 
+
+vocabulary: PBOOLE
+K[| 
+L|] 
+
+vocabulary: PDIFF_1
+O`partial| 
+
+vocabulary: PDIFF_2
+O`partial1| 
+O`partial2| 
+
+vocabulary: PDIFF_3
+O`hpartial11| 
+O`hpartial12| 
+O`hpartial21| 
+O`hpartial22| 
+
+vocabulary: PDIFF_4
+O`partial3| 
+
+vocabulary: PDIFF_5
+O`hpartial13| 
+O`hpartial23| 
+O`hpartial31| 
+O`hpartial32| 
+O`hpartial33| 
+
+vocabulary: PROB_2
+O.|.  110
+
+vocabulary: PROJPL_1
+R|' 
+
+vocabulary: RAMSEY_1
+O||^ 
+
+vocabulary: REALSET1
+O||  100
+O|||  100
+
+vocabulary: RELAT_1
+O|  100
+O|`  100
+
+vocabulary: ROBBINS3
+O|_| 
+O|^| 
+O"|^|" 
+O"|_|" 
+
+vocabulary: RVSUM_1
+K|( 
+L)| 
+
+vocabulary: SUSZKO_1
+O'||s'  70
+
+vocabulary: SYMSP_1
+R_|_ 
+
+vocabulary: WELLORD1
+O|_2  100
+
+vocabulary: YONEDA_1
+K<| 
+
+vocabulary: ZF_MODEL
+R|= 
+
+
+-- stderr (0 bytes)
+-- rc 0

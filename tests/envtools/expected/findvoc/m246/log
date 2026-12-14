@@ -1,0 +1,1291 @@
+== step 1: ["findvoc", "-OR", "is"]
+-- stdout (20353 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: ABCMIZ_0
+Ris_applicable_to 
+Ris_properly_applicable_to 
+
+vocabulary: ABCMIZ_A
+Ris_a_unification_of 
+Ris_a_general-unification_of 
+
+vocabulary: ABIAN
+Ris_a_fixpoint_of 
+
+vocabulary: ABSRED_0
+Ris_normform_of 
+
+vocabulary: AFF_4
+Ris_coplanar 
+
+vocabulary: AFVECT0
+RMDist 
+Ris_Iso_of 
+
+vocabulary: ALGNUM_1
+Ris_integral_over 
+
+vocabulary: ALGSEQ_1
+Ris_at_least_length_of 
+
+vocabulary: ALG_1
+Ris_representatives_FS 
+
+vocabulary: ALTCAT_1
+ODiscrCat 
+
+vocabulary: ALTCAT_3
+Ris_left_inverse_of 
+Ris_right_inverse_of 
+Rare_iso 
+
+vocabulary: AOFA_000
+Ris_terminating_wrt 
+Ris_invariant_wrt 
+
+vocabulary: AOFA_A00
+Ris_of_type 
+
+vocabulary: AOFA_I00
+Ris_assignment_wrt 
+Ois_odd 
+Ois_even 
+
+vocabulary: ARMSTRNG
+Ris_/\-irreducible_in 
+Ris_/\-reducible_in 
+Ris_at_least_as_informative_as 
+Ris_generator-set_of 
+Ris_p_i_w_ncv_of 
+
+vocabulary: ASCOLI
+Ris_equicontinuous_at 
+
+vocabulary: ASCOLI2
+Odist_Func 
+
+vocabulary: ASYMPT_0
+Ris_smooth_wrt 
+
+vocabulary: BCIALG_5
+Op-Semisimple-part 
+
+vocabulary: BHSP_3
+Ris_compared_to 
+
+vocabulary: BHSP_6
+Ris_summable_set_by 
+
+vocabulary: BINOP_1
+Ris_a_left_unity_wrt 
+Ris_a_right_unity_wrt 
+Ris_a_unity_wrt 
+Ris_left_distributive_wrt 
+Ris_right_distributive_wrt 
+Ris_distributive_wrt 
+
+vocabulary: BINPACK1
+OOnlinePackingHistory 
+
+vocabulary: BKMODEL2
+Ris_K-isometry 
+OEnsK-isometry 
+OSubGroupK-isometry 
+
+vocabulary: BKMODEL3
+OBK-model-Equidistance 
+
+vocabulary: BOOLMARK
+Ris_firable_on 
+Ris_not_firable_on 
+
+vocabulary: BORSUK_1
+Ris_a_retract_of 
+Ris_an_SDR_of 
+
+vocabulary: BOR_CANT
+Ris_all_independent_wrt 
+
+vocabulary: BROUWER
+OTdisk 
+
+vocabulary: BVFUNC_1
+Ris_dependent_of 
+
+vocabulary: BVFUNC_2
+Ris_upper_min_depend_of 
+Ris_a_coordinate 
+Ris_independent_of 
+
+vocabulary: CALCUL_1
+Ris_tail_of 
+Ris_Subsequence_of 
+Ris_a_correct_step 
+Ris_formal_provable_from 
+
+vocabulary: CARDFIL2
+OPLO2bis 
+Ris_filter-finer_than 
+Ris_filter-coarser_than 
+
+vocabulary: CARD_3
+Odisjoin  128
+
+vocabulary: CARD_FIL
+Ris_multiplicative_with 
+Ris_additive_with 
+Ris_complete_with 
+Ris_Ulam_Matrix_of 
+
+vocabulary: CARD_LAR
+Ris_unbounded_in 
+Ris_closed_in 
+Ris_club_in 
+Ris_stationary_in 
+
+vocabulary: CAT_2
+Ris_full_subcategory_of 
+
+vocabulary: CAT_3
+Ris_a_product_wrt 
+Ris_a_coproduct_wrt 
+
+vocabulary: CAT_6
+ODiscreteCat 
+
+vocabulary: CAT_7
+Ris_pullback_of 
+
+vocabulary: CAT_8
+Ris_product_of 
+Ris_exponent_of 
+Ris_natural_transformation_of 
+
+vocabulary: CFCONT_1
+Ris_continuous_on 
+
+vocabulary: CKSPACE1
+Ris_continuously_differentiable_up_to_order 
+
+vocabulary: CLASSES1
+Ris_Tarski-Class_of 
+Rare_fiberwise_equipotent 
+
+vocabulary: CLASSES4
+Odisjoint-union 
+
+vocabulary: COMPLEX3
+Oisgn 
+
+vocabulary: COMPL_SP
+Owell_dist 
+
+vocabulary: COMPOS_0
+OComList 
+
+vocabulary: COMPUT_1
+Ris_primitive-recursively_expressed_by 
+
+vocabulary: CONLAT_1
+Ris-connected-with 
+Ris-not-connected-with 
+Ris-SubConcept-of 
+Ris-SuperConcept-of 
+
+vocabulary: CONLAT_2
+ODualHomomorphism 
+
+vocabulary: CONNSP_1
+Ris_a_component_of 
+
+vocabulary: CONNSP_2
+Ris_locally_connected_in 
+
+vocabulary: COUSIN
+Oset_of_tagged_Division 
+Odivision_of 
+
+vocabulary: CQC_SIM1
+Ris_Sep-closed_on 
+
+vocabulary: CQC_THE1
+Ris_a_correct_step_wrt 
+Ris_a_proof_wrt 
+
+vocabulary: CQC_THE3
+Ris_an_universal_closure_of 
+
+vocabulary: DICKSON
+Ris_Dickson-basis_of 
+
+vocabulary: DIST_1
+Odistribution_family 
+Odistribution 
+Ouniform_distribution 
+
+vocabulary: DIST_2
+OdistProbFinS-Family 
+OMembershipDecision 
+
+vocabulary: DUALSP07
+Ris_weakly_continuous_in 
+Ris_weakly*_continuous_in 
+Ris_weakly_continuous_on 
+Ris_weakly*_continuous_on 
+
+vocabulary: DYNKIN
+Odisjointify 
+
+vocabulary: EC_PF_1
+ODisc 
+
+vocabulary: EC_PF_2
+Ris_on_curve 
+
+vocabulary: EUCLID
+OPitag_dist 
+
+vocabulary: EUCLID12
+Othe_perpendicular_bisector 
+
+vocabulary: EUCLIDLP
+Odist_v 
+
+vocabulary: EXTPRO_1
+Ris_sequential_in 
+
+vocabulary: FACIRC_1
+Ris_stable_at 
+
+vocabulary: FCONT_1
+Ris_continuous_in 
+
+vocabulary: FDIFF_1
+Ris_differentiable_in 
+Ris_differentiable_on 
+
+vocabulary: FDIFF_12
+Ris_differentiable_on_interval 
+
+vocabulary: FDIFF_3
+Ris_Lcontinuous_in 
+Ris_Rcontinuous_in 
+Ris_right_differentiable_in 
+Ris_left_differentiable_in 
+
+vocabulary: FIELD_1
+Ris_a_irreducible_factor_of 
+
+vocabulary: FIELD_14
+ODivisors 
+OMonicDivisors 
+Ris_square-free_over 
+
+vocabulary: FIELD_16
+OFrobeniusMorphism 
+
+vocabulary: FIELD_2
+Oemb_iso 
+
+vocabulary: FIELD_3
+OisoR 
+
+vocabulary: FIELD_4
+Ris_with_roots_in 
+
+vocabulary: FIELD_8
+Rare_isomorphic_over 
+
+vocabulary: FIELD_9
+ODiscriminant 
+
+vocabulary: FILEREC1
+Ris_a_record_of 
+
+vocabulary: FINANCE1
+Ris_random_variable_on 
+
+vocabulary: FINANCE4
+Ris_StoppingTime_wrt 
+
+vocabulary: FINANCE6
+RRisk_neutral_measure_exists_wrt 
+RArbitrage_Opportunity_exists_wrt 
+
+vocabulary: FINSEQOP
+Ris_an_inverseOp_wrt 
+
+vocabulary: FINSEQ_4
+Ris_one-to-one_at 
+
+vocabulary: FINSEQ_8
+Ris_substring_of 
+Ris_preposition_of 
+Ris_postposition_of 
+Ris_terminated_by 
+
+vocabulary: FINTOPO4
+Ris_continuous 
+
+vocabulary: FINTOPO6
+Ris_minimum_path_in 
+
+vocabulary: FINTOPO8
+Ris_adherent_point_of 
+Ris_interior_point_of 
+
+vocabulary: FOMODEL0
+OAppliedPairwiseTo 
+
+vocabulary: FOMODEL4
+OPairWiseEq 
+
+vocabulary: FRECHET
+Ris_convergent_to 
+
+vocabulary: FSM_1
+O-admissible 
+Ris_admissible_for 
+Ris_similar_to 
+R-are_isomorphic 
+
+vocabulary: FSM_2
+Ris_accessible_via 
+Ris_result_of 
+
+vocabulary: FUNCTOR0
+Rare_anti-isomorphic 
+
+vocabulary: FUNCT_8
+Ris_even_on 
+Ris_odd_on 
+
+vocabulary: GCD_1
+Ris_associated_to 
+Ris_not_associated_to 
+
+vocabulary: GLIB_001
+Ris_Walk_from 
+
+vocabulary: GLIB_002
+Ris_DTree_rooted_at 
+
+vocabulary: GLIB_004
+Ris_mincost_DTree_rooted_at 
+Ris_mincost_DPath_from 
+
+vocabulary: GLIB_005
+Ris_forward_edge_wrt 
+Ris_backward_edge_wrt 
+Ris_augmenting_wrt 
+
+vocabulary: GLIB_006
+Ris_odd_substring_of 
+Ris_even_substring_of 
+
+vocabulary: GLIB_015
+Rare_Disomorphic 
+OrenameElementsDistinctlyFunc 
+OcanGFDistinction 
+
+vocabulary: GOBOARD1
+OX_axis  255
+OY_axis  255
+Ris_sequence_on 
+
+vocabulary: GRAPHSP
+Ris_vertex_seq_at 
+Ris_simple_vertex_seq_at 
+Ris_oriented_edge_seq_of 
+Ris_Input_of_Dijkstra_Alg 
+
+vocabulary: GRAPH_1
+Ris_sum_of 
+
+vocabulary: GRAPH_2
+Ris_vertex_seq_of 
+Ris_non_decreasing_on 
+Ris_split_at 
+
+vocabulary: GRAPH_4
+Ris_oriented_vertex_seq_of 
+
+vocabulary: GRAPH_5
+Ris_orientedpath_of 
+Ris_acyclicpath_of 
+Ris_weight>=0of 
+Ris_weight_of 
+Ris_shortestpath_of 
+RislongestInShortestpath 
+
+vocabulary: GROEB_1
+Ris_Groebner_basis_wrt 
+Ris_Groebner_basis_of 
+Ris_monic_wrt 
+Ris_reduced_wrt 
+Ris_autoreduced_wrt 
+
+vocabulary: GROEB_2
+Rare_disjoint 
+Rare_non_disjoint 
+Ris_MonomialRepresentation_of 
+Ris_Standard_Representation_of 
+
+vocabulary: GROUP_10
+Ris_fixed_under 
+Ris_p-group_of_prime 
+Ris_Sylow_p-subgroup_of_prime 
+
+vocabulary: GROUP_22
+Ris_inner_wrt 
+
+vocabulary: GROUP_23
+Ris_internal_product_of 
+
+vocabulary: GROUP_9
+Ris_stable_under_the_action_of 
+
+vocabulary: GTARSKI1
+Ris_Between 
+
+vocabulary: GTARSKI3
+Ris_line 
+
+vocabulary: GTARSKI4
+Ris_foot 
+
+vocabulary: GTARSKI5
+Ris_half_line 
+Ris_opposite-half-plane 
+Ris_plane 
+Ris_space3 
+
+vocabulary: HALLMAR1
+Ris_a_system_of_different_representatives_of 
+
+vocabulary: HAUSDORF
+OHausDist 
+
+vocabulary: HOMOTHET
+Ris_Sc 
+
+vocabulary: HUFFMAN1
+Ris_constructingBinHuffmanTree 
+
+vocabulary: IDEA_1
+Ris_expressible_by 
+
+vocabulary: INTEGR10
+Ris_right_ext_Riemann_integrable_on 
+Ris_left_ext_Riemann_integrable_on 
+Ris_+infty_ext_Riemann_integrable_on 
+Ris_-infty_ext_Riemann_integrable_on 
+
+vocabulary: INTEGR22
+Ris_RiemannStieltjes_integrable_with 
+
+vocabulary: INTEGR24
+Ris_left_improper_integrable_on 
+Ris_right_improper_integrable_on 
+Ris_improper_integrable_on 
+
+vocabulary: INTEGR25
+Ris_+infty_improper_integrable_on 
+Ris_-infty_improper_integrable_on 
+Ris_improper_integrable_on_REAL 
+
+vocabulary: INTEGR26
+Ris_antiderivative_of 
+
+vocabulary: INTEGRA5
+Ris_integrable_on 
+
+vocabulary: INTEGRA7
+Ris_integral_of 
+
+vocabulary: INTEGRA9
+Ris_orthogonal_with 
+
+vocabulary: INTPRO_2
+Ris_a_correct_step_wrt_IPC 
+Ris_a_proof_wrt_IPC 
+
+vocabulary: INT_4
+Ris_CRS_of 
+
+vocabulary: INT_5
+Ris_quadratic_residue_mod 
+
+vocabulary: INT_8
+Ris_primitive_root_of 
+Ris_RRS_of 
+
+vocabulary: ISOCAT_1
+Ris_equivalent_with 
+
+vocabulary: ISOCAT_2
+Odistribute 
+
+vocabulary: JGRAPH_1
+Ris_Shortcut_of 
+
+vocabulary: JORDAN
+ODiskProj 
+
+vocabulary: JORDAN12
+Ris_in_general_position_wrt 
+
+vocabulary: JORDAN17
+Rare_in_this_order_on 
+
+vocabulary: JORDAN1H
+Ris_sufficiently_large_for 
+
+vocabulary: JORDAN20
+Ris_Lin 
+Ris_Rin 
+Ris_Lout 
+Ris_Rout 
+Ris_OSin 
+Ris_OSout 
+
+vocabulary: JORDAN24
+Rrealize-max-dist-in 
+
+vocabulary: JORDAN2C
+Ris_inside_component_of 
+Ris_outside_component_of 
+
+vocabulary: JORDAN3
+Ris_S-Seq_joining 
+
+vocabulary: JORDAN4
+Ris_a_part>_of 
+Ris_a_part<_of 
+Ris_a_part_of 
+
+vocabulary: JORDAN_A
+OEucl_dist 
+
+vocabulary: KOLMOG01
+Ris_independent_wrt 
+
+vocabulary: LANG1
+Ris_derivable_from 
+
+vocabulary: LATSTONE
+Ris_a_pseudocomplement_of 
+
+vocabulary: LATTICE3
+Ris_<=_than 
+Ris_>=_than 
+Ris_less_than 
+Ris_greater_than 
+
+vocabulary: LATTICE5
+ODistEsti 
+Ris_extension_of 
+
+vocabulary: LATTICE6
+Ris-upper-neighbour-of 
+Ris-lower-neighbour-of 
+
+vocabulary: LATTICE8
+Ris_extension2_of 
+
+vocabulary: LATTICES
+Ris_a_complement_of 
+
+vocabulary: LIMFUNC2
+Ris_left_convergent_in 
+Ris_left_divergent_to+infty_in 
+Ris_left_divergent_to-infty_in 
+Ris_right_convergent_in 
+Ris_right_divergent_to+infty_in 
+Ris_right_divergent_to-infty_in 
+
+vocabulary: LIMFUNC3
+Ris_convergent_in 
+Ris_divergent_to+infty_in 
+Ris_divergent_to-infty_in 
+
+vocabulary: LTLAXIO4
+Ris_completion_of 
+
+vocabulary: MATRIX10
+Ris_less_or_equal_with 
+
+vocabulary: MATRIX16
+Ris_line_circulant_about 
+Ris_col_circulant_about 
+Ris_anti-circular_about 
+
+vocabulary: MATRIX17
+Ris_symmetry_circulant_about 
+
+vocabulary: MATRIX_6
+Ris_reverse_of 
+
+vocabulary: MATRIX_8
+Ris_congruent_Matrix_of 
+
+vocabulary: MATROID0
+Ris_maximal_independent_in 
+Ris_dependent_on 
+
+vocabulary: MEASUR13
+Ris_Sequentially_integrable_on 
+
+vocabulary: MEASURE3
+Ris_complete 
+
+vocabulary: MESFUN10
+Ris_uniformly_convergent_to 
+
+vocabulary: MESFUN13
+Ris_a.e.integrable_on 
+Ris_a.e.finite 
+
+vocabulary: MESFUNC1
+Ris_measurable_on 
+
+vocabulary: MESFUNC2
+Ris_simple_func_in 
+
+vocabulary: METRIC_1
+Odist 
+Odiscrete_dist 
+ODiscreteSpace 
+Oreal_dist 
+Ris_between 
+Oopen_dist_Segment 
+Oclose_dist_Segment 
+
+vocabulary: METRIC_2
+Ris_dst 
+Onbourdist 
+
+vocabulary: METRIC_3
+Odist_cart2 
+Odist2 
+Odist_cart3 
+Odist3 
+Odist_cart4 
+Odist4 
+Odist_cart2S 
+Odist2S 
+Odist_cart3S 
+Odist3S 
+Otaxi_dist2 
+OEukl_dist2 
+Otaxi_dist3 
+OEukl_dist3 
+
+vocabulary: METRIC_6
+Ris_convergent_in_metrspace_to 
+Odist_to_point 
+Osequence_of_dist 
+
+vocabulary: MIDSP_2
+Ris_atlas_of 
+
+vocabulary: MIDSP_3
+Ris_semi_additive_in 
+Ris_additive_in 
+Ris_alternative_in 
+
+vocabulary: MODELC_1
+Ris-Evaluation-for 
+Ris-PreEvaluation-for 
+
+vocabulary: MODELC_3
+Ris_succ_of 
+Ris_succ1_of 
+Ris_succ2_of 
+Ris_Finseq_for 
+Ris_next_of 
+Ris_succ_homomorphism 
+Ris-accepted-by 
+
+vocabulary: MOEBIUS1
+ONatDivisors 
+
+vocabulary: MOEBIUS2
+ODivisors_Lattice 
+
+vocabulary: MSAFREE4
+Ocanonical_homomorphism 
+
+vocabulary: MSATERM
+Ris_an_evaluation_of 
+
+vocabulary: MSUALG_3
+Ris_homomorphism 
+Ris_epimorphism 
+Ris_monomorphism 
+Ris_isomorphism 
+
+vocabulary: MSUALG_6
+Ris_e.translation_of 
+
+vocabulary: MUSIC_S1
+Ounison 
+
+vocabulary: NAGATA_1
+Ris_a_pseudometric_of 
+
+vocabulary: NATTRA_1
+Ris_naturally_transformable_to 
+
+vocabulary: NAT_6
+Ris_quadratic_non_residue_mod 
+
+vocabulary: NDIFF_2
+Ris_Gateaux_differentiable_in 
+
+vocabulary: NDIFF_7
+Ris_partial_differentiable_in`1 
+Ris_partial_differentiable_in`2 
+Ris_partial_differentiable_on`1 
+Ris_partial_differentiable_on`2 
+
+vocabulary: NECKLACE
+Ris_equimorphic_to 
+
+vocabulary: NEURONS1
+Ris_Multilayer_perceptron_with 
+Ris_LayerFunc 
+Ris_LayerFunc_Seq 
+
+vocabulary: NFCONT_1
+Ris_Lipschitzian_on 
+
+vocabulary: NFCONT_2
+Ris_uniformly_continuous_on 
+
+vocabulary: NOMIN_2
+OSCexists  200
+OSC_exists  148
+
+vocabulary: NOMIN_4
+Ris_ext_real_on 
+Ris_complex_on 
+Ris_a_value_on 
+Ris_without_nonatomicND_wrt 
+
+vocabulary: NOMIN_7
+Ris_valid_wrt 
+
+vocabulary: NOMIN_8
+Ris_valid_input 
+Ris_valid_output 
+
+vocabulary: NORMSP_2
+Odistance_by_norm_of 
+
+vocabulary: NUMBER05
+Rsatisfy_Sierpinski_problem_35 
+Rsatisfies_Sierpinski_problem_76a 
+Rsatisfies_Sierpinski_problem_76b 
+
+vocabulary: NUMBER07
+Rsatisfies_Sierpinski_problem_48 
+Rsatisfies_Sierpinski_problem_87a 
+Rsatisfies_Sierpinski_problem_87b 
+Rhas_exactly_two_different_prime_divisors 
+Ris_a_product_of_two_different_primes 
+Rsatisfies_Sierpinski_problem_89 
+
+vocabulary: NUMBER08
+Rsatisfies_Sierpinski_problem_86 
+Othe_only_divisor_of  250
+Rsatisfies_Sierpinski_problem_105 
+
+vocabulary: NUMBER12
+OPrimeDivisors 
+
+vocabulary: NUMBER13
+Rsatisfies_Sierpinski_problem_121_for 
+
+vocabulary: NUMBER14
+Rat_least_two_are_not_divisible_by 
+OPrimeDivisors>3 
+OPrimeDivisorsFS  110
+
+vocabulary: NUMBER18
+OBnumber_of_divisors 
+Onumber_of_divisors 
+
+vocabulary: ORDERS_1
+Ris_maximal_in 
+Ris_minimal_in 
+Ris_superior_of 
+Ris_inferior_of 
+
+vocabulary: ORDINAL2
+Ris_limes_of 
+Ris_cofinal_with 
+
+vocabulary: OSALG_3
+Rare_os_isomorphic 
+
+vocabulary: PARSP_2
+Ris_collinear 
+
+vocabulary: PARTIT1
+Ris_a_dependent_set_of 
+Ris_min_depend 
+
+vocabulary: PARTPR_1
+OPPdisjunction  200
+Ris_a_partial_complement_of 
+
+vocabulary: PARTPR_2
+OPPisEmpty  200
+
+vocabulary: PCOMPS_1
+Ris_metric_of 
+
+vocabulary: PCOMPS_2
+ODisjointFam 
+
+vocabulary: PDIFF_1
+Ris_partial_differentiable_in 
+Ris_partial_differentiable_on 
+
+vocabulary: PDIFF_2
+Ris_partial_differentiable`1_on 
+Ris_partial_differentiable`2_on 
+
+vocabulary: PDIFF_3
+Ris_hpartial_differentiable`11_in 
+Ris_hpartial_differentiable`12_in 
+Ris_hpartial_differentiable`21_in 
+Ris_hpartial_differentiable`22_in 
+Ris_hpartial_differentiable`11_on 
+Ris_hpartial_differentiable`12_on 
+Ris_hpartial_differentiable`21_on 
+Ris_hpartial_differentiable`22_on 
+
+vocabulary: PDIFF_4
+Ris_partial_differentiable`3_on 
+
+vocabulary: PDIFF_5
+Ris_hpartial_differentiable`13_in 
+Ris_hpartial_differentiable`23_in 
+Ris_hpartial_differentiable`31_in 
+Ris_hpartial_differentiable`32_in 
+Ris_hpartial_differentiable`33_in 
+Ris_hpartial_differentiable`13_on 
+Ris_hpartial_differentiable`23_on 
+Ris_hpartial_differentiable`31_on 
+Ris_hpartial_differentiable`32_on 
+Ris_hpartial_differentiable`33_on 
+
+vocabulary: PDIFF_9
+Ris_partial_differentiable_up_to_order 
+
+vocabulary: PETRI_2
+ORistcylinders 
+Osynthesis 
+
+vocabulary: PETRI_3
+Ris_Cell-Petri-nets 
+
+vocabulary: PETRI_DF
+Ris_firable_at 
+Ris_not_firable_at 
+
+vocabulary: POLNOT_1
+OPolish-atoms 
+OPolish-expression-layer 
+OPolish-expression-hierarchy 
+OPolish-expression-set 
+Oarity-from-list 
+OPolish-operations 
+OPolish-operation 
+OPolish-arity-from-list 
+OPolish-WFF-set 
+OPolish-WFF-head 
+OPolish-arity 
+OPolish-WFF-args 
+OPolish-unOp 
+OPolish-binOp 
+OPolish-recursion-domain 
+
+vocabulary: POLNOT_2
+OPolish-ext-complement 
+OPolish-ext-domain 
+OPolish-ext-arity 
+OPolish-ext-head 
+
+vocabulary: POLYNOM5
+Ris_a_root_of 
+
+vocabulary: POLYNOM8
+Ris_primitive_root_of_degree 
+
+vocabulary: POLYRED
+Ris_reducible_wrt 
+Ris_irreducible_wrt 
+Ris_in_normalform_wrt 
+Ris_top_reducible_wrt 
+
+vocabulary: POSET_2
+Ris_well_founded_with_minimal_set 
+
+vocabulary: PREFER_1
+Rare_mutually_disjoint 
+
+vocabulary: PRE_POLY
+Odivisors 
+
+vocabulary: PRGCOR_2
+Ris_an_xrep_of 
+
+vocabulary: PROJPL_1
+Ris_a_triangle 
+Ris_a_quadrangle 
+
+vocabulary: PRSUBSET
+Rexist_subset_sum_eq 
+
+vocabulary: PUA2MSS1
+Ris_partitable_wrt 
+Ris_exactly_partitable_wrt 
+Rform_morphism_between 
+Ris_rougher_than 
+
+vocabulary: PZFMISC1
+Ris_transformable_to 
+
+vocabulary: QC_LANG2
+Othe_left_disjunct_of  66
+Othe_right_disjunct_of  66
+
+vocabulary: QC_LANG4
+Olist_of_immediate_constituents 
+
+vocabulary: QMAX_1
+Ris_an_involution 
+Ris_a_Quantum_Logic 
+
+vocabulary: QUOFIELD
+Ris_embedded_in 
+Ris_ringisomorph_to 
+
+vocabulary: RADIX_1
+Ris_represented_by 
+
+vocabulary: RADIX_6
+Ris_Zero_over 
+
+vocabulary: RAMSEY_1
+Ris_homogeneous_for 
+
+vocabulary: RATFUNC1
+Ris_a_common_root_of 
+Ris_a_normalform_of 
+
+vocabulary: REALSET1
+Ris_in 
+
+vocabulary: RELAT_2
+Ris_reflexive_in 
+Ris_irreflexive_in 
+Ris_symmetric_in 
+Ris_antisymmetric_in 
+Ris_asymmetric_in 
+Ris_connected_in 
+Ris_strongly_connected_in 
+Ris_transitive_in 
+
+vocabulary: REWRITE1
+Ris_a_normal_form_wrt 
+Ris_a_normal_form_of 
+
+vocabulary: RFUNCT_3
+Ris_common_for_dom 
+Ris_convex_on 
+
+vocabulary: RFUNCT_4
+Ris_strictly_convex_on 
+Ris_quasiconvex_on 
+Ris_strictly_quasiconvex_on 
+Ris_strongly_quasiconvex_on 
+Ris_upper_semicontinuous_in 
+Ris_upper_semicontinuous_on 
+Ris_lower_semicontinuous_in 
+Ris_lower_semicontinuous_on 
+
+vocabulary: RINGFRAC
+Ris_zero_divisor_of 
+
+vocabulary: RING_2
+Ris_a_factorization_of 
+
+vocabulary: RING_3
+Rincludes_an_isomorphic_copy_of 
+
+vocabulary: RLSUB_2
+Ris_the_direct_sum_of 
+
+vocabulary: ROUGHIF1
+ODiscreteApproxSpace 
+
+vocabulary: ROUGHIF2
+OMarczewskiDistance 
+OSteinhausDist 
+OSymmetricDiffDist 
+OJaccardDist 
+
+vocabulary: ROUGHS_2
+Ris_serial_in 
+Ris_mediate_in 
+
+vocabulary: ROUGHS_3
+Ris_positive_alliance_in 
+Ris_negative_alliance_in 
+Ris_alliance_in 
+
+vocabulary: RUSUB_5
+Ris_parallel_to 
+
+vocabulary: SCMFSA7B
+Ris_halting_on 
+
+vocabulary: SCMFSA8A
+Ris_pseudo-closed_on 
+
+vocabulary: SCM_HALT
+Ris_closed_onInit 
+Ris_halting_onInit 
+
+vocabulary: SCPISORT
+Ris_FinSequence_on 
+
+vocabulary: SEQFUNC
+Ris_point_conv_on 
+Ris_unif_conv_on 
+
+vocabulary: SETFAM_1
+Ris_finer_than 
+Ris_coarser_than 
+
+vocabulary: SGRAPH1
+Ris_isomorphic_to 
+Ris_SetOfSimpleGraphs_of 
+Ris_path_of 
+Ris_cycle_of 
+
+vocabulary: SHEFFER1
+Ris_a_complement'_of 
+
+vocabulary: SIMPLEX0
+Osubdivision 
+
+vocabulary: SPPOL_1
+Ris_extremal_in 
+
+vocabulary: SPRECT_2
+Ris_in_the_area_of 
+Ris_a_h.c._for 
+Ris_a_v.c._for 
+
+vocabulary: SRINGS_3
+ODisUnion 
+
+vocabulary: SRINGS_5
+OInfty_dist 
+
+vocabulary: STACKS_1
+Rform_isomorphism_between 
+
+vocabulary: STIRLIN1
+Ris_C^1-Class_on 
+
+vocabulary: SURREAL0
+Rpreserves_No_Comparison_on 
+
+vocabulary: TAXONOM1
+Odist_toler 
+
+vocabulary: TIETZE
+Ris_absolutely_bounded_by 
+
+vocabulary: TMAP_1
+Ris_continuous_at 
+Ris_not_continuous_at 
+
+vocabulary: TOPALG_1
+Opi_1-iso 
+
+vocabulary: TOPALG_5
+OCiso 
+
+vocabulary: TOPGEN_1
+Ris_an_accumulation_point_of 
+Ris_isolated_in 
+
+vocabulary: TOPGEN_2
+ODiscrWithInfin 
+
+vocabulary: TOPGEN_3
+Ris_local_minimum_of 
+O-DiscreteTop 
+
+vocabulary: TOPGEN_4
+Ris_a_condensation_point_of 
+
+vocabulary: TOPREAL1
+Ris_an_arc_of 
+
+vocabulary: TOPREAL4
+Ris_S-P_arc_joining 
+
+vocabulary: TOPREALA
+OR2Homeomorphism 
+
+vocabulary: TOPS_5
+Oproduct_basis_selector 
+
+vocabulary: TOPZARI1
+OZariskiTS 
+
+vocabulary: TRANSGEO
+Ris_FormalIz_of 
+Ris_automorphism_of 
+Ris_DIL_of 
+
+vocabulary: TREES_1
+Ris_a_prefix_of 
+Ris_a_proper_prefix_of 
+
+vocabulary: TURING_1
+Ris_1_between 
+
+vocabulary: T_0TOPSP
+OIndiscernibility 
+OIndiscernible 
+
+vocabulary: UNIALG_2
+Ris_closed_on 
+
+vocabulary: UNIFORM2
+Osubbasis_Pervin_quasi_uniformity 
+Obasis_Pervin_quasi_uniformity 
+
+vocabulary: UNIFORM3
+Osubbasis_Pervin_uniformity 
+Obasis_Pervin_uniformity 
+
+vocabulary: URYSOHN1
+Oaxis 
+
+vocabulary: VFUNCT_1
+Ris_bounded_on 
+
+vocabulary: WALLIS01
+OWallis_Seq 
+
+vocabulary: WAYBEL11
+Ris_S-limit_of 
+
+vocabulary: WAYBEL16
+Ris_FG_set 
+
+vocabulary: WAYBEL18
+Oproduct_prebasis 
+Ris_Retract_of 
+
+vocabulary: WAYBEL22
+Ris_FreeGen_set_of 
+
+vocabulary: WAYBEL35
+Ris_inductive_wrt 
+Rsatisfies_SIC_on 
+
+vocabulary: WAYBEL_0
+Ris_eventually_in 
+Ris_often_in 
+
+vocabulary: WAYBEL_1
+Ris_minimum_of 
+Ris_maximum_of 
+
+vocabulary: WAYBEL_3
+Ris_way_below 
+
+vocabulary: WAYBEL_4
+Ris_directed_wrt 
+Ris_maximal_wrt 
+Ris_minimal_wrt 
+
+vocabulary: WAYBEL_7
+Ris_a_cluster_point_of 
+Ris_a_convergence_point_of 
+
+vocabulary: WEIERSTR
+Odist_max 
+Odist_min 
+Omin_dist_min 
+Omax_dist_min 
+Omin_dist_max 
+Omax_dist_max 
+
+vocabulary: WELLFND1
+Ris_recursively_expressed_by 
+
+vocabulary: WELLORD1
+Ris_well_founded_in 
+Ris_isomorphism_of 
+Rare_isomorphic 
+Ocanonical_isomorphism_of  100
+
+vocabulary: WELLORD2
+Ris_order_type_of 
+
+vocabulary: XBOOLE_0
+Rmisses 
+
+vocabulary: YELLOW16
+Ris_a_retraction_of 
+Ris_an_UPS_retraction_of 
+Ris_an_UPS_retract_of 
+
+vocabulary: YELLOW20
+Rare_isomorphic_under 
+Rare_anti-isomorphic_under 
+
+vocabulary: YELLOW_8
+Ris_dense_point_of 
+
+vocabulary: ZFMISC_1
+Rare_mutually_distinct 
+
+vocabulary: ZFMODEL1
+Ris_definable_in 
+Ris_parametrically_definable_in 
+
+vocabulary: ZFREFLE1
+Ris_elementary_subsystem_of 
+
+vocabulary: ZF_COLLA
+Ris_epsilon-isomorphism_of 
+Rare_epsilon-isomorphic 
+
+vocabulary: ZF_LANG
+Ris_immediate_constituent_of 
+Ris_subformula_of 
+Ris_proper_subformula_of 
+
+vocabulary: ZMODLAT3
+ODualBasis 
+
+vocabulary: ZMODUL08
+ODivisibleMod 
+
+
+-- stderr (0 bytes)
+-- rc 0

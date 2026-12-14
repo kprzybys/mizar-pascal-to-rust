@@ -1,0 +1,11 @@
+== step 1: ["findvoc", "addMagma"]
+-- stdout (143 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: ALGSTR_0
+GaddMagma 
+OTrivial-addMagma 
+
+
+-- stderr (0 bytes)
+-- rc 0

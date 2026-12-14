@@ -1,10 +1,11 @@
 # mizar-pascal-to-rust
 
 This is a fork of [MizarProject/system](https://github.com/MizarProject/system) (GPL-3.0). The official Mizar checker
-is ported from Pascal to Rust one module at a time, each step verified byte for byte against golden masters on the
-whole MML. The port lives on the branches
-`numbers-rust` → `scanner-rust` → `parser-rust` → `msm-rust` → `trans-rust` → `analyzer-rust` → `checker-rust`
-(each starts from the previous one); `main` follows upstream. Porting notes: `rust/*/PORTING_NOTES.md`.
+was ported from Pascal to Rust one module at a time, each step verified byte for byte against golden masters on the
+whole MML. The port is complete: `main` builds every tool in Rust and needs no Free Pascal compiler; the last
+Pascal build is the tag `pascal-last`. The per-stage branches
+(`numbers-rust` → `scanner-rust` → `parser-rust` → `msm-rust` → `trans-rust` → `analyzer-rust` → `checker-rust` …)
+keep the history of the port. Evidence and the known deviations from Pascal: `VERIFICATION.md`. Porting notes: `rust/*/PORTING_NOTES.md`.
 
 This repository contains the source code of the Mizar system. 
 Mizar is free software: you can redistribute it and/or modify
@@ -37,13 +38,15 @@ No Free Pascal compiler is needed. The build is set up for Linux.
 The Pascal reference (the oracle the golden masters were recorded from) is
 built separately with `make pascal-ref`, which needs `fpc`; it extracts the
 tag `pascal-last` and builds it under `work/pascal-ref`. Recorded Pascal
-quirks and exemptions that the Rust ports reproduce are listed in
-`PASCAL_QUIRKS.md` (the one documented non-reproduced case is
-`lisppars` `edge.empty_prf`, uninitialized memory in the Pascal).
+quirks are listed in `PASCAL_QUIRKS.md`: reproduced ones, and not reproduced
+ones that no MML article reaches (Pascal crashes, Rust panics). The only
+golden case where Rust and Pascal differ is `lisppars` `edge.empty_prf`
+(Pascal reads past an array, so its output depends on memory contents);
+see `VERIFICATION.md`.
 
 Tests: `./test.sh` (unit and characterization tests, no fpc needed),
 `cargo test` in `rust/`, and the golden masters: `tests/envtools/check.sh`
 (environment/vocabulary tools), `tests/r6tools/check.sh` (R6 tools) and
 `tests/mml/` (`run_verifier.sh`, `run_chktest.sh`). Some golden sets need
 their inputs prepared first (`tests/*/prepare_inputs.sh`) and are skipped
-when those are missing.
+when those are missing (look for `SKIPPED` in the output of `./test.sh`).

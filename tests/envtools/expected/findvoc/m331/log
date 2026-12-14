@@ -1,0 +1,28 @@
+== step 1: ["findvoc", "-K", "<"]
+-- stdout (280 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: AFINSQ_1
+K<% 
+
+vocabulary: ALTCAT_1
+K<^ 
+
+vocabulary: FILTER_0
+K<. 
+
+vocabulary: FINSEQ_1
+K<* 
+
+vocabulary: PARTFUN1
+K<: 
+
+vocabulary: YONEDA_1
+K<| 
+
+vocabulary: ZMODLAT1
+K<; 
+
+
+-- stderr (0 bytes)
+-- rc 0

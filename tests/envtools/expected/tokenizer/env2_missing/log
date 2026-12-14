@@ -1,0 +1,7 @@
+== step 1: ["tokenizer", "-q", "partfun4", "other"]
+-- stdout (74 bytes)
+
+**** File not found           ****
+**** Can't open ' other.dct ' ****
+-- stderr (0 bytes)
+-- rc 1

@@ -1,0 +1,9 @@
+== step 1: ["listvoc", "-fdup"]
+-- stdout (173 bytes)
+List of Vocabularies, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+
+**** File not found         ****
+**** Can't open ' DUP.vct ' ****
+-- stderr (0 bytes)
+-- rc 1

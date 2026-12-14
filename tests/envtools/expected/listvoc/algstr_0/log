@@ -1,0 +1,43 @@
+== step 1: ["listvoc", "algstr_0"]
+-- stdout (711 bytes)
+List of Vocabularies, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Vocabulary: algstr_0
+
+GaddMagma
+UaddF
+OTrivial-addMagma
+Vleft_add-cancelable
+Vright_add-cancelable
+Vadd-cancelable
+GaddLoopStr
+OTrivial-addLoopStr
+Vleft_complementable
+Vright_complementable
+Vcomplementable
+GmultMagma
+UmultF
+OTrivial-multMagma
+Vleft_mult-cancelable
+Vright_mult-cancelable
+Vmult-cancelable
+GmultLoopStr
+OTrivial-multLoopStr
+Vleft_invertible
+Vright_invertible
+Vinvertible
+GmultLoopStr_0
+OTrivial-multLoopStr_0
+Valmost_left_cancelable
+Valmost_right_cancelable
+Valmost_cancelable
+Valmost_left_invertible
+Valmost_right_invertible
+Valmost_invertible
+GdoubleLoopStr
+OTrivial-doubleLoopStr
+GRngStr
+
+
+-- stderr (0 bytes)
+-- rc 0

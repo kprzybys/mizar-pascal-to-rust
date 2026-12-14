@@ -1,0 +1,9 @@
+== step 1: ["findvoc", ""]
+-- stdout (0 bytes)
+-- stderr (130 bytes)
+An unhandled exception occurred at $000000000040B77D:
+EAccessViolation: Access violation
+  $000000000040B77D
+  $000000000040BBEE
+
+-- rc 217

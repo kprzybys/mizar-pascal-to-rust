@@ -1,0 +1,9 @@
+== setup: rm partfun4.evl rc 0
+== step 1: ["envget", "partfun4"]
+-- stdout (127 bytes)
+Environment Dumper, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+Processing: partfun4.miz
+
+-- stderr (0 bytes)
+-- rc 0

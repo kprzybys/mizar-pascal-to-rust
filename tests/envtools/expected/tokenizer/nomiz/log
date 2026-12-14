@@ -1,0 +1,7 @@
+== step 1: ["tokenizer", "-q", "nosuch"]
+-- stdout (76 bytes)
+
+**** File not found            ****
+**** Can't open ' nosuch.miz ' ****
+-- stderr (0 bytes)
+-- rc 1

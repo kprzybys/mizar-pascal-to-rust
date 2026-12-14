@@ -1,0 +1,44 @@
+== step 1: ["findvoc", "c="]
+-- stdout (526 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: ALTCAT_2
+Rcc= 
+
+vocabulary: CLOSURE2
+Rc=' 
+
+vocabulary: COHSP_1
+Vc=directed 
+Vc=filtered 
+Vc=-monotone 
+
+vocabulary: ISOMICHI
+Rare_c=-incomparable 
+
+vocabulary: LPSPACC1
+Ra.e.cpfunc= 
+
+vocabulary: ORDINAL1
+Vc=-linear 
+
+vocabulary: ROUGHS_1
+R_c= 
+Rc=^ 
+R_c=^ 
+
+vocabulary: SIMPLEX0
+Oc=-linearSeq_of 
+
+vocabulary: SRINGS_1
+Vdiff-c=-finite-partition-closed 
+
+vocabulary: TARSKI
+Rc= 
+
+vocabulary: XBOOLE_0
+Rare_c=-comparable 
+
+
+-- stderr (0 bytes)
+-- rc 0

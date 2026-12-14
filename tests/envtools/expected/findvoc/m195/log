@@ -1,0 +1,187 @@
+== step 1: ["findvoc", "-M", "x\\"]
+-- stdout (2511 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: ABCMIZ_1
+Mexpression 
+
+vocabulary: ABCMIZ_A
+Msubexpression 
+
+vocabulary: ALGSPEC1
+MExtension 
+
+vocabulary: AOFA_000
+MExecutionFunction 
+
+vocabulary: AOFA_I00
+MINT-Expression 
+MINT-Exec 
+
+vocabulary: BAGORD_2
+MRelExtension 
+
+vocabulary: CARD_FIL
+MInf_Matrix 
+
+vocabulary: CAT_8
+Mcategorical_exponent 
+
+vocabulary: CC0SP1
+MComplexSubAlgebra 
+
+vocabulary: CFUNCDOM
+MComplexAlgebra 
+
+vocabulary: CHORD
+MVertexSeparator 
+MVertexScheme 
+
+vocabulary: CLOPBAN1
+MComplexBanachSpace 
+
+vocabulary: CLOPBAN2
+MComplexBLAlgebra 
+MNormed_Complex_Algebra 
+MComplex_Banach_Algebra 
+
+vocabulary: CLVECT_1
+MComplexLinearSpace 
+MComplexNormSpace 
+
+vocabulary: COMSEQ_1
+MComplex_Sequence 
+
+vocabulary: CONLAT_1
+MFormalContext 
+
+vocabulary: CONVEX2
+MConvex_Combination 
+
+vocabulary: COUNTERS
+MExtNat 
+
+vocabulary: CSSPACE
+MComplexUnitarySpace 
+
+vocabulary: CSSPACE2
+MComplexHilbertSpace 
+
+vocabulary: FIELD_11
+MmaxIdeal 
+
+vocabulary: FIELD_4
+MRingExtension 
+McomRingExtension 
+MdomRingExtension 
+MFieldExtension 
+
+vocabulary: FVALUAT1
+MExtInt 
+
+vocabulary: GALOIS_1
+MGaloisExtension 
+
+vocabulary: GLIB_000
+MremoveVertex 
+MVertex 
+
+vocabulary: GLIB_001
+MVertexSeq 
+
+vocabulary: GLIB_006
+MaddVertex 
+MaddAdjVertex 
+
+vocabulary: GLIB_007
+MaddAdjVertexToAll 
+MaddAdjVertexFromAll 
+MaddAdjVertexAll 
+
+vocabulary: GLIB_011
+MPVertexMapping 
+
+vocabulary: GOEDCPUC
+MFCEx-Sequence 
+
+vocabulary: GTARSKI1
+MTarskiExtension 
+
+vocabulary: INDEX_1
+MIndexing 
+McoIndexing 
+
+vocabulary: LATTICE5
+MExtensionSeq 
+
+vocabulary: LATTICE8
+MExtensionSeq2 
+
+vocabulary: LEXBFS
+MLexBFS:Labeling 
+MLexBFS:LabelingSeq 
+
+vocabulary: MATRIXJ1
+MFinSequence_of_Matrix 
+MFinSequence_of_Square-Matrix 
+
+vocabulary: MATRIX_1
+MMatrix 
+
+vocabulary: MESFUNC5
+MExtREAL_sequence 
+
+vocabulary: MONOID_0
+MMonoidalExtension 
+
+vocabulary: MSAFREE5
+Mcontext 
+
+vocabulary: POLNOT_1
+MPolish-expression 
+
+vocabulary: POLNOT_2
+MPolish-ext-set 
+
+vocabulary: POLYFORM
+Mincidence-matrix 
+
+vocabulary: PUA2MSS1
+MIndexedPartition 
+
+vocabulary: QC_LANG1
+Mfixed_QC-variable 
+
+vocabulary: ROUGHS_1
+MApproximation_Space 
+
+vocabulary: SIMPLEX0
+MSimplicialComplexStr 
+MSimplicialComplex 
+MSubSimplicialComplex 
+MSimplex 
+
+vocabulary: TREES_1
+MAntiChain_of_Prefixes 
+
+vocabulary: TRIANG_1
+MSymplex 
+
+vocabulary: TSP_2
+Mmaximal_Kolmogorov_subspace 
+
+vocabulary: WAYBEL_5
+MDoubleIndexedSet 
+
+vocabulary: XCMPLX_0
+MComplex 
+
+vocabulary: XXREAL_0
+MExtReal 
+
+vocabulary: YELLOW_9
+MTopExtension 
+
+
+-- stderr (0 bytes)
+-- rc 0

@@ -1,0 +1,79 @@
+== step 1: ["findvoc", "-R", "\\l"]
+-- stdout (806 bytes)
+FindVoc, Mizar Ver. 8.2.01 (Linux/FPC)
+Copyright (c) 1990-2025 Association of Mizar Users
+vocabulary: ABSRED_0
+R<== 
+R<=01= 
+R<=*= 
+R<=+= 
+R<=01=> 
+R<=*=> 
+R<=+=> 
+R<<>> 
+R>><< 
+R<<01>> 
+R>>01<< 
+
+vocabulary: AFINSQ_2
+R<N< 
+R<N= 
+
+vocabulary: ARROW
+R<=_ 
+R<_ 
+
+vocabulary: ARYTM_3
+R<=' 
+R< 
+
+vocabulary: HIDDEN
+R<> 
+
+vocabulary: JORDAN4
+Ris_a_part<_of 
+
+vocabulary: LATTICE3
+Ris_<=_than 
+
+vocabulary: LATTICE7
+R<(1) 
+
+vocabulary: LATTICE8
+Rhas_a_representation_of_type<= 
+
+vocabulary: LFUZZY_0
+R<<= 
+R~<= 
+
+vocabulary: ORDERS_5
+R<~ 
+
+vocabulary: PARTIT1
+R'<' 
+
+vocabulary: PRELAMB
+R<==>. 
+
+vocabulary: REWRITE1
+Rare_convergent<=1_wrt 
+Rare_divergent<=1_wrt 
+
+vocabulary: SURREALC
+Rinfinitely< 
+
+vocabulary: WAYBEL_3
+R<< 
+
+vocabulary: XBOOLE_0
+Rc< 
+
+vocabulary: XXREAL_0
+R<= 
+
+vocabulary: ZFREFLE1
+R<==> 
+
+
+-- stderr (0 bytes)
+-- rc 0
