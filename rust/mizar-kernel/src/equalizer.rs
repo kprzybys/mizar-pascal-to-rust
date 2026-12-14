@@ -2243,9 +2243,8 @@ impl Kernel {
             return false;
         }
         for i in 0..self.reductions.len() {
-            let red = self.reductions[i].clone();
-            let term = self.eq.trm_s[enr].term.clone();
-            let inst0 = self.instantiate_term(&red.primary_list, &term, &red.terms[0]);
+            let red = &self.reductions[i];
+            let inst0 = self.instantiate_term(&red.primary_list, &self.eq.trm_s[enr].term, &red.terms[0]);
             if inst0.top {
                 self.execute_reduction(enr, i);
                 res = true;
