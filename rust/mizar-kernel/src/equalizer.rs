@@ -15,6 +15,7 @@
 //!   concatenated by UnionTrms while other code walks them);
 //! - FuncTrmList, FrOper and ChoiceTerm hold arena indices.
 
+use std::rc::Rc;
 use crate::builtin::{RQ_ANY, RQ_BELONGS_TO, RQ_ELEMENT, RQ_EQUALS_TO, RQ_IMAGINARY_UNIT, RQ_NONE};
 use crate::builtin::{RQ_POSITIVE, RQ_REAL_ADD, RQ_REAL_DIFF};
 use crate::builtin::{RQ_REAL_DIV, RQ_REAL_INV, RQ_REAL_MULT, RQ_REAL_NEG, RQ_ZERO, RQ_ZERO_NUMBER};
@@ -252,8 +253,8 @@ pub struct EqState {
     pub choice_term: SortedOccs,
     pub clash: bool,
     /// AllowedCCluster, AllowedFCluster (ANClusterObj: nInd, nCluster)
-    pub allowed_ccluster: Vec<(usize, AttrCollection)>,
-    pub allowed_fcluster: Vec<(usize, AttrCollection)>,
+    pub allowed_ccluster: Vec<(usize, Rc<AttrCollection>)>,
+    pub allowed_fcluster: Vec<(usize, Rc<AttrCollection>)>,
     /// gDependencies
     pub dependencies: Vec<Option<NatSet>>,
     /// ANEqStack
@@ -1767,14 +1768,14 @@ impl Kernel {
             let cc = self.conditional_cluster.items[anj].clone();
             let l = self.allowed_attribute_in_cluster(&cc.consequent.upper.borrow());
             if !l.items.is_empty() {
-                self.eq.allowed_ccluster.push((anj, l));
+                self.eq.allowed_ccluster.push((anj, Rc::new(l)));
             }
         }
         for anj in 0..self.functor_cluster.items.len() {
             let fc = self.functor_cluster.items[anj].clone();
             let l = self.allowed_attribute_in_cluster(&fc.consequent.upper.borrow());
             if !l.items.is_empty() {
-                self.eq.allowed_fcluster.push((anj, l));
+                self.eq.allowed_fcluster.push((anj, Rc::new(l)));
             }
         }
     }
@@ -2116,8 +2117,7 @@ impl Kernel {
             for i in 0..self.eq.allowed_fcluster.len() {
                 let (n_ind, n_cluster) = self.eq.allowed_fcluster[i].clone();
                 let fc = self.functor_cluster.items[n_ind].clone();
-                let term = self.eq.trm_s[enr].term.clone();
-                let mut inst = self.instantiate_term(&fc.primaries, &term, &fc.cluster_term);
+                let mut inst = self.instantiate_term(&fc.primaries, &self.eq.trm_s[enr].term, &fc.cluster_term);
                 if let Some(ty) = &fc.cluster_type {
                     inst.join_with(self.instantiate_type(&fc.primaries, enr, ty));
                 }
