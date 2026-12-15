@@ -87,7 +87,22 @@ pub fn join_atom(a: &Eval, b: &Eval) -> Option<Eval> {
 
 /// NatFunc.WeakerThan: `a` is a subfunction of `b`
 pub fn weaker_than(a: &Eval, b: &Eval) -> bool {
-    a.len() <= b.len() && a.iter().all(|&(x, y)| has_in_dom(b, x) && value(b, x) == y)
+    // Both are sorted by key: one merge pass instead of two binary
+    // searches per pair (same result as HasInDom + Value).
+    if a.len() > b.len() {
+        return false;
+    }
+    let mut j = 0;
+    for &(x, y) in a {
+        while j < b.len() && b[j].0 < x {
+            j += 1;
+        }
+        if j == b.len() || b[j].0 != x || b[j].1 != y {
+            return false;
+        }
+        j += 1;
+    }
+    true
 }
 
 /// NatFunc.CompareWith: -1 if `a` is a subfunction of `b` (tried when
