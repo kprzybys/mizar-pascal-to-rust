@@ -8,7 +8,9 @@
 //! statements are renamed (Th\<n>, Def\<n>, Lm\<n>, A\<n>) with their
 //! references, as edit commands in MizFileName.edt.
 
-use mizar_kernel::runtime::console::{display_line, draw_errors_msg, finish_drawing, init_display_line};
+use mizar_kernel::runtime::console::{
+    display_line, draw_errors_msg, finish_drawing, init_display_line,
+};
 use mizar_kernel::runtime::monitor;
 use mizar_parser::hooks::Hooks;
 use mizar_parser::mscanner::{IDENTIFIER, SY_COLON};
@@ -49,7 +51,10 @@ fn block_init(h: &mut ThLab, kind: BlockKind, line: i32, errs: i32) {
     display_line(line, errs);
     let prev_main = h.blocks.last().is_some_and(|b| b.kind == BlockKind::BlMain);
     // gLab.Mark before gLab.Init (blMain): the stack is empty then
-    h.blocks.push(Blk { kind, mark: h.lab.len() });
+    h.blocks.push(Blk {
+        kind,
+        mark: h.lab.len(),
+    });
     match kind {
         BlockKind::BlDefinition => h.def_lab.clear(),
         BlockKind::BlMain => h.lab.clear(),
@@ -72,7 +77,10 @@ fn new_label(p: &mut P, kind: ItemKind) -> Label {
     let s = &p.scan;
     let ident = s.cur_word.spelling.clone();
     let cur = s.cur_pos;
-    let lpos = Position { line: cur.line, col: cur.col - s.cur_word.spelling.len() as i32 + 1 };
+    let lpos = Position {
+        line: cur.line,
+        col: cur.col - s.cur_word.spelling.len() as i32 + 1,
+    };
     let h = &mut p.hooks;
     let main = h.blocks.last().is_some_and(|b| b.kind == BlockKind::BlMain);
     let rep = match kind {
@@ -82,8 +90,18 @@ fn new_label(p: &mut P, kind: ItemKind) -> Label {
             h.lm += 1;
             format!("Lm{}", h.lm)
         }
-        ItRegularStatement | ItChoice | ItDefinition | ItSchemeBlock | ItSchemeHead | ItGeneralization
-        | ItLociDeclaration | ItExistentialAssumption | ItConclusion | ItCaseHead | ItSupposeHead | ItAssumption => {
+        ItRegularStatement
+        | ItChoice
+        | ItDefinition
+        | ItSchemeBlock
+        | ItSchemeHead
+        | ItGeneralization
+        | ItLociDeclaration
+        | ItExistentialAssumption
+        | ItConclusion
+        | ItCaseHead
+        | ItSupposeHead
+        | ItAssumption => {
             h.loc += 1;
             format!("A{}", h.loc)
         }
@@ -93,11 +111,16 @@ fn new_label(p: &mut P, kind: ItemKind) -> Label {
         h.edt.insert_d(lpos, cur);
         h.edt.insert_i(rep.as_bytes());
     }
-    Label { ident, lab_rep: rep.into_bytes() }
+    Label {
+        ident,
+        lab_rep: rep.into_bytes(),
+    }
 }
 
 fn labelled(p: &P) -> bool {
-    !p.hooks.items.is_empty() && p.scan.cur_word.kind == IDENTIFIER && p.scan.ahead_word.kind == SY_COLON
+    !p.hooks.items.is_empty()
+        && p.scan.cur_word.kind == IDENTIFIER
+        && p.scan.ahead_word.kind == SY_COLON
 }
 
 impl Hooks for ThLab {
@@ -184,7 +207,10 @@ impl Hooks for ThLab {
             Some(l) => {
                 if !l.lab_rep.is_empty() {
                     let cur = s.cur_pos;
-                    let lpos = Position { line: cur.line, col: cur.col - s.cur_word.spelling.len() as i32 + 1 };
+                    let lpos = Position {
+                        line: cur.line,
+                        col: cur.col - s.cur_word.spelling.len() as i32 + 1,
+                    };
                     let rep = l.lab_rep.clone();
                     h.edt.insert_d(lpos, cur);
                     h.edt.insert_i(&rep);
@@ -206,7 +232,10 @@ fn main() {
     ptools::open_errors(&a);
     init_display_line("Parsing");
     // InitArticle
-    let mut hooks = ThLab { miz_file_name: a.miz_file_name.clone(), ..ThLab::default() };
+    let mut hooks = ThLab {
+        miz_file_name: a.miz_file_name.clone(),
+        ..ThLab::default()
+    };
     block_init(&mut hooks, BlockKind::BlMain, monitor::cur_pos().line, 0);
     ptools::exam(&format!("{}.dct", a.env_file_name));
     ptools::set_progress();

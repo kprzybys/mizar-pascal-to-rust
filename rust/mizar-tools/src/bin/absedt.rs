@@ -8,24 +8,37 @@
 //! the abstract (MizFileName.edt) and the scheme aliases (.ali).
 
 use mizar_kernel::runtime::console::{draw_errors_msg, finish_drawing, init_display_line};
+use mizar_parser::hooks::Hooks;
 use mizar_parser::mscanner::{IDENTIFIER, SY_COLON, SY_REDEFINE};
 use mizar_parser::parser::Parser;
 use mizar_parser::pragmas::canceled_pragma;
 use mizar_parser::syntax::{BlockKind, ItemKind};
 use mizar_parser::Position;
-use mizar_parser::hooks::Hooks;
 use mizar_tools::fpc::{self, TextOut};
 use mizar_tools::ptools;
 
 enum Blk {
     Plain,
-    Abs { kind: BlockKind, just_beg: Position, just_end: Position },
-    Rem { prev_pos: Position },
+    Abs {
+        kind: BlockKind,
+        just_beg: Position,
+        just_end: Position,
+    },
+    Rem {
+        prev_pos: Position,
+    },
 }
 
 enum Itm {
     Plain(ItemKind),
-    Abs { kind: ItemKind, item_pos: Position, just_beg: Position, means_pos: Position, justified: bool, labeled: bool },
+    Abs {
+        kind: ItemKind,
+        item_pos: Position,
+        just_beg: Position,
+        means_pos: Position,
+        justified: bool,
+        labeled: bool,
+    },
 }
 
 struct Abs {
@@ -132,12 +145,20 @@ fn abs_block_init(p: &mut P, kind: BlockKind) {
     if kind == BlockKind::BlPublicScheme {
         switch_off(p);
     }
-    p.hooks.blocks.push(Blk::Abs { kind, just_beg: Position::default(), just_end: Position::default() });
+    p.hooks.blocks.push(Blk::Abs {
+        kind,
+        just_beg: Position::default(),
+        just_end: Position::default(),
+    });
 }
 
 fn top_abs_block(p: &mut P) -> Option<(BlockKind, &mut Position, &mut Position)> {
     match p.hooks.blocks.last_mut() {
-        Some(Blk::Abs { kind, just_beg, just_end }) => Some((*kind, just_beg, just_end)),
+        Some(Blk::Abs {
+            kind,
+            just_beg,
+            just_end,
+        }) => Some((*kind, just_beg, just_end)),
         _ => None,
     }
 }
@@ -157,7 +178,12 @@ fn means(p: &mut P) {
     let t = format!(":: {}:def {}", h.id, h.def_cnt);
     h.insert_line(mp);
     h.insert_text_at(mp, &t);
-    if let Some(Itm::Abs { means_pos, labeled: l, .. }) = h.items.last_mut() {
+    if let Some(Itm::Abs {
+        means_pos,
+        labeled: l,
+        ..
+    }) = h.items.last_mut()
+    {
         *means_pos = mp;
         *l = labeled;
     }
@@ -177,7 +203,11 @@ impl Hooks for Abs {
 
     fn block_pop(p: &mut P) {
         match p.hooks.blocks.last() {
-            Some(Blk::Abs { kind, just_beg, just_end }) => match kind {
+            Some(Blk::Abs {
+                kind,
+                just_beg,
+                just_end,
+            }) => match kind {
                 BlockKind::BlMain => {
                     if let Some(f) = p.hooks.edt.take() {
                         f.close();
@@ -218,8 +248,8 @@ impl Hooks for Abs {
             return;
         }
         match kind {
-            ItRegularStatement | ItCorrCond | ItCorrectness | ItConstantDefinition | ItPrivFuncDefinition
-            | ItPrivPredDefinition | ItChoice | ItReconsider => {
+            ItRegularStatement | ItCorrCond | ItCorrectness | ItConstantDefinition
+            | ItPrivFuncDefinition | ItPrivPredDefinition | ItChoice | ItReconsider => {
                 p.hooks.items.push(Itm::Plain(kind));
                 p.hooks.something = true;
             }
@@ -234,13 +264,18 @@ impl Hooks for Abs {
             return;
         }
         match kind {
-            BlockKind::BlDefinition | BlockKind::BlRegistration | BlockKind::BlPublicScheme => abs_block_init(p, kind),
+            BlockKind::BlDefinition | BlockKind::BlRegistration | BlockKind::BlPublicScheme => {
+                abs_block_init(p, kind)
+            }
             BlockKind::BlProof => {
                 let ik = match p.hooks.items.last() {
                     Some(Itm::Plain(k)) | Some(Itm::Abs { kind: k, .. }) => *k,
                     None => fpc::access_violation(3),
                 };
-                if matches!(ik, ItemKind::ItTheorem | ItemKind::ItProperty | ItemKind::ItPropertyRegistration) {
+                if matches!(
+                    ik,
+                    ItemKind::ItTheorem | ItemKind::ItProperty | ItemKind::ItPropertyRegistration
+                ) {
                     let prev_pos = col(p.scan.prev_pos, 1);
                     p.hooks.blocks.push(Blk::Rem { prev_pos });
                 } else {
@@ -266,9 +301,14 @@ impl Hooks for Abs {
     }
 
     fn process_pragma(p: &mut P) {
-        let Some((bk, _, _)) = top_abs_block(p) else { return };
+        let Some((bk, _, _)) = top_abs_block(p) else {
+            return;
+        };
         switch_off(p);
-        p.hooks.first_rem = Position { line: p.scan.cur_pos.line + 1, col: 1 };
+        p.hooks.first_rem = Position {
+            line: p.scan.cur_pos.line + 1,
+            col: 1,
+        };
         let (k, n) = canceled_pragma(&p.scan.cur_word.spelling, 0);
         let h = &mut p.hooks;
         match k {
@@ -321,7 +361,12 @@ impl Hooks for Abs {
 
     fn start_simple_justification(p: &mut P) {
         let prev = p.scan.prev_pos;
-        if let Some(Itm::Abs { justified, just_beg, .. }) = p.hooks.items.last_mut() {
+        if let Some(Itm::Abs {
+            justified,
+            just_beg,
+            ..
+        }) = p.hooks.items.last_mut()
+        {
             *justified = true;
             *just_beg = prev;
         }
@@ -330,7 +375,12 @@ impl Hooks for Abs {
     fn finish_simple_justification(p: &mut P) {
         let prev = p.scan.prev_pos;
         let mut del = None;
-        if let Some(Itm::Abs { justified, just_beg, .. }) = p.hooks.items.last_mut() {
+        if let Some(Itm::Abs {
+            justified,
+            just_beg,
+            ..
+        }) = p.hooks.items.last_mut()
+        {
             if *justified && *just_beg != prev {
                 just_beg.col += 1;
                 del = Some(*just_beg);
@@ -361,7 +411,9 @@ impl Hooks for Abs {
     }
 
     fn process_definiens_label(p: &mut P) {
-        let Some(Itm::Abs { labeled: true, .. }) = p.hooks.items.last() else { return };
+        let Some(Itm::Abs { labeled: true, .. }) = p.hooks.items.last() else {
+            return;
+        };
         let fc = p.scan.prev_pos;
         let (c, a) = (p.scan.cur_pos, p.scan.ahead_pos);
         if fc.line == a.line {
@@ -392,10 +444,16 @@ fn main() {
     ptools::exam(&ptools::miz(&a));
     ptools::open_errors(&a);
     // InitArticle
-    let edt = TextOut::rewrite(format!("{}.edt", a.miz_file_name).as_bytes(), 32768).unwrap_or_else(|c| fpc::io_crash(c, 3));
-    let ali = TextOut::rewrite(format!("{}.ali", a.miz_file_name).as_bytes(), 256).unwrap_or_else(|c| fpc::io_crash(c, 3));
+    let edt = TextOut::rewrite(format!("{}.edt", a.miz_file_name).as_bytes(), 32768)
+        .unwrap_or_else(|c| fpc::io_crash(c, 3));
+    let ali = TextOut::rewrite(format!("{}.ali", a.miz_file_name).as_bytes(), 256)
+        .unwrap_or_else(|c| fpc::io_crash(c, 3));
     let hooks = Abs {
-        blocks: vec![Blk::Abs { kind: BlockKind::BlMain, just_beg: Position::default(), just_end: Position::default() }],
+        blocks: vec![Blk::Abs {
+            kind: BlockKind::BlMain,
+            just_beg: Position::default(),
+            just_end: Position::default(),
+        }],
         items: Vec::new(),
         edt: Some(edt),
         ali: Some(ali),

@@ -12,9 +12,9 @@ use mizar_kernel::accom::envhan::{DirectiveKind, EnvironmentDescr};
 use mizar_kernel::runtime::console::{draw_article_name, draw_mizar_screen, finish_drawing};
 use mizar_kernel::runtime::librenv::init_libr_env;
 use mizar_kernel::runtime::monitor;
+use mizar_parser::errhan::Errors;
 use mizar_tools::fpc::{self, TextIn, TextOut};
 use mizar_tools::names::{cat, file_exam, get_environ_name, get_miz_file_name};
-use mizar_parser::errhan::Errors;
 
 fn main() {
     // The unit initializations: librenv (CheckCompatibility) through
@@ -74,7 +74,12 @@ fn main() {
         DirectiveKind::Theorems,
         DirectiveKind::Schemes,
     ] {
-        print_directives(&mut target, &mut col, env.dir(d).iter().map(|a| a.name.as_slice()).collect(), d.name());
+        print_directives(
+            &mut target,
+            &mut col,
+            env.dir(d).iter().map(|a| a.name.as_slice()).collect(),
+            d.name(),
+        );
     }
     target.writeln(b"");
     target.close();

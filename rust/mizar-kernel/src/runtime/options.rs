@@ -20,7 +20,10 @@ pub fn option_args() -> Vec<String> {
 
 /// The characters of all the options, in order
 pub fn option_chars() -> Vec<char> {
-    option_args().into_iter().flat_map(|a| a.chars().collect::<Vec<_>>()).collect()
+    option_args()
+        .into_iter()
+        .flat_map(|a| a.chars().collect::<Vec<_>>())
+        .collect()
 }
 
 /// The switches of GetOptions

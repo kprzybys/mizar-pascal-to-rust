@@ -13,9 +13,9 @@ use crate::correl::*;
 use crate::enums::ConstructorsKind as K;
 use crate::inout::{xml_assert, MizXInStream};
 use crate::lexicon::*;
+use crate::runtime::console::logln;
 use crate::xmldict::*;
 use crate::Kernel;
-use crate::runtime::console::logln;
 use std::cell::RefCell;
 
 /// A cluster of a .dcl (In_Cluster)
@@ -96,7 +96,9 @@ impl ConstrState {
             return false;
         }
         match t.sort {
-            IK_TYP_STRUCT => self.is_chosen(K::StructMode, t.mod_nr) && self.accessible_term_list(&t.args),
+            IK_TYP_STRUCT => {
+                self.is_chosen(K::StructMode, t.mod_nr) && self.accessible_term_list(&t.args)
+            }
             IK_TYP_MODE => self.is_chosen(K::Mode, t.mod_nr) && self.accessible_term_list(&t.args),
             _ => false,
         }
@@ -107,7 +109,9 @@ impl ConstrState {
     pub(super) fn accessible_formula(&self, f: &Frm) -> bool {
         match (f.sort, &f.kind) {
             (IK_FRM_NEG, FrmKind::Neg { arg }) => self.accessible_formula(arg),
-            (IK_FRM_CONJ, FrmKind::Conj { conjuncts }) => conjuncts.iter().all(|c| self.accessible_formula(c)),
+            (IK_FRM_CONJ, FrmKind::Conj { conjuncts }) => {
+                conjuncts.iter().all(|c| self.accessible_formula(c))
+            }
             (IK_FRM_SCH_PRED, FrmKind::Pred { args, .. }) => self.accessible_term_list(args),
             (IK_FRM_ATTR, FrmKind::Pred { nr, args }) => {
                 self.is_chosen(K::Attribute, *nr) && self.accessible_term_list(args)
@@ -118,11 +122,15 @@ impl ConstrState {
             (IK_FRM_UNIV, FrmKind::Univ { typ, scope, .. }) => {
                 self.accessible_type(typ) && self.accessible_formula(scope)
             }
-            (IK_FRM_QUAL, FrmKind::Qual { trm, typ }) => self.accessible_term(trm) && self.accessible_type(typ),
+            (IK_FRM_QUAL, FrmKind::Qual { trm, typ }) => {
+                self.accessible_term(trm) && self.accessible_type(typ)
+            }
             (
                 IK_FRM_FLEX_CONJ,
                 FrmKind::Flex {
-                    left_orig, right_orig, ..
+                    left_orig,
+                    right_orig,
+                    ..
                 },
             ) => self.accessible_formula(left_orig) && self.accessible_formula(right_orig),
             (IK_FRM_VERUM | IK_ERROR, _) => true,
@@ -135,8 +143,12 @@ impl ConstrState {
         match (t.sort, &t.kind) {
             (IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_NUMERAL | IK_TRM_IT, _) => true,
             (IK_TRM_SCH_FUNC, TrmKind::Func { args, .. }) => self.accessible_term_list(args),
-            (s @ (IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SELECTOR), TrmKind::Func { nr, args }) => {
-                self.is_chosen(crate::enums::constructor_kind(s), *nr) && self.accessible_term_list(args)
+            (
+                s @ (IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SELECTOR),
+                TrmKind::Func { nr, args },
+            ) => {
+                self.is_chosen(crate::enums::constructor_kind(s), *nr)
+                    && self.accessible_term_list(args)
             }
             (
                 IK_TRM_FRAENKEL,
@@ -161,7 +173,11 @@ impl ConstrState {
     /// functor, conditional). The numbers given to them are those of
     /// ProcessClusters: an existential cluster counts all the clusters of
     /// its .dcl, a functor or a conditional one only those of its kind.
-    pub fn process_clusters(&mut self, env: &EnvironmentDescr, article_id: &[u8]) -> Result<Clusters, RunTimeError> {
+    pub fn process_clusters(
+        &mut self,
+        env: &EnvironmentDescr,
+        article_id: &[u8],
+    ) -> Result<Clusters, RunTimeError> {
         let mut reg: Vec<RCluster> = Vec::new();
         let mut func: Vec<FCluster> = Vec::new();
         let mut cond: Vec<CCluster> = Vec::new();
@@ -208,7 +224,9 @@ impl ConstrState {
                 // their inaccessible constructors
                 let rejected = match c {
                     ImpCluster::R(r) => {
-                        if self.accessible_type_coll(&r.primaries) && self.accessible_type(&r.cluster_type) {
+                        if self.accessible_type_coll(&r.primaries)
+                            && self.accessible_type(&r.cluster_type)
+                        {
                             acc_nbr += 1;
                         }
                         if self.accessible_type_coll(&r.primaries)
@@ -220,7 +238,10 @@ impl ConstrState {
                                 abs_nr: reg_nr,
                                 article: d.name.clone(),
                                 primaries: r.primaries,
-                                consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
+                                consequent: ClusterRec {
+                                    upper: RefCell::new(lower.clone()),
+                                    lower,
+                                },
                                 cluster_type: r.cluster_type,
                             });
                             None
@@ -231,8 +252,13 @@ impl ConstrState {
                     ImpCluster::F(f) => {
                         fun_nr += 1;
                         let mut ok = false;
-                        if self.accessible_type_coll(&f.primaries) && self.accessible_term(&f.cluster_term) {
-                            let ty_ok = f.cluster_type.as_ref().is_none_or(|t| self.accessible_type(t));
+                        if self.accessible_type_coll(&f.primaries)
+                            && self.accessible_term(&f.cluster_term)
+                        {
+                            let ty_ok = f
+                                .cluster_type
+                                .as_ref()
+                                .is_none_or(|t| self.accessible_type(t));
                             if ty_ok {
                                 acc_nbr += 1;
                                 ok = self.accessible_cluster(&f.consequent.lower);
@@ -244,7 +270,10 @@ impl ConstrState {
                                 abs_nr: fun_nr,
                                 article: d.name.clone(),
                                 primaries: f.primaries,
-                                consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
+                                consequent: ClusterRec {
+                                    upper: RefCell::new(lower.clone()),
+                                    lower,
+                                },
                                 cluster_term: f.cluster_term,
                                 cluster_type: f.cluster_type,
                             });
@@ -256,9 +285,12 @@ impl ConstrState {
                     ImpCluster::C(c) => {
                         cond_nr += 1;
                         let mut ok = false;
-                        if self.accessible_type_coll(&c.primaries) && self.accessible_type(&c.cluster_type) {
+                        if self.accessible_type_coll(&c.primaries)
+                            && self.accessible_type(&c.cluster_type)
+                        {
                             acc_nbr += 1;
-                            ok = self.accessible_cluster(&c.antecedent) && self.accessible_cluster(&c.consequent.lower);
+                            ok = self.accessible_cluster(&c.antecedent)
+                                && self.accessible_cluster(&c.consequent.lower);
                         }
                         if ok {
                             let lower = c.consequent.lower;
@@ -267,7 +299,10 @@ impl ConstrState {
                                 article: d.name.clone(),
                                 primaries: c.primaries,
                                 antecedent: c.antecedent,
-                                consequent: ClusterRec { upper: RefCell::new(lower.clone()), lower },
+                                consequent: ClusterRec {
+                                    upper: RefCell::new(lower.clone()),
+                                    lower,
+                                },
                                 cluster_type: c.cluster_type,
                             });
                             None

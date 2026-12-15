@@ -31,8 +31,8 @@
 
 use crate::abstract_syntax::{Adjective, Formula, QualifiedSegment, Term, Type, Variable};
 use crate::formats::Formats;
-use crate::mscanner::*;
 use crate::hooks::Hooks;
+use crate::mscanner::*;
 use crate::parser::Parser;
 use crate::syntax::{BlockKind, ExpKind, ItemKind};
 use crate::wsm::*;
@@ -1328,7 +1328,11 @@ impl<H: Hooks> Parser<H> {
     /// extItemObj.ProcessMeans, ProcessEquals
     pub fn itm_process_means(&mut self, way: HowToDefine) {
         if !H::ADDITION {
-            if way == HowToDefine::DfMeans { H::process_means(self) } else { H::process_equals(self) }
+            if way == HowToDefine::DfMeans {
+                H::process_means(self)
+            } else {
+                H::process_equals(self)
+            }
             return;
         }
         let p = self.scan.cur_pos;

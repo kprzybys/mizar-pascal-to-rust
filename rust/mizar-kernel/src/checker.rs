@@ -77,9 +77,9 @@ fn same_trm(a: &Trm, b: &Trm) -> bool {
 fn one_diff_in_trm_lists(l1: &[Trm], l2: &[Trm]) -> Option<(Trm, Trm)> {
     let mut diff = None;
     for (k, a) in l1.iter().enumerate() {
-        let b = l2
-            .get(k)
-            .unwrap_or_else(|| panic!("OneDiffInTrmLists: the second list is shorter (nil dereference)"));
+        let b = l2.get(k).unwrap_or_else(|| {
+            panic!("OneDiffInTrmLists: the second list is shorter (nil dereference)")
+        });
         if trm_info(a) != trm_info(b) {
             if diff.is_some() {
                 return None;
@@ -117,7 +117,9 @@ impl Kernel {
             if f.sort == IK_FRM_PRED && f.pred().0 == rq_eq {
                 let args = f.pred().1;
                 let (left, right) = (&args[0], &args[1]);
-                if same_trm(left, &t1) && same_trm(right, &t2) || same_trm(left, &t2) && same_trm(right, &t1) {
+                if same_trm(left, &t1) && same_trm(right, &t2)
+                    || same_trm(left, &t2) && same_trm(right, &t1)
+                {
                     return;
                 }
             }
@@ -224,7 +226,11 @@ impl Kernel {
                             let t1 = &eq.occs[o1].trm;
                             if matches!(
                                 t1.sort,
-                                IK_TRM_FUNCTOR | IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC | IK_TRM_AGGREG | IK_TRM_SELECTOR
+                                IK_TRM_FUNCTOR
+                                    | IK_TRM_SCH_FUNC
+                                    | IK_TRM_PRIV_FUNC
+                                    | IK_TRM_AGGREG
+                                    | IK_TRM_SELECTOR
                             ) {
                                 let mut ltl2 = eq.trm_s[trm_info(&right) as usize].eq_class;
                                 while let Some(o2) = ltl2 {
@@ -272,7 +278,11 @@ impl Kernel {
                     }
                 }
                 IK_FRM_QUAL => {
-                    let FrmKind::Qual { trm: q_trm, typ: h_typ } = &f.kind else {
+                    let FrmKind::Qual {
+                        trm: q_trm,
+                        typ: h_typ,
+                    } = &f.kind
+                    else {
                         unreachable!()
                     };
                     let qi = trm_info(q_trm) as usize;
@@ -280,7 +290,9 @@ impl Kernel {
                         let tabs = &self.tabs;
                         let x = &self.eq.trm_s[qi].x_typ_class[z];
                         if x.sort != h_typ.sort
-                            || !h_typ.lower.is_subset_of(self.eq.sc(qi), |a, b| attr_equals(tabs, a, b))
+                            || !h_typ
+                                .lower
+                                .is_subset_of(self.eq.sc(qi), |a, b| attr_equals(tabs, a, b))
                         {
                             continue;
                         }
@@ -300,7 +312,11 @@ impl Kernel {
                             continue;
                         }
                         let tabs = &self.tabs;
-                        if self.eq.trm_s[j].x_typ_class.iter().any(|x| tabs.eq_radices(h_typ, x)) {
+                        if self.eq.trm_s[j]
+                            .x_typ_class
+                            .iter()
+                            .any(|x| tabs.eq_radices(h_typ, x))
+                        {
                             let t2 = self.eq.trm_s[j].term.clone();
                             self.alloc_inequality((**q_trm).clone(), t2);
                         }
@@ -319,7 +335,10 @@ impl Kernel {
     fn init_unifier(&mut self) {
         let ecn = self.eq.eq_class_nbr;
         // The arrays are [1..MaxTrmNbr] in Pascal (no range checks)
-        assert!(ecn <= crate::equalizer::MAX_TRM_NBR, "InitUnifier: EqClassNbr > MaxTrmNbr");
+        assert!(
+            ecn <= crate::equalizer::MAX_TRM_NBR,
+            "InitUnifier: EqClassNbr > MaxTrmNbr"
+        );
         let n = ecn as usize;
         let mut ut = UniTables {
             e_trm: Vec::with_capacity(n + 1),
@@ -345,7 +364,9 @@ impl Kernel {
             while let Some(o) = l {
                 let t = &self.eq.occs[o].trm;
                 match t.sort {
-                    IK_TRM_INF_CONST => crate::unifier::nat_func_assign(&mut ut.d_const_eq_class, t.var_nr(), v),
+                    IK_TRM_INF_CONST => {
+                        crate::unifier::nat_func_assign(&mut ut.d_const_eq_class, t.var_nr(), v)
+                    }
                     IK_TRM_NUMERAL => {}
                     s => {
                         if let Some(e) = EXP_KINDS.iter().position(|&k| k == s) {
@@ -375,7 +396,13 @@ impl Kernel {
     /// with duplicates), the errors of the check of the conjunction of
     /// `inference` (aInference[1..aInfNbr]; the verifier passes Reference
     /// and PremNbr, the review tools their own arrays)
-    pub fn inference_checker(&mut self, inference: &[Frm], var_nbr: i32, trace: Trace, trace_fb: bool) -> Vec<i32> {
+    pub fn inference_checker(
+        &mut self,
+        inference: &[Frm],
+        var_nbr: i32,
+        trace: Trace,
+        trace_fb: bool,
+    ) -> Vec<i32> {
         let mut ch_err_nr: Vec<i32> = Vec::new();
         // ChError
         let ch_error = |ch_err_nr: &mut Vec<i32>, e: i32| {
@@ -445,7 +472,9 @@ impl Kernel {
         for i in var_nbr + 1..=self.pre.var_nbr {
             self.fixed_var[i as usize].typ = None;
         }
-        self.tabs.infer_const_def.free_items_from(loc_infer_const_nbr);
+        self.tabs
+            .infer_const_def
+            .free_items_from(loc_infer_const_nbr);
         self.remove_terms_from_tt_coll();
         ch_err_nr
     }

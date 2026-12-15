@@ -39,12 +39,7 @@ fn mk_var(nr: i32) -> mizar_kernel::correl::Trm {
 /// which InitHidden sets to 1 -- as in the .dpr, not the requirement
 /// number itself)
 fn mk_eq_xx(var_nr: i32) -> Frm {
-    new_pred_frm(
-        IK_FRM_PRED,
-        1,
-        vec![mk_var(var_nr), mk_var(var_nr)],
-        0,
-    )
+    new_pred_frm(IK_FRM_PRED, 1, vec![mk_var(var_nr), mk_var(var_nr)], 0)
 }
 
 /// MkSchP
@@ -133,10 +128,18 @@ fn check(
 
     if ok {
         *passed += 1;
-        writeln!(out, "PASS: {name} (ErrorNbr={error_nbr}, LastErrNr={last_err_nr})").unwrap();
+        writeln!(
+            out,
+            "PASS: {name} (ErrorNbr={error_nbr}, LastErrNr={last_err_nr})"
+        )
+        .unwrap();
     } else {
         *failed += 1;
-        writeln!(out, "FAIL: {name} (ErrorNbr={error_nbr}, LastErrNr={last_err_nr})").unwrap();
+        writeln!(
+            out,
+            "FAIL: {name} (ErrorNbr={error_nbr}, LastErrNr={last_err_nr})"
+        )
+        .unwrap();
     }
 }
 
@@ -201,7 +204,11 @@ pub fn run_cases(out: &mut impl Write) -> i32 {
         out,
         "reject chained private pred with wrong polarity (not Q1, Q1<=>Q2<=>x=x)",
         vec![mk_forall(mk_eq_xx(1))],
-        vec![mk_forall(new_neg(mk_priv(1, 1, mk_priv(2, 1, mk_eq_xx(1)))))],
+        vec![mk_forall(new_neg(mk_priv(
+            1,
+            1,
+            mk_priv(2, 1, mk_eq_xx(1)),
+        )))],
         false,
         0,
         &mut passed,
@@ -250,7 +257,10 @@ pub fn run_cases(out: &mut impl Write) -> i32 {
         &mut k,
         out,
         "accept consistent negated bind (P := <>)",
-        vec![mk_forall(new_neg(mk_sch_p(1, 1))), mk_forall(new_neg(mk_sch_p(1, 1)))],
+        vec![
+            mk_forall(new_neg(mk_sch_p(1, 1))),
+            mk_forall(new_neg(mk_sch_p(1, 1))),
+        ],
         vec![mk_forall(mk_eq_xx(1)), mk_forall(mk_eq_xx(1))],
         true,
         0,
@@ -312,7 +322,11 @@ pub fn run_cases(out: &mut impl Write) -> i32 {
         out,
         "accept chained double-negated private pred (x=x vs not Q1, Q1<=>Q2<=>x<>x)",
         vec![mk_forall(mk_eq_xx(1))],
-        vec![mk_forall(new_neg(mk_priv(1, 1, mk_priv(2, 1, new_neg(mk_eq_xx(1))))))],
+        vec![mk_forall(new_neg(mk_priv(
+            1,
+            1,
+            mk_priv(2, 1, new_neg(mk_eq_xx(1))),
+        )))],
         true,
         0,
         &mut passed,

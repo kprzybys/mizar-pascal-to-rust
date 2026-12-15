@@ -136,7 +136,12 @@ fn main() {
             halt(None, 1)
         }
     };
-    let mut ms = Msgs { f, buffer: Vec::new(), end_of_message: false, err_code: 0 };
+    let mut ms = Msgs {
+        f,
+        buffer: Vec::new(),
+        end_of_message: false,
+        err_code: 0,
+    };
     loop {
         ms.read_msg();
         if ms.end_of_message {

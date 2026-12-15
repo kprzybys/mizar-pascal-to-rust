@@ -7,7 +7,10 @@
 //! indexed by the attributes of their antecedents, and the rounding up of
 //! a cluster (RoundUpCluster) by graph chasing.
 
-use crate::correl::{attr_equals, comp_es_typ, reset_subst, inst_of_subst, AttrCollection, CCluster, CopyCtx, Tables, Typ};
+use crate::correl::{
+    attr_equals, comp_es_typ, inst_of_subst, reset_subst, AttrCollection, CCluster, CopyCtx,
+    Tables, Typ,
+};
 use crate::limits::MAX_ATTR_NBR;
 use crate::Kernel;
 use std::cell::RefCell;
@@ -32,7 +35,10 @@ impl Default for CondClList {
     fn default() -> Self {
         CondClList {
             items: Vec::new(),
-            attr_clusters: [vec![Vec::new(); MAX_ATTR_NBR + 1], vec![Vec::new(); MAX_ATTR_NBR + 1]],
+            attr_clusters: [
+                vec![Vec::new(); MAX_ATTR_NBR + 1],
+                vec![Vec::new(); MAX_ATTR_NBR + 1],
+            ],
             init_cl_fire: Vec::new(),
             init_jobs: Vec::new(),
         }
@@ -71,7 +77,9 @@ impl CondClList {
 fn count_adj_attrs(tabs: &Tables, clu: &AttrCollection) -> [BTreeMap<i32, i32>; 2] {
     let mut res = [BTreeMap::new(), BTreeMap::new()];
     for a in &clu.items {
-        *res[a.neg as usize].entry(tabs.adjusted_attr_nr(a)).or_insert(0) += 1;
+        *res[a.neg as usize]
+            .entry(tabs.adjusted_attr_nr(a))
+            .or_insert(0) += 1;
     }
     res
 }
@@ -86,33 +94,40 @@ impl Kernel {
             return false;
         }
         reset_subst(&mut self.subst);
-        let applies = cond
-            .antecedent
-            .is_subset_of_es(&self.tabs, &mut self.subst, &cl.borrow(), true)
-            && !cond
-                .consequent
-                .upper
-                .borrow()
-                .is_subset_of(&cl.borrow(), |a, b| attr_equals(&self.tabs, a, b));
+        let applies =
+            cond.antecedent
+                .is_subset_of_es(&self.tabs, &mut self.subst, &cl.borrow(), true)
+                && !cond
+                    .consequent
+                    .upper
+                    .borrow()
+                    .is_subset_of(&cl.borrow(), |a, b| attr_equals(&self.tabs, a, b));
         if applies {
-            if let Some(l_typ) = self
-                .tabs
-                .widening_of_ref(&cond.cluster_type, typ, self.bound_var_nbr)
+            if let Some(l_typ) =
+                self.tabs
+                    .widening_of_ref(&cond.cluster_type, typ, self.bound_var_nbr)
             {
-                if comp_es_typ(&self.tabs, &mut self.subst, &cond.cluster_type, &l_typ, false)
-                    && cond.cluster_type.lower.is_subset_of_es(
-                        &self.tabs,
-                        &mut self.subst,
-                        &l_typ.upper,
-                        true,
-                    )
-                    && self.check_loci_types(&cond.primaries)
+                if comp_es_typ(
+                    &self.tabs,
+                    &mut self.subst,
+                    &cond.cluster_type,
+                    &l_typ,
+                    false,
+                ) && cond.cluster_type.lower.is_subset_of_es(
+                    &self.tabs,
+                    &mut self.subst,
+                    &l_typ.upper,
+                    true,
+                ) && self.check_loci_types(&cond.primaries)
                 {
                     let snap = self.subst.clone();
                     let inst = inst_of_subst(&snap);
                     let mut ctx = CopyCtx::inst(&inst, self.bound_var_nbr);
-                    cl.borrow_mut()
-                        .enlarge_by(&self.tabs, &cond.consequent.upper.borrow(), &mut ctx);
+                    cl.borrow_mut().enlarge_by(
+                        &self.tabs,
+                        &cond.consequent.upper.borrow(),
+                        &mut ctx,
+                    );
                     result = true;
                 }
             }
@@ -132,9 +147,9 @@ impl Kernel {
         let mut old: [BTreeMap<i32, i32>; 2] = [BTreeMap::new(), BTreeMap::new()];
         // HandleUsageAndFire
         let handle = |this: &Kernel,
-                          cl_fire: &mut Vec<i32>,
-                          jobs: &mut Vec<usize>,
-                          old: &mut [BTreeMap<i32, i32>; 2]| {
+                      cl_fire: &mut Vec<i32>,
+                      jobs: &mut Vec<usize>,
+                      old: &mut [BTreeMap<i32, i32>; 2]| {
             let new = count_adj_attrs(&this.tabs, &cl.borrow());
             for neg in 0..2 {
                 for (&adj, &val) in &new[neg] {

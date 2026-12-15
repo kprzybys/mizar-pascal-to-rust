@@ -18,9 +18,9 @@
 
 use crate::builtin::RQ_ZERO_NUMBER;
 use crate::correl::{
-    change_bound, copy_exp_frm, copy_exp_typ, copy_term, copy_term_list, cp_frm, eq_frm, inst_cluster, new_conj,
-    new_disj, new_neg, new_neg_dis, new_qual_frm, new_univ, new_verum, within_frm, within_typ, AttrCollection,
-    CopyCtx, Frm, FrmKind, Trm,
+    change_bound, copy_exp_frm, copy_exp_typ, copy_term, copy_term_list, cp_frm, eq_frm,
+    inst_cluster, new_conj, new_disj, new_neg, new_neg_dis, new_qual_frm, new_univ, new_verum,
+    within_frm, within_typ, AttrCollection, CopyCtx, Frm, FrmKind, Trm,
 };
 use crate::enums::ConstructorsKind;
 use crate::identify::DefPart;
@@ -470,7 +470,10 @@ fn set_free_var_in_trm(t: &mut Trm, bound_var_nbr: i32, free_var_base: i32) {
 
 /// BasicFrmNr
 pub fn basic_frm_nr(tabs: &crate::correl::Tables, f: &Frm, basic: &[Frm]) -> i32 {
-    basic.iter().position(|b| eq_frm(tabs, f, b)).map_or(-1, |i| i as i32)
+    basic
+        .iter()
+        .position(|b| eq_frm(tabs, f, b))
+        .map_or(-1, |i| i as i32)
 }
 
 /// The conjuncts of a ConjFrmObj
@@ -616,8 +619,8 @@ impl Kernel {
                     copy_exp_frm(f)
                 }
             }
-            IK_FRM_SCH_PRED | IK_FRM_ATTR | IK_FRM_PRED | IK_FRM_QUAL | IK_FRM_THESIS | IK_FRM_VERUM
-            | IK_FRM_FLEX_CONJ | IK_ERROR => copy_exp_frm(f),
+            IK_FRM_SCH_PRED | IK_FRM_ATTR | IK_FRM_PRED | IK_FRM_QUAL | IK_FRM_THESIS
+            | IK_FRM_VERUM | IK_FRM_FLEX_CONJ | IK_ERROR => copy_exp_frm(f),
             s => panic!("RunTimeError 2040: DistributeQuantifiers of sort {s}"),
         }
     }
@@ -709,7 +712,9 @@ impl Kernel {
                 self.bound_var_nbr = 0;
                 loop {
                     self.bound_var_nbr += 1;
-                    let FrmKind::Univ { typ, scope, .. } = std::mem::replace(&mut f.kind, FrmKind::Uniq) else {
+                    let FrmKind::Univ { typ, scope, .. } =
+                        std::mem::replace(&mut f.kind, FrmKind::Uniq)
+                    else {
                         unreachable!()
                     };
                     if self.pre.free_vars {
@@ -726,8 +731,8 @@ impl Kernel {
                 self.remove_ext_quantifier(f);
             }
             IK_FRM_CONJ => self.remove_quantifier_conj(f, true),
-            IK_FRM_PRIV_PRED | IK_FRM_SCH_PRED | IK_FRM_ATTR | IK_FRM_PRED | IK_FRM_QUAL | IK_FRM_THESIS
-            | IK_FRM_VERUM | IK_ERROR | IK_FRM_FLEX_CONJ => {}
+            IK_FRM_PRIV_PRED | IK_FRM_SCH_PRED | IK_FRM_ATTR | IK_FRM_PRED | IK_FRM_QUAL
+            | IK_FRM_THESIS | IK_FRM_VERUM | IK_ERROR | IK_FRM_FLEX_CONJ => {}
             s => panic!("RunTimeError 2640: RemoveExtQuantifier of sort {s}"),
         }
     }
@@ -737,8 +742,8 @@ impl Kernel {
         match f.sort {
             IK_FRM_NEG => self.remove_quantifier_neg(f, false),
             IK_FRM_CONJ => self.remove_quantifier_conj(f, false),
-            IK_FRM_UNIV | IK_FRM_PRIV_PRED | IK_FRM_SCH_PRED | IK_FRM_ATTR | IK_FRM_PRED | IK_FRM_QUAL
-            | IK_FRM_THESIS | IK_FRM_VERUM | IK_ERROR | IK_FRM_FLEX_CONJ => {}
+            IK_FRM_UNIV | IK_FRM_PRIV_PRED | IK_FRM_SCH_PRED | IK_FRM_ATTR | IK_FRM_PRED
+            | IK_FRM_QUAL | IK_FRM_THESIS | IK_FRM_VERUM | IK_ERROR | IK_FRM_FLEX_CONJ => {}
             s => panic!("RunTimeError 2641: RemoveIntQuantifier of sort {s}"),
         }
     }
@@ -755,7 +760,10 @@ impl Kernel {
             let mut l_eval = nf.items[z].clone();
             for i in 0..self.pre.basic.len() as i32 {
                 let e = &nf.items[z];
-                if has_in_dom(e, i) && value(e, i) == 0 && self.pre.basic[i as usize].sort == IK_FRM_QUAL {
+                if has_in_dom(e, i)
+                    && value(e, i) == 0
+                    && self.pre.basic[i as usize].sort == IK_FRM_QUAL
+                {
                     // DeleteElem
                     let (_, k) = search_pair(&l_eval, i);
                     l_eval.remove(k);
@@ -781,7 +789,12 @@ impl Kernel {
                     let mut l_eval_list = PreInst::init(EVAL_LIMIT, EVAL_DELTA);
                     for a in &typ.lower.items {
                         let mut l_qual_typ = l_qualification.clone();
-                        let c = self.tabs.at(ConstructorsKind::Attribute, a.nr).typ().upper.clone();
+                        let c = self
+                            .tabs
+                            .at(ConstructorsKind::Attribute, a.nr)
+                            .typ()
+                            .upper
+                            .clone();
                         let mut clu = inst_cluster(&c, &a.args, self.bound_var_nbr);
                         let args = copy_term_list(&a.args, &mut CopyCtx::plain(self.bound_var_nbr));
                         clu.insert_attr(&self.tabs, a.nr, (a.neg == 0) as u8, args);
@@ -795,10 +808,18 @@ impl Kernel {
                     let mut l_eval_list1 = PreInst::init_single(vec![(l_qualified, 0)]);
                     if l_qualification.sort == IK_TYP_STRUCT {
                         let ll_typ = self.copy_trm_type(&l_subject);
-                        let w = self.tabs.widening_of(&l_qualification, ll_typ, self.bound_var_nbr);
+                        let w = self
+                            .tabs
+                            .widening_of(&l_qualification, ll_typ, self.bound_var_nbr);
                         if w.is_some() {
-                            let st = self.tabs.at(ConstructorsKind::StructMode, l_qualification.mod_nr);
-                            let aggr_nr = st.structure.as_ref().expect("not a structure").struct_mode_aggr_nr;
+                            let st = self
+                                .tabs
+                                .at(ConstructorsKind::StructMode, l_qualification.mod_nr);
+                            let aggr_nr = st
+                                .structure
+                                .as_ref()
+                                .expect("not a structure")
+                                .struct_mode_aggr_nr;
                             let coll = self
                                 .tabs
                                 .at(ConstructorsKind::Aggregate, aggr_nr)
@@ -810,15 +831,20 @@ impl Kernel {
                             let mut l_eval_list2 = PreInst::init(EVAL_LIMIT, EVAL_DELTA);
                             for sel in coll {
                                 let ll_typ = self.copy_trm_type(&l_subject);
-                                let Some(ll_typ) = self.tabs.widening_of(&l_qualification, ll_typ, self.bound_var_nbr)
-                                else {
+                                let Some(ll_typ) = self.tabs.widening_of(
+                                    &l_qualification,
+                                    ll_typ,
+                                    self.bound_var_nbr,
+                                ) else {
                                     continue;
                                 };
-                                let s = copy_term(&l_subject, &mut CopyCtx::plain(self.bound_var_nbr));
+                                let s =
+                                    copy_term(&l_subject, &mut CopyCtx::plain(self.bound_var_nbr));
                                 let ll_subject = self
                                     .recon_select_trm(sel, s, &ll_typ)
                                     .expect("CreateInference: ReconSelectTrm is nil");
-                                let s = copy_term(&l_subject, &mut CopyCtx::plain(self.bound_var_nbr));
+                                let s =
+                                    copy_term(&l_subject, &mut CopyCtx::plain(self.bound_var_nbr));
                                 let ll_trm = self
                                     .recon_select_trm(sel, s, &l_qualification)
                                     .expect("CreateInference: ReconSelectTrm is nil");
@@ -880,7 +906,10 @@ impl Kernel {
         let mut exp = Vec::new();
         for i in (0..self.ex_definientia.len()).rev() {
             let d = &self.ex_definientia[i];
-            if d.assumptions.as_ref().is_some_and(|a| a.sort != IK_FRM_VERUM) {
+            if d.assumptions
+                .as_ref()
+                .is_some_and(|a| a.sort != IK_FRM_VERUM)
+            {
                 continue;
             }
             if !d.definiens.partial_definientia.is_empty() {
@@ -948,8 +977,8 @@ impl Kernel {
                 l
             }
             IK_FRM_ATTR | IK_FRM_PRED => self.expand_atomic_formula(f, true),
-            IK_FRM_QUAL | IK_FRM_VERUM | IK_FRM_THESIS | IK_FRM_UNIV | IK_FRM_SCH_PRED | IK_FRM_PRIV_PRED
-            | IK_FRM_FLEX_CONJ | IK_ERROR => copy_exp_frm(f),
+            IK_FRM_QUAL | IK_FRM_VERUM | IK_FRM_THESIS | IK_FRM_UNIV | IK_FRM_SCH_PRED
+            | IK_FRM_PRIV_PRED | IK_FRM_FLEX_CONJ | IK_ERROR => copy_exp_frm(f),
             s => panic!("RunTimeError 2801: ExpandAtomicAsTrue of sort {s}"),
         }
     }
@@ -967,8 +996,8 @@ impl Kernel {
                 l
             }
             IK_FRM_ATTR | IK_FRM_PRED => self.expand_atomic_formula(f, false),
-            IK_FRM_QUAL | IK_FRM_VERUM | IK_FRM_THESIS | IK_FRM_SCH_PRED | IK_FRM_PRIV_PRED | IK_FRM_FLEX_CONJ
-            | IK_ERROR => copy_exp_frm(f),
+            IK_FRM_QUAL | IK_FRM_VERUM | IK_FRM_THESIS | IK_FRM_SCH_PRED | IK_FRM_PRIV_PRED
+            | IK_FRM_FLEX_CONJ | IK_ERROR => copy_exp_frm(f),
             IK_FRM_UNIV => {
                 let FrmKind::Univ { typ, scope, .. } = &f.kind else {
                     unreachable!()
@@ -1067,8 +1096,8 @@ impl Kernel {
                     new_conj(copy_exp_frm(f), new_conj(copy_exp_frm(exp), l))
                 }
             }
-            IK_FRM_VERUM | IK_FRM_THESIS | IK_FRM_QUAL | IK_FRM_UNIV | IK_FRM_SCH_PRED | IK_FRM_ATTR
-            | IK_FRM_PRIV_PRED | IK_FRM_PRED | IK_ERROR => copy_exp_frm(f),
+            IK_FRM_VERUM | IK_FRM_THESIS | IK_FRM_QUAL | IK_FRM_UNIV | IK_FRM_SCH_PRED
+            | IK_FRM_ATTR | IK_FRM_PRIV_PRED | IK_FRM_PRED | IK_ERROR => copy_exp_frm(f),
             s => panic!("RunTimeError 2501: ExpandFlexAsTrue of sort {s}"),
         }
     }
@@ -1094,8 +1123,8 @@ impl Kernel {
                     new_disj(copy_exp_frm(f), new_disj(copy_exp_frm(exp), l))
                 }
             }
-            IK_FRM_VERUM | IK_FRM_THESIS | IK_FRM_QUAL | IK_FRM_UNIV | IK_FRM_SCH_PRED | IK_FRM_ATTR
-            | IK_FRM_PRIV_PRED | IK_FRM_PRED | IK_ERROR => copy_exp_frm(f),
+            IK_FRM_VERUM | IK_FRM_THESIS | IK_FRM_QUAL | IK_FRM_UNIV | IK_FRM_SCH_PRED
+            | IK_FRM_ATTR | IK_FRM_PRIV_PRED | IK_FRM_PRED | IK_ERROR => copy_exp_frm(f),
             s => panic!("RunTimeError 2502: ExpandFlexAsFalse of sort {s}"),
         }
     }
@@ -1110,7 +1139,10 @@ impl Kernel {
     pub fn pre_check(&mut self, inference: &[Frm]) -> PreInst {
         self.pre.const_base = self.pre.var_nbr;
         self.bound_var_nbr = 0;
-        let mut l_inference: Vec<Frm> = inference.iter().map(|f| self.expand_atomic_as_true(f)).collect();
+        let mut l_inference: Vec<Frm> = inference
+            .iter()
+            .map(|f| self.expand_atomic_as_true(f))
+            .collect();
         for f in l_inference.iter_mut() {
             *f = self.expand_flex_as_true(f);
         }

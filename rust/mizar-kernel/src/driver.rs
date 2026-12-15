@@ -61,7 +61,11 @@ impl Article {
             Some(i) if !arg[i..].contains('/') => (arg[..i].to_string(), arg[i..].to_string()),
             _ => (arg.clone(), ".miz".to_string()),
         };
-        let article_name = miz_file_name.rsplit('/').next().unwrap_or(&miz_file_name).to_string();
+        let article_name = miz_file_name
+            .rsplit('/')
+            .next()
+            .unwrap_or(&miz_file_name)
+            .to_string();
         let article_id = article_name.to_uppercase();
         let env_file_name = miz_file_name.clone();
         let mut mizfiles = std::env::var("MIZFILES").unwrap_or_default();
@@ -83,7 +87,11 @@ impl Article {
 /// with `exporter`): the errors so far and the pragma tables (pragmas
 /// unit; the checker stage reads the intervals), or the exit code of a
 /// failure
-pub fn front_end(art: &Article, axioms_allowed: bool, exporter: bool) -> Result<(Errors, PragmaTables), ExitCode> {
+pub fn front_end(
+    art: &Article,
+    axioms_allowed: bool,
+    exporter: bool,
+) -> Result<(Errors, PragmaTables), ExitCode> {
     let long_lines = false;
     let env = &art.env_file_name;
     let scan = MScanner::init_scanning(
@@ -93,19 +101,32 @@ pub fn front_end(art: &Article, axioms_allowed: bool, exporter: bool) -> Result<
         long_lines,
     );
     let mut p = Parser::new(scan, Errors::default(), axioms_allowed);
-    p.init_ws_mizar_article(art.article_id.as_bytes(), art.article_ext.as_bytes(), &read(&format!("{env}.frm")));
+    p.init_ws_mizar_article(
+        art.article_id.as_bytes(),
+        art.article_ext.as_bytes(),
+        &read(&format!("{env}.frm")),
+    );
     p.parse();
     write(&format!("{env}.frx"), &p.add.formats.store());
     p.add.formats.done();
     write(
         &format!("{env}.idx"),
-        &p.scan.finish_scanning(art.article_id.as_bytes(), art.mizfiles.as_bytes()),
+        &p.scan
+            .finish_scanning(art.article_id.as_bytes(), art.mizfiles.as_bytes()),
     );
-    if let Err(e) = mizar_parser::write_ws_miz_article(&p.add.ws_text_proper, &format!("{env}.wsx"), &art.miz_file_name) {
+    if let Err(e) = mizar_parser::write_ws_miz_article(
+        &p.add.ws_text_proper,
+        &format!("{env}.wsx"),
+        &art.miz_file_name,
+    ) {
         eprintln!("Can't write {env}.wsx: {e}");
         return Err(ExitCode::from(1));
     }
-    if let Err(e) = mizar_parser::first_identification::msm_analyzer(&art.miz_file_name, &mut p.err, &mut p.add.formats) {
+    if let Err(e) = mizar_parser::first_identification::msm_analyzer(
+        &art.miz_file_name,
+        &mut p.err,
+        &mut p.add.formats,
+    ) {
         eprintln!("Can't process {}.wsx: {e}", art.miz_file_name);
         return Err(ExitCode::from(1));
     }
@@ -142,7 +163,10 @@ static FILE_NAMES: OnceLock<(String, String)> = OnceLock::new();
 /// the report is complete (written by `analyze`). The release profile
 /// aborts on panics, so this is done in the panic hook.
 fn install_panic_hook(art: &Article) {
-    let _ = FILE_NAMES.set((format!("{}.xml", art.miz_file_name), format!("{}.err", art.miz_file_name)));
+    let _ = FILE_NAMES.set((
+        format!("{}.xml", art.miz_file_name),
+        format!("{}.err", art.miz_file_name),
+    ));
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         if let Some((code, nr)) = info.payload_as_str().and_then(run_error) {
@@ -154,7 +178,10 @@ fn install_panic_hook(art: &Article) {
                 let a = unsafe { &mut *a };
                 a.k.err_imm(nr);
                 let xml = a.rep.o.bytes();
-                write(xml_name, &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE]);
+                write(
+                    xml_name,
+                    &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE],
+                );
                 write(err_name, &a.k.err.text);
                 std::process::exit(code);
             }
@@ -182,7 +209,12 @@ pub fn analyze(art: &Article, err: Errors, verifying: bool, axioms_allowed: bool
     let par = read(&format!("{}.par", art.miz_file_name));
     install_panic_hook(art);
     ANALYZER.store(&mut *a, Ordering::SeqCst);
-    a.analyze(&art.env_file_name, art.article_id.as_bytes(), art.mizfiles.as_bytes(), par);
+    a.analyze(
+        &art.env_file_name,
+        art.article_id.as_bytes(),
+        art.mizfiles.as_bytes(),
+        par,
+    );
     ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
     a
 }

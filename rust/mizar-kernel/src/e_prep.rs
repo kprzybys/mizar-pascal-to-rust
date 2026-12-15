@@ -74,18 +74,28 @@ impl<C: PrepHooks> Prep<'_, C> {
     /// The SchRef of Scheme(0, GetBlock^.nSchLab)
     fn ext_scheme(&mut self) -> &mut SchRef {
         let lab = self.block().sch_lab;
-        let i = crate::justhan::object_of(&self.k.ord_scheme, |s| s.key, 0, lab).expect("Scheme(0, nSchLab) is nil");
+        let i = crate::justhan::object_of(&self.k.ord_scheme, |s| s.key, 0, lab)
+            .expect("Scheme(0, nSchLab) is nil");
         &mut self.k.ord_scheme[i]
     }
 
     /// gPrep^.nLastProposition^.nSentence^.CopyFormula
     fn ext_last_sentence(&self) -> Frm {
-        cp_frm(&self.last_proposition.as_ref().expect("nLastProposition is nil").sentence)
+        cp_frm(
+            &self
+                .last_proposition
+                .as_ref()
+                .expect("nLastProposition is nil")
+                .sentence,
+        )
     }
 
     /// ExtPBlockObj.CreateItem: StartItem
     pub(crate) fn ext_create_item(&mut self, kind: ItemKind) {
-        assert!(!kind.is_top() || self.block().kind == BlockKind::Main, "MizAssert 7002");
+        assert!(
+            !kind.is_top() || self.block().kind == BlockKind::Main,
+            "MizAssert 7002"
+        );
         self.block_mut().items.push(Item { kind, item_lab: 0 });
         match kind {
             // StartSchemeTypes: CurSchFuncTyp.Init
@@ -140,7 +150,10 @@ impl<C: PrepHooks> Prep<'_, C> {
 
     /// ExtPBlockObj.ProcessSchemeLabel
     pub(crate) fn ext_process_scheme_label(&mut self) {
-        assert!(self.block().kind == BlockKind::PublicScheme, "MizAssert 7007");
+        assert!(
+            self.block().kind == BlockKind::PublicScheme,
+            "MizAssert 7007"
+        );
         let lab = self.cur_nr;
         self.block_mut().sch_lab = lab;
         let mut s = SchRef::init1();
@@ -160,7 +173,10 @@ impl<C: PrepHooks> Prep<'_, C> {
     pub(crate) fn ext_finish_scheme_thesis(&mut self) {
         let f = self.ext_last_sentence();
         let s = self.ext_scheme();
-        assert!(!s.sch_props.is_empty(), "SchProps.AtPut: index out of range");
+        assert!(
+            !s.sch_props.is_empty(),
+            "SchProps.AtPut: index out of range"
+        );
         s.sch_props[0] = f;
         s.sch_state = SchemeState::Quotable;
     }
@@ -171,10 +187,16 @@ impl<C: PrepHooks> Prep<'_, C> {
             return;
         }
         let theo = self.ext_last_sentence();
-        let definitional =
-            self.last_proposition.as_ref().is_some_and(|p| p.kind == PropositionKind::DefTheorem);
+        let definitional = self
+            .last_proposition
+            .as_ref()
+            .is_some_and(|p| p.kind == PropositionKind::DefTheorem);
         let def_constr = self.ext_mut().def_th_constr;
-        self.ext_mut().theorems.push(ExtTheorem { definitional, def_constr, theo });
+        self.ext_mut().theorems.push(ExtTheorem {
+            definitional,
+            def_constr,
+            theo,
+        });
     }
 }
 
@@ -193,7 +215,9 @@ pub fn save_theorems_and_schemes(
     use crate::enums::ALL_CONSTRUCTORS_KINDS;
     use crate::iocorrel::OutVrfFile;
     use crate::xmldict::*;
-    let new_constr = ALL_CONSTRUCTORS_KINDS.iter().any(|c| k.tabs.constr[c.index()].len() as i32 > constr_base[c.index()]);
+    let new_constr = ALL_CONSTRUCTORS_KINDS
+        .iter()
+        .any(|c| k.tabs.constr[c.index()].len() as i32 > constr_base[c.index()]);
     let cur = new_constr.then(|| article_name.to_ascii_uppercase());
     let open = || OutVrfFile::open_mml(vec![0; crate::limits::MAX_VAR_NBR + 1]);
     if !ext.theorems.is_empty() {
@@ -226,7 +250,8 @@ pub fn save_theorems_and_schemes(
             match *s {
                 ExtScheme::Canceled => w.o.el1(EL_CANCELED),
                 ExtScheme::Def(lab) => {
-                    let i = crate::justhan::object_of(&k.ord_scheme, |s| s.key, 0, lab).expect("nSchemeDef is nil");
+                    let i = crate::justhan::object_of(&k.ord_scheme, |s| s.key, 0, lab)
+                        .expect("nSchemeDef is nil");
                     let d = &k.ord_scheme[i];
                     w.o.el_start0(EL_SCHEME);
                     w.out_arg_types(&d.sch_types);

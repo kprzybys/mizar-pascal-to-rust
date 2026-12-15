@@ -15,8 +15,8 @@
 //! through `crash_cb`, after the errors found so far were
 //! handed to `error_cb`.
 
-use crate::e_prep::{prepare_ext, ExtPrep};
 use crate::analysis::crash_code;
+use crate::e_prep::{prepare_ext, ExtPrep};
 use crate::mizprep::PrepHooks;
 use crate::prephan::prepare;
 use crate::Kernel;
@@ -106,7 +106,12 @@ pub struct CheckOptions {
 /// Runs `f` on `k` with the panic hook of the checker stage: a panic hands
 /// the errors not yet reported to `error_cb` and ends the program through
 /// `crash_cb`. The default hook is back on return.
-fn with_crash_hook<R>(k: &mut Kernel, error_cb: ErrorCb, crash_cb: CrashCb, f: impl FnOnce(&mut Kernel) -> R) -> R {
+fn with_crash_hook<R>(
+    k: &mut Kernel,
+    error_cb: ErrorCb,
+    crash_cb: CrashCb,
+    f: impl FnOnce(&mut Kernel) -> R,
+) -> R {
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let p = CHECKER.swap(std::ptr::null_mut(), Ordering::SeqCst);
@@ -183,7 +188,12 @@ pub fn export_prep(
     let ext = with_crash_hook(&mut k, error_cb, crash_cb, |k| {
         k.read_signature_list(env_file_name);
         k.ext_init_prep_data(env_file_name);
-        let mut chk = ExportChecker { disp: Display { error_cb, display_cb } };
+        let mut chk = ExportChecker {
+            disp: Display {
+                error_cb,
+                display_cb,
+            },
+        };
         prepare_ext(k, &mut chk, xml)
     });
     Some((k, ext))

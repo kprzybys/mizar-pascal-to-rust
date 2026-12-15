@@ -10,14 +10,21 @@
 //! identity there) for what the environment contains, with the
 //! OutMMLFileObj overrides and InMMLFileObj.In_Vocs that the exporter uses.
 
-use crate::builtin::{init_reverse_requirements, REQUIREMENT_COUNT, RQ_ELEMENT, RQ_OMEGA, RQ_POSITIVE, RQ_SET_MODE, RQ_ZERO};
+use crate::builtin::{
+    init_reverse_requirements, REQUIREMENT_COUNT, RQ_ELEMENT, RQ_OMEGA, RQ_POSITIVE, RQ_SET_MODE,
+    RQ_ZERO,
+};
 use crate::correl::*;
-use crate::enums::{constructor_kind, constructor_repr, prop_bit, ConstructorsKind, ALL_PROPERTY_KINDS};
-use crate::identify::{Def, DefPart, Definiens, IdPattern, Identify, PartDef, PropertyReg, Reduction};
+use crate::enums::{
+    constructor_kind, constructor_repr, prop_bit, ConstructorsKind, ALL_PROPERTY_KINDS,
+};
+use crate::identify::{
+    Def, DefPart, Definiens, IdPattern, Identify, PartDef, PropertyReg, Reduction,
+};
 use crate::inout::{assert_end, xml_assert, MizInStream, MizXInStream, MizXOutStream};
+use crate::justhan::{Inference, IterStep, Reference};
 use crate::lexicon::*;
 use crate::xmldict::*;
-use crate::justhan::{Inference, IterStep, Reference};
 use crate::Kernel;
 use mizar_parser::Position;
 use std::cell::RefCell;
@@ -130,7 +137,10 @@ impl Kernel {
         if kind == b'L' {
             kind = IK_TYP_STRUCT;
         }
-        assert!(kind == IK_TYP_MODE || kind == IK_TYP_STRUCT, "MizAssert 2036");
+        assert!(
+            kind == IK_TYP_MODE || kind == IK_TYP_STRUCT,
+            "MizAssert 2036"
+        );
         s.next_element_state();
         let clu = self.in_attr_coll(s);
         let args = self.in_term_list(s);
@@ -167,7 +177,13 @@ impl Kernel {
                 let args = self.in_term_list(s);
                 new_typ(kind, lower, upper, nr, args)
             }
-            b'e' => new_typ(IK_ERROR, AttrCollection::new(), AttrCollection::new(), nr, Vec::new()),
+            b'e' => new_typ(
+                IK_ERROR,
+                AttrCollection::new(),
+                AttrCollection::new(),
+                nr,
+                Vec::new(),
+            ),
             _ => panic!("RunTimeError 2036"),
         };
         assert_end(s);
@@ -1088,7 +1104,9 @@ impl OutVrfFile {
         }
         match &self.transf {
             None => nr,
-            Some(t) => t[kind.index()].binary_search(&nr).map_or(0, |i| i as i32 + 1),
+            Some(t) => t[kind.index()]
+                .binary_search(&nr)
+                .map_or(0, |i| i as i32 + 1),
         }
     }
 
@@ -1170,20 +1188,32 @@ impl OutVrfFile {
         for r in &inf.references {
             self.o.el_start(EL_REF);
             match *r {
-                Reference::Private { lab_nr, lab_id, pos } => {
+                Reference::Private {
+                    lab_nr,
+                    lab_id,
+                    pos,
+                } => {
                     self.o.int_attr(AT_NR, lab_nr);
                     if lab_id != 0 {
                         self.o.int_attr(AT_VID, lab_id);
                     }
                     self.out_pos_as_attrs(pos);
                 }
-                Reference::Theorem { article_nr, theo_nr, pos } => {
+                Reference::Theorem {
+                    article_nr,
+                    theo_nr,
+                    pos,
+                } => {
                     self.o.int_attr(AT_NR, theo_nr);
                     self.o.int_attr(AT_ARTICLE_NR, article_nr);
                     self.o.attr(AT_KIND, b"T");
                     self.out_pos_as_attrs(pos);
                 }
-                Reference::Definition { article_nr, def_nr, pos } => {
+                Reference::Definition {
+                    article_nr,
+                    def_nr,
+                    pos,
+                } => {
                     self.o.int_attr(AT_NR, def_nr);
                     self.o.int_attr(AT_ARTICLE_NR, article_nr);
                     self.o.attr(AT_KIND, b"D");
@@ -1213,7 +1243,8 @@ impl OutVrfFile {
     /// Out_Attr
     pub fn out_attr(&mut self, a: &Attr) {
         self.o.el_start(EL_ADJECTIVE);
-        self.o.int_attr(AT_NR, self.tr(ConstructorsKind::Attribute, a.nr));
+        self.o
+            .int_attr(AT_NR, self.tr(ConstructorsKind::Attribute, a.nr));
         if a.neg == 0 {
             self.o.attr(AT_VALUE, b"false");
         }
@@ -1330,7 +1361,11 @@ impl OutVrfFile {
             {
                 self.o.el_start(EL_PRED);
                 self.o.attr(AT_KIND, &[f.sort]);
-                let nr = if f.sort != IK_FRM_SCH_PRED { self.tr(constructor_kind(f.sort), *nr) } else { *nr };
+                let nr = if f.sort != IK_FRM_SCH_PRED {
+                    self.tr(constructor_kind(f.sort), *nr)
+                } else {
+                    *nr
+                };
                 self.o.int_attr(AT_NR, nr);
                 if f.patt_nr != 0 {
                     self.o.int_attr(AT_PID, f.patt_nr);
@@ -1423,7 +1458,8 @@ impl OutVrfFile {
             IK_TRM_CONSTANT => {
                 self.o.el_start(x_var_trm_2_el(t.sort));
                 self.o.int_attr(AT_NR, t.var_nr());
-                self.o.int_attr(AT_VID, self.fixed_var_ident[t.var_nr() as usize]);
+                self.o
+                    .int_attr(AT_VID, self.fixed_var_ident[t.var_nr() as usize]);
                 self.o.el_end0();
             }
             IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL => {
@@ -1435,7 +1471,11 @@ impl OutVrfFile {
                 let (nr, args) = t.func();
                 self.o.el_start(EL_FUNC);
                 self.o.attr(AT_KIND, &[t.sort]);
-                let nr = if t.sort != IK_TRM_SCH_FUNC { self.tr(constructor_kind(t.sort), nr) } else { nr };
+                let nr = if t.sort != IK_TRM_SCH_FUNC {
+                    self.tr(constructor_kind(t.sort), nr)
+                } else {
+                    nr
+                };
                 self.o.int_attr(AT_NR, nr);
                 if t.patt_nr != 0 {
                     self.o.int_attr(AT_PID, t.patt_nr);
@@ -1592,7 +1632,10 @@ impl OutVrfFile {
             ConstructorsKind::StructMode => {
                 let st = c.structure.as_ref().unwrap();
                 // Transf(fConstrKind, ..): by the structure modes, not the aggregates
-                self.o.int_attr(AT_STRUCT_MODE_AGGR_NR, self.tr(c.kind, st.struct_mode_aggr_nr));
+                self.o.int_attr(
+                    AT_STRUCT_MODE_AGGR_NR,
+                    self.tr(c.kind, st.struct_mode_aggr_nr),
+                );
                 self.o.attr_end();
                 self.out_constr_types(c);
                 self.out_type_list(&st.prefixes);
@@ -1607,7 +1650,8 @@ impl OutVrfFile {
             }
             _ => {
                 if c.which_constr_nr > 0 {
-                    self.o.int_attr(AT_REDEF_NR, self.tr(c.kind, c.which_constr_nr));
+                    self.o
+                        .int_attr(AT_REDEF_NR, self.tr(c.kind, c.which_constr_nr));
                     self.o.int_attr(AT_SUPERFLUOUS, c.superfluous as i32);
                 }
                 self.o.attr_end();
@@ -1641,7 +1685,8 @@ impl OutVrfFile {
         self.o.el_start0(EL_FIELDS);
         for &f in fields {
             self.o.el_start(EL_FIELD);
-            self.o.int_attr(AT_NR, self.tr(ConstructorsKind::Selector, f));
+            self.o
+                .int_attr(AT_NR, self.tr(ConstructorsKind::Selector, f));
             self.o.el_end0();
         }
         self.o.el_end(EL_FIELDS);
@@ -1722,12 +1767,17 @@ impl Kernel {
         s.get_lexem_attrs(AT_KIND, AT_FORMAT_NR, &mut lk, &mut ln);
         let (mut ck, mut cn) = (0u8, 0i32);
         s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut ck, &mut cn);
-        let ant = s.get_opt_attr(AT_ANTONYMIC).unwrap_or_else(|| b"false".to_vec());
+        let ant = s
+            .get_opt_attr(AT_ANTONYMIC)
+            .unwrap_or_else(|| b"false".to_vec());
         let kind = crate::enums::notat_kind(lk);
         let mut redef_nr = 0;
         if let Some(r) = s.get_opt_attr(AT_REDEF_NR) {
             // Val: an invalid number leaves 0 (not in the environments)
-            redef_nr = std::str::from_utf8(&r).ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+            redef_nr = std::str::from_utf8(&r)
+                .ok()
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0);
         }
         s.next_element_state();
         let mut prim_types: Vec<Typ> = Vec::new();
@@ -1766,17 +1816,25 @@ impl Kernel {
 
     /// InMMLFileObj.In_PatternWithFormat (of a .dno): the pattern (its
     /// fFormNr 0) and its format
-    pub(crate) fn in_pattern_with_format(&mut self, s: &mut MizXInStream) -> (Pattern, mizar_parser::formats::Format) {
+    pub(crate) fn in_pattern_with_format(
+        &mut self,
+        s: &mut MizXInStream,
+    ) -> (Pattern, mizar_parser::formats::Format) {
         let nr = s.get_int_attr(AT_NR);
         let aid = s.get_attr(AT_AID);
         let (mut ck, mut cn) = (0u8, 0i32);
         s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut ck, &mut cn);
-        let ant = s.get_opt_attr(AT_ANTONYMIC).unwrap_or_else(|| b"false".to_vec());
+        let ant = s
+            .get_opt_attr(AT_ANTONYMIC)
+            .unwrap_or_else(|| b"false".to_vec());
         let kind = crate::enums::notat_kind(s.get_attr(AT_KIND)[0]);
         let mut redef_nr = 0;
         if let Some(r) = s.get_opt_attr(AT_REDEF_NR) {
             // Val: an invalid number leaves 0 (not in the library)
-            redef_nr = std::str::from_utf8(&r).ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+            redef_nr = std::str::from_utf8(&r)
+                .ok()
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0);
         }
         s.next_element_state();
         let format = crate::formats::in_format(s);
@@ -1964,7 +2022,10 @@ pub fn in_vocs(s: &mut MizXInStream) -> Vec<Vocabulary> {
             // present
             let (mut kind, mut nr) = (0u8, 0i32);
             s.get_lexem_attrs(AT_KIND, AT_NR, &mut kind, &mut nr);
-            assert!(kind.is_ascii_uppercase(), "SymbolCounters index {kind} out of range");
+            assert!(
+                kind.is_ascii_uppercase(),
+                "SymbolCounters index {kind} out of range"
+            );
             let c = &mut symbol_cnt[(kind - b'A') as usize];
             *c = c.wrapping_add(nr as u16);
             s.accept_end_state();
@@ -2041,7 +2102,8 @@ impl OutVrfFile {
         for &c in AVAILABLE_SYMBOLS {
             self.o.el_start(EL_SYMBOL_COUNT);
             self.o.attr(AT_KIND, &[c]);
-            self.o.int_attr(AT_NR, v.symbol_cnt[(c - b'A') as usize] as i32);
+            self.o
+                .int_attr(AT_NR, v.symbol_cnt[(c - b'A') as usize] as i32);
             self.o.el_end0();
         }
         self.o.el_end(EL_VOCABULARY);
@@ -2363,7 +2425,10 @@ impl Kernel {
         let equated_trm = self.in_term(s);
         let inference = in_inference(s);
         s.next_element_state();
-        IterStep { inference, equated_trm }
+        IterStep {
+            inference,
+            equated_trm,
+        }
     }
 }
 

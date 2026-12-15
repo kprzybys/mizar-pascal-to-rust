@@ -13,16 +13,18 @@
 //! marked.
 
 use super::envhan::{DirectiveKind, EnvironmentDescr};
-use crate::runtime::mizenv::file_exists;
 use crate::builtin::{initial_builtin, REQUIREMENT_COUNT};
 use crate::correl::*;
-use crate::enums::{constructor_kind, constructor_repr, ConstructorsKind as K, ALL_CONSTRUCTORS_KINDS};
+use crate::enums::{
+    constructor_kind, constructor_repr, ConstructorsKind as K, ALL_CONSTRUCTORS_KINDS,
+};
 use crate::inout::{xml_assert, MizXInStream};
 use crate::iocorrel::OutVrfFile;
 use crate::lexicon::*;
+use crate::runtime::console::{logln, logln_bytes};
+use crate::runtime::mizenv::file_exists;
 use crate::xmldict::*;
 use crate::Kernel;
-use crate::runtime::console::{logln, logln_bytes};
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
 
@@ -37,7 +39,12 @@ pub struct RunTimeError {
 /// LibraryPath(fName, fExt): prel/fName.fExt in the current directory
 /// (then also inserted into LocFilesCollection), else
 /// MizFiles/prel/\<first letter>/fName.fExt, else None (MFileExists)
-pub fn library_path(mizfiles: &str, name: &str, ext: &str, loc_files: &mut Vec<String>) -> Option<String> {
+pub fn library_path(
+    mizfiles: &str,
+    name: &str,
+    ext: &str,
+    loc_files: &mut Vec<String>,
+) -> Option<String> {
     let local = format!("prel/{name}{ext}");
     if file_exists(&local) {
         if !loc_files.contains(&local) {
@@ -115,7 +122,11 @@ fn read_dco(path: &str, with_constrs: bool) -> Dco {
             constrs.push(k.in_vrf_constructor1(&mut s));
         }
     }
-    Dco { names, counts, constrs }
+    Dco {
+        names,
+        counts,
+        constrs,
+    }
 }
 
 /// ImpRequirementsObj.GetRequirements: the signature and the requirements
@@ -200,7 +211,10 @@ impl ConstrState {
     pub fn new(mizfiles: &str) -> ConstrState {
         ConstrState {
             mizfiles: mizfiles.to_string(),
-            imp: vec![ImpConstr { name: Vec::new(), n_base: [0; 7] }],
+            imp: vec![ImpConstr {
+                name: Vec::new(),
+                n_base: [0; 7],
+            }],
             imp_nbr: 0,
             constr_nbr: [0; 7],
             constrs: init_constructors(),
@@ -220,22 +234,36 @@ impl ConstrState {
     }
 
     pub(super) fn lib(&mut self, name: &[u8], ext: &str) -> Option<String> {
-        library_path(&self.mizfiles.clone(), &lower(name), ext, &mut self.loc_files)
+        library_path(
+            &self.mizfiles.clone(),
+            &lower(name),
+            ext,
+            &mut self.loc_files,
+        )
     }
 
     pub(super) fn rte(&self, code: i32) -> RunTimeError {
-        RunTimeError { code, pos: self.cur_pos }
+        RunTimeError {
+            code,
+            pos: self.cur_pos,
+        }
     }
 
     fn set_imp(&mut self, i: usize, v: ImpConstr) {
         while self.imp.len() <= i {
-            self.imp.push(ImpConstr { name: Vec::new(), n_base: [0; 7] });
+            self.imp.push(ImpConstr {
+                name: Vec::new(),
+                n_base: [0; 7],
+            });
         }
         self.imp[i] = v;
     }
 
     fn set_sentinel(&mut self) {
-        let v = ImpConstr { name: Vec::new(), n_base: self.constr_nbr };
+        let v = ImpConstr {
+            name: Vec::new(),
+            n_base: self.constr_nbr,
+        };
         self.set_imp(self.imp_nbr + 1, v);
     }
 
@@ -249,7 +277,10 @@ impl ConstrState {
         assert!(self.imp_nbr < 400, "OverflowError 922");
         self.imp_nbr += 1;
         self.constr_nr.push(self.imp_nbr);
-        let v = ImpConstr { name: name.to_ascii_uppercase(), n_base: [0; 7] };
+        let v = ImpConstr {
+            name: name.to_ascii_uppercase(),
+            n_base: [0; 7],
+        };
         self.set_imp(self.imp_nbr, v);
     }
 
@@ -269,7 +300,11 @@ impl ConstrState {
     }
 
     /// ProcessConstructors
-    pub fn process_constructors(&mut self, env: &EnvironmentDescr, err: &mut Errors) -> Result<(), RunTimeError> {
+    pub fn process_constructors(
+        &mut self,
+        env: &EnvironmentDescr,
+        err: &mut Errors,
+    ) -> Result<(), RunTimeError> {
         logln("Constructors");
         for d in env.dir(DirectiveKind::Constructors) {
             self.cur_pos = d.pos;
@@ -309,7 +344,11 @@ impl ConstrState {
             let path = self.lib(&name, ".dco");
             let dco = match &path {
                 Some(p) => read_dco(p, true),
-                None => Dco { names: Vec::new(), counts: [0; 7], constrs: Vec::new() },
+                None => Dco {
+                    names: Vec::new(),
+                    counts: [0; 7],
+                    constrs: Vec::new(),
+                },
             };
             if dco.constrs.is_empty() {
                 logln_bytes(&[b"**** Cannot find constructors file: ", &name]);
@@ -321,7 +360,10 @@ impl ConstrState {
                 match (1..imp).find(|&i| self.imp[i].name == *n) {
                     Some(i) => self.assign_s_tables(i),
                     None => {
-                        logln_bytes(&[b"**** Cannot find constructors name on constructor list: ", n]);
+                        logln_bytes(&[
+                            b"**** Cannot find constructors name on constructor list: ",
+                            n,
+                        ]);
                         return Err(self.rte(825));
                     }
                 }
@@ -339,7 +381,10 @@ impl ConstrState {
                 assert!(self.constr_nbr[ci] < limit, "OverflowError {code}");
                 self.constr_nbr[ci] += 1;
                 self.constrs[ci].push(c);
-                assert!(self.constr_nbr[ci] as usize == self.constrs[ci].len() - 1, "MizAssert 8001");
+                assert!(
+                    self.constr_nbr[ci] as usize == self.constrs[ci].len() - 1,
+                    "MizAssert 8001"
+                );
             }
         }
         self.set_sentinel();
@@ -351,7 +396,9 @@ impl ConstrState {
         usize::try_from(n)
             .ok()
             .and_then(|i| self.trans[c.index()].get(i).copied())
-            .unwrap_or_else(|| panic!("IntListError coIndexError (RunError 213): gTrans[{c:?}].Value({n})"))
+            .unwrap_or_else(|| {
+                panic!("IntListError coIndexError (RunError 213): gTrans[{c:?}].Value({n})")
+            })
     }
 
     /// The TransMML part of ReadConstructors
@@ -425,7 +472,14 @@ impl ConstrState {
                 }
             }
             (s @ (IK_FRM_ATTR | IK_FRM_PRED), FrmKind::Pred { nr, args }) => {
-                *nr = self.tv(if s == IK_FRM_ATTR { K::Attribute } else { K::Predicate }, *nr);
+                *nr = self.tv(
+                    if s == IK_FRM_ATTR {
+                        K::Attribute
+                    } else {
+                        K::Predicate
+                    },
+                    *nr,
+                );
                 for x in args {
                     self.trans_term(x);
                 }
@@ -459,7 +513,10 @@ impl ConstrState {
     pub(super) fn trans_term(&self, t: &mut Trm) {
         match (t.sort, &mut t.kind) {
             (IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_NUMERAL | IK_TRM_IT, _) => {}
-            (s @ (IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SELECTOR), TrmKind::Func { nr, args }) => {
+            (
+                s @ (IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SELECTOR),
+                TrmKind::Func { nr, args },
+            ) => {
                 *nr = self.tv(constructor_kind(s), *nr);
                 for x in args {
                     self.trans_term(x);
@@ -502,7 +559,9 @@ impl ConstrState {
         }
         let ci = c.index();
         (1..=self.imp_nbr).any(|l| {
-            self.loc_names.contains(&self.imp[l].name) && self.imp[l].n_base[ci] < nr && nr <= self.imp[l + 1].n_base[ci]
+            self.loc_names.contains(&self.imp[l].name)
+                && self.imp[l].n_base[ci] < nr
+                && nr <= self.imp[l + 1].n_base[ci]
         })
     }
 
@@ -520,14 +579,25 @@ impl ConstrState {
 
     /// ChooseConstrutors
     pub fn choose_constructors(&mut self, env: &EnvironmentDescr) {
-        self.loc_names = env.dir(DirectiveKind::Constructors).iter().map(|d| d.name.clone()).collect();
+        self.loc_names = env
+            .dir(DirectiveKind::Constructors)
+            .iter()
+            .map(|d| d.name.clone())
+            .collect();
         self.chosen = Default::default();
         self.refused = Default::default();
         sorted_insert(&mut self.chosen[K::Mode.index()], 1);
         for i in 2..=self.constr_nbr[K::Mode.index()] {
             self.choose(K::Mode, i);
         }
-        for c in [K::Functor, K::Attribute, K::Predicate, K::Aggregate, K::StructMode, K::Selector] {
+        for c in [
+            K::Functor,
+            K::Attribute,
+            K::Predicate,
+            K::Aggregate,
+            K::StructMode,
+            K::Selector,
+        ] {
             for i in 1..=self.constr_nbr[c.index()] {
                 self.choose(c, i);
             }
@@ -662,15 +732,25 @@ impl ConstrState {
     fn chosen_formula(&mut self, f: &Frm) -> bool {
         match (f.sort, &f.kind) {
             (IK_FRM_NEG, FrmKind::Neg { arg }) => self.chosen_formula(arg),
-            (IK_FRM_CONJ, FrmKind::Conj { conjuncts }) => conjuncts.iter().all(|c| self.chosen_formula(c)),
+            (IK_FRM_CONJ, FrmKind::Conj { conjuncts }) => {
+                conjuncts.iter().all(|c| self.chosen_formula(c))
+            }
             (IK_FRM_SCH_PRED, FrmKind::Pred { args, .. }) => self.chosen_term_list(args),
             (s @ (IK_FRM_ATTR | IK_FRM_PRED), FrmKind::Pred { nr, args }) => {
-                let c = if s == IK_FRM_ATTR { K::Attribute } else { K::Predicate };
+                let c = if s == IK_FRM_ATTR {
+                    K::Attribute
+                } else {
+                    K::Predicate
+                };
                 self.choose_constr1(c, *nr);
                 self.is_chosen(c, *nr) && self.chosen_term_list(args)
             }
-            (IK_FRM_UNIV, FrmKind::Univ { typ, scope, .. }) => self.chosen_type(typ) && self.chosen_formula(scope),
-            (IK_FRM_QUAL, FrmKind::Qual { trm, typ }) => self.chosen_term(trm) && self.chosen_type(typ),
+            (IK_FRM_UNIV, FrmKind::Univ { typ, scope, .. }) => {
+                self.chosen_type(typ) && self.chosen_formula(scope)
+            }
+            (IK_FRM_QUAL, FrmKind::Qual { trm, typ }) => {
+                self.chosen_term(trm) && self.chosen_type(typ)
+            }
             (IK_FRM_VERUM | IK_ERROR, _) => true,
             _ => false,
         }
@@ -681,7 +761,10 @@ impl ConstrState {
         match (t.sort, &t.kind) {
             (IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_NUMERAL | IK_TRM_IT, _) => true,
             (IK_TRM_SCH_FUNC, TrmKind::Func { args, .. }) => self.chosen_term_list(args),
-            (s @ (IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SELECTOR), TrmKind::Func { nr, args }) => {
+            (
+                s @ (IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SELECTOR),
+                TrmKind::Func { nr, args },
+            ) => {
                 let c = constructor_kind(s);
                 self.choose(c, *nr);
                 self.is_chosen(c, *nr) && self.chosen_term_list(args)
@@ -694,7 +777,11 @@ impl ConstrState {
                     compr,
                     ..
                 },
-            ) => self.chosen_type_coll(lambda_args) && self.chosen_term(scope) && self.chosen_formula(compr),
+            ) => {
+                self.chosen_type_coll(lambda_args)
+                    && self.chosen_term(scope)
+                    && self.chosen_formula(compr)
+            }
             (IK_TRM_CHOICE, TrmKind::Choice { typ }) => self.chosen_type(typ),
             _ => false,
         }
@@ -714,7 +801,15 @@ impl ConstrState {
         }
         for i in 1..=self.imp_nbr + 1 {
             let b = &self.imp[i].n_base;
-            for c in [K::Functor, K::Predicate, K::Attribute, K::Mode, K::StructMode, K::Aggregate, K::Selector] {
+            for c in [
+                K::Functor,
+                K::Predicate,
+                K::Attribute,
+                K::Mode,
+                K::StructMode,
+                K::Aggregate,
+                K::Selector,
+            ] {
                 sgl.extend_from_slice(format!("{} ", b[c.index()]).as_bytes());
             }
             sgl.push(b'\n');
@@ -725,7 +820,11 @@ impl ConstrState {
             l.push_str(&format!("{:>4}", constructor_repr(c) as char));
         }
         logln(&l);
-        let in_dir = |n: &[u8]| env.dir(DirectiveKind::Constructors).iter().any(|d| d.name == n);
+        let in_dir = |n: &[u8]| {
+            env.dir(DirectiveKind::Constructors)
+                .iter()
+                .any(|d| d.name == n)
+        };
         for i in 1..=self.imp_nbr {
             let name = &self.imp[i].name;
             logln_bytes(&[b"   ", if in_dir(name) { b"+" } else { b"-" }, name]);
@@ -735,7 +834,13 @@ impl ConstrState {
                 let ci = c.index();
                 if a[ci] != b[ci] {
                     let d = b[ci] - a[ci];
-                    l.push_str(if d < 10 { "  " } else if d < 100 { " " } else { "" });
+                    l.push_str(if d < 10 {
+                        "  "
+                    } else if d < 100 {
+                        " "
+                    } else {
+                        ""
+                    });
                     l.push_str(&format!("+{d}"));
                 } else {
                     l.push_str("    ");
@@ -824,7 +929,15 @@ impl ConstrState {
     /// SaveConstructors: the .atr
     pub fn save_constructors(&self, article_id: &[u8]) -> Vec<u8> {
         let mut f = self.env_file(EL_CONSTRUCTORS, article_id);
-        for c in [K::Attribute, K::Functor, K::Mode, K::Predicate, K::StructMode, K::Aggregate, K::Selector] {
+        for c in [
+            K::Attribute,
+            K::Functor,
+            K::Mode,
+            K::Predicate,
+            K::StructMode,
+            K::Aggregate,
+            K::Selector,
+        ] {
             for i in 1..=self.constr_nbr[c.index()] {
                 if self.is_chosen(c, i) {
                     f.out_constructor(&self.constrs[c.index()][i as usize], i);
@@ -840,7 +953,11 @@ impl ConstrState {
 
     /// InitDCOBases (with ReadDCOBases) for the file `path` (LibraryPath,
     /// None for '')
-    pub(super) fn init_dco_bases(&mut self, path: Option<&str>, names: &[Vec<u8>]) -> Result<(), RunTimeError> {
+    pub(super) fn init_dco_bases(
+        &mut self,
+        path: Option<&str>,
+        names: &[Vec<u8>],
+    ) -> Result<(), RunTimeError> {
         logln(&format!("  <{}", path.unwrap_or_default()));
         self.constructors_base = self.imp_nbr;
         self.constr_nr = vec![0];
@@ -863,7 +980,10 @@ impl ConstrState {
             let dco = read_dco(&path, false);
             for n in &dco.names {
                 if !(1..imp).any(|i| self.imp[i].name == *n) {
-                    logln_bytes(&[b"**** Cannot find constructors name on constructor list: ", n]);
+                    logln_bytes(&[
+                        b"**** Cannot find constructors name on constructor list: ",
+                        n,
+                    ]);
                     return Err(self.rte(825));
                 }
             }
@@ -906,11 +1026,17 @@ impl ConstrState {
             };
             if !accessible {
                 err.error(self.cur_pos, 856);
-                logln(&format!("  Inaccessible requirements for: {}{nr}", kind as char));
+                logln(&format!(
+                    "  Inaccessible requirements for: {}{nr}",
+                    kind as char
+                ));
                 return;
             }
             let l_constr_nr = rank1(&self.chosen[c.index()], nr);
-            match usize::try_from(req_nr).ok().filter(|&r| r < REQUIREMENT_COUNT) {
+            match usize::try_from(req_nr)
+                .ok()
+                .filter(|&r| r < REQUIREMENT_COUNT)
+            {
                 Some(r) => {
                     if self.builtin[r] != 0 && self.builtin[r] != l_constr_nr {
                         err.error(self.cur_pos, 858);
@@ -927,7 +1053,11 @@ impl ConstrState {
     }
 
     /// ProcessRequirements: the .ere
-    pub fn process_requirements(&mut self, env: &EnvironmentDescr, err: &mut Errors) -> Result<Vec<u8>, RunTimeError> {
+    pub fn process_requirements(
+        &mut self,
+        env: &EnvironmentDescr,
+        err: &mut Errors,
+    ) -> Result<Vec<u8>, RunTimeError> {
         logln("Requirements");
         for d in env.dir(DirectiveKind::Requirements) {
             self.cur_pos = d.pos;

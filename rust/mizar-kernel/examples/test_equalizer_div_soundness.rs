@@ -11,7 +11,7 @@
 use mizar_kernel::builtin::{init_reverse_requirements, RQ_ANY, RQ_EQUALS_TO, RQ_SET_MODE};
 use mizar_kernel::correl::{
     init_constructors, new_eq_frm, new_func_trm, new_standard_typ, new_var_trm, AttrCollection,
-    Constr, ConstDef, FClusterList, InferConstDefList, Trm, Typ,
+    ConstDef, Constr, FClusterList, InferConstDefList, Trm, Typ,
 };
 use mizar_kernel::enums::{prop_bit, ConstructorsKind, PropertyKind};
 use mizar_kernel::lexicon::*;
@@ -138,7 +138,11 @@ fn check_equate(
         writeln!(out, "PASS: {name} (Contr={contr})").unwrap();
     } else {
         *failed += 1;
-        writeln!(out, "FAIL: {name} (Contr={contr}, expected Contr {expect_contr})").unwrap();
+        writeln!(
+            out,
+            "FAIL: {name} (Contr={contr}, expected Contr {expect_contr})"
+        )
+        .unwrap();
     }
 }
 

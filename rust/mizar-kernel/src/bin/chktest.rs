@@ -18,7 +18,9 @@
 
 use mizar_kernel::analyzer::Analyzer;
 use mizar_kernel::correl::{new_neg, Frm};
-use mizar_kernel::driver::{analyze, clear_checker_kernel, front_end, set_checker_kernel, write, Article};
+use mizar_kernel::driver::{
+    analyze, clear_checker_kernel, front_end, set_checker_kernel, write, Article,
+};
 use mizar_kernel::justhan::{first_that, object_of, Inference};
 use mizar_kernel::lexicon::{IK_ERROR, IK_INF_FROM};
 use mizar_kernel::mizprep::PrepHooks;
@@ -41,7 +43,10 @@ fn verdict(errs: &[i32]) -> String {
     if errs.is_empty() {
         return "ok".to_string();
     }
-    errs.iter().map(|e| e.to_string()).collect::<Vec<_>>().join(",")
+    errs.iter()
+        .map(|e| e.to_string())
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 impl ChkTest {
@@ -94,7 +99,11 @@ impl PrepHooks for ChkTest {
     fn chk_inference(&mut self, k: &mut Kernel, var_nbr: i32) {
         self.open_out();
         let prem_nbr = k.prem_nbr;
-        assert_eq!(k.reference.len(), prem_nbr as usize, "ChkTest: Reference length <> PremNbr");
+        assert_eq!(
+            k.reference.len(),
+            prem_nbr as usize,
+            "ChkTest: Reference length <> PremNbr"
+        );
         let orig_errs = run(k, var_nbr);
         let orig = verdict(&orig_errs);
         self.emit(k.cur_pos, "O", prem_nbr, &orig);
@@ -146,7 +155,10 @@ impl PrepHooks for ChkTest {
         }
         k.cur_pos = inf.pos;
         let line = inf.pos.line;
-        if k.scheme_pragma_intervals.iter().any(|&(x, y)| line >= x && line <= y) {
+        if k.scheme_pragma_intervals
+            .iter()
+            .any(|&(x, y)| line >= x && line <= y)
+        {
             return;
         }
         self.open_out();

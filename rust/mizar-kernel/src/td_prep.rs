@@ -42,7 +42,9 @@ impl Default for TrivDemo {
 
 impl TrivDemo {
     pub fn new() -> Self {
-        TrivDemo { disp: checker_display() }
+        TrivDemo {
+            disp: checker_display(),
+        }
     }
 }
 
@@ -101,7 +103,9 @@ impl PrepHooks for TrivDemo {
         let n = p.blocks.len();
         assert!(n >= 2, "GetPrevious: nil dereference");
         let (kind, start_pos) = (p.blocks[n - 1].kind, p.blocks[n - 1].start_pos);
-        if (!CHK_DIFFUSE && kind == BlockKind::Diffuse) || p.blocks[n - 2].kind == BlockKind::PublicScheme {
+        if (!CHK_DIFFUSE && kind == BlockKind::Diffuse)
+            || p.blocks[n - 2].kind == BlockKind::PublicScheme
+        {
             return;
         }
         let var_nbr = p.blocks[n - 2].var_nbr;

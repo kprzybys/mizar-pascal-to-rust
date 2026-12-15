@@ -36,7 +36,11 @@ pub struct RelPrem {
 
 impl RelPrem {
     pub fn new(mode: RelPremMode) -> Self {
-        RelPrem { mode, linked: false, disp: checker_display() }
+        RelPrem {
+            mode,
+            linked: false,
+            disp: checker_display(),
+        }
     }
 
     /// RelevantPremises(fBlock)
@@ -70,7 +74,12 @@ impl RelPrem {
         let mut keep = vec![true; prem_nbr];
         for i in (2..=prem_nbr).rev() {
             keep[i - 1] = false;
-            let w: Vec<_> = refs.iter().zip(&keep).filter(|(_, &b)| b).map(|(r, _)| r.clone()).collect();
+            let w: Vec<_> = refs
+                .iter()
+                .zip(&keep)
+                .filter(|(_, &b)| b)
+                .map(|(r, _)| r.clone())
+                .collect();
             let errs = k.inference_checker(&w, var_nbr, &mut |_, _| {}, false);
             if errs.is_empty() {
                 // Error(RefPos[2],603) or Error(RefPos[i],602)

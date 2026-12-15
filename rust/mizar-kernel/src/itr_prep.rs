@@ -30,7 +30,11 @@ pub struct RelIters {
 
 impl RelIters {
     pub fn new(full_checking: bool) -> Self {
-        RelIters { full_checking, irr_step_found: false, disp: checker_display() }
+        RelIters {
+            full_checking,
+            irr_step_found: false,
+            disp: checker_display(),
+        }
     }
 }
 
@@ -81,13 +85,21 @@ impl PrepHooks for RelIters {
         let bvn = p.k.bound_var_nbr;
         // lRight and lNextStep of the last loop pass are uninitialized
         // locals in Pascal when there is one step only
-        assert!(steps.len() >= 2, "reliters: iterative equality with {} step(s)", steps.len());
+        assert!(
+            steps.len() >= 2,
+            "reliters: iterative equality with {} step(s)",
+            steps.len()
+        );
         for i in 0..steps.len() - 1 {
             let next_refs = steps[i + 1].inference.references.clone();
             let cur = &mut steps[i].inference;
             cur.references.extend(next_refs);
             cur.infer_sort = IK_INF_BY; // to avoid RunTimeError for schemes
-            let left = if i == 0 { &left_side } else { &steps[i - 1].equated_trm };
+            let left = if i == 0 {
+                &left_side
+            } else {
+                &steps[i - 1].equated_trm
+            };
             let right = &steps[i + 1].equated_trm;
             let f = new_eq_frm(
                 &p.k.tabs,
@@ -104,7 +116,11 @@ impl PrepHooks for RelIters {
             }
         }
         let last = steps.last().expect("no iteration steps");
-        let f = new_eq_frm(&p.k.tabs, left_side, copy_term(&last.equated_trm, &mut CopyCtx::plain(bvn)));
+        let f = new_eq_frm(
+            &p.k.tabs,
+            left_side,
+            copy_term(&last.equated_trm, &mut CopyCtx::plain(bvn)),
+        );
         let lab = p.item().item_lab;
         let prop = PrepPropos::new(lab, f, last.inference.pos, PropositionKind::IterResult);
         if lab != 0 {

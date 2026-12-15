@@ -340,7 +340,11 @@ impl TextOut {
             o.create(true).truncate(true);
         }
         let f = o.open(path(name)).map_err(|e| errno_code(&e))?;
-        Ok(TextOut { f, bufsize, buf: Vec::new() })
+        Ok(TextOut {
+            f,
+            bufsize,
+            buf: Vec::new(),
+        })
     }
 
     /// rewrite
@@ -424,7 +428,9 @@ pub fn pos(sub: &[u8], s: &[u8]) -> usize {
     if sub.is_empty() || sub.len() > s.len() {
         return 0;
     }
-    s.windows(sub.len()).position(|w| w == sub).map_or(0, |i| i + 1)
+    s.windows(sub.len())
+        .position(|w| w == sub)
+        .map_or(0, |i| i + 1)
 }
 
 #[cfg(test)]
@@ -454,7 +460,11 @@ mod tests {
     }
 
     fn tin(b: &[u8]) -> TextIn {
-        TextIn { data: b.to_vec(), pos: 0, err: 0 }
+        TextIn {
+            data: b.to_vec(),
+            pos: 0,
+            err: 0,
+        }
     }
 
     #[test]
@@ -465,7 +475,16 @@ mod tests {
             got.push(f.read_str());
             f.readln();
         }
-        assert_eq!(got, vec![b"ab".to_vec(), b"cd".to_vec(), b"ef".to_vec(), vec![], b"gh".to_vec()]);
+        assert_eq!(
+            got,
+            vec![
+                b"ab".to_vec(),
+                b"cd".to_vec(),
+                b"ef".to_vec(),
+                vec![],
+                b"gh".to_vec()
+            ]
+        );
         let mut f = tin(b"x\x1ay\n");
         assert_eq!(f.read_str(), b"x\x1ay".to_vec());
     }
@@ -473,7 +492,10 @@ mod tests {
     #[test]
     fn ints() {
         let mut f = tin(b" 1 2\n3\n\x1a 4\x00x");
-        assert_eq!((f.read_int(), f.read_int(), f.read_int(), f.read_int()), (1, 2, 3, 4));
+        assert_eq!(
+            (f.read_int(), f.read_int(), f.read_int(), f.read_int()),
+            (1, 2, 3, 4)
+        );
         assert_eq!(ioresult(), 0);
         assert_eq!(f.read_int(), 0);
         assert_eq!(ioresult(), 106);

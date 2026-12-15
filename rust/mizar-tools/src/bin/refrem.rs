@@ -8,11 +8,14 @@
 //! linkage) of MizFileName.$er become the deletions of MizFileName.edt.
 
 use mizar_kernel::runtime::console::{
-    display_line, draw_article_name, draw_errors_msg, draw_message, finish_drawing, init_display_line,
+    display_line, draw_article_name, draw_errors_msg, draw_message, finish_drawing,
+    init_display_line,
 };
 use mizar_kernel::runtime::monitor;
 use mizar_parser::hooks::Hooks;
-use mizar_parser::mscanner::{Token, REFERENCE_SORT, SY_BY, SY_DEF_REF, SY_HENCE, SY_SEMICOLON, SY_THEN};
+use mizar_parser::mscanner::{
+    Token, REFERENCE_SORT, SY_BY, SY_DEF_REF, SY_HENCE, SY_SEMICOLON, SY_THEN,
+};
 use mizar_parser::parser::Parser;
 use mizar_parser::syntax::{BlockKind, ItemKind};
 use mizar_parser::Position;
@@ -62,7 +65,12 @@ impl RPrem {
 }
 
 fn ref_des(p: &P) -> RefDes {
-    RefDes { prev: p.scan.prev_pos, curr: p.scan.cur_pos, irr: false, word: p.scan.cur_word.clone() }
+    RefDes {
+        prev: p.scan.prev_pos,
+        curr: p.scan.cur_pos,
+        irr: false,
+        word: p.scan.cur_word.clone(),
+    }
 }
 
 /// CurError at CurPos: checked to be `code` (else the message and Halt(1))
@@ -121,7 +129,10 @@ impl Hooks for RPrem {
         h.link = LinkPos {
             prev: s.prev_pos,
             curr: s.cur_pos,
-            ahead: Position { line: s.ahead_pos.line, col: s.ahead_pos.col - s.ahead_word.spelling.len() as i32 },
+            ahead: Position {
+                line: s.ahead_pos.line,
+                col: s.ahead_pos.col - s.ahead_word.spelling.len() as i32,
+            },
         };
     }
 
@@ -200,7 +211,9 @@ impl Hooks for RPrem {
     }
 
     fn start_simple_justification(p: &mut P) {
-        let Some(&kind) = p.hooks.items.last() else { return };
+        let Some(&kind) = p.hooks.items.last() else {
+            return;
+        };
         p.hooks.prem_nbr = 0;
         p.hooks.irr_prem_nbr = 0;
         p.hooks.clear_just();
@@ -216,16 +229,25 @@ impl Hooks for RPrem {
                 let h = &mut p.hooks;
                 let l = &h.link;
                 if kind == ItemKind::ItConclusion {
-                    let lp = Position { line: l.curr.line, col: l.curr.col - 4 };
+                    let lp = Position {
+                        line: l.curr.line,
+                        col: l.curr.col - 4,
+                    };
                     let c = l.curr;
                     h.edt.insert_d(lp, c);
                     h.edt.insert_i(b"thus");
                 } else if l.curr.line < l.ahead.line {
-                    let lp = Position { line: l.prev.line, col: l.prev.col + 1 };
+                    let lp = Position {
+                        line: l.prev.line,
+                        col: l.prev.col + 1,
+                    };
                     let c = l.curr;
                     h.edt.insert_d(lp, c);
                 } else {
-                    let lp = Position { line: l.curr.line, col: l.curr.col - 3 };
+                    let lp = Position {
+                        line: l.curr.line,
+                        col: l.curr.col - 3,
+                    };
                     let a = l.ahead;
                     h.edt.insert_d(lp, a);
                 }
@@ -248,11 +270,20 @@ impl Hooks for RPrem {
             let mut irr: i64 = p.hooks.just.iter().filter(|r| r.irr).count() as i64;
             let count = p.hooks.just.len() as i64;
             let semi = p.scan.cur_word.kind == SY_SEMICOLON;
-            let end_of_just =
-                if semi { Position { line: p.scan.cur_pos.line, col: p.scan.cur_pos.col - 1 } } else { p.scan.prev_pos };
+            let end_of_just = if semi {
+                Position {
+                    line: p.scan.cur_pos.line,
+                    col: p.scan.cur_pos.col - 1,
+                }
+            } else {
+                p.scan.prev_pos
+            };
             if p.hooks.prem_nbr == p.hooks.irr_prem_nbr {
                 let pr = just(p, 0).prev;
-                let b = Position { line: pr.line, col: pr.col + 1 };
+                let b = Position {
+                    line: pr.line,
+                    col: pr.col + 1,
+                };
                 p.hooks.edt.insert_d(b, end_of_just);
             } else {
                 let mut beg: i64 = 1;
@@ -269,14 +300,20 @@ impl Hooks for RPrem {
                     let (b, e);
                     if beg == 1 {
                         let r1 = just(p, 1);
-                        b = Position { line: r1.curr.line, col: r1.curr.col - r1.word.spelling.len() as i32 + 1 };
+                        b = Position {
+                            line: r1.curr.line,
+                            col: r1.curr.col - r1.word.spelling.len() as i32 + 1,
+                        };
                         e = just(p, rn).prev;
                     } else if rn >= count - 1 {
                         b = just(p, beg).prev;
                         e = end_of_just;
                     } else {
                         let pr = just(p, beg).prev;
-                        b = Position { line: pr.line, col: pr.col + 1 };
+                        b = Position {
+                            line: pr.line,
+                            col: pr.col + 1,
+                        };
                         e = just(p, rn).prev;
                     }
                     p.hooks.edt.insert_d(b, e);

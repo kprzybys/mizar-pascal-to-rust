@@ -11,10 +11,10 @@
 //! InsertRef into Reference, RefPos, PremNbr, InferOK).
 
 use crate::correl::{Frm, Trm};
+use crate::inout::ParInStream;
 use crate::lexicon::{IK_ERROR, IK_FRM_VERUM};
 use crate::limits::MAX_PREM_NBR;
 use crate::Kernel;
-use crate::inout::ParInStream;
 use mizar_parser::mobjects::{BinIntFunc, IntTriplet};
 use mizar_parser::Position;
 
@@ -22,11 +22,23 @@ use mizar_parser::Position;
 #[derive(Clone, Debug)]
 pub enum Reference {
     /// TPrivateReference
-    Private { lab_nr: i32, lab_id: i32, pos: Position },
+    Private {
+        lab_nr: i32,
+        lab_id: i32,
+        pos: Position,
+    },
     /// TTheoremReference
-    Theorem { article_nr: i32, theo_nr: i32, pos: Position },
+    Theorem {
+        article_nr: i32,
+        theo_nr: i32,
+        pos: Position,
+    },
     /// TDefinitionReference
-    Definition { article_nr: i32, def_nr: i32, pos: Position },
+    Definition {
+        article_nr: i32,
+        def_nr: i32,
+        pos: Position,
+    },
 }
 
 /// InferenceObj
@@ -84,7 +96,9 @@ impl Reference {
     /// RefPos
     pub fn pos(&self) -> Position {
         match self {
-            Reference::Private { pos, .. } | Reference::Theorem { pos, .. } | Reference::Definition { pos, .. } => *pos,
+            Reference::Private { pos, .. }
+            | Reference::Theorem { pos, .. }
+            | Reference::Definition { pos, .. } => *pos,
         }
     }
 }
@@ -95,12 +109,28 @@ pub fn eq_refs(r1: &Reference, r2: &Reference) -> bool {
     match (r1, r2) {
         (Reference::Private { lab_nr: a, .. }, Reference::Private { lab_nr: b, .. }) => a == b,
         (
-            Reference::Theorem { article_nr: a1, theo_nr: n1, .. },
-            Reference::Theorem { article_nr: a2, theo_nr: n2, .. },
+            Reference::Theorem {
+                article_nr: a1,
+                theo_nr: n1,
+                ..
+            },
+            Reference::Theorem {
+                article_nr: a2,
+                theo_nr: n2,
+                ..
+            },
         )
         | (
-            Reference::Definition { article_nr: a1, def_nr: n1, .. },
-            Reference::Definition { article_nr: a2, def_nr: n2, .. },
+            Reference::Definition {
+                article_nr: a1,
+                def_nr: n1,
+                ..
+            },
+            Reference::Definition {
+                article_nr: a2,
+                def_nr: n2,
+                ..
+            },
         ) => a1 == a2 && n1 == n2,
         _ => false,
     }
@@ -147,8 +177,16 @@ impl Kernel {
                 let snt = self.propositions.get_labeled(lab_nr).sentence.clone();
                 self.insert_ref(pos, &snt);
             }
-            Reference::Theorem { article_nr, theo_nr, pos } => self.collect_library_ref(false, article_nr, theo_nr, pos),
-            Reference::Definition { article_nr, def_nr, pos } => self.collect_library_ref(true, article_nr, def_nr, pos),
+            Reference::Theorem {
+                article_nr,
+                theo_nr,
+                pos,
+            } => self.collect_library_ref(false, article_nr, theo_nr, pos),
+            Reference::Definition {
+                article_nr,
+                def_nr,
+                pos,
+            } => self.collect_library_ref(true, article_nr, def_nr, pos),
         }
     }
 
@@ -159,13 +197,18 @@ impl Kernel {
             self.infer_ok = false;
             return;
         }
-        let list = if def { &self.def_theorem } else { &self.ord_theorem };
+        let list = if def {
+            &self.def_theorem
+        } else {
+            &self.ord_theorem
+        };
         if first_that(list, |t| t.key, article_nr).is_none() {
             self.error(pos, 190);
             self.infer_ok = false;
             return;
         }
-        let snt = object_of(list, |t| t.key, article_nr, nr).map(|i| list[i].snt.as_ref().expect("fSnt is nil"));
+        let snt = object_of(list, |t| t.key, article_nr, nr)
+            .map(|i| list[i].snt.as_ref().expect("fSnt is nil"));
         match snt {
             Some(f) if f.sort != IK_FRM_VERUM => {
                 let f = f.clone();

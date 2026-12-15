@@ -18,10 +18,14 @@
 use super::{new_univ_list, Analyzer};
 use crate::builtin::{RQ_BELONGS_TO, RQ_SET_MODE};
 use crate::correl::*;
-use crate::enums::{ConstructorsKind, NotationKind, PropertyKind, ALL_NOTATION_KINDS, ALL_PROPERTY_KINDS};
 use crate::enums::{constructor_kind, notat_kind, prop_bit};
+use crate::enums::{
+    ConstructorsKind, NotationKind, PropertyKind, ALL_NOTATION_KINDS, ALL_PROPERTY_KINDS,
+};
 use crate::generato::{AttrNode, Exp, RsnBody, RsnRec};
-use crate::identify::{rel_assign, Def, DefPart, Definiens, IdPattern, Identify, PartDef, PropertyReg, Reduction};
+use crate::identify::{
+    rel_assign, Def, DefPart, Definiens, IdPattern, Identify, PartDef, PropertyReg, Reduction,
+};
 use crate::lexicon::*;
 use crate::limits::MAX_ARG_NBR;
 use crate::xmldict::*;
@@ -270,7 +274,11 @@ fn part_uni_cond(tabs: &Tables, f: &Frm) -> Frm {
         within_frm(&mut c2, &mut |t| change_bound_and_it12(t, 2));
         new_impl(
             new_conj(c1, c2),
-            new_eq_frm(tabs, new_var_trm(IK_TRM_BOUND, 1), new_var_trm(IK_TRM_BOUND, 2)),
+            new_eq_frm(
+                tabs,
+                new_var_trm(IK_TRM_BOUND, 1),
+                new_var_trm(IK_TRM_BOUND, 2),
+            ),
         )
     } else {
         f.clone()
@@ -321,16 +329,23 @@ impl Analyzer {
     }
 
     fn fixed_typ(&self, i: i32) -> &Typ {
-        self.k.fixed_var[i as usize].typ.as_ref().expect("FixedVar.nTyp is nil")
+        self.k.fixed_var[i as usize]
+            .typ
+            .as_ref()
+            .expect("FixedVar.nTyp is nil")
     }
 
     fn prim(&self, k: i32) -> &Typ {
-        self.d.primaries[k as usize].as_ref().expect("gPrimaries entry is nil")
+        self.d.primaries[k as usize]
+            .as_ref()
+            .expect("gPrimaries entry is nil")
     }
 
     /// The last extension pattern of Notat[nk] (Items^[Count+fExtCount-1])
     fn last_ext(&mut self, nk: NotationKind) -> &mut Pattern {
-        self.k.notat_ext[nk.index()].last_mut().expect("no extension pattern")
+        self.k.notat_ext[nk.index()]
+            .last_mut()
+            .expect("no extension pattern")
     }
 
     /// RenewPrimaries
@@ -370,7 +385,8 @@ impl Analyzer {
             self.k.conditional_cluster.insert(&self.k.tabs, c);
         }
         for c in std::mem::take(&mut self.k.functor_cluster_ext) {
-            let c = std::rc::Rc::try_unwrap(c).unwrap_or_else(|_| panic!("a functor cluster still shared"));
+            let c = std::rc::Rc::try_unwrap(c)
+                .unwrap_or_else(|_| panic!("a functor cluster still shared"));
             self.k.functor_cluster.insert(&self.k.tabs, c);
         }
     }
@@ -472,8 +488,11 @@ impl Analyzer {
             return comp_error(self, 107);
         }
         for i in 1..=l {
-            let t = self.k.subst[i as usize].clone().expect("CompatibleArgs: gSubstTrm entry is nil");
-            if t.sort == IK_TRM_CONSTANT && self.k.fixed_var[t.var_nr() as usize].skel_const_nr != 0 {
+            let t = self.k.subst[i as usize]
+                .clone()
+                .expect("CompatibleArgs: gSubstTrm entry is nil");
+            if t.sort == IK_TRM_CONSTANT && self.k.fixed_var[t.var_nr() as usize].skel_const_nr != 0
+            {
                 if self.k.fixed_var[t.var_nr() as usize].skel_const_nr != s + i {
                     return comp_error(self, 109);
                 }
@@ -509,7 +528,13 @@ impl Analyzer {
                 let n = self.last_ext(NotationKind::Mode).prim_types.len() as i32;
                 let args = self.loci_list(n);
                 let w = self.d.which_one;
-                let up = self.k.tabs.at(ConstructorsKind::Mode, w).typ().upper.clone();
+                let up = self
+                    .k
+                    .tabs
+                    .at(ConstructorsKind::Mode, w)
+                    .typ()
+                    .upper
+                    .clone();
                 let old = new_standard_typ(
                     IK_TYP_MODE,
                     AttrCollection::new(),
@@ -549,11 +574,20 @@ impl Analyzer {
             }
             b'K' => {
                 let n = self.k.tabs.at(ConstructorsKind::Functor, w).primaries.len();
-                new_eq_frm(&self.k.tabs, new_it_trm(), new_func_trm(w, renew_args(n, args)))
+                new_eq_frm(
+                    &self.k.tabs,
+                    new_it_trm(),
+                    new_func_trm(w, renew_args(n, args)),
+                )
             }
             b'R' => new_pred_frm(IK_FRM_PRED, w, args, 0),
             b'V' => {
-                let n = self.k.tabs.at(ConstructorsKind::Attribute, w).primaries.len();
+                let n = self
+                    .k
+                    .tabs
+                    .at(ConstructorsKind::Attribute, w)
+                    .primaries
+                    .len();
                 new_pred_frm(IK_FRM_ATTR, w, renew_args(n, args), 0)
             }
             _ => panic!("RunTimeError 2006"),
@@ -602,10 +636,21 @@ impl Analyzer {
             for j in i + 1..parts.len() {
                 let c2 = new_conj(cp_frm(&parts[i].guard), cp_frm(&parts[j].guard));
                 let (f1, f2) = match def.def_sort {
-                    b'm' => (cp_frm(part_frm(&parts[i].part_definiens)), cp_frm(part_frm(&parts[j].part_definiens))),
+                    b'm' => (
+                        cp_frm(part_frm(&parts[i].part_definiens)),
+                        cp_frm(part_frm(&parts[j].part_definiens)),
+                    ),
                     b'e' => (
-                        new_eq_frm(tabs, new_it_trm(), part_trm(&parts[i].part_definiens).clone()),
-                        new_eq_frm(tabs, new_it_trm(), part_trm(&parts[j].part_definiens).clone()),
+                        new_eq_frm(
+                            tabs,
+                            new_it_trm(),
+                            part_trm(&parts[i].part_definiens).clone(),
+                        ),
+                        new_eq_frm(
+                            tabs,
+                            new_it_trm(),
+                            part_trm(&parts[j].part_definiens).clone(),
+                        ),
                     ),
                     _ => panic!("RunTimeError 2505"),
                 };
@@ -639,7 +684,10 @@ impl Analyzer {
             if def.otherwise.is_some() {
                 oth = new_conj(oth, new_neg_dis(cp_frm(&p.guard)));
             }
-            c = new_conj(c, new_impl(cp_frm(&p.guard), part_ex_cond(part_frm(&p.part_definiens))));
+            c = new_conj(
+                c,
+                new_impl(cp_frm(&p.guard), part_ex_cond(part_frm(&p.part_definiens))),
+            );
         }
         if let Some(o) = &def.otherwise {
             c = new_conj(c, new_impl(oth, part_ex_cond(part_frm(o))));
@@ -662,11 +710,17 @@ impl Analyzer {
             }
             c = new_conj(
                 c,
-                new_impl(cp_frm(&p.guard), new_qual_frm(part_trm(&p.part_definiens).clone(), it.clone())),
+                new_impl(
+                    cp_frm(&p.guard),
+                    new_qual_frm(part_trm(&p.part_definiens).clone(), it.clone()),
+                ),
             );
         }
         if let Some(o) = &def.otherwise {
-            c = new_conj(c, new_impl(oth, new_qual_frm(part_trm(o).clone(), it.clone())));
+            c = new_conj(
+                c,
+                new_impl(oth, new_qual_frm(part_trm(o).clone(), it.clone())),
+            );
         }
         c
     }
@@ -685,7 +739,10 @@ impl Analyzer {
             }
             c = new_conj(
                 c,
-                new_impl(new_guard(&p.guard), part_uni_cond(tabs, part_frm(&p.part_definiens))),
+                new_impl(
+                    new_guard(&p.guard),
+                    part_uni_cond(tabs, part_frm(&p.part_definiens)),
+                ),
             );
         }
         if let Some(o) = &def.otherwise {
@@ -867,7 +924,14 @@ impl Analyzer {
             self.d.definiens = Some(new_incor_def());
         }
         let kind = self.d.def_node.kind;
-        if !self.d.definiens.as_ref().unwrap().partial_definientia.is_empty() {
+        if !self
+            .d
+            .definiens
+            .as_ref()
+            .unwrap()
+            .partial_definientia
+            .is_empty()
+        {
             self.d.corr_cond[SY_CONSISTENCY] = Some(self.consistency(kind));
         }
         if self.d.redef {
@@ -905,7 +969,15 @@ impl Analyzer {
     }
 
     /// DefNode.Init
-    fn new_def_node(&self, means_occurs: u8, kind: u8, lab: i32, lab_id: i32, def: Option<Def>, prefix_len: usize) -> DefNode {
+    fn new_def_node(
+        &self,
+        means_occurs: u8,
+        kind: u8,
+        lab: i32,
+        lab_id: i32,
+        def: Option<Def>,
+        prefix_len: usize,
+    ) -> DefNode {
         let mut sk_it = self.k.g.gen_count;
         if kind != b'R' && kind != b'V' {
             sk_it += 1;
@@ -1004,7 +1076,8 @@ impl Analyzer {
     /// AbsNotatNr
     fn abs_notat_nr(&self, nk: NotationKind) -> i32 {
         let i = nk.index();
-        1 + self.k.notat[i].len() as i32 + self.k.notat_ext[i].len() as i32 - self.k.notat_base[i] as i32
+        1 + self.k.notat[i].len() as i32 + self.k.notat_ext[i].len() as i32
+            - self.k.notat_base[i] as i32
     }
 
     /// PatternObj.Init
@@ -1026,7 +1099,9 @@ impl Analyzer {
 
     /// gPrimaries[1..dPrimLength], copied
     fn prim_types(&self) -> Vec<Typ> {
-        (1..=self.d.d_prim_length).map(|k| self.prim(k).clone()).collect()
+        (1..=self.d.d_prim_length)
+            .map(|k| self.prim(k).clone())
+            .collect()
     }
 
     /// GetPattern
@@ -1145,7 +1220,13 @@ impl Analyzer {
     /// of Notat[nk] with the format, not a redefinition (OriginalNr 0) and
     /// whose arguments fit the constants of `visible`. Gives its index
     /// (the loop variable K) or None (the loop ran out).
-    fn find_redefined(&mut self, nk: NotationKind, c: ConstructorsKind, form_nr: i32, visible: &[i32]) -> Option<usize> {
+    fn find_redefined(
+        &mut self,
+        nk: NotationKind,
+        c: ConstructorsKind,
+        form_nr: i32,
+        visible: &[i32],
+    ) -> Option<usize> {
         let args = self.create_const_list(visible);
         for k in (0..self.k.notat[nk.index()].len()).rev() {
             let p = &self.k.notat[nk.index()][k];
@@ -1183,10 +1264,12 @@ impl Analyzer {
             };
             // RedefFuncPattern computes gSuperfluous from rConstr.Nr,
             // RedefPredPattern from gWhichOne: the same constructor here
-            self.d.superfluous = self.d.d_prim_length - self.k.tabs.at(c, rnr).primaries.len() as i32;
+            self.d.superfluous =
+                self.d.d_prim_length - self.k.tabs.at(c, rnr).primaries.len() as i32;
             self.d.which_one = w;
             if c == ConstructorsKind::Predicate {
-                self.d.superfluous = self.d.d_prim_length - self.k.tabs.at(c, w).primaries.len() as i32;
+                self.d.superfluous =
+                    self.d.d_prim_length - self.k.tabs.at(c, w).primaries.len() as i32;
             }
             self.d.properties = self.k.tabs.at(c, w).get_properties();
             self.d.properties.first_arg += self.d.superfluous;
@@ -1279,7 +1362,12 @@ impl Analyzer {
         origin.rconstr_kind = IK_FRM_PRED;
         let mut found = None;
         if origin.form_nr != 0 {
-            found = self.find_redefined(nk, ConstructorsKind::Predicate, origin.form_nr, &origin.visible);
+            found = self.find_redefined(
+                nk,
+                ConstructorsKind::Predicate,
+                origin.form_nr,
+                &origin.visible,
+            );
             match found {
                 Some(k) => {
                     if self.notat_at(nk, k).antonymic {
@@ -1308,7 +1396,9 @@ impl Analyzer {
         let c = ConstructorsKind::Predicate;
         let abs = 1 + self.k.tabs.constr[c.index()].len() as i32 - self.d.constr_base[c.index()];
         let pt = self.last_ext(NotationKind::Predicate).prim_types.clone();
-        let mut con = self.k.constr_for_pattern(c, abs, &self.d.article_id, &pt, None);
+        let mut con = self
+            .k
+            .constr_for_pattern(c, abs, &self.d.article_id, &pt, None);
         con.set_properties(self.d.properties);
         con.set_redef(self.d.which_one, self.d.superfluous);
         self.d.which_one = self.k.tabs.constr[c.index()].len() as i32;
@@ -1450,7 +1540,12 @@ impl Analyzer {
         origin.rconstr_kind = IK_TRM_FUNCTOR;
         let mut found = None;
         if origin.form_nr != 0 {
-            found = self.find_redefined(nk, ConstructorsKind::Functor, origin.form_nr, &origin.visible);
+            found = self.find_redefined(
+                nk,
+                ConstructorsKind::Functor,
+                origin.form_nr,
+                &origin.visible,
+            );
             match found {
                 Some(k) => self.take_redefined(ConstructorsKind::Functor, nk, k, true),
                 None => self.k.err_imm(113),
@@ -1477,7 +1572,9 @@ impl Analyzer {
         let abs = 1 + self.k.tabs.constr[c.index()].len() as i32 - self.d.constr_base[c.index()];
         let pt = self.last_ext(NotationKind::Functor).prim_types.clone();
         let it = self.it_typ().clone();
-        let mut con = self.k.constr_for_pattern(c, abs, &self.d.article_id, &pt, Some(&it));
+        let mut con = self
+            .k
+            .constr_for_pattern(c, abs, &self.d.article_id, &pt, Some(&it));
         con.set_properties(self.d.properties);
         con.set_redef(self.d.which_one, self.d.superfluous);
         self.d.which_one = self.k.tabs.constr[c.index()].len() as i32;
@@ -1536,14 +1633,21 @@ impl Analyzer {
                 w = self.k.tabs.original_nr(ConstructorsKind::Mode, rnr);
             }
             self.d.which_one = w;
-            self.d.superfluous = self.d.d_prim_length - self.k.tabs.at(ConstructorsKind::Mode, w).primaries.len() as i32;
+            self.d.superfluous = self.d.d_prim_length
+                - self.k.tabs.at(ConstructorsKind::Mode, w).primaries.len() as i32;
         }
     }
 
     /// The search of RedefModePattern/NotatModePattern (the format is
     /// compared first; no difference, the comparisons have no effects)
-    fn find_redefined_mode(&mut self, form_nr: i32, visible: &[i32], original: bool) -> Option<usize> {
-        let found = self.find_redefined(NotationKind::Mode, ConstructorsKind::Mode, form_nr, visible);
+    fn find_redefined_mode(
+        &mut self,
+        form_nr: i32,
+        visible: &[i32],
+        original: bool,
+    ) -> Option<usize> {
+        let found =
+            self.find_redefined(NotationKind::Mode, ConstructorsKind::Mode, form_nr, visible);
         match found {
             Some(k) => self.take_redefined_mode(k, original),
             None => self.k.err_imm(114),
@@ -1633,13 +1737,18 @@ impl Analyzer {
         let abs = 1 + self.k.tabs.constr[c.index()].len() as i32 - self.d.constr_base[c.index()];
         let pt = self.last_ext(NotationKind::Mode).prim_types.clone();
         let it = self.it_typ().clone();
-        let mut con = self.k.constr_for_pattern(c, abs, &self.d.article_id, &pt, Some(&it));
+        let mut con = self
+            .k
+            .constr_for_pattern(c, abs, &self.d.article_id, &pt, Some(&it));
         con.set_properties(self.d.properties);
         let sethood = prop_bit(PropertyKind::Sethood);
         if self.k.tabs.constr[c.index()].len() > 1 {
             let tabs = &self.k.tabs;
             if (it.sort == IK_TYP_MODE && tabs.at(c, it.mod_nr).has_property(PropertyKind::Sethood))
-                || (self.d.which_one != 0 && tabs.at(c, self.d.which_one).has_property(PropertyKind::Sethood))
+                || (self.d.which_one != 0
+                    && tabs
+                        .at(c, self.d.which_one)
+                        .has_property(PropertyKind::Sethood))
             {
                 con.properties |= sethood;
             }
@@ -1697,7 +1806,8 @@ impl Analyzer {
         let rnr = self.notat_at(nk, k).rconstr_nr;
         let n = self.notat_at(nk, k).prim_types.len() as i32;
         if self.compatible_args(n) {
-            self.d.superfluous = self.d.d_prim_length - self.k.tabs.at(c, rnr).primaries.len() as i32;
+            self.d.superfluous =
+                self.d.d_prim_length - self.k.tabs.at(c, rnr).primaries.len() as i32;
             let mut w = rnr;
             if original && self.k.tabs.original_nr(c, rnr) != 0 {
                 w = self.k.tabs.original_nr(c, rnr);
@@ -1757,7 +1867,12 @@ impl Analyzer {
         origin.rconstr_kind = IK_FRM_ATTR;
         let mut found = None;
         if origin.form_nr != 0 {
-            found = self.find_redefined(nk, ConstructorsKind::Attribute, origin.form_nr, &origin.visible);
+            found = self.find_redefined(
+                nk,
+                ConstructorsKind::Attribute,
+                origin.form_nr,
+                &origin.visible,
+            );
             match found {
                 Some(k) => self.take_redefined_attr(k, true),
                 None => self.k.err_imm(115),
@@ -1786,7 +1901,9 @@ impl Analyzer {
             new_incor_typ()
         };
         let pt = self.last_ext(NotationKind::Attribute).prim_types.clone();
-        let mut con = self.k.constr_for_pattern(c, abs, &self.d.article_id, &pt, Some(&t));
+        let mut con = self
+            .k
+            .constr_for_pattern(c, abs, &self.d.article_id, &pt, Some(&t));
         con.set_redef(self.d.which_one, self.d.superfluous);
         self.d.which_one = self.k.tabs.constr[c.index()].len() as i32;
         self.rep.out_constructor(&con, self.d.which_one);
@@ -1871,7 +1988,13 @@ impl Analyzer {
     /// otherwise part (or no definiens)
     fn property_status_4(&mut self) {
         self.d.status_of_properties = 4;
-        if self.d.non_permissive && self.d.definiens.as_ref().is_none_or(|d| d.otherwise.is_some()) {
+        if self.d.non_permissive
+            && self
+                .d
+                .definiens
+                .as_ref()
+                .is_none_or(|d| d.otherwise.is_some())
+        {
             self.d.status_of_properties = 1;
         }
     }
@@ -1893,7 +2016,11 @@ impl Analyzer {
             }
             self.d.first_arg = self.d.locus_as_const[vis[0] as usize];
             self.d.second_arg = self.d.locus_as_const[vis[1] as usize];
-            if strict_eq_typ(&self.k.tabs, self.fixed_typ(self.d.first_arg), self.fixed_typ(self.d.second_arg)) {
+            if strict_eq_typ(
+                &self.k.tabs,
+                self.fixed_typ(self.d.first_arg),
+                self.fixed_typ(self.d.second_arg),
+            ) {
                 self.property_status_4();
             }
         }
@@ -1927,7 +2054,8 @@ impl Analyzer {
                     // the last predicate pattern, also for functors
                     let nk = NotationKind::Predicate;
                     let n = self.last_ext(nk).prim_types.len() as i32;
-                    let patt = (self.k.notat[nk.index()].len() + self.k.notat_ext[nk.index()].len()) as i32;
+                    let patt = (self.k.notat[nk.index()].len() + self.k.notat_ext[nk.index()].len())
+                        as i32;
                     new_pred_frm(IK_FRM_PRED, self.d.which_one, self.loci_list(n), patt)
                 } else {
                     new_incor_frm()
@@ -1966,7 +2094,11 @@ impl Analyzer {
 
     /// NewUnivI over FixedVar[v]
     fn univ_fixed(&self, v: i32, f: Frm) -> Frm {
-        new_univ_i(self.rep.fixed_var_ident[v as usize], self.fixed_typ(v).clone(), f)
+        new_univ_i(
+            self.rep.fixed_var_ident[v as usize],
+            self.fixed_typ(v).clone(),
+            f,
+        )
     }
 
     fn reflexivity(&mut self, neg: bool) -> Frm {
@@ -2045,7 +2177,11 @@ impl Analyzer {
     fn idempotence(&mut self) -> Frm {
         let fa = self.first_visible_const();
         let pos = self.d.prop_pos;
-        if !self.k.tabs.is_wider_than(self.it_typ(), self.fixed_typ(fa).clone(), self.k.bound_var_nbr) {
+        if !self.k.tabs.is_wider_than(
+            self.it_typ(),
+            self.fixed_typ(fa).clone(),
+            self.k.bound_var_nbr,
+        ) {
             self.k.error(pos, 78);
             return new_incor_frm();
         }
@@ -2057,7 +2193,11 @@ impl Analyzer {
             return new_incor_frm();
         }
         let f = self.the_formula(1, 1, 1, 1);
-        new_univ_i(self.rep.fixed_var_ident[self.d.first_arg as usize], self.fixed_typ(fa).clone(), f)
+        new_univ_i(
+            self.rep.fixed_var_ident[self.d.first_arg as usize],
+            self.fixed_typ(fa).clone(),
+            f,
+        )
     }
 
     fn involutiveness(&mut self) -> Frm {
@@ -2086,7 +2226,10 @@ impl Analyzer {
         let mut l = Some(self.it_typ().clone());
         if l.as_ref().unwrap().sort != IK_ERROR {
             let src = l.take().unwrap();
-            l = self.k.tabs.widening_of(self.fixed_typ(fa), src, self.k.bound_var_nbr);
+            l = self
+                .k
+                .tabs
+                .widening_of(self.fixed_typ(fa), src, self.k.bound_var_nbr);
         }
         let ok = match &l {
             None => false,
@@ -2094,7 +2237,9 @@ impl Analyzer {
                 let ft = self.fixed_typ(fa);
                 t.sort != IK_ERROR
                     && self.k.tabs.eq_radices(t, ft)
-                    && ft.lower.is_subset_of(&t.upper, |a, b| eq_attr(&self.k.tabs, a, b))
+                    && ft
+                        .lower
+                        .is_subset_of(&t.upper, |a, b| eq_attr(&self.k.tabs, a, b))
             }
         };
         if !ok {
@@ -2142,7 +2287,10 @@ impl Analyzer {
         self.d.bound_for_second = 0;
         self.d.bound_for_it = 2;
         if def.partial_definientia.is_empty() {
-            let o = def.otherwise.as_ref().unwrap_or_else(|| panic!("MizAssert 2591"));
+            let o = def
+                .otherwise
+                .as_ref()
+                .unwrap_or_else(|| panic!("MizAssert 2591"));
             let mut f = cp_frm(part_frm(o));
             within_frm(&mut f, &mut |t| self.loci_in_property_sethood(t));
             return self.sethood_exis(f);
@@ -2171,7 +2319,9 @@ impl Analyzer {
         while self.k.cur_kind() == IK_PROPERTY {
             let nr = self.k.cur_nr();
             self.rep.o.el_start0(EL_JUSTIFIED_PROPERTY);
-            self.rep.o.el1(prop_2_xml_elem(ALL_PROPERTY_KINDS[nr as usize]));
+            self.rep
+                .o
+                .el1(prop_2_xml_elem(ALL_PROPERTY_KINDS[nr as usize]));
             self.d.status_of_properties = 0;
             match ff {
                 b'R' | b'K' => {
@@ -2311,7 +2461,11 @@ impl Analyzer {
             self.k.fraenkel_term_allowed = true;
             for i in nbr + 1..=self.k.g.var_nbr {
                 let fv = &mut self.k.fixed_var[i as usize];
-                fv.typ = Some(if typ.sort != IK_ERROR { typ.clone() } else { new_incor_typ() });
+                fv.typ = Some(if typ.sort != IK_ERROR {
+                    typ.clone()
+                } else {
+                    new_incor_typ()
+                });
                 fv.exp = false;
             }
             self.k.in_word();
@@ -2434,7 +2588,9 @@ impl Analyzer {
             let mut partial = Vec::new();
             for p in &ddef.partial_definientia {
                 let pd = match (ddef.def_sort, &p.part_definiens) {
-                    (b'm', DefPart::Frm(_)) | (b'e', DefPart::Trm(_)) => self.part_to_loci(&p.part_definiens),
+                    (b'm', DefPart::Frm(_)) | (b'e', DefPart::Trm(_)) => {
+                        self.part_to_loci(&p.part_definiens)
+                    }
                     _ => panic!("RunTimeError 2515"),
                 };
                 let mut g = cp_frm(&p.guard);
@@ -2482,7 +2638,10 @@ impl Analyzer {
                 let nr = item.constr_nr;
                 let bvn = self.k.bound_var_nbr;
                 let mut fr = match item.constr_kind {
-                    b'R' => self.meaning(def, DefPart::Frm(new_pred_frm(IK_FRM_PRED, nr, self.cc_formal_args(), 0))),
+                    b'R' => self.meaning(
+                        def,
+                        DefPart::Frm(new_pred_frm(IK_FRM_PRED, nr, self.cc_formal_args(), 0)),
+                    ),
                     b'V' => {
                         if nr == 0 {
                             new_incor_frm()
@@ -2519,13 +2678,21 @@ impl Analyzer {
                         );
                         let args = self.bb_formal_args();
                         let t = self.k.inst_typ_k(&ct, &args);
-                        new_univ(t, self.meaning(def, DefPart::Frm(new_qual_frm(new_it_trm(), new_type))))
+                        new_univ(
+                            t,
+                            self.meaning(def, DefPart::Frm(new_qual_frm(new_it_trm(), new_type))),
+                        )
                     }
                     k => panic!("ProcessDefinition of kind {k}"),
                 };
                 for e in self.prefix_entries(item.prefix_len) {
                     fr = match (&e.form, &e.body) {
-                        (b'D', RsnBody::List { sk_list, sk_idents, .. }) => new_univ_list(sk_list, sk_idents, fr),
+                        (
+                            b'D',
+                            RsnBody::List {
+                                sk_list, sk_idents, ..
+                            },
+                        ) => new_univ_list(sk_list, sk_idents, fr),
                         (b'A', RsnBody::Snt { sk_snt, .. }) => new_impl(cp_frm(sk_snt), fr),
                         _ => panic!("RunTimeError 2010"),
                     };
@@ -2556,7 +2723,8 @@ impl Analyzer {
             let i = nk.index();
             let base = self.k.notat[i].len();
             for k in start[i]..self.k.notat_ext[i].len() {
-                self.rep.out_pattern(&self.k.notat_ext[i][k], (base + k + 1) as i32);
+                self.rep
+                    .out_pattern(&self.k.notat_ext[i][k], (base + k + 1) as i32);
             }
         }
     }
@@ -2646,7 +2814,13 @@ impl Analyzer {
                     if redef {
                         self.rep.o.attr(AT_REDEFINITION, b"true");
                     }
-                    self.exportable(|a| if redef { a.redef_mode_pattern() } else { a.def_mode_pattern() });
+                    self.exportable(|a| {
+                        if redef {
+                            a.redef_mode_pattern()
+                        } else {
+                            a.def_mode_pattern()
+                        }
+                    });
                     self.write_definiens_label();
                     self.rep.o.attr_end();
                     self.correctness();
@@ -2701,7 +2875,13 @@ impl Analyzer {
                     if redef {
                         self.rep.o.attr(AT_REDEFINITION, b"true");
                     }
-                    self.exportable(|a| if redef { a.redef_pred_pattern() } else { a.def_pred_pattern() });
+                    self.exportable(|a| {
+                        if redef {
+                            a.redef_pred_pattern()
+                        } else {
+                            a.def_pred_pattern()
+                        }
+                    });
                     self.write_definiens_label();
                     self.rep.o.attr_end();
                     self.correctness();
@@ -2720,12 +2900,22 @@ impl Analyzer {
                     if redef {
                         self.rep.o.attr(AT_REDEFINITION, b"true");
                     }
-                    self.exportable(|a| if redef { a.redef_func_pattern() } else { a.def_func_pattern() });
+                    self.exportable(|a| {
+                        if redef {
+                            a.redef_func_pattern()
+                        } else {
+                            a.def_func_pattern()
+                        }
+                    });
                     self.write_definiens_label();
                     self.rep.o.attr_end();
                     self.correctness();
                     self.process_properties(b'K');
-                    if !redef || self.d.superfluous != 0 || self.d.specified || self.d.properties_occ {
+                    if !redef
+                        || self.d.superfluous != 0
+                        || self.d.specified
+                        || self.d.properties_occ
+                    {
                         self.insert_functor();
                     }
                     self.def_func_tail();
@@ -2863,7 +3053,8 @@ impl Analyzer {
             error_occ = true;
         }
         if !error_occ {
-            let abs = 1 + (self.k.registered_cluster.len() + self.k.registered_cluster_ext.len()) as i32
+            let abs = 1
+                + (self.k.registered_cluster.len() + self.k.registered_cluster_ext.len()) as i32
                 - self.d.reg_cluster_base;
             let art = self.d.article_id.clone();
             let c = self.k.register_rcluster(abs, &art, &clu, tl, &ll_typ);
@@ -2907,7 +3098,9 @@ impl Analyzer {
             error_occ = true;
         }
         if !error_occ {
-            let abs = 1 + (self.k.conditional_cluster.items.len() + self.k.conditional_cluster_ext.len()) as i32
+            let abs = 1
+                + (self.k.conditional_cluster.items.len() + self.k.conditional_cluster_ext.len())
+                    as i32
                 - self.d.cond_cluster_base;
             let art = self.d.article_id.clone();
             let c = self.k.register_ccluster(abs, &art, clu, clu1, tl, &ll_typ);
@@ -2927,7 +3120,10 @@ impl Analyzer {
         self.k.bound_var_nbr = 0;
         let e = self.k.load_term();
         let mut trm = self.k.analyze_trm(&e);
-        if !matches!(trm.sort, IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG | IK_ERROR) {
+        if !matches!(
+            trm.sort,
+            IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG | IK_ERROR
+        ) {
             self.k.err_imm(96);
             error_occ = true;
             trm = new_incor_trm();
@@ -2960,7 +3156,12 @@ impl Analyzer {
             attrs
                 .iter()
                 .map(|a| {
-                    let f = new_pred_frm(IK_FRM_ATTR, a.nr, add_to_trm_list(a.args.clone(), subject.clone()), 0);
+                    let f = new_pred_frm(
+                        IK_FRM_ATTR,
+                        a.nr,
+                        add_to_trm_list(a.args.clone(), subject.clone()),
+                        0,
+                    );
                     if a.neg == 0 {
                         new_neg(f)
                     } else {
@@ -2974,7 +3175,8 @@ impl Analyzer {
             self.k.bound_var[1] = Some(typ.clone());
             let f = new_eq_frm(&self.k.tabs, new_var_trm(IK_TRM_BOUND, 1), trm.clone());
             let c = conj_of(&attrs, &new_var_trm(IK_TRM_BOUND, 1));
-            self.d.corr_cond[SY_COHERENCE] = Some(new_univ(typ.clone(), new_impl(f, new_conj_frm(c))));
+            self.d.corr_cond[SY_COHERENCE] =
+                Some(new_univ(typ.clone(), new_impl(f, new_conj_frm(c))));
             self.k.bound_var_nbr = 0;
         } else {
             let c = conj_of(&attrs, &trm);
@@ -2991,10 +3193,13 @@ impl Analyzer {
             error_occ = true;
         }
         if !error_occ {
-            let abs = 1 + (self.k.functor_cluster.items.len() + self.k.functor_cluster_ext.len()) as i32
+            let abs = 1
+                + (self.k.functor_cluster.items.len() + self.k.functor_cluster_ext.len()) as i32
                 - self.d.func_cluster_base;
             let art = self.d.article_id.clone();
-            let c = self.k.register_fcluster(abs, &art, &clu, tl, &ll_trm, ll_typ.as_ref());
+            let c = self
+                .k
+                .register_fcluster(abs, &art, &clu, tl, &ll_trm, ll_typ.as_ref());
             self.rep.out_fcluster(&c);
             self.k.functor_cluster_ext.push(std::rc::Rc::new(c));
         } else {
@@ -3010,7 +3215,11 @@ impl Analyzer {
             let pair = self.k.term_collection[z].clone();
             let clu = std::cell::RefCell::new(pair.typ.borrow().upper.clone());
             let mut clusters = Vec::new();
-            if let Some((l, r)) = self.k.functor_cluster.find_interval(&self.k.tabs, &pair.trm) {
+            if let Some((l, r)) = self
+                .k
+                .functor_cluster
+                .find_interval(&self.k.tabs, &pair.trm)
+            {
                 for i in l..=r {
                     clusters.push(self.k.functor_cluster.at_index(i).clone());
                 }
@@ -3156,9 +3365,24 @@ impl Analyzer {
             self.k.err_imm(100);
             err = true;
         }
-        let mut common: Vec<i32> = l_id.args_set.iter().copied().filter(|x| set_has(&r_id.args_set, *x)).collect();
-        let ld: Vec<i32> = l_id.args_set.iter().copied().filter(|x| !set_has(&r_id.args_set, *x)).collect();
-        let rd: Vec<i32> = r_id.args_set.iter().copied().filter(|x| !set_has(&l_id.args_set, *x)).collect();
+        let mut common: Vec<i32> = l_id
+            .args_set
+            .iter()
+            .copied()
+            .filter(|x| set_has(&r_id.args_set, *x))
+            .collect();
+        let ld: Vec<i32> = l_id
+            .args_set
+            .iter()
+            .copied()
+            .filter(|x| !set_has(&r_id.args_set, *x))
+            .collect();
+        let rd: Vec<i32> = r_id
+            .args_set
+            .iter()
+            .copied()
+            .filter(|x| !set_has(&l_id.args_set, *x))
+            .collect();
         let mut eq_args: Vec<(i32, i32)> = Vec::new();
         let bvn = self.k.bound_var_nbr;
         while self.k.cur_kind() != b';' {
@@ -3190,7 +3414,13 @@ impl Analyzer {
             }
             // FixedVar[the right one] is wider than FixedVar[the left one]
             let (wide, narrow) = if set_has(&ld, l) { (r, l) } else { (l, r) };
-            if !err && !self.k.tabs.is_wider_than(self.fixed_typ(wide), self.fixed_typ(narrow).clone(), bvn) {
+            if !err
+                && !self.k.tabs.is_wider_than(
+                    self.fixed_typ(wide),
+                    self.fixed_typ(narrow).clone(),
+                    bvn,
+                )
+            {
                 self.k.err_imm(139);
                 err = true;
             }
@@ -3232,9 +3462,19 @@ impl Analyzer {
         } else {
             let mut c: Vec<Frm> = eq_args
                 .iter()
-                .map(|&(x, y)| new_eq_frm(tabs, new_var_trm(IK_TRM_CONSTANT, x), new_var_trm(IK_TRM_CONSTANT, y)))
+                .map(|&(x, y)| {
+                    new_eq_frm(
+                        tabs,
+                        new_var_trm(IK_TRM_CONSTANT, x),
+                        new_var_trm(IK_TRM_CONSTANT, y),
+                    )
+                })
                 .collect();
-            let f = if c.len() == 1 { c.pop().unwrap() } else { new_conj_frm(c) };
+            let f = if c.len() == 1 {
+                c.pop().unwrap()
+            } else {
+                new_conj_frm(c)
+            };
             new_impl(f, compat(&l_id.pattern, &r_id.pattern))
         };
         self.d.corr_cond[SY_COMPATIBILITY] = Some(cond);
@@ -3342,16 +3582,26 @@ impl Analyzer {
             self.k.it_typ = None;
             match self.k.cur_kind() {
                 IK_ITM_GENERALIZATION => self.exportable(|a| a.parametrization()),
-                IK_ITM_CLU_REGISTERED => self.registration_item(EL_REGISTRATION, |a| a.def_existential_cluster()),
-                IK_ITM_CLU_CONDITIONAL => self.registration_item(EL_REGISTRATION, |a| a.def_conditional_cluster()),
+                IK_ITM_CLU_REGISTERED => {
+                    self.registration_item(EL_REGISTRATION, |a| a.def_existential_cluster())
+                }
+                IK_ITM_CLU_CONDITIONAL => {
+                    self.registration_item(EL_REGISTRATION, |a| a.def_conditional_cluster())
+                }
                 IK_ITM_CLU_FUNCTOR => {
                     self.registration_item(EL_REGISTRATION, |a| a.def_functor_cluster());
                     self.round_up_items();
                 }
-                IK_ID_FUNCTORS => self.registration_item(EL_IDENTIFY_REGISTRATION, |a| a.def_identify(IK_TRM_FUNCTOR)),
-                IK_ID_PREDICATES => self.registration_item(EL_IDENTIFY_REGISTRATION, |a| a.def_identify(IK_FRM_PRED)),
-                IK_ID_ATTRIBUTES => self.registration_item(EL_IDENTIFY_REGISTRATION, |a| a.def_identify(IK_FRM_ATTR)),
-                IK_REDUCE_FUNCTORS => self.registration_item(EL_REDUCTION_REGISTRATION, |a| a.def_reduction()),
+                IK_ID_FUNCTORS => self.registration_item(EL_IDENTIFY_REGISTRATION, |a| {
+                    a.def_identify(IK_TRM_FUNCTOR)
+                }),
+                IK_ID_PREDICATES => self
+                    .registration_item(EL_IDENTIFY_REGISTRATION, |a| a.def_identify(IK_FRM_PRED)),
+                IK_ID_ATTRIBUTES => self
+                    .registration_item(EL_IDENTIFY_REGISTRATION, |a| a.def_identify(IK_FRM_ATTR)),
+                IK_REDUCE_FUNCTORS => {
+                    self.registration_item(EL_REDUCTION_REGISTRATION, |a| a.def_reduction())
+                }
                 IK_PROPERTY => {
                     self.rep.o.el_start0(EL_PROPERTY_REGISTRATION);
                     self.exportable(|a| a.def_property());
@@ -3367,7 +3617,8 @@ impl Analyzer {
         self.k.in_word();
         self.rep.out_end_pos(pos);
         self.rep.o.el_end(EL_REGISTRATION_BLOCK);
-        let round_up = !self.k.conditional_cluster_ext.is_empty() || !self.k.functor_cluster_ext.is_empty();
+        let round_up =
+            !self.k.conditional_cluster_ext.is_empty() || !self.k.functor_cluster_ext.is_empty();
         self.d.definiendum_args = Vec::new();
         self.close_def();
         self.dispose_level(saved, saved_entry);
@@ -3379,7 +3630,11 @@ impl Analyzer {
             for i in 0..self.k.registered_cluster.len() {
                 let (prim, ct, up) = {
                     let c = &self.k.registered_cluster[i];
-                    (c.primaries.clone(), c.cluster_type.clone(), c.consequent.upper.borrow().clone())
+                    (
+                        c.primaries.clone(),
+                        c.cluster_type.clone(),
+                        c.consequent.upper.borrow().clone(),
+                    )
                 };
                 self.k.set_loc_arg_typ(&prim);
                 let up = self.k.round_up_with(up, &ct);
@@ -3580,13 +3835,24 @@ impl Analyzer {
         p.prim_types = self.prim_types();
         p.visible = (self.d.prim_length + 1..=self.d.d_prim_length).collect();
         self.check_access(&mut p);
-        if self.k.notat_ext[NotationKind::StructMode.index()].last().unwrap().form_nr == 0 {
+        if self.k.notat_ext[NotationKind::StructMode.index()]
+            .last()
+            .unwrap()
+            .form_nr
+            == 0
+        {
             p.form_nr = 0;
         }
         p.rconstr_kind = IK_TRM_AGGREG;
         p.rconstr_nr = clen(self, c_agg);
         let abs = 1 + clen(self, c_agg) - self.d.constr_base[c_agg.index()];
-        let mut con = self.k.constr_for_pattern(c_agg, abs, &self.d.article_id, &p.prim_types, Some(&struct_typ));
+        let mut con = self.k.constr_for_pattern(
+            c_agg,
+            abs,
+            &self.d.article_id,
+            &p.prim_types,
+            Some(&struct_typ),
+        );
         con.aggregate.as_mut().unwrap().aggreg_base = self.d.prim_length;
         self.push_ext(p);
         self.k.tabs.constr[c_agg.index()].push(con);
@@ -3599,7 +3865,16 @@ impl Analyzer {
         let mut struct_coll = Vec::new();
         let mut pref_coll: Vec<Vec<i32>> = prefixes
             .iter()
-            .map(|t| self.k.tabs.at(c_str, t.mod_nr).structure.as_ref().unwrap().fields.clone())
+            .map(|t| {
+                self.k
+                    .tabs
+                    .at(c_str, t.mod_nr)
+                    .structure
+                    .as_ref()
+                    .unwrap()
+                    .fields
+                    .clone()
+            })
             .collect();
         // the forgetful functor
         let mut p = self.new_pattern(NotationKind::ForgetFunctor);
@@ -3613,7 +3888,10 @@ impl Analyzer {
         self.push_ext(p);
         // the selectors
         let mut sel_func_nr = 0usize;
-        self.d.select_representation.iter_mut().for_each(|x| *x = None);
+        self.d
+            .select_representation
+            .iter_mut()
+            .for_each(|x| *x = None);
         let mut struct_selectors: Vec<i32> = Vec::new();
         while self.k.cur_kind() == IK_TRM_SELECTOR {
             let mut p = self.get_pattern(NotationKind::Selector);
@@ -3624,7 +3902,9 @@ impl Analyzer {
             self.check_access(&mut p);
             self.k.in_word();
             sel_func_nr += 1;
-            let mut sel_typ = select_func_typ[sel_func_nr].take().expect("lSelectFuncTyp entry is nil");
+            let mut sel_typ = select_func_typ[sel_func_nr]
+                .take()
+                .expect("lSelectFuncTyp entry is nil");
             within_typ(&mut sel_typ, &mut |t| self.set_struct(t));
             let mut selector_nr = None;
             for pref in 0..prefixes.len() {
@@ -3632,7 +3912,8 @@ impl Analyzer {
                 if snr == 0 {
                     continue;
                 }
-                self.d.select_representation[sel_func_nr] = Some(new_loc_func_trm(IK_TRM_SELECTOR, snr, args.clone()));
+                self.d.select_representation[sel_func_nr] =
+                    Some(new_loc_func_trm(IK_TRM_SELECTOR, snr, args.clone()));
                 let ct = self.k.tabs.at(c_sel, snr).typ().clone();
                 let st = self.k.inst_typ_k(&ct, &args);
                 self.d.superfluous = 0;
@@ -3675,7 +3956,13 @@ impl Analyzer {
                     p.rconstr_kind = IK_TRM_SELECTOR;
                     p.rconstr_nr = clen(self, c_sel);
                     let abs = 1 + clen(self, c_sel) - self.d.constr_base[c_sel.index()];
-                    let con = self.k.constr_for_pattern(c_sel, abs, &self.d.article_id, &p.prim_types, Some(&sel_typ));
+                    let con = self.k.constr_for_pattern(
+                        c_sel,
+                        abs,
+                        &self.d.article_id,
+                        &p.prim_types,
+                        Some(&sel_typ),
+                    );
                     self.push_ext(p);
                     self.k.tabs.constr[c_sel.index()].push(con);
                     clen(self, c_sel) - 1
@@ -3691,10 +3978,22 @@ impl Analyzer {
             }
             self.k.typ_to_loci(pref);
         }
-        self.k.tabs.constr[c_agg.index()].last_mut().unwrap().aggregate.as_mut().unwrap().aggr_coll = aggr_coll;
+        self.k.tabs.constr[c_agg.index()]
+            .last_mut()
+            .unwrap()
+            .aggregate
+            .as_mut()
+            .unwrap()
+            .aggr_coll = aggr_coll;
         let abs = 1 + clen(self, c_str) - self.d.constr_base[c_str.index()];
-        let spt = self.k.notat_ext[NotationKind::StructMode.index()].last().unwrap().prim_types.clone();
-        let mut con = self.k.constr_for_pattern(c_str, abs, &self.d.article_id, &spt, None);
+        let spt = self.k.notat_ext[NotationKind::StructMode.index()]
+            .last()
+            .unwrap()
+            .prim_types
+            .clone();
+        let mut con = self
+            .k
+            .constr_for_pattern(c_str, abs, &self.d.article_id, &spt, None);
         {
             let s = con.structure.as_mut().unwrap();
             s.fields = struct_coll;
@@ -3711,21 +4010,38 @@ impl Analyzer {
         p.visible = vec![self.k.fixed_var[self.k.g.var_nbr as usize].skel_const_nr];
         p.rconstr_kind = IK_FRM_ATTR;
         p.rconstr_nr = clen(self, c_att);
-        let mut con = self.k.constr_for_pattern(c_att, abs, &self.d.article_id, &p.prim_types, Some(&struct_typ));
+        let mut con = self.k.constr_for_pattern(
+            c_att,
+            abs,
+            &self.d.article_id,
+            &p.prim_types,
+            Some(&struct_typ),
+        );
         con.properties |= prop_bit(PropertyKind::Abstractness);
         self.push_ext(p);
         self.k.tabs.constr[c_att.index()].push(con);
         // the existential cluster
         let mut clu = AttrCollection::new();
-        clu.insert_attr(&self.k.tabs, clen(self, c_att) - 1, 1, formal_args(self.d.d_prim_length - 1));
+        clu.insert_attr(
+            &self.k.tabs,
+            clen(self, c_att) - 1,
+            1,
+            formal_args(self.d.d_prim_length - 1),
+        );
         let tl = self.create_loci_list(1, self.d.d_prim_length - 1);
-        let abs = 1 + (self.k.registered_cluster.len() + self.k.registered_cluster_ext.len()) as i32
+        let abs = 1
+            + (self.k.registered_cluster.len() + self.k.registered_cluster_ext.len()) as i32
             - self.d.reg_cluster_base;
         let art = self.d.article_id.clone();
         let rc = self.k.register_rcluster(abs, &art, &clu, tl, &struct_typ);
         self.k.registered_cluster_ext.push(rc);
         {
-            let t = self.k.tabs.constr[c_agg.index()].last_mut().unwrap().constr_typ.as_mut().unwrap();
+            let t = self.k.tabs.constr[c_agg.index()]
+                .last_mut()
+                .unwrap()
+                .constr_typ
+                .as_mut()
+                .unwrap();
             t.upper = clu.clone();
             t.lower = clu;
         }
@@ -3734,13 +4050,16 @@ impl Analyzer {
         self.k.g.gen_count = gen_base;
         for c in [c_att, c_str, c_agg] {
             let n = self.k.tabs.constr[c.index()].len();
-            self.rep.out_constructor(&self.k.tabs.constr[c.index()][n - 1], n as i32 - 1);
+            self.rep
+                .out_constructor(&self.k.tabs.constr[c.index()][n - 1], n as i32 - 1);
         }
         for k in old_sel_nbr..self.k.tabs.constr[c_sel.index()].len() {
-            self.rep.out_constructor(&self.k.tabs.constr[c_sel.index()][k], k as i32);
+            self.rep
+                .out_constructor(&self.k.tabs.constr[c_sel.index()][k], k as i32);
         }
         self.rep.o.el_start0(EL_REGISTRATION);
-        self.rep.out_rcluster(self.k.registered_cluster_ext.last().unwrap());
+        self.rep
+            .out_rcluster(self.k.registered_cluster_ext.last().unwrap());
         self.rep.o.el_end(EL_REGISTRATION);
     }
 }

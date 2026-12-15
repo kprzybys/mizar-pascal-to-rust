@@ -100,7 +100,10 @@ impl ItemKind {
     /// `in TopItemKind`
     pub fn is_top(self) -> bool {
         use ItemKind::*;
-        matches!(self, Scheme | Theorem | DefTheorem | Reservation | Section | CanceledScheme | Canceled)
+        matches!(
+            self,
+            Scheme | Theorem | DefTheorem | Reservation | Section | CanceledScheme | Canceled
+        )
     }
 }
 

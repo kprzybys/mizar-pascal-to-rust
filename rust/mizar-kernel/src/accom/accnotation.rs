@@ -11,12 +11,14 @@
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
 use super::accdict::DictState;
 use super::dicthan::{sc, SymbolCounters};
-use crate::runtime::console::logln;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
 use crate::correl::Pattern;
-use crate::enums::{constructor_kind, ConstructorsKind as K, NotationKind as N, ALL_NOTATION_KINDS};
+use crate::enums::{
+    constructor_kind, ConstructorsKind as K, NotationKind as N, ALL_NOTATION_KINDS,
+};
 use crate::inout::{xml_assert, MizXInStream};
 use crate::iocorrel::{in_vocs, notation_repr, Vocabulary};
+use crate::runtime::console::logln;
 use crate::xmldict::*;
 use crate::Kernel;
 use mizar_parser::errhan::Errors;
@@ -109,24 +111,39 @@ impl FormatsState {
     /// vocabulary the article does not have)
     fn collect_format(&mut self, f: &Format, symbol_nr: &SymbolNr) -> i32 {
         match *f {
-            Format::Infix { kind: b'R', nr, left_args, right_args } => {
+            Format::Infix {
+                kind: b'R',
+                nr,
+                left_args,
+                right_args,
+            } => {
                 let n = symbol_nr.value(b'R', nr);
                 if n <= self.base(b'R') {
-                    let r = self.formats.collect_pred_form(n, left_args as i32, right_args as i32);
+                    let r = self
+                        .formats
+                        .collect_pred_form(n, left_args as i32, right_args as i32);
                     let m = &mut self.pred_max[n as usize];
                     *m = (*m).max(right_args as i32);
                     return r;
                 }
                 0
             }
-            Format::Prefix { kind: kind @ (b'V' | b'U'), nr, right_args } => {
+            Format::Prefix {
+                kind: kind @ (b'V' | b'U'),
+                nr,
+                right_args,
+            } => {
                 let n = symbol_nr.value(kind, nr);
                 if n <= self.base(kind) {
                     return self.formats.collect_prefix_form(kind, n, right_args as i32);
                 }
                 0
             }
-            Format::Prefix { kind: kind @ (b'J' | b'G' | b'L'), nr, right_args } => {
+            Format::Prefix {
+                kind: kind @ (b'J' | b'G' | b'L'),
+                nr,
+                right_args,
+            } => {
                 let n = symbol_nr.value(b'G', nr);
                 if n <= self.base(b'G') {
                     let r = self.formats.collect_prefix_form(kind, n, right_args as i32);
@@ -138,7 +155,11 @@ impl FormatsState {
                 }
                 0
             }
-            Format::Prefix { kind: b'M', nr, right_args } => {
+            Format::Prefix {
+                kind: b'M',
+                nr,
+                right_args,
+            } => {
                 let n = symbol_nr.value(b'M', nr);
                 if n <= self.base(b'M') {
                     let r = self.formats.collect_prefix_form(b'M', n, right_args as i32);
@@ -148,18 +169,37 @@ impl FormatsState {
                 }
                 0
             }
-            Format::Infix { kind: b'O', nr, left_args, right_args } => {
+            Format::Infix {
+                kind: b'O',
+                nr,
+                left_args,
+                right_args,
+            } => {
                 let n = symbol_nr.value(b'O', nr);
                 if n <= self.base(b'O') {
-                    return self.formats.collect_func_form(n, left_args as i32, right_args as i32);
+                    return self
+                        .formats
+                        .collect_func_form(n, left_args as i32, right_args as i32);
                 }
                 0
             }
-            Format::Bracket { nr, right_symbol, args, left_args, right_args } => {
+            Format::Bracket {
+                nr,
+                right_symbol,
+                args,
+                left_args,
+                right_args,
+            } => {
                 let n = symbol_nr.value(b'K', nr);
                 let r = symbol_nr.value(b'L', right_symbol);
                 if n <= self.base(b'K') && r <= self.base(b'L') {
-                    return self.formats.collect_bracket_form(n, r, args as i32, left_args as i32, right_args as i32);
+                    return self.formats.collect_bracket_form(
+                        n,
+                        r,
+                        args as i32,
+                        left_args as i32,
+                        right_args as i32,
+                    );
                 }
                 0
             }
@@ -169,7 +209,12 @@ impl FormatsState {
 
     /// PrintPRF: the .prf
     fn print_prf(&self) -> Vec<u8> {
-        let mut o = format!("{} {} {} \n", self.base(b'M'), self.base(b'G'), self.base(b'R'));
+        let mut o = format!(
+            "{} {} {} \n",
+            self.base(b'M'),
+            self.base(b'G'),
+            self.base(b'R')
+        );
         for l in [&self.mode_max, &self.struct_mode_max, &self.pred_max] {
             if l.len() > 1 {
                 for x in &l[1..] {
@@ -193,7 +238,12 @@ impl SymbolNr {
         usize::try_from(nr)
             .ok()
             .and_then(|i| self.0[(c - b'G') as usize].get(i).copied())
-            .unwrap_or_else(|| panic!("NatFunc.Value (RunError 217): SymbolNr[{}].Value({nr})", c as char))
+            .unwrap_or_else(|| {
+                panic!(
+                    "NatFunc.Value (RunError 217): SymbolNr[{}].Value({nr})",
+                    c as char
+                )
+            })
     }
 }
 
@@ -203,14 +253,19 @@ impl ConstrState {
     /// counts, else RunTimeError 802; one it lacks is appended to
     /// DictBase, beyond gSymBase), and SymbolNr maps the .dno's symbol
     /// numbers to DictBase's
-    fn symbol_nr(&self, vocs: &[Vocabulary], dict: &mut DictState) -> Result<SymbolNr, RunTimeError> {
+    fn symbol_nr(
+        &self,
+        vocs: &[Vocabulary],
+        dict: &mut DictState,
+    ) -> Result<SymbolNr, RunTimeError> {
         let mut dict_list = vec![0usize];
         for v in vocs {
             let cnt = |c: u8| v.symbol_cnt[sc(c)];
             match dict.dict_base.iter().position(|(n, _)| *n == v.name) {
                 Some(i) if i > 0 => {
                     for c in SYMBOL_KINDS {
-                        let d = dict.dict_base[i].1[sc(c)] as i32 - dict.dict_base[i - 1].1[sc(c)] as i32;
+                        let d = dict.dict_base[i].1[sc(c)] as i32
+                            - dict.dict_base[i - 1].1[sc(c)] as i32;
                         if d != cnt(c) as i32 {
                             return Err(self.rte(802));
                         }
@@ -230,7 +285,10 @@ impl ConstrState {
         let mut nr = SymbolNr(std::array::from_fn(|_| vec![0]));
         for &i in &dict_list[1..] {
             for c in SYMBOL_KINDS {
-                let (lo, hi) = (dict.dict_base[i - 1].1[sc(c)] as i32, dict.dict_base[i].1[sc(c)] as i32);
+                let (lo, hi) = (
+                    dict.dict_base[i - 1].1[sc(c)] as i32,
+                    dict.dict_base[i].1[sc(c)] as i32,
+                );
                 nr.0[(c - b'G') as usize].extend(lo + 1..=hi);
             }
         }

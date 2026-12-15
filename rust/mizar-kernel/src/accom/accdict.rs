@@ -49,7 +49,10 @@ impl Tokens {
             while i < n && text[i].is_ascii_digit() {
                 i += 1;
             }
-            let nr = std::str::from_utf8(&text[b..i]).ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+            let nr = std::str::from_utf8(&text[b..i])
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0);
             if i < n && text[i] != b'\n' && text[i] != b'\r' {
                 i += 1; // Dummy
             }
@@ -226,7 +229,11 @@ fn add_symbol(
     let k = sc(s.kind);
     tc[k] = tc[k].wrapping_add(1);
     let nr = tc[k] as i32;
-    let prior = if s.prior == 0 { STANDARD_PRIORITY } else { s.prior };
+    let prior = if s.prior == 0 {
+        STANDARD_PRIORITY
+    } else {
+        s.prior
+    };
     if matches!(s.kind, b'O' | b'K' | b'L') {
         priority.push((s.kind, nr, prior as i32));
     }

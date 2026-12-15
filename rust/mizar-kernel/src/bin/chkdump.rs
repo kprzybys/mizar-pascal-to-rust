@@ -22,7 +22,9 @@
 //! full dump begins (a development check).
 
 use mizar_kernel::analyzer::Analyzer;
-use mizar_kernel::driver::{analyze, clear_checker_kernel, front_end, set_checker_kernel, write, Article};
+use mizar_kernel::driver::{
+    analyze, clear_checker_kernel, front_end, set_checker_kernel, write, Article,
+};
 use mizar_kernel::iocorrel::OutVrfFile;
 use mizar_kernel::justhan::{first_that, object_of, Inference};
 use mizar_kernel::lexicon::IK_INF_FROM;
@@ -231,8 +233,12 @@ impl Dump {
             self.out.o.int_attr(b"setting", c.setting);
             if c.determined {
                 let v = &c.numeric_value;
-                self.out.o.attr(b"re", format!("{}/{}", v.re.num, v.re.den).as_bytes());
-                self.out.o.attr(b"im", format!("{}/{}", v.im.num, v.im.den).as_bytes());
+                self.out
+                    .o
+                    .attr(b"re", format!("{}/{}", v.re.num, v.re.den).as_bytes());
+                self.out
+                    .o
+                    .attr(b"im", format!("{}/{}", v.im.num, v.im.den).as_bytes());
             }
             self.out.o.attr_end();
             self.out.out_term(&c.def);
@@ -267,7 +273,12 @@ impl PrepHooks for Dump {
             self.el_start0(b"Trace");
             let trace_fb = self.trace_fb;
             let refs = std::mem::take(&mut k.reference);
-            let errs = k.inference_checker(&refs, var_nbr, &mut |tag, val| self.emit_trace(tag, val), trace_fb);
+            let errs = k.inference_checker(
+                &refs,
+                var_nbr,
+                &mut |tag, val| self.emit_trace(tag, val),
+                trace_fb,
+            );
             k.reference = refs;
             self.el_end(b"Trace");
             for &e in &errs {
@@ -295,7 +306,10 @@ impl PrepHooks for Dump {
         self.out.o.int_attr(b"file", inf.sch_file_nr);
         self.out.o.int_attr(b"nr", inf.scheme_nr);
         let line = inf.pos.line;
-        if k.scheme_pragma_intervals.iter().any(|&(x, y)| line >= x && line <= y) {
+        if k.scheme_pragma_intervals
+            .iter()
+            .any(|&(x, y)| line >= x && line <= y)
+        {
             self.out.o.attr(b"skipped", b"1");
             self.el_end0();
             return;
@@ -315,7 +329,10 @@ impl PrepHooks for Dump {
             .and_then(|_| object_of(&k.ord_scheme, key, inf.sch_file_nr, inf.scheme_nr));
         match sch {
             None => self.out.o.attr(b"state", b"none"),
-            Some(i) => self.out.o.int_attr(b"state", k.ord_scheme[i].sch_state as i32),
+            Some(i) => self
+                .out
+                .o
+                .int_attr(b"state", k.ord_scheme[i].sch_state as i32),
         }
         self.out.o.attr_end();
         if let Some(i) = sch {
@@ -331,7 +348,8 @@ impl PrepHooks for Dump {
             self.el_end(b"SchProps");
         }
         self.el_start0(b"List");
-        self.out.out_formula(&k.propositions.get_curr_prop().sentence);
+        self.out
+            .out_formula(&k.propositions.get_curr_prop().sentence);
         for (f, pos) in k.reference.iter().zip(&k.ref_pos) {
             self.el_start(b"P");
             self.pos_attrs(*pos);

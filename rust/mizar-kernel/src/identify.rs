@@ -13,7 +13,8 @@
 //! CollectInferConst and CollectEqualsComst).
 
 use crate::builtin::{
-    RQ_IMAGINARY_UNIT, RQ_REAL_ADD, RQ_REAL_DIFF, RQ_REAL_DIV, RQ_REAL_INV, RQ_REAL_MULT, RQ_REAL_NEG,
+    RQ_IMAGINARY_UNIT, RQ_REAL_ADD, RQ_REAL_DIFF, RQ_REAL_DIV, RQ_REAL_INV, RQ_REAL_MULT,
+    RQ_REAL_NEG,
 };
 use crate::correl::*;
 use crate::lexicon::*;
@@ -148,7 +149,11 @@ pub fn equals_expansion(d: &Definiens) -> Option<EqualsDef> {
     let mut essentials = d.essentials.clone();
     assert!(!essentials.is_empty(), "EqualsExpansion: AtDelete(-1)");
     essentials.pop();
-    let args = d.essentials.iter().map(|&e| new_var_trm(IK_TRM_LOCUS, e)).collect();
+    let args = d
+        .essentials
+        .iter()
+        .map(|&e| new_var_trm(IK_TRM_LOCUS, e))
+        .collect();
     Some(EqualsDef {
         constr_kind: IK_TRM_FUNCTOR,
         constr_nr: 0,
@@ -245,7 +250,8 @@ impl Kernel {
                 let tabs = &self.tabs;
                 let (func, args) = tabs.adjust_trm(&c.def);
                 let val = |k: usize| {
-                    let t = skip_priv_func(args.get(k).expect("CollectInferConst: nil dereference"));
+                    let t =
+                        skip_priv_func(args.get(k).expect("CollectInferConst: nil dereference"));
                     tabs.infer_const(t.var_nr())
                 };
                 let rq = self.rev_req[func as usize];
@@ -350,17 +356,28 @@ impl Kernel {
                 let IdPattern::Trm(p0) = &id.pattern[0] else {
                     panic!("a functor identification with a formula pattern")
                 };
-                if es_trm(&self.tabs, &mut self.subst, p0, t) && self.check_loci_types(&id.primary_list) {
+                if es_trm(&self.tabs, &mut self.subst, p0, t)
+                    && self.check_loci_types(&id.primary_list)
+                {
                     let mut widening = true;
                     for &(x, y) in &id.eq_args {
                         assert!(self.subst[y as usize].is_none(), "MizAssert 3931");
                         let wider = id.primary_list[(x - 1) as usize].clone();
-                        if !self.tabs.is_wider_than(&id.primary_list[(y - 1) as usize], wider, self.bound_var_nbr) {
+                        if !self.tabs.is_wider_than(
+                            &id.primary_list[(y - 1) as usize],
+                            wider,
+                            self.bound_var_nbr,
+                        ) {
                             widening = false;
                             break;
                         }
-                        let sx = self.subst[x as usize].clone().expect("CollectEqualsComst: nil dereference");
-                        self.subst[y as usize] = Some(std::rc::Rc::new(copy_term(&sx, &mut CopyCtx::plain(self.bound_var_nbr))));
+                        let sx = self.subst[x as usize]
+                            .clone()
+                            .expect("CollectEqualsComst: nil dereference");
+                        self.subst[y as usize] = Some(std::rc::Rc::new(copy_term(
+                            &sx,
+                            &mut CopyCtx::plain(self.bound_var_nbr),
+                        )));
                     }
                     if widening {
                         let IdPattern::Trm(p1) = &id.pattern[1] else {
@@ -391,7 +408,10 @@ impl Kernel {
                 if self.only_constants {
                     let (found, i) = self.tabs.infer_const_find(t);
                     if found {
-                        *t = new_var_trm(IK_TRM_INF_CONST, self.tabs.infer_const_def.index[i] as i32);
+                        *t = new_var_trm(
+                            IK_TRM_INF_CONST,
+                            self.tabs.infer_const_def.index[i] as i32,
+                        );
                     } else {
                         let f = std::mem::replace(t, new_incor_trm());
                         *t = self.collect_infer_const(f);
@@ -399,7 +419,9 @@ impl Kernel {
                         let nr = t.var_nr();
                         let def = self.tabs.infer_const(nr).def.clone();
                         let eq = self.collect_equals_const(&def);
-                        self.tabs.infer_const_def.items[nr as usize].eq_const.enlarge_by(&eq);
+                        self.tabs.infer_const_def.items[nr as usize]
+                            .eq_const
+                            .enlarge_by(&eq);
                     }
                 }
             }
@@ -512,7 +534,9 @@ impl Kernel {
                 self.collect_const_in_trm(trm);
                 self.collect_const_in_typ(typ);
             }
-            FrmKind::Pred { args, .. } if matches!(f.sort, IK_FRM_ATTR | IK_FRM_SCH_PRED | IK_FRM_PRED) => {
+            FrmKind::Pred { args, .. }
+                if matches!(f.sort, IK_FRM_ATTR | IK_FRM_SCH_PRED | IK_FRM_PRED) =>
+            {
                 self.collect_const_in_trm_list(args);
             }
             FrmKind::LocPred { args, exp, .. } if f.sort == IK_FRM_PRIV_PRED => {

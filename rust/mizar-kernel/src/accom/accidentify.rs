@@ -12,11 +12,11 @@
 //! .erd and .epr.
 
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
-use crate::runtime::console::logln;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
 use crate::identify::{IdPattern, Identify, PropertyReg, Reduction};
 use crate::inout::{xml_assert, MizXInStream};
 use crate::iocorrel::OutVrfFile;
+use crate::runtime::console::logln;
 use crate::xmldict::*;
 use crate::Kernel;
 use mizar_parser::errhan::Errors;
@@ -157,7 +157,8 @@ impl ConstrState {
                 }
             },
             accessible: |cs: &ConstrState, x: &Reduction| {
-                cs.accessible_type_coll(&x.primary_list) && x.terms.iter().all(|t| cs.accessible_term(t))
+                cs.accessible_type_coll(&x.primary_list)
+                    && x.terms.iter().all(|t| cs.accessible_term(t))
             },
             out: OutVrfFile::out_reduction,
         };
@@ -198,12 +199,19 @@ impl ConstrState {
     /// counted (gAccRegistrations) gives 809 when the article has none of
     /// .dcl .did .drd .dpr (tested in this order, LibraryPath with
     /// short-circuit), 831 otherwise
-    pub fn unused_registrations(&mut self, env: &EnvironmentDescr, acc_registrations: &[bool], err: &mut Errors) {
+    pub fn unused_registrations(
+        &mut self,
+        env: &EnvironmentDescr,
+        acc_registrations: &[bool],
+        err: &mut Errors,
+    ) {
         for (i, d) in env.dir(DirectiveKind::Registrations).iter().enumerate() {
             if acc_registrations[i] {
                 continue;
             }
-            let none = [".dcl", ".did", ".drd", ".dpr"].iter().all(|e| self.lib(&d.name, e).is_none());
+            let none = [".dcl", ".did", ".drd", ".dpr"]
+                .iter()
+                .all(|e| self.lib(&d.name, e).is_none());
             err.error(d.pos, if none { 809 } else { 831 });
         }
     }

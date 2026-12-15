@@ -11,8 +11,8 @@
 
 use mizar_kernel::runtime::console::out;
 use mizar_kernel::runtime::monitor;
-use mizar_kernel::runtime::version::pc_mizar_version_str;
 use mizar_kernel::runtime::version::copyright;
+use mizar_kernel::runtime::version::pc_mizar_version_str;
 use mizar_tools::fpc;
 use mizar_tools::names::{cat, file_exam, get_miz_file_name};
 use std::io::Read;
@@ -45,7 +45,11 @@ fn main() {
     // The unit initializations: monitor's InitCtrl (mglue does not use
     // librenv: MIZFILES is never read)
     monitor::init_ctrl();
-    out(&format!("Mglue, {}\n{}\n", pc_mizar_version_str(), copyright()));
+    out(&format!(
+        "Mglue, {}\n{}\n",
+        pc_mizar_version_str(),
+        copyright()
+    ));
     if std::env::args_os().len() == 1 {
         out("Syntax:  mglue ArticleName\n\n");
         monitor::halt(None, 1);

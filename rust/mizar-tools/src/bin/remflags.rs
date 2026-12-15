@@ -32,7 +32,8 @@ fn main() {
         }
     };
     let lst_name = cat(&m.miz_file_name, b".$$$");
-    let mut listing = TextOut::rewrite(&lst_name, LISTING_BUF).unwrap_or_else(|c| fpc::io_crash(c, 1));
+    let mut listing =
+        TextOut::rewrite(&lst_name, LISTING_BUF).unwrap_or_else(|c| fpc::io_crash(c, 1));
     let mut rm = 0u32;
     loop {
         let e = source.eof();

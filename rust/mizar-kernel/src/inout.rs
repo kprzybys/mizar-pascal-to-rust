@@ -196,7 +196,10 @@ impl MizXInStream {
 
 /// MizAssert(errElRedundant, nState = eEnd)
 pub fn assert_end(s: &MizXInStream) {
-    assert!(s.at_end(), "MizAssert errElRedundant: end of element expected");
+    assert!(
+        s.at_end(),
+        "MizAssert errElRedundant: end of element expected"
+    );
 }
 
 /// XMLASSERT(aCond): MizAssert(errWrongXMLElement, aCond)

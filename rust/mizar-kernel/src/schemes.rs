@@ -152,7 +152,9 @@ impl Sch<'_> {
             return false;
         }
         match t1.sort {
-            IK_TYP_MODE | IK_TYP_STRUCT => self.equal_clusters(t1, t2) && self.eq_radix(t1, t2, 2448),
+            IK_TYP_MODE | IK_TYP_STRUCT => {
+                self.equal_clusters(t1, t2) && self.eq_radix(t1, t2, 2448)
+            }
             _ => self.eq_radix(t1, t2, 2448),
         }
     }
@@ -194,7 +196,10 @@ impl Sch<'_> {
                             IK_FRM_SCH_PRED => [IK_FRM_PRED, IK_FRM_PRIV_PRED],
                             _ => [IK_FRM_SCH_PRED, IK_FRM_PRIV_PRED],
                         };
-                        if others.iter().any(|&o| self.fpred.has_in_dom(o as i32, pred_nr)) {
+                        if others
+                            .iter()
+                            .any(|&o| self.fpred.has_in_dom(o as i32, pred_nr))
+                        {
                             self.err = 31;
                             return false;
                         }
@@ -249,7 +254,14 @@ impl Sch<'_> {
                         self.eq_trm_list(&a1, &a2)
                     }
                 }
-                (FrmKind::Univ { typ: q1, scope: s1, .. }, FrmKind::Univ { typ: q2, scope: s2, .. }) => {
+                (
+                    FrmKind::Univ {
+                        typ: q1, scope: s1, ..
+                    },
+                    FrmKind::Univ {
+                        typ: q2, scope: s2, ..
+                    },
+                ) => {
                     self.k.mark_terms_in_tt_coll();
                     self.k.bound_var_nbr += 1;
                     let mut res = false;
@@ -329,12 +341,23 @@ impl Sch<'_> {
                 if self.comp_typ(target, &w) {
                     return true;
                 }
-                if self.k.tabs.original_nr(ConstructorsKind::Mode, target.mod_nr) == 0 {
+                if self
+                    .k
+                    .tabs
+                    .original_nr(ConstructorsKind::Mode, target.mod_nr)
+                    == 0
+                {
                     loop {
-                        if w.sort == IK_TYP_MODE && w.mod_nr == self.k.tabs.rq(crate::builtin::RQ_ANY) {
+                        if w.sort == IK_TYP_MODE
+                            && w.mod_nr == self.k.tabs.rq(crate::builtin::RQ_ANY)
+                        {
                             return false;
                         }
-                        let l = self.k.tabs.widening(&w, bvn).expect("SchWidennings: nil dereference");
+                        let l = self
+                            .k
+                            .tabs
+                            .widening(&w, bvn)
+                            .expect("SchWidennings: nil dereference");
                         match self.k.tabs.widening_of(target, l, bvn) {
                             None => break,
                             Some(x) => {
@@ -375,7 +398,10 @@ impl Sch<'_> {
                     let tabs = &self.k.tabs;
                     let mut path = Vec::new();
                     if tabs.widenning_path(l.mod_nr, target.mod_nr, &mut path) {
-                        let path: Vec<Typ> = path.into_iter().map(|p| p.expect("gWidStruct: nil item").clone()).collect();
+                        let path: Vec<Typ> = path
+                            .into_iter()
+                            .map(|p| p.expect("gWidStruct: nil item").clone())
+                            .collect();
                         for p in &path {
                             l = inst_typ(p, &l.args, bvn);
                         }
@@ -416,7 +442,10 @@ impl Sch<'_> {
                         }
                     }
                 });
-                let i = usize::try_from(nr).ok().filter(|&i| i <= MAX_SCH_FUNC_NBR).expect("gFConstSubst index out of range");
+                let i = usize::try_from(nr)
+                    .ok()
+                    .filter(|&i| i <= MAX_SCH_FUNC_NBR)
+                    .expect("gFConstSubst index out of range");
                 if let Some(c) = &self.fconst[i] {
                     if eq_trm(&self.k.tabs, c, &l) {
                         return true;
@@ -481,8 +510,10 @@ impl Sch<'_> {
         }
         if t2.sort == t1.sort {
             return match t1.sort {
-                IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_EQ_CONST | IK_TRM_FREE_VAR
-                | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL => t1.var_nr() == t2.var_nr(),
+                IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_EQ_CONST
+                | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL => {
+                    t1.var_nr() == t2.var_nr()
+                }
                 IK_TRM_INF_CONST => {
                     if t1.var_nr() == t2.var_nr() {
                         return true;
@@ -540,7 +571,9 @@ impl Sch<'_> {
                     res
                 }
                 IK_TRM_CHOICE => {
-                    let (TrmKind::Choice { typ: q1 }, TrmKind::Choice { typ: q2 }) = (&t1.kind, &t2.kind) else {
+                    let (TrmKind::Choice { typ: q1 }, TrmKind::Choice { typ: q2 }) =
+                        (&t1.kind, &t2.kind)
+                    else {
                         unreachable!()
                     };
                     self.eq_typ(q1, q2)
@@ -592,7 +625,9 @@ impl Kernel {
             err: 20,
         };
         for (i, f) in sch.sch_props.iter().enumerate() {
-            let a = snts.get(i).expect("Schematize: aSntList index out of range");
+            let a = snts
+                .get(i)
+                .expect("Schematize: aSntList index out of range");
             if !s.eq_frm(f, a) {
                 let err = s.err;
                 let k = s.k;

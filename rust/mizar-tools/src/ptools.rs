@@ -12,7 +12,9 @@
 
 use crate::fpc::{self, TextIn, TextOut};
 use crate::names::extract_file_ext;
-use mizar_kernel::runtime::console::{display_line, draw_mizar_screen, set_fpc_buffering, set_quiet};
+use mizar_kernel::runtime::console::{
+    display_line, draw_mizar_screen, set_fpc_buffering, set_quiet,
+};
 use mizar_kernel::runtime::librenv::init_libr_env;
 use mizar_kernel::runtime::mizenv::{self, Article};
 use mizar_kernel::runtime::monitor;
@@ -127,10 +129,20 @@ pub fn set_progress() {
 /// {$I+} (a missing .prf: an unhandled EInOutError, CurPos 1 0, `frames`
 /// backtrace lines). The errors move into the parser, which lives until
 /// the end.
-pub fn parser<H: Hooks>(a: &Article, o: &Options, hooks: H, frames: usize) -> &'static mut Parser<H> {
+pub fn parser<H: Hooks>(
+    a: &Article,
+    o: &Options,
+    hooks: H,
+    frames: usize,
+) -> &'static mut Parser<H> {
     let scan = scanner(a, o, frames);
     let e = std::mem::take(errors());
-    let p: &'static mut Parser<H> = Box::leak(Box::new(Parser::with_hooks(scan, e, o.axioms_allowed, hooks)));
+    let p: &'static mut Parser<H> = Box::leak(Box::new(Parser::with_hooks(
+        scan,
+        e,
+        o.axioms_allowed,
+        hooks,
+    )));
     ERR.store(&mut p.err, Ordering::SeqCst);
     monitor::register_errors(&mut p.err);
     SCAN_POS.store(&mut p.scan.cur_pos, Ordering::SeqCst);
@@ -161,7 +173,10 @@ pub fn track_scanner(s: &mut MScanner) {
 
 /// FinishScanning: the .idx of EnvFileName
 pub fn finish_scanning(a: &Article, s: &MScanner) {
-    let _ = std::fs::write(format!("{}.idx", a.env_file_name), s.finish_scanning(a.article_id.as_bytes(), a.mizfiles.as_bytes()));
+    let _ = std::fs::write(
+        format!("{}.idx", a.env_file_name),
+        s.finish_scanning(a.article_id.as_bytes(), a.mizfiles.as_bytes()),
+    );
 }
 
 /// FinishScanning when the .idx cannot be written (SaveXDct's OpenFile
@@ -169,7 +184,12 @@ pub fn finish_scanning(a: &Article, s: &MScanner) {
 /// the unopened file raises EInOutError "File not open"): the crash is
 /// reported from `frames` frames, at the scanner's CurPos
 pub fn finish_scanning_checked(a: &Article, s: &MScanner, frames: usize) {
-    if std::fs::write(format!("{}.idx", a.env_file_name), s.finish_scanning(a.article_id.as_bytes(), a.mizfiles.as_bytes())).is_err() {
+    if std::fs::write(
+        format!("{}.idx", a.env_file_name),
+        s.finish_scanning(a.article_id.as_bytes(), a.mizfiles.as_bytes()),
+    )
+    .is_err()
+    {
         fpc::io_crash(103, frames)
     }
 }
@@ -216,7 +236,10 @@ pub struct EdtCollection {
 
 impl Default for EdtCollection {
     fn default() -> Self {
-        EdtCollection { items: Vec::new(), cur_pos: Position { line: 1, col: 1 } }
+        EdtCollection {
+            items: Vec::new(),
+            cur_pos: Position { line: 1, col: 1 },
+        }
     }
 }
 
@@ -238,7 +261,8 @@ impl EdtCollection {
     pub fn insert_g(&mut self, pos: Position) {
         for c in &self.items {
             if gt(pos, c.pos) {
-                if (pos.line < c.next_pos.line || pos.line == c.next_pos.line && pos.col <= c.next_pos.col)
+                if (pos.line < c.next_pos.line
+                    || pos.line == c.next_pos.line && pos.col <= c.next_pos.col)
                     && matches!(c.command, b's' | b'd')
                 {
                     self.cur_pos = c.next_pos;
@@ -250,21 +274,36 @@ impl EdtCollection {
             }
         }
         self.cur_pos = pos;
-        self.insert(Cmd { command: b'g', pos, next_pos: pos, params: None });
+        self.insert(Cmd {
+            command: b'g',
+            pos,
+            next_pos: pos,
+            params: None,
+        });
     }
 
     /// Insert_d
     pub fn insert_d(&mut self, beg: Position, end: Position) {
         self.cur_pos = end;
         self.cur_pos.col = self.cur_pos.col.wrapping_add(1);
-        self.insert(Cmd { command: b'd', pos: beg, next_pos: end, params: None });
+        self.insert(Cmd {
+            command: b'd',
+            pos: beg,
+            next_pos: end,
+            params: None,
+        });
     }
 
     /// Insert_i
     pub fn insert_i(&mut self, s: &[u8]) {
         let params = if s.is_empty() { None } else { Some(short(s)) };
         let p = self.cur_pos;
-        self.insert(Cmd { command: b'i', pos: p, next_pos: p, params });
+        self.insert(Cmd {
+            command: b'i',
+            pos: p,
+            next_pos: p,
+            params,
+        });
     }
 
     /// StoreEDT(fName): fName+'.edt' when it has no extension

@@ -12,7 +12,9 @@
 //! the exit code is then 1.
 
 use mizar_kernel::accom::envhan::EnvironmentDescr;
-use mizar_kernel::runtime::console::{draw_errors_msg, draw_mizar_screen, finish_drawing, out_bytes};
+use mizar_kernel::runtime::console::{
+    draw_errors_msg, draw_mizar_screen, finish_drawing, out_bytes,
+};
 use mizar_kernel::runtime::librenv::init_libr_env;
 use mizar_kernel::runtime::monitor::{self, halt};
 use mizar_parser::errhan::Errors;

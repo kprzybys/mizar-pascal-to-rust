@@ -26,7 +26,9 @@ use crate::equalizer::{adjust_trm_list, get_attr, switch_args, EqState, ValRec, 
 use crate::lexicon::*;
 use crate::prechecker::{ul_insert, Eval, LatStatus, PreInst};
 use crate::Kernel;
-use mizar_numbers::{are_eq_complex, divides, is_eq_with_int, is_integer_number, is_rational_gt, is_rational_le};
+use mizar_numbers::{
+    are_eq_complex, divides, is_eq_with_int, is_integer_number, is_rational_gt, is_rational_le,
+};
 
 const RQ_EMPTY: usize = 5;
 const RQ_POWER_SET: usize = 8;
@@ -157,7 +159,9 @@ fn conjuncts(f: &Frm) -> &Vec<Frm> {
 fn flex_parts(f: &Frm) -> (&Frm, &Frm) {
     match &f.kind {
         FrmKind::Flex {
-            left_orig, right_orig, ..
+            left_orig,
+            right_orig,
+            ..
         } => (left_orig, right_orig),
         _ => panic!("not a flex-conjunction (sort {})", f.sort),
     }
@@ -188,7 +192,12 @@ fn attr_are_similar(a: &Attr, b: &Attr) -> bool {
 
 /// ClustersAreSimilar
 fn clusters_are_similar(c1: &AttrCollection, c2: &AttrCollection) -> bool {
-    c1.items.len() == c2.items.len() && c1.items.iter().zip(&c2.items).all(|(a, b)| attr_are_similar(a, b))
+    c1.items.len() == c2.items.len()
+        && c1
+            .items
+            .iter()
+            .zip(&c2.items)
+            .all(|(a, b)| attr_are_similar(a, b))
 }
 
 /// TypsAreSimilar
@@ -277,12 +286,16 @@ impl<'a> Uni<'a> {
 
     /// EqClassVal[k]
     fn val(&self, k: usize) -> &'a ValRec {
-        self.ut.eq_class_val[k].as_ref().expect("EqClassVal: not set by InitUnifier")
+        self.ut.eq_class_val[k]
+            .as_ref()
+            .expect("EqClassVal: not set by InitUnifier")
     }
 
     /// EqClassType[k]
     fn types(&self, k: usize) -> &'a [Typ] {
-        self.ut.eq_class_type[k].as_ref().expect("EqClassType: not set by InitUnifier")
+        self.ut.eq_class_type[k]
+            .as_ref()
+            .expect("EqClassType: not set by InitUnifier")
     }
 
     /// EqClassSuperCluster[k]
@@ -435,7 +448,8 @@ impl<'a> Uni<'a> {
                 0
             }
             IK_TRM_INF_CONST => nat_func_value(&self.ut.d_const_eq_class, t.var_nr()).unwrap_or(0),
-            IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR => {
+            IK_TRM_FUNCTOR | IK_TRM_AGGREG | IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC
+            | IK_TRM_SELECTOR => {
                 let (nr, args) = t.func();
                 let mut lta = Vec::with_capacity(args.len());
                 for a in args {
@@ -464,7 +478,11 @@ impl<'a> Uni<'a> {
                                     l = iargs;
                                 }
                                 for a in l {
-                                    if a.var_nr() != *lta.get(i).expect("EqClassNr: LTA read past the arguments") {
+                                    if a.var_nr()
+                                        != *lta
+                                            .get(i)
+                                            .expect("EqClassNr: LTA read past the arguments")
+                                    {
                                         continue 'item;
                                     }
                                     i += 1;
@@ -605,7 +623,12 @@ impl<'a> Uni<'a> {
     }
 
     /// UNIInclClusters
-    fn uni_incl_clusters(&mut self, c1: &AttrCollection, c2: &AttrCollection, arg_ord: bool) -> PreInst {
+    fn uni_incl_clusters(
+        &mut self,
+        c1: &AttrCollection,
+        c2: &AttrCollection,
+        arg_ord: bool,
+    ) -> PreInst {
         let res = PreInst::init_bottom();
         let tabs = self.tabs;
         let mut l = PreInst::init_top();
@@ -730,7 +753,8 @@ impl<'a> Uni<'a> {
                 res = self.uni_typ(q1, q2);
                 if res.count() != 0 {
                     self.bound_var_nbr += 1;
-                    self.bound_var_writes.push((self.bound_var_nbr as usize, q2.clone()));
+                    self.bound_var_writes
+                        .push((self.bound_var_nbr as usize, q2.clone()));
                     let l = self.uni_frm(s1, s2);
                     res.join_with(l, &mut self.lat_ovfl);
                     self.bound_var_nbr -= 1;
@@ -781,7 +805,10 @@ impl<'a> Uni<'a> {
         }
         res.status = LatStatus::Generator;
         // AtInsert at the place found before the recursive calls
-        assert!(place <= self.free_var_unifs.len(), "FreeVarUnifs.AtInsert: index error");
+        assert!(
+            place <= self.free_var_unifs.len(),
+            "FreeVarUnifs.AtInsert: index error"
+        );
         self.free_var_unifs.insert(place, (key, res.clone()));
         res
     }
@@ -1248,7 +1275,8 @@ impl<'a> Uni<'a> {
                         if l_mode == rq(RQ_ELEMENT) {
                             let mut l = self.uni_trm(left, q_trm);
                             if l.count() != 0 {
-                                let l1 = self.uni_trm(right, a.first().expect("nil dereference (A^)"));
+                                let l1 =
+                                    self.uni_trm(right, a.first().expect("nil dereference (A^)"));
                                 l.join_with(l1, &mut self.lat_ovfl);
                                 res.union_with(l, &mut self.lat_ovfl);
                             }
@@ -1277,7 +1305,10 @@ impl<'a> Uni<'a> {
                                 } else {
                                     let t = new_func_trm(
                                         rq(RQ_POWER_SET),
-                                        vec![copy_term(right, &mut CopyCtx::plain(self.bound_var_nbr))],
+                                        vec![copy_term(
+                                            right,
+                                            &mut CopyCtx::plain(self.bound_var_nbr),
+                                        )],
                                     );
                                     let l1 = self.uni_trm(&t, a0);
                                     l.join_with(l1, &mut self.lat_ovfl);
@@ -1288,9 +1319,16 @@ impl<'a> Uni<'a> {
                     }
                 } else if l_pred == rq(RQ_LESS_OR_EQUAL) {
                     let (left, right) = get_bin_args(tabs, f);
-                    self.comp_pairs(&mut res, left, right, &|u, k| u.val(k).determined, &|u, k, i| {
-                        u.val(i).determined && is_rational_gt(&u.val(k).numeric_value, &u.val(i).numeric_value)
-                    });
+                    self.comp_pairs(
+                        &mut res,
+                        left,
+                        right,
+                        &|u, k| u.val(k).determined,
+                        &|u, k, i| {
+                            u.val(i).determined
+                                && is_rational_gt(&u.val(k).numeric_value, &u.val(i).numeric_value)
+                        },
+                    );
                     self.comp_pairs(&mut res, left, right, &|_, _| true, &|u, k, i| {
                         let l_pos = u.sc_attr_neg(k, RQ_POSITIVE);
                         let l_neg = u.sc_attr_neg(k, RQ_NEGATIVE);
@@ -1321,17 +1359,26 @@ impl<'a> Uni<'a> {
                     );
                 } else if l_pred == rq(RQ_EQUALS_TO) {
                     let (left, right) = get_bin_args(tabs, f);
-                    self.comp_pairs(&mut res, left, right, &|u, k| u.val(k).determined, &|u, k, i| {
-                        if i != k && u.val(i).determined {
-                            assert!(
-                                !are_eq_complex(&u.val(k).numeric_value, &u.val(i).numeric_value),
-                                "MizAssert 2596"
-                            );
-                            true
-                        } else {
-                            false
-                        }
-                    });
+                    self.comp_pairs(
+                        &mut res,
+                        left,
+                        right,
+                        &|u, k| u.val(k).determined,
+                        &|u, k, i| {
+                            if i != k && u.val(i).determined {
+                                assert!(
+                                    !are_eq_complex(
+                                        &u.val(k).numeric_value,
+                                        &u.val(i).numeric_value
+                                    ),
+                                    "MizAssert 2596"
+                                );
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                    );
                 }
             }
             IK_FRM_ATTR => {
@@ -1367,7 +1414,8 @@ impl<'a> Uni<'a> {
                             }
                         }
                         IK_TYP_STRUCT => {
-                            if let Some(t1) = tabs.widening_of_ref(q_typ, f_typ, self.bound_var_nbr) {
+                            if let Some(t1) = tabs.widening_of_ref(q_typ, f_typ, self.bound_var_nbr)
+                            {
                                 l1 = self.uni_radices(&t1, q_typ);
                             }
                         }
@@ -1451,7 +1499,8 @@ impl<'a> Uni<'a> {
                             let t = new_func_trm(rq(RQ_POWER_SET), vec![self.e_trm(k).clone()]);
                             let l_eq_nr = self.eq_class_nr(&t);
                             if l_eq_nr != 0 {
-                                let with_radix = self.classes_with_radix(&self.element_of(l_eq_nr as usize));
+                                let with_radix =
+                                    self.classes_with_radix(&self.element_of(l_eq_nr as usize));
                                 for i in 1..=self.ecn() {
                                     if with_radix[i] {
                                         let l2 = self.uni_trm(left, self.e_trm(i));
@@ -1466,9 +1515,16 @@ impl<'a> Uni<'a> {
                 } else if l_pred == rq(RQ_LESS_OR_EQUAL) {
                     let (left, right) = get_bin_args(tabs, f);
                     self.uni_frm_all(&mut res, f, &eq.pos_bas);
-                    self.comp_pairs(&mut res, left, right, &|u, k| u.val(k).determined, &|u, k, i| {
-                        u.val(i).determined && is_rational_le(&u.val(k).numeric_value, &u.val(i).numeric_value)
-                    });
+                    self.comp_pairs(
+                        &mut res,
+                        left,
+                        right,
+                        &|u, k| u.val(k).determined,
+                        &|u, k, i| {
+                            u.val(i).determined
+                                && is_rational_le(&u.val(k).numeric_value, &u.val(i).numeric_value)
+                        },
+                    );
                     self.comp_pairs(&mut res, left, right, &|_, _| true, &|u, k, i| {
                         let l_pos = u.sc_attr_neg(k, RQ_POSITIVE);
                         let r_neg = u.sc_attr_neg(i, RQ_NEGATIVE);
@@ -1603,7 +1659,11 @@ impl Kernel {
     /// StandarizeType
     fn standarize_type(&self, t: &Typ) -> Typ {
         let bvn = self.bound_var_nbr;
-        let args: TrmList = t.args.iter().map(|a| copy_term(a, &mut CopyCtx::plain(bvn))).collect();
+        let args: TrmList = t
+            .args
+            .iter()
+            .map(|a| copy_term(a, &mut CopyCtx::plain(bvn)))
+            .collect();
         let lower = inst_cluster(&t.lower, &args, bvn);
         let upper = inst_cluster(&t.upper, &args, bvn);
         new_typ(t.sort, lower, upper, t.mod_nr, args)
@@ -1612,7 +1672,9 @@ impl Kernel {
     /// StandarizeTermList (CopyTerm of each)
     fn standarize_term_list(&self, l: &[Trm]) -> TrmList {
         let bvn = self.bound_var_nbr;
-        l.iter().map(|a| copy_term(a, &mut CopyCtx::plain(bvn))).collect()
+        l.iter()
+            .map(|a| copy_term(a, &mut CopyCtx::plain(bvn)))
+            .collect()
     }
 
     /// ChReconQualFrm(aSubject, aAttrNr, aSign, aArgs): the attribute
@@ -1646,7 +1708,12 @@ impl Kernel {
     /// subjects other than EqConsts as qualifications
     fn positively_standarized(&mut self, f: &Frm) -> Frm {
         match f.sort {
-            IK_FRM_CONJ => new_conj_frm_obj(conjuncts(f).iter().map(|c| self.positively_standarized(c)).collect()),
+            IK_FRM_CONJ => new_conj_frm_obj(
+                conjuncts(f)
+                    .iter()
+                    .map(|c| self.positively_standarized(c))
+                    .collect(),
+            ),
             IK_FRM_UNIV => {
                 let (q, scope) = univ_parts(f);
                 self.bound_var_nbr += 1;
@@ -1671,7 +1738,11 @@ impl Kernel {
             }
             IK_FRM_PRIV_PRED => {
                 let (nr, args) = f.pred();
-                new_loc_pred_frm(nr, self.standarize_term_list(args), copy_exp_frm(f.pred_exp_ref()))
+                new_loc_pred_frm(
+                    nr,
+                    self.standarize_term_list(args),
+                    copy_exp_frm(f.pred_exp_ref()),
+                )
             }
             IK_FRM_NEG => new_neg_dis(self.negatively_standarized(f.neg_arg())),
             IK_FRM_FLEX_CONJ => cp_frm(f),
@@ -1683,7 +1754,12 @@ impl Kernel {
     /// NegativelyStandarized
     fn negatively_standarized(&mut self, f: &Frm) -> Frm {
         match f.sort {
-            IK_FRM_CONJ => new_conj_frm_obj(conjuncts(f).iter().map(|c| self.negatively_standarized(c)).collect()),
+            IK_FRM_CONJ => new_conj_frm_obj(
+                conjuncts(f)
+                    .iter()
+                    .map(|c| self.negatively_standarized(c))
+                    .collect(),
+            ),
             IK_FRM_UNIV => cp_frm(f),
             IK_FRM_QUAL => {
                 let (t, y) = qual_parts(f);
@@ -1700,7 +1776,11 @@ impl Kernel {
             }
             IK_FRM_PRIV_PRED => {
                 let (nr, args) = f.pred();
-                new_loc_pred_frm(nr, self.standarize_term_list(args), copy_exp_frm(f.pred_exp_ref()))
+                new_loc_pred_frm(
+                    nr,
+                    self.standarize_term_list(args),
+                    copy_exp_frm(f.pred_exp_ref()),
+                )
             }
             IK_FRM_NEG => new_neg_dis(self.positively_standarized(f.neg_arg())),
             IK_FRM_FLEX_CONJ => cp_frm(f),
@@ -1824,7 +1904,11 @@ impl Kernel {
         let (lambda_args, scope, compr) = fraenkel_parts(op);
         let bvn = self.bound_var_nbr;
         let l_trm = copy_term(t, &mut CopyCtx::plain(bvn));
-        let mut f = new_eq_frm(&self.tabs, l_trm, copy_term(scope, &mut CopyCtx::plain(bvn)));
+        let mut f = new_eq_frm(
+            &self.tabs,
+            l_trm,
+            copy_term(scope, &mut CopyCtx::plain(bvn)),
+        );
         f = new_neg(new_conj(f, cp_frm(compr)));
         for a in lambda_args.iter().rev() {
             f = new_univ(a.clone(), f);
@@ -1855,7 +1939,10 @@ impl Kernel {
                 continue;
             }
             let first = l_args[0].clone();
-            let cls = l_args.get(1).expect("nil dereference (lTrmList^.NextTrm)").var_nr() as usize;
+            let cls = l_args
+                .get(1)
+                .expect("nil dereference (lTrmList^.NextTrm)")
+                .var_nr() as usize;
             let members: Vec<Trm> = self.uni.eq_list[EXP_FRAENKEL][cls]
                 .iter()
                 .map(|&o| self.eq.occs[o].trm.clone())
@@ -1886,7 +1973,13 @@ impl Kernel {
     /// unless a contradiction is found
     pub fn unification(&mut self) {
         self.bound_var_nbr = 0;
-        let univ: Vec<Frm> = self.eq.pos_bas.iter().filter(|f| f.sort == IK_FRM_UNIV).cloned().collect();
+        let univ: Vec<Frm> = self
+            .eq
+            .pos_bas
+            .iter()
+            .filter(|f| f.sort == IK_FRM_UNIV)
+            .cloned()
+            .collect();
         let mut l_lat_ovfl = self.pre.lat_ovfl;
         self.pre.lat_ovfl = false;
         for f in &univ {

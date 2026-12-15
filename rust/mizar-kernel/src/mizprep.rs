@@ -133,7 +133,10 @@ impl Kernel {
             self.schematize(&sch, &list);
         }
         self.sch_refer_nbr.down(inf.sch_file_nr, inf.scheme_nr);
-        if !self.sch_refer_nbr.has_in_dom(inf.sch_file_nr, inf.scheme_nr) {
+        if !self
+            .sch_refer_nbr
+            .has_in_dom(inf.sch_file_nr, inf.scheme_nr)
+        {
             let s = &mut self.ord_scheme[i];
             s.sch_types.clear();
             s.sch_props.clear();
@@ -168,7 +171,11 @@ impl<C: PrepHooks> Prep<'_, C> {
         let bvn = self.k.bound_var_nbr;
         let last_pos = steps.last().expect("no iteration steps").inference.pos;
         for z in 0..steps.len() {
-            let left = if z == 0 { &left_side } else { &steps[z - 1].equated_trm };
+            let left = if z == 0 {
+                &left_side
+            } else {
+                &steps[z - 1].equated_trm
+            };
             let right = &steps[z].equated_trm;
             let f = new_eq_frm(
                 &self.k.tabs,
@@ -250,7 +257,11 @@ impl<C: PrepHooks> Prep<'_, C> {
         if lab_nr == block.label {
             return false;
         }
-        let min = if b == 0 { 1 } else { self.blocks[b - 1].lab_nbr };
+        let min = if b == 0 {
+            1
+        } else {
+            self.blocks[b - 1].lab_nbr
+        };
         let max = if block.lab_nbr == -1 {
             self.k.propositions.get_last_lab()
         } else {

@@ -11,7 +11,6 @@
 //! ImpTheoremsObj.GetTheorems, ImpSchemeObj.GetSchemes): the .dfs, .dfe,
 //! .dfx, .eth and .esh.
 
-use crate::runtime::console::{display_line, logln};
 use super::accconstr::{get_constr_names, ConstrState, RunTimeError};
 use super::accdict::Tokens;
 use super::accdriver::{phase_done, phase_failed, phase_out};
@@ -21,6 +20,7 @@ use crate::enums::{constructor_kind, ConstructorsKind as K};
 use crate::identify::{DefPart, Definiens};
 use crate::inout::{xml_assert, MizXInStream};
 use crate::lexicon::*;
+use crate::runtime::console::{display_line, logln};
 use crate::xmldict::*;
 use crate::Kernel;
 use mizar_parser::errhan::Errors;
@@ -69,14 +69,22 @@ fn read_the(path: Option<&str>) -> (Vec<Vec<u8>>, Vec<Theorem>) {
     let mut cn = 0i32;
     while !s.at_end() {
         xml_assert(s.el_is(EL_THEOREM));
-        let kind = *s.get_attr(AT_KIND).first().expect("GetAttr(atKind)[1] of an empty string");
+        let kind = *s
+            .get_attr(AT_KIND)
+            .first()
+            .expect("GetAttr(atKind)[1] of an empty string");
         let mut ck = IK_ERROR;
         if kind == b'D' && s.get_opt_attr(AT_CONSTR_KIND).is_some() {
             s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut ck, &mut cn);
         }
         s.next_element_state();
         let frm = k.in_formula(&mut s);
-        items.push(Theorem { kind, def_kind: ck, def_nr: cn, frm });
+        items.push(Theorem {
+            kind,
+            def_kind: ck,
+            def_nr: cn,
+            frm,
+        });
         s.next_element_state();
     }
     (names, items)
@@ -103,7 +111,10 @@ fn read_sch(path: Option<&str>) -> (Vec<Vec<u8>>, Vec<Scheme>) {
     let mut items = Vec::new();
     while !s.at_end() {
         if s.el_is(EL_CANCELED) {
-            items.push(Scheme { types: Vec::new(), props: Vec::new() });
+            items.push(Scheme {
+                types: Vec::new(),
+                props: Vec::new(),
+            });
             s.next_element_state();
         } else {
             xml_assert(s.el_is(EL_SCHEME));
@@ -312,7 +323,10 @@ impl ConstrState {
                     t.def_nr = self.tv(constructor_kind(t.def_kind), t.def_nr);
                 }
             }
-            let acc: Vec<bool> = items.iter().map(|t| self.accessible_formula(&t.frm)).collect();
+            let acc: Vec<bool> = items
+                .iter()
+                .map(|t| self.accessible_formula(&t.frm))
+                .collect();
             self.restore_dco_bases();
             let Some((_, tok_nr, tok_str)) = token_of(&tokens, &d.name) else {
                 return Err(phase_failed(&f, self.rte(2382)));
@@ -390,7 +404,9 @@ impl ConstrState {
                 }
             }
             for (i, sch) in items.iter().enumerate() {
-                if self.accessible_type_coll(&sch.types) && sch.props.iter().all(|p| self.accessible_formula(p)) {
+                if self.accessible_type_coll(&sch.types)
+                    && sch.props.iter().all(|p| self.accessible_formula(p))
+                {
                     acc_nbr += 1;
                     let Some((_, tok_nr, tok_str)) = token_of(&tokens, &d.name) else {
                         return Err(phase_failed(&f, self.rte(2383)));

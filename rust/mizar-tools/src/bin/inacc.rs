@@ -7,7 +7,9 @@
 //! inaccact.pas): statements not used later (errors 610/611, 612/613 for
 //! a choice, 603 for its linkage) and their deletion in MizFileName.edt.
 
-use mizar_kernel::runtime::console::{display_line, draw_errors_msg, finish_drawing, init_display_line, out};
+use mizar_kernel::runtime::console::{
+    display_line, draw_errors_msg, finish_drawing, init_display_line, out,
+};
 use mizar_kernel::runtime::monitor;
 use mizar_parser::hooks::Hooks;
 use mizar_parser::mscanner::{IDENTIFIER, SY_COLON, SY_HENCE, SY_SUCH, SY_THEN};
@@ -96,7 +98,10 @@ fn finish_pending(p: &mut P) {
 
 fn block_init(h: &mut Inacc, kind: BlockKind, line: i32, errs: i32) {
     let main = kind == BlockKind::BlMain;
-    h.blocks.push(Blk { main, ..Blk::default() });
+    h.blocks.push(Blk {
+        main,
+        ..Blk::default()
+    });
     if main {
         h.items_nbr = 0;
         h.link_nbr = 0;
@@ -163,7 +168,10 @@ impl Hooks for Inacc {
                     } else {
                         b.start = lp;
                         if b.pragma_occ {
-                            b.start = Position { line: b.pragma_pos.line + 1, col: 0 };
+                            b.start = Position {
+                                line: b.pragma_pos.line + 1,
+                                col: 0,
+                            };
                         }
                         b.finish = cur;
                         b.removing = true;
@@ -178,7 +186,10 @@ impl Hooks for Inacc {
                     } else {
                         b.start = it.item_pos;
                         if b.pragma_occ {
-                            b.start = Position { line: b.pragma_pos.line + 1, col: 0 };
+                            b.start = Position {
+                                line: b.pragma_pos.line + 1,
+                                col: 0,
+                            };
                         }
                         b.removing = true;
                     }
@@ -214,7 +225,10 @@ impl Hooks for Inacc {
                     p.hooks.items_nbr += 1;
                     let sp = p.hooks.such_pos;
                     p.err.error(sp, 612);
-                    let lpos = Position { line: cur.line, col: cur.col - 1 };
+                    let lpos = Position {
+                        line: cur.line,
+                        col: cur.col - 1,
+                    };
                     p.err.error(lpos, 613);
                     ins(&mut p.hooks, sp, 0);
                     ins(&mut p.hooks, lpos, 1);
@@ -236,7 +250,11 @@ impl Hooks for Inacc {
     fn create_item(p: &mut P, kind: ItemKind) {
         use ItemKind::*;
         let prev = p.scan.prev_pos;
-        p.hooks.items.push(Itm { kind, item_pos: prev, labelled: false });
+        p.hooks.items.push(Itm {
+            kind,
+            item_pos: prev,
+            labelled: false,
+        });
         p.hooks.lab_nbr = 0;
         p.hooks.such_occ = false;
         match kind {
@@ -246,9 +264,21 @@ impl Hooks for Inacc {
                 p.hooks.def_removing = true;
                 p.hooks.def_pos = prev;
             }
-            ItDefPred | ItDefFunc | ItDefMode | ItDefAttr | ItDefStruct | ItCluster | ItIdentify | ItReduction
-            | ItPropertyRegistration | ItAttrAntonym | ItAttrSynonym | ItFuncNotation | ItModeNotation
-            | ItPredSynonym | ItPredAntonym => {
+            ItDefPred
+            | ItDefFunc
+            | ItDefMode
+            | ItDefAttr
+            | ItDefStruct
+            | ItCluster
+            | ItIdentify
+            | ItReduction
+            | ItPropertyRegistration
+            | ItAttrAntonym
+            | ItAttrSynonym
+            | ItFuncNotation
+            | ItModeNotation
+            | ItPredSynonym
+            | ItPredAntonym => {
                 p.hooks.def_removing = false;
                 remove_items(p);
             }
@@ -266,7 +296,10 @@ impl Hooks for Inacc {
         if p.hooks.items.is_empty() {
             return;
         }
-        p.hooks.such_pos = Position { line: p.scan.prev_pos.line, col: p.scan.prev_pos.col + 1 };
+        p.hooks.such_pos = Position {
+            line: p.scan.prev_pos.line,
+            col: p.scan.prev_pos.col + 1,
+        };
         p.hooks.such_occ = p.scan.cur_word.kind == SY_SUCH;
     }
 
@@ -294,8 +327,14 @@ impl Hooks for Inacc {
         let linked = s.cur_word.kind == SY_HENCE || s.cur_word.kind == SY_THEN;
         let h = &mut p.hooks;
         h.link_prev = s.prev_pos;
-        h.beg_link = Position { line: s.cur_pos.line, col: s.cur_pos.col - s.cur_word.spelling.len() as i32 + 1 };
-        h.end_link = Position { line: s.ahead_pos.line, col: s.ahead_pos.col - s.ahead_word.spelling.len() as i32 };
+        h.beg_link = Position {
+            line: s.cur_pos.line,
+            col: s.cur_pos.col - s.cur_word.spelling.len() as i32 + 1,
+        };
+        h.end_link = Position {
+            line: s.ahead_pos.line,
+            col: s.ahead_pos.col - s.ahead_word.spelling.len() as i32,
+        };
         h.blocks.last_mut().expect("inacc: no block").linked = linked;
     }
 }
@@ -308,7 +347,10 @@ fn main() {
     ptools::open_errors(&a);
     init_display_line("Parsing");
     // InitArticle
-    let mut hooks = Inacc { miz_file_name: a.miz_file_name.clone(), ..Inacc::default() };
+    let mut hooks = Inacc {
+        miz_file_name: a.miz_file_name.clone(),
+        ..Inacc::default()
+    };
     block_init(&mut hooks, BlockKind::BlMain, monitor::cur_pos().line, 0);
     ptools::exam(&format!("{}.dct", a.env_file_name));
     ptools::set_progress();

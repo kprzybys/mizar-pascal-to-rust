@@ -10,7 +10,9 @@
 use mizar_kernel::runtime::console::{finish_drawing, init_display_line};
 use mizar_kernel::runtime::empty_parameter_list;
 use mizar_parser::hooks::Hooks;
-use mizar_parser::mscanner::{SY_BY, SY_COLON, SY_DOT_EQUALS, SY_HENCE, SY_HEREBY, SY_SEMICOLON, SY_THEN};
+use mizar_parser::mscanner::{
+    SY_BY, SY_COLON, SY_DOT_EQUALS, SY_HENCE, SY_HEREBY, SY_SEMICOLON, SY_THEN,
+};
 use mizar_parser::parser::Parser;
 use mizar_parser::syntax::{BlockKind, ItemKind};
 use mizar_tools::fpc::{self, TextOut};
@@ -61,7 +63,8 @@ impl DelLink {
         self.blocks.push(kind);
         if kind == BlockKind::BlMain {
             let n = format!("{}.edt", self.miz_file_name);
-            self.edt = Some(TextOut::rewrite(n.as_bytes(), 256).unwrap_or_else(|c| fpc::io_crash(c, 3)));
+            self.edt =
+                Some(TextOut::rewrite(n.as_bytes(), 256).unwrap_or_else(|c| fpc::io_crash(c, 3)));
         }
         self.cur_level += 1;
     }
@@ -123,15 +126,27 @@ impl Hooks for DelLink {
         check_lab(idx);
         let lev = h.cur_level;
         if s.ahead_word.kind == SY_COLON {
-            h.labs.push(LabLevel { lab: s.cur_word.spelling.clone(), lev, is_def: false });
+            h.labs.push(LabLevel {
+                lab: s.cur_word.spelling.clone(),
+                lev,
+                is_def: false,
+            });
             h.wl(format!("d{} {} {} {}\n", c.line, bc, a.line, a.col));
             h.wl(format!("iR{idx}:\n"));
         } else if s.cur_word.kind == SY_HEREBY {
-            h.labs.push(LabLevel { lab: b"0".to_vec(), lev, is_def: false });
+            h.labs.push(LabLevel {
+                lab: b"0".to_vec(),
+                lev,
+                is_def: false,
+            });
             h.wl(format!("d{} {} {} {}\n", c.line, bc, c.line, c.col));
             h.wl(format!("ithus R{idx}: now\n"));
         } else {
-            h.labs.push(LabLevel { lab: b"0".to_vec(), lev, is_def: false });
+            h.labs.push(LabLevel {
+                lab: b"0".to_vec(),
+                lev,
+                is_def: false,
+            });
             h.wl(format!("g{} {}\n", c.line, bc));
             if c.line == pr.line && bc - 1 == pr.col && !(h.del_link && !h.del_link_hence) {
                 h.wl(format!("i R{idx}: \n"));
@@ -153,11 +168,19 @@ impl Hooks for DelLink {
         check_lab(idx);
         let lev = h.cur_level - 1;
         if s.ahead_word.kind == SY_COLON {
-            h.labs.push(LabLevel { lab: s.cur_word.spelling.clone(), lev, is_def: true });
+            h.labs.push(LabLevel {
+                lab: s.cur_word.spelling.clone(),
+                lev,
+                is_def: true,
+            });
             h.wl(format!("d{} {} {} {}\n", c.line, bc, a.line, a.col));
             h.wl(format!("iR{idx}:\n"));
         } else {
-            h.labs.push(LabLevel { lab: b"0".to_vec(), lev, is_def: true });
+            h.labs.push(LabLevel {
+                lab: b"0".to_vec(),
+                lev,
+                is_def: true,
+            });
             h.wl(format!("g{} {}\n", c.line, bc));
             h.wl(format!("i:R{idx}: \n"));
         }
@@ -198,7 +221,11 @@ impl Hooks for DelLink {
             let k = s.cur_word.kind;
             if k == SY_BY {
                 let a = s.ahead_pos;
-                h.wl(format!("g{} {}\n", a.line, a.col - s.ahead_word.spelling.len() as i32 + 1));
+                h.wl(format!(
+                    "g{} {}\n",
+                    a.line,
+                    a.col - s.ahead_word.spelling.len() as i32 + 1
+                ));
                 h.wl(format!("iR{},\n", h.index_then));
             }
             if k == SY_SEMICOLON {
@@ -221,9 +248,21 @@ impl Hooks for DelLink {
         let h = &mut p.hooks;
         if s.cur_word.kind == SY_THEN {
             if c.line != pr.line {
-                h.wl(format!("d{} {} {} {}\n", c.line, bc, a.line, a.col - s.ahead_word.spelling.len() as i32));
+                h.wl(format!(
+                    "d{} {} {} {}\n",
+                    c.line,
+                    bc,
+                    a.line,
+                    a.col - s.ahead_word.spelling.len() as i32
+                ));
             } else {
-                h.wl(format!("d{} {} {} {}\n", pr.line, pr.col + 1, c.line, c.col));
+                h.wl(format!(
+                    "d{} {} {} {}\n",
+                    pr.line,
+                    pr.col + 1,
+                    c.line,
+                    c.col
+                ));
             }
             h.del_link = true;
             h.find_then();

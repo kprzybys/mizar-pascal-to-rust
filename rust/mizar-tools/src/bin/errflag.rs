@@ -43,7 +43,9 @@ fn main() {
     let mut err_nbr = 0usize;
     let mut error_ovfl = false;
     let mut error = vec![ErrDes::default(); MAX_ERR_NBR + 2];
-    let Ok(mut errors) = TextIn::reset(&cat(&a_file_name, b".err")) else { halt(None, 2) };
+    let Ok(mut errors) = TextIn::reset(&cat(&a_file_name, b".err")) else {
+        halt(None, 2)
+    };
     loop {
         let e = errors.seekeof();
         fpc::iocheck(1);
@@ -89,7 +91,8 @@ fn main() {
     error[err_nbr + 1].line = -1;
     let mut err_nr = 1usize;
     let tmp_name = cat(&a_file_name, b".$$$");
-    let mut listing = TextOut::rewrite(&tmp_name, LISTING_BUF).unwrap_or_else(|c| fpc::io_crash(c, 1));
+    let mut listing =
+        TextOut::rewrite(&tmp_name, LISTING_BUF).unwrap_or_else(|c| fpc::io_crash(c, 1));
     let mut source_line: i32 = 0;
     let mut rm_flag_nbr = 0;
     loop {

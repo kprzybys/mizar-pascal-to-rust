@@ -150,8 +150,12 @@ fn trm_at_mut<'a>(f: &'a mut Frm, path: &[Step]) -> Option<&'a mut Trm> {
                 _ => return None,
             },
             (NodeMut::Y(y), Step::TypArg(k)) => NodeMut::T(y.args.get_mut(k)?),
-            (NodeMut::Y(y), Step::LowerArg(i, k)) => NodeMut::T(y.lower.items.get_mut(i)?.args.get_mut(k)?),
-            (NodeMut::Y(y), Step::UpperArg(i, k)) => NodeMut::T(y.upper.items.get_mut(i)?.args.get_mut(k)?),
+            (NodeMut::Y(y), Step::LowerArg(i, k)) => {
+                NodeMut::T(y.lower.items.get_mut(i)?.args.get_mut(k)?)
+            }
+            (NodeMut::Y(y), Step::UpperArg(i, k)) => {
+                NodeMut::T(y.upper.items.get_mut(i)?.args.get_mut(k)?)
+            }
             (NodeMut::T(t), step) => match (&mut t.kind, step) {
                 (TrmKind::Func { args, .. } | TrmKind::PrivFunc { args, .. }, Step::FuncArg(k)) => {
                     NodeMut::T(args.get_mut(k)?)
@@ -236,13 +240,23 @@ impl Ellipses<'_> {
             return;
         }
         if (y1.sort == IK_TYP_MODE || y1.sort == IK_TYP_STRUCT) && y1.mod_nr == y2.mod_nr {
-            self.insert_terms(y1.args.len(), y2.args.len(), |k| with_step(path, Step::TypArg(k)));
+            self.insert_terms(y1.args.len(), y2.args.len(), |k| {
+                with_step(path, Step::TypArg(k))
+            });
             for (i, a1) in y1.lower.items.iter().enumerate() {
-                let a2 = y2.lower.items.get(i).expect("CollectTermsFromTypes: Items past Count");
+                let a2 = y2
+                    .lower
+                    .items
+                    .get(i)
+                    .expect("CollectTermsFromTypes: Items past Count");
                 self.collect_adjs(a1, a2, |k| with_step(path, Step::LowerArg(i, k)));
             }
             for (i, a1) in y1.upper.items.iter().enumerate() {
-                let a2 = y2.upper.items.get(i).expect("CollectTermsFromTypes: Items past Count");
+                let a2 = y2
+                    .upper
+                    .items
+                    .get(i)
+                    .expect("CollectTermsFromTypes: Items past Count");
                 self.collect_adjs(a1, a2, |k| with_step(path, Step::UpperArg(i, k)));
             }
         }
@@ -263,7 +277,9 @@ impl Ellipses<'_> {
             }
             (FrmKind::Conj { conjuncts: c1 }, FrmKind::Conj { conjuncts: c2 }) => {
                 for (k, a) in c1.iter().enumerate() {
-                    let b = c2.get(k).expect("CollectTermsFromFormulas: Items past Count");
+                    let b = c2
+                        .get(k)
+                        .expect("CollectTermsFromFormulas: Items past Count");
                     self.collect_frm(a, b, &with_step(path, Step::Conj(k)));
                 }
             }
@@ -316,7 +332,10 @@ impl Ellipses<'_> {
                 self.collect_frm(r1, r2, &with_step(path, Step::FlexRight));
             }
             _ if matches!(f1.sort, IK_FRM_VERUM | IK_FRM_THESIS | IK_ERROR) => {}
-            _ => panic!("RunTimeError 2610: CollectTermsFromFormulas of sort {}", f1.sort),
+            _ => panic!(
+                "RunTimeError 2610: CollectTermsFromFormulas of sort {}",
+                f1.sort
+            ),
         }
     }
 
@@ -327,23 +346,28 @@ impl Ellipses<'_> {
         let (t1, t2) = (self.t1(p), self.t2(p));
         let n = match t1.sort {
             IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_EQ_CONST
-            | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL | IK_TRM_FRAENKEL | IK_TRM_IT
-            | IK_ERROR => return,
+            | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL | IK_TRM_FRAENKEL
+            | IK_TRM_IT | IK_ERROR => return,
             IK_TRM_CHOICE => {
                 if t1.sort != t2.sort {
                     return;
                 }
-                let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) = (&t1.kind, &t2.kind)
+                let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) =
+                    (&t1.kind, &t2.kind)
                 else {
                     unreachable!()
                 };
                 if y1.mod_nr != y2.mod_nr {
                     return;
                 }
-                assert!(y1.args.len() <= y2.args.len(), "PrepareSubtermsCollection: nil dereference");
+                assert!(
+                    y1.args.len() <= y2.args.len(),
+                    "PrepareSubtermsCollection: nil dereference"
+                );
                 y1.args.len()
             }
-            IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR | IK_TRM_FUNCTOR => {
+            IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR
+            | IK_TRM_FUNCTOR => {
                 if t1.sort != t2.sort {
                     return;
                 }
@@ -351,7 +375,10 @@ impl Ellipses<'_> {
                 if n1 != n2 {
                     return;
                 }
-                assert!(a1.len() <= a2.len(), "PrepareSubtermsCollection: nil dereference");
+                assert!(
+                    a1.len() <= a2.len(),
+                    "PrepareSubtermsCollection: nil dereference"
+                );
                 a1.len()
             }
             s => panic!("RunTimeError 2150: PrepareSubtermsCollection of sort {s}"),
@@ -525,7 +552,11 @@ impl Kernel {
         let result_paths: Vec<Vec<Step>> = e
             .results
             .iter()
-            .map(|r| e.pairs[r.expect("ResultsCollection item not set")].path.clone())
+            .map(|r| {
+                e.pairs[r.expect("ResultsCollection item not set")]
+                    .path
+                    .clone()
+            })
             .collect();
         drop(e);
         for path in &result_paths {
@@ -561,15 +592,28 @@ impl Kernel {
         );
 
         let scope = if conj { new_neg(frm1) } else { frm1 };
-        let mut expansion = new_expansion(typ, cp_frm(&left_guard_frm), cp_frm(&right_guard_frm), scope);
+        let mut expansion = new_expansion(
+            typ,
+            cp_frm(&left_guard_frm),
+            cp_frm(&right_guard_frm),
+            scope,
+        );
         within_frm(&mut expansion, &mut |t: &mut Trm| inc_bound_var(t, loci_nr));
         // Quirk: every locus of the expansion becomes the new bound
         // variable, not only the replaced slots
-        within_frm(&mut expansion, &mut |t: &mut Trm| loci_to_bound_var(t, loci_nr));
+        within_frm(&mut expansion, &mut |t: &mut Trm| {
+            loci_to_bound_var(t, loci_nr)
+        });
         if conj {
             new_flex_frm(f1, f2, expansion, left_guard, right_guard)
         } else {
-            new_neg(new_flex_frm(new_neg(f1), new_neg(f2), expansion, left_guard, right_guard))
+            new_neg(new_flex_frm(
+                new_neg(f1),
+                new_neg(f2),
+                expansion,
+                left_guard,
+                right_guard,
+            ))
         }
     }
 }
@@ -610,7 +654,9 @@ pub fn ellipses_eq_typ(t1: &Typ, t2: &Typ) -> bool {
         return false;
     }
     match t1.sort {
-        IK_TYP_MODE | IK_TYP_STRUCT => t1.mod_nr == t2.mod_nr && equal_clusters(t1, t2, ellipses_eq_attr),
+        IK_TYP_MODE | IK_TYP_STRUCT => {
+            t1.mod_nr == t2.mod_nr && equal_clusters(t1, t2, ellipses_eq_attr)
+        }
         IK_ERROR => true,
         s => panic!("RunTimeError 2004: EllipsesEqTyp of sort {s}"),
     }
@@ -628,7 +674,8 @@ pub fn ellipses_eq_frm(tabs: &Tables, f1: &Frm, f2: &Frm) -> bool {
         IK_FRM_VERUM | IK_FRM_THESIS => true,
         IK_FRM_NEG => ellipses_eq_frm(tabs, f1.neg_arg_ref(), f2.neg_arg_ref()),
         IK_FRM_QUAL => {
-            let (FrmKind::Qual { typ: y1, .. }, FrmKind::Qual { typ: y2, .. }) = (&f1.kind, &f2.kind)
+            let (FrmKind::Qual { typ: y1, .. }, FrmKind::Qual { typ: y2, .. }) =
+                (&f1.kind, &f2.kind)
             else {
                 panic!("EllipsesEqFrm: bad qualifying formula")
             };
@@ -655,13 +702,22 @@ pub fn ellipses_eq_frm(tabs: &Tables, f1: &Frm, f2: &Frm) -> bool {
             }
             if n1 == tabs.rq(RQ_EQUALS_TO) {
                 // Pascal takes the two arguments of both sides (unused)
-                assert!(a1.len() >= 2 && a2.len() >= 2, "EllipsesEqFrm: nil dereference");
+                assert!(
+                    a1.len() >= 2 && a2.len() >= 2,
+                    "EllipsesEqFrm: nil dereference"
+                );
             }
             true
         }
         IK_FRM_UNIV => {
-            let (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }) =
-                (&f1.kind, &f2.kind)
+            let (
+                FrmKind::Univ {
+                    typ: y1, scope: s1, ..
+                },
+                FrmKind::Univ {
+                    typ: y2, scope: s2, ..
+                },
+            ) = (&f1.kind, &f2.kind)
             else {
                 panic!("EllipsesEqFrm: bad universal formula")
             };

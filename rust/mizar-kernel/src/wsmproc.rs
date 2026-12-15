@@ -16,15 +16,15 @@
 use crate::runtime::console::{draw_errors_msg, finish_drawing};
 use crate::runtime::monitor::{self, cur_pos, set_cur_pos};
 use crate::verfinit::{
-    article, error_nbr, exam, finish_pass, halt, init_pass, init_xml_processor, io_crash, parse_article,
-    forwarding_errors,
+    article, error_nbr, exam, finish_pass, forwarding_errors, halt, init_pass, init_xml_processor,
+    io_crash, parse_article,
 };
+use mizar_parser::block_and_item::ProcessingArticle;
 use mizar_parser::first_identification::{write_ms_miz_article, FirstIdentArticle};
 use mizar_parser::formats::Formats;
 use mizar_parser::wsm_printer::print_text;
 use mizar_parser::wsx_reader::{init_ws_lookup_tables, InWsMizFile};
 use mizar_parser::xml_parser::{ElementState, XmlParser};
-use mizar_parser::block_and_item::ProcessingArticle;
 use mizar_parser::{Position, ScannerNames};
 use std::sync::atomic::{AtomicPtr, Ordering};
 
@@ -87,7 +87,10 @@ pub fn wsmparser() -> ! {
 /// msmprocessor (`esm` false: InitAnalyzing on the .wsx) and esmprocessor
 /// (InitProcessing on the .msm, which is examined but not read)
 pub fn msmprocessor(esm: bool) -> ! {
-    init_xml_processor("More Strict Mizar Processor", Some(if esm { ".msm" } else { ".wsx" }));
+    init_xml_processor(
+        "More Strict Mizar Processor",
+        Some(if esm { ".msm" } else { ".wsx" }),
+    );
     monitor::set_cur_pos_fn(stage_pos);
     let a = article();
     let (miz, env) = (a.miz_file_name.clone(), a.env_file_name.clone());
@@ -121,9 +124,17 @@ pub fn msmprocessor(esm: bool) -> ! {
 /// InitScannerNames: the rewrite of `name` ("File not open", `frames`
 /// lines of back trace, at the CurPos before printing), then the text;
 /// CurPos is the last item's
-fn print_file(name: &str, tree: &mizar_parser::wsm::WsTextProper, names: &ScannerNames, ms: bool, frames: usize) {
+fn print_file(
+    name: &str,
+    tree: &mizar_parser::wsm::WsTextProper,
+    names: &ScannerNames,
+    ms: bool,
+    frames: usize,
+) {
     use std::io::Write;
-    let Ok(mut file) = std::fs::File::create(name) else { io_crash("File not open", frames, cur_pos()) };
+    let Ok(mut file) = std::fs::File::create(name) else {
+        io_crash("File not open", frames, cur_pos())
+    };
     let (text, last) = print_text(tree, names, ms);
     if let Some(p) = last {
         set_cur_pos(p);
@@ -143,7 +154,9 @@ fn scanner_names(miz: &str, frames: usize) -> ScannerNames {
 /// (its MizAsserts are at it); a file that cannot be opened fails at the
 /// first read ("File not open", `frames` lines of back trace)
 fn read_wsx(name: &str, frames: usize) -> mizar_parser::wsm::WsTextProper {
-    let Ok(data) = std::fs::read(name) else { io_crash("File not open", frames, cur_pos()) };
+    let Ok(data) = std::fs::read(name) else {
+        io_crash("File not open", frames, cur_pos())
+    };
     let mut f = Box::new(InWsMizFile::open(data, init_ws_lookup_tables(), cur_pos()));
     let pos: *mut Position = &mut f.cur_pos;
     with_stage_pos(pos, || f.read_text_proper())
@@ -160,7 +173,10 @@ fn load_formats(name: &str) -> Formats {
     let xml_assert = |c: bool| assert!(c, "MizAssert 7503 (errWrongXMLElement)");
     let accept_end = |p: &mut XmlParser| {
         p.next_element_state();
-        assert!(p.state == ElementState::EEnd, "MizAssert 7500 (errElRedundant)");
+        assert!(
+            p.state == ElementState::EEnd,
+            "MizAssert 7500 (errElRedundant)"
+        );
     };
     let kind = |p: &XmlParser| p.get_attr(b"kind").first().copied().unwrap_or(0);
     p.next_element_state();

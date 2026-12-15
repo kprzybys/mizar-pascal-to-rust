@@ -32,10 +32,7 @@ fn main() {
     monitor::init_exit_proc();
     let evd = cat(&name.miz_file_name, &name.article_ext);
     file_exam(&evd);
-    out(&format!(
-        "Processing {}\n\n",
-        String::from_utf8_lossy(&evd)
-    ));
+    out(&format!("Processing {}\n\n", String::from_utf8_lossy(&evd)));
     let cmm_name = cat(&name.miz_file_name, b".cmm");
     // reset(InFile) and rewrite(CMM) as text files (the buffers of the
     // Pascal SetTextBuf: $6000 and $1000)

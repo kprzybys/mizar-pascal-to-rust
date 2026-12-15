@@ -51,7 +51,10 @@ struct OutBuf {
     b: Vec<u8>,
 }
 
-static OUT_BUF: Mutex<OutBuf> = Mutex::new(OutBuf { on: false, b: Vec::new() });
+static OUT_BUF: Mutex<OutBuf> = Mutex::new(OutBuf {
+    on: false,
+    b: Vec::new(),
+});
 
 extern "C" {
     fn isatty(fd: std::os::raw::c_int) -> std::os::raw::c_int;
@@ -243,7 +246,10 @@ pub fn message_text(msg1: &str, msg2: &str) -> String {
     let lh = msg1.len().max(msg2.len());
     let mut s = format!("{NOISE}\n**** {msg1}{} ****\n", " ".repeat(lh - msg1.len()));
     if !msg2.is_empty() {
-        s.push_str(&format!("**** {msg2}{} ****\n", " ".repeat(lh - msg2.len())));
+        s.push_str(&format!(
+            "**** {msg2}{} ****\n",
+            " ".repeat(lh - msg2.len())
+        ));
     }
     s
 }
@@ -353,7 +359,10 @@ pub(super) fn close_log_in_signal() {
 mod tests {
     #[test]
     fn message() {
-        assert_eq!(super::message_text("User break", ""), "\x07\x07\x07\n**** User break ****\n");
+        assert_eq!(
+            super::message_text("User break", ""),
+            "\x07\x07\x07\n**** User break ****\n"
+        );
         assert_eq!(
             super::message_text("File not found", "Can't open ' x.miz '"),
             "\x07\x07\x07\n**** File not found       ****\n**** Can't open ' x.miz ' ****\n"

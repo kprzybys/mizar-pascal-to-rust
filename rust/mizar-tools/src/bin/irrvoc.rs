@@ -17,13 +17,13 @@ use mizar_kernel::accom::dicthan::SymbolCounters;
 use mizar_kernel::accom::envhan::{DirectiveKind, EnvironmentDescr};
 use mizar_kernel::inout::MizXInStream;
 use mizar_kernel::iocorrel::Vocabulary;
-use mizar_kernel::xmldict::{AT_KIND, AT_NAME, AT_NR, EL_SYMBOL_COUNT, EL_VOCABULARY};
 use mizar_kernel::runtime::console::{
     display_line, draw_errors_msg, draw_mizar_screen, finish_drawing, init_display_line, set_quiet,
 };
 use mizar_kernel::runtime::librenv::init_libr_env;
 use mizar_kernel::runtime::monitor::{self, halt};
 use mizar_kernel::runtime::options::Options;
+use mizar_kernel::xmldict::{AT_KIND, AT_NAME, AT_NR, EL_SYMBOL_COUNT, EL_VOCABULARY};
 use mizar_parser::errhan::Errors;
 use mizar_parser::mscanner::{MScanner, EOT};
 use mizar_tools::env;
@@ -72,7 +72,10 @@ fn read_vcl(miz_file_name: &[u8]) -> Vec<IrrVocabulary> {
         while !s.at_end() && s.el_is(EL_SYMBOL_COUNT) {
             let (mut kind, mut nr) = (0u8, 0i32);
             s.get_lexem_attrs(AT_KIND, AT_NR, &mut kind, &mut nr);
-            assert!(kind.is_ascii_uppercase(), "SymbolCounters index {kind} out of range");
+            assert!(
+                kind.is_ascii_uppercase(),
+                "SymbolCounters index {kind} out of range"
+            );
             let c = &mut symbol_cnt[(kind - b'A') as usize];
             *c = c.wrapping_add(nr as u16);
             s.accept_end_state();

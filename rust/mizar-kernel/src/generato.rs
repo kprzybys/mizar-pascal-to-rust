@@ -85,11 +85,24 @@ pub enum Exp {
     /// NumeralTerm
     Numeral { val: i32 },
     /// FunctorTerm (ExpSort: private, scheme functor, functor, aggregate)
-    Functor { sort: u8, nr: i32, pos: Position, args: Vec<Exp> },
+    Functor {
+        sort: u8,
+        nr: i32,
+        pos: Position,
+        args: Vec<Exp>,
+    },
     /// SelectorTerm
-    Selector { nr: i32, pos: Position, arg: Box<Exp> },
+    Selector {
+        nr: i32,
+        pos: Position,
+        arg: Box<Exp>,
+    },
     /// SubAggrTerm
-    SubAggr { nr: i32, pos: Position, arg: Box<Exp> },
+    SubAggr {
+        nr: i32,
+        pos: Position,
+        arg: Box<Exp>,
+    },
     /// ChoiceTerm
     Choice { pos: Position, typ: Box<Exp> },
     /// FraenkelTerm: the multipleTypeExps (identifiers, type), the
@@ -101,36 +114,83 @@ pub enum Exp {
         compr: Box<Exp>,
     },
     /// QualifiedTerm (ExpSort: qua, exactly)
-    QualTrm { sort: u8, pos: Position, trm: Box<Exp>, typ: Box<Exp> },
+    QualTrm {
+        sort: u8,
+        pos: Position,
+        trm: Box<Exp>,
+        typ: Box<Exp>,
+    },
     /// ItTerm
     It,
     /// InCorrTerm
     IncorrTrm { pos: Position },
     // types
     /// TypeExp (ExpSort: mode, structure)
-    TypeExp { sort: u8, nr: i32, pos: Position, args: Vec<Exp> },
+    TypeExp {
+        sort: u8,
+        nr: i32,
+        pos: Position,
+        args: Vec<Exp>,
+    },
     /// ResDesNode
-    ResDes { nr: i32, ident: i32, pos: Position, args: Vec<Exp> },
+    ResDes {
+        nr: i32,
+        ident: i32,
+        pos: Position,
+        args: Vec<Exp>,
+    },
     /// AttributedType
-    AttrTyp { pos: Position, attrs: Vec<AttrNode>, subject: Box<Exp> },
+    AttrTyp {
+        pos: Position,
+        attrs: Vec<AttrNode>,
+        subject: Box<Exp>,
+    },
     /// InCorrType
     IncorrTyp { pos: Position },
     // formulas
     /// PredicateFormula (ExpSort: private, scheme predicate, predicate,
     /// ikRSFrmPred)
-    Pred { sort: u8, nr: i32, pos: Position, args: Vec<Exp> },
+    Pred {
+        sort: u8,
+        nr: i32,
+        pos: Position,
+        args: Vec<Exp>,
+    },
     /// MultiPredicateFormula: predicate formulas, possibly negated
-    MultiPred { pos: Position, items: Vec<Exp>, left_args_count: i32 },
+    MultiPred {
+        pos: Position,
+        items: Vec<Exp>,
+        left_args_count: i32,
+    },
     /// QualifyingFormula
-    QualFrm { pos: Position, trm: Box<Exp>, typ: Box<Exp> },
+    QualFrm {
+        pos: Position,
+        trm: Box<Exp>,
+        typ: Box<Exp>,
+    },
     /// AttributiveFormula
-    AttrFrm { pos: Position, subject: Box<Exp>, attrs: Vec<AttrNode> },
+    AttrFrm {
+        pos: Position,
+        subject: Box<Exp>,
+        attrs: Vec<AttrNode>,
+    },
     /// NegativeFormula
     Neg { pos: Position, arg: Box<Exp> },
     /// BinaryFormula (ExpSort: or, implies, iff, and, flex and, flex or)
-    Bin { sort: u8, pos: Position, arg1: Box<Exp>, arg2: Box<Exp> },
+    Bin {
+        sort: u8,
+        pos: Position,
+        arg1: Box<Exp>,
+        arg2: Box<Exp>,
+    },
     /// QuantifiedFormula (ExpSort: for, ex)
-    Quant { sort: u8, pos: Position, vars: Vec<i32>, typ: Box<Exp>, scope: Box<Exp> },
+    Quant {
+        sort: u8,
+        pos: Position,
+        vars: Vec<i32>,
+        typ: Box<Exp>,
+        scope: Box<Exp>,
+    },
     /// VerumFormula
     Verum { pos: Position },
     /// ThesisFormula
@@ -253,7 +313,12 @@ impl Kernel {
             IK_FRM_PRIV_PRED | IK_FRM_SCH_PRED | IK_FRM_PRED | IK_RS_FRM_PRED => {
                 let nr = self.cur_nr();
                 let args = self.load_args();
-                Exp::Pred { sort: kind, nr, pos, args }
+                Exp::Pred {
+                    sort: kind,
+                    nr,
+                    pos,
+                    args,
+                }
             }
             IK_MULT_FRM_PRED => {
                 let mut items = vec![self.load_formula()];
@@ -283,13 +348,18 @@ impl Kernel {
                 let subject = Box::new(self.load_term());
                 let pos = self.cur_pos;
                 let attrs = self.load_ipn_coll();
-                Exp::AttrFrm { pos, subject, attrs }
+                Exp::AttrFrm {
+                    pos,
+                    subject,
+                    attrs,
+                }
             }
             IK_FRM_NEG => Exp::Neg {
                 pos,
                 arg: Box::new(self.load_formula()),
             },
-            IK_FRM_IMPLIES | IK_FRM_IFF | IK_FRM_OR | IK_FRM_CONJ | IK_FRM_FLEX_DISJ | IK_FRM_FLEX_CONJ => {
+            IK_FRM_IMPLIES | IK_FRM_IFF | IK_FRM_OR | IK_FRM_CONJ | IK_FRM_FLEX_DISJ
+            | IK_FRM_FLEX_CONJ => {
                 let arg1 = Box::new(self.load_formula());
                 let arg2 = Box::new(self.load_formula());
                 Exp::Bin {
@@ -429,7 +499,12 @@ impl Kernel {
                 self.in_word();
                 let ident = self.cur_nr();
                 let args = self.load_args();
-                Exp::ResDes { nr, ident, pos, args }
+                Exp::ResDes {
+                    nr,
+                    ident,
+                    pos,
+                    args,
+                }
             }
             IK_EXP_ATTR_TYP => {
                 let attrs = self.load_ipn_coll();
@@ -468,7 +543,12 @@ impl Kernel {
         match e {
             Exp::Simple { sort, nr, pos } => self.analyze_simple_term(*sort, *nr, *pos),
             Exp::Numeral { val } => new_var_trm(IK_TRM_NUMERAL, *val),
-            Exp::Functor { sort, nr, pos, args } => self.analyze_functor_term(*sort, *nr, *pos, args),
+            Exp::Functor {
+                sort,
+                nr,
+                pos,
+                args,
+            } => self.analyze_functor_term(*sort, *nr, *pos, args),
             Exp::Selector { nr, pos, arg } => self.analyze_selector_term(*nr, *pos, arg),
             Exp::SubAggr { nr, pos, arg } => self.analyze_sub_aggr_term(*nr, *pos, arg),
             Exp::Choice { typ, .. } => {
@@ -598,7 +678,9 @@ impl Kernel {
             IK_TRM_AGGREG => {
                 let kind = NotationKind::Aggregate;
                 for k in (0..self.notat[kind.index()].len()).rev() {
-                    if self.notat[kind.index()][k].form_nr != nr || !self.pattern_check(kind, k, &list) {
+                    if self.notat[kind.index()][k].form_nr != nr
+                        || !self.pattern_check(kind, k, &list)
+                    {
                         continue;
                     }
                     let p = &self.notat[kind.index()][k];
@@ -621,7 +703,9 @@ impl Kernel {
             IK_TRM_FUNCTOR => {
                 let kind = NotationKind::Functor;
                 for k in (0..self.notat[kind.index()].len()).rev() {
-                    if self.notat[kind.index()][k].form_nr != nr || !self.pattern_check(kind, k, &list) {
+                    if self.notat[kind.index()][k].form_nr != nr
+                        || !self.pattern_check(kind, k, &list)
+                    {
                         continue;
                     }
                     let p = &self.notat[kind.index()][k];
@@ -659,7 +743,8 @@ impl Kernel {
         }
         let kind = NotationKind::Selector;
         for k in (0..self.notat[kind.index()].len()).rev() {
-            if self.notat[kind.index()][k].form_nr != select || !self.pattern_check(kind, k, &list) {
+            if self.notat[kind.index()][k].form_nr != select || !self.pattern_check(kind, k, &list)
+            {
                 continue;
             }
             let p = &self.notat[kind.index()][k];
@@ -687,7 +772,9 @@ impl Kernel {
         let list = vec![t];
         let kind = NotationKind::ForgetFunctor;
         for k in (0..self.notat[kind.index()].len()).rev() {
-            if self.notat[kind.index()][k].form_nr != sub_aggr || !self.pattern_check(kind, k, &list) {
+            if self.notat[kind.index()][k].form_nr != sub_aggr
+                || !self.pattern_check(kind, k, &list)
+            {
                 continue;
             }
             let rnr = self.notat[kind.index()][k].rconstr_nr;
@@ -704,14 +791,26 @@ impl Kernel {
     }
 
     /// FraenkelTerm.Analyze
-    fn analyze_fraenkel_term(&mut self, pos: Position, bound: &[(Vec<i32>, Exp)], scope: &Exp, compr: &Exp) -> Trm {
+    fn analyze_fraenkel_term(
+        &mut self,
+        pos: Position,
+        bound: &[(Vec<i32>, Exp)],
+        scope: &Exp,
+        compr: &Exp,
+    ) -> Trm {
         self.mark_terms_in_tt_coll();
         let r = self.analyze_fraenkel_term1(pos, bound, scope, compr);
         self.remove_terms_from_tt_coll();
         r
     }
 
-    fn analyze_fraenkel_term1(&mut self, pos: Position, bound: &[(Vec<i32>, Exp)], scope: &Exp, compr: &Exp) -> Trm {
+    fn analyze_fraenkel_term1(
+        &mut self,
+        pos: Position,
+        bound: &[(Vec<i32>, Exp)],
+        scope: &Exp,
+        compr: &Exp,
+    ) -> Trm {
         let base = self.bound_var_nbr;
         let mut idents = Vec::new();
         for (ids, typ) in bound {
@@ -761,7 +860,12 @@ impl Kernel {
     /// Analyze of the type expressions
     pub fn analyze_typ(&mut self, e: &Exp) -> Typ {
         match e {
-            Exp::TypeExp { sort, nr, pos, args } => self.analyze_type_exp(*sort, *nr, *pos, args),
+            Exp::TypeExp {
+                sort,
+                nr,
+                pos,
+                args,
+            } => self.analyze_type_exp(*sort, *nr, *pos, args),
             Exp::ResDes { nr, args, .. } => self.analyze_res_des(*nr, args),
             Exp::AttrTyp { attrs, subject, .. } => {
                 assert!(!attrs.is_empty(), "MizAssert 2550");
@@ -787,7 +891,9 @@ impl Kernel {
             IK_TYP_MODE => {
                 let kind = NotationKind::Mode;
                 for k in (0..self.notat[kind.index()].len()).rev() {
-                    if self.notat[kind.index()][k].form_nr != nr || !self.pattern_check(kind, k, &list) {
+                    if self.notat[kind.index()][k].form_nr != nr
+                        || !self.pattern_check(kind, k, &list)
+                    {
                         continue;
                     }
                     let p = &self.notat[kind.index()][k];
@@ -800,7 +906,13 @@ impl Kernel {
                             let c = self.tabs.at(ConstructorsKind::Mode, rnr);
                             let mod_args = drop_first(mod_args, n - c.primaries.len());
                             let upper = inst_cluster(&c.typ().upper, &mod_args, self.bound_var_nbr);
-                            new_standard_typ(IK_TYP_MODE, AttrCollection::new(), upper, rnr, mod_args)
+                            new_standard_typ(
+                                IK_TYP_MODE,
+                                AttrCollection::new(),
+                                upper,
+                                rnr,
+                                mod_args,
+                            )
                         }
                         Some(exp) => self.inst_typ_k(&exp, &mod_args),
                     };
@@ -820,14 +932,22 @@ impl Kernel {
             IK_TYP_STRUCT => {
                 let kind = NotationKind::StructMode;
                 for k in (0..self.notat[kind.index()].len()).rev() {
-                    if self.notat[kind.index()][k].form_nr != nr || !self.pattern_check(kind, k, &list) {
+                    if self.notat[kind.index()][k].form_nr != nr
+                        || !self.pattern_check(kind, k, &list)
+                    {
                         continue;
                     }
                     let p = &self.notat[kind.index()][k];
                     let (rnr, n) = (p.rconstr_nr, p.prim_types.len());
                     let mut mod_args = self.create_arg_list(n);
                     remove_qua(&mut mod_args);
-                    return new_standard_typ(IK_TYP_STRUCT, AttrCollection::new(), AttrCollection::new(), rnr, mod_args);
+                    return new_standard_typ(
+                        IK_TYP_STRUCT,
+                        AttrCollection::new(),
+                        AttrCollection::new(),
+                        rnr,
+                        mod_args,
+                    );
                 }
                 self.exp_error(pos, 104);
                 new_incor_typ()
@@ -840,7 +960,9 @@ impl Kernel {
     /// substituted (SubstVar)
     fn analyze_res_des(&mut self, nr: i32, args: &[Exp]) -> Typ {
         let mut typ = if nr != 0 {
-            self.reserved_var[nr as usize].clone().expect("ReservedVar is nil")
+            self.reserved_var[nr as usize]
+                .clone()
+                .expect("ReservedVar is nil")
         } else {
             new_incor_typ()
         };
@@ -880,7 +1002,10 @@ impl Kernel {
             return None;
         }
         self.bound_var_nbr += 1;
-        assert!(self.bound_var_nbr as usize <= MAX_VAR_NBR, "OverflowError (VarIndex)");
+        assert!(
+            self.bound_var_nbr as usize <= MAX_VAR_NBR,
+            "OverflowError (VarIndex)"
+        );
         self.bound_var[self.bound_var_nbr as usize] = Some(typ.clone());
         let Some(mut list) = self.analyze_term_list(&item.args) else {
             self.bound_var_nbr -= 1;
@@ -901,7 +1026,11 @@ impl Kernel {
                 break;
             }
             let c = self.tabs.at(ConstructorsKind::Attribute, rnr);
-            let attr_nr = if c.which_constr_nr != 0 { c.which_constr_nr } else { rnr };
+            let attr_nr = if c.which_constr_nr != 0 {
+                c.which_constr_nr
+            } else {
+                rnr
+            };
             let complete = self.create_arg_list(n - 1);
             let mut complete = drop_first(complete, c.superfluous as usize);
             remove_qua(&mut complete);
@@ -949,16 +1078,22 @@ impl Kernel {
             reset_subst(&mut self.subst);
             let ok = {
                 let cl = &self.registered_cluster[l];
-                l_typ
-                    .lower
-                    .is_subset_of_es(&self.tabs, &mut self.subst, &cl.consequent.upper.borrow(), false)
-                    && comp_es_typ(&self.tabs, &mut self.subst, &cl.cluster_type, typ, false)
+                l_typ.lower.is_subset_of_es(
+                    &self.tabs,
+                    &mut self.subst,
+                    &cl.consequent.upper.borrow(),
+                    false,
+                ) && comp_es_typ(&self.tabs, &mut self.subst, &cl.cluster_type, typ, false)
             };
             if ok {
                 let prims = self.registered_cluster[l].primaries.clone();
                 if self.check_loci_types(&prims) {
                     let mut clu = l_typ.lower.clone();
-                    clu.enlarge_by(&self.tabs, &typ.upper, &mut CopyCtx::plain(self.bound_var_nbr));
+                    clu.enlarge_by(
+                        &self.tabs,
+                        &typ.upper,
+                        &mut CopyCtx::plain(self.bound_var_nbr),
+                    );
                     reset_subst(&mut self.subst);
                     let clu = self.round_up_with(clu, typ);
                     if !clu.consistent {
@@ -983,9 +1118,16 @@ impl Kernel {
     /// Analyze of the formula expressions
     pub fn analyze_frm(&mut self, e: &Exp) -> Frm {
         match e {
-            Exp::Pred { sort, nr, pos, args } => self.analyze_pred_formula(*sort, *nr, *pos, args),
+            Exp::Pred {
+                sort,
+                nr,
+                pos,
+                args,
+            } => self.analyze_pred_formula(*sort, *nr, *pos, args),
             Exp::MultiPred {
-                items, left_args_count, ..
+                items,
+                left_args_count,
+                ..
             } => self.analyze_multi_pred_formula(items, *left_args_count),
             Exp::QualFrm { trm, typ, .. } => {
                 let t = self.analyze_trm(trm);
@@ -993,7 +1135,9 @@ impl Kernel {
                 let mut f = new_qual_frm(t, ty);
                 if let FrmKind::Qual { trm, .. } = &mut f.kind {
                     if trm.sort == IK_TRM_QUA {
-                        let TrmKind::Qua { trm: inner, .. } = std::mem::replace(&mut trm.kind, TrmKind::Uniq) else {
+                        let TrmKind::Qua { trm: inner, .. } =
+                            std::mem::replace(&mut trm.kind, TrmKind::Uniq)
+                        else {
                             unreachable!()
                         };
                         *trm = inner;
@@ -1027,7 +1171,9 @@ impl Kernel {
                 let f = self.analyze_frm(arg);
                 new_neg_dis(f)
             }
-            Exp::Bin { sort, arg1, arg2, .. } => {
+            Exp::Bin {
+                sort, arg1, arg2, ..
+            } => {
                 let f1 = self.analyze_frm(arg1);
                 let f2 = self.analyze_frm(arg2);
                 match *sort {
@@ -1041,7 +1187,11 @@ impl Kernel {
                 }
             }
             Exp::Quant {
-                sort, vars, typ, scope, ..
+                sort,
+                vars,
+                typ,
+                scope,
+                ..
             } => self.analyze_quantified_formula(*sort, vars, typ, scope),
             Exp::Verum { .. } => new_verum(),
             Exp::Thesis { pos } => match &self.g.thesis {
@@ -1057,7 +1207,13 @@ impl Kernel {
     }
 
     /// QuantifiedFormula.Analyze
-    fn analyze_quantified_formula(&mut self, sort: u8, vars: &[i32], typ: &Exp, scope: &Exp) -> Frm {
+    fn analyze_quantified_formula(
+        &mut self,
+        sort: u8,
+        vars: &[i32],
+        typ: &Exp,
+        scope: &Exp,
+    ) -> Frm {
         self.mark_terms_in_tt_coll();
         let base = self.bound_var_nbr;
         self.bound_var_nbr += vars.len() as i32;
@@ -1098,7 +1254,11 @@ impl Kernel {
                 return new_incor_frm();
             }
             let args = self.create_arg_list(n);
-            let origin_len = self.tabs.at(ConstructorsKind::Predicate, rnr).primaries.len();
+            let origin_len = self
+                .tabs
+                .at(ConstructorsKind::Predicate, rnr)
+                .primaries
+                .len();
             let mut args = drop_first(args, n - origin_len);
             remove_qua(&mut args);
             let f = new_pred_frm(IK_FRM_PRED, rnr, args, k as i32 + 1);
@@ -1227,14 +1387,19 @@ impl Kernel {
             let kind = NotationKind::Attribute;
             for k in (0..self.notat[kind.index()].len()).rev() {
                 let p = &self.notat[kind.index()][k];
-                if p.form_nr != item.nr || p.rconstr_nr <= 0 || !self.pattern_check(kind, k, &list) {
+                if p.form_nr != item.nr || p.rconstr_nr <= 0 || !self.pattern_check(kind, k, &list)
+                {
                     continue;
                 }
                 let p = &self.notat[kind.index()][k];
                 let (rnr, n, antonymic) = (p.rconstr_nr, p.prim_types.len(), p.antonymic);
                 let mut args = self.create_arg_list(n);
                 remove_qua(&mut args);
-                let origin_len = self.tabs.at(ConstructorsKind::Attribute, rnr).primaries.len();
+                let origin_len = self
+                    .tabs
+                    .at(ConstructorsKind::Attribute, rnr)
+                    .primaries
+                    .len();
                 let args = drop_first(args, n - origin_len);
                 let f1 = new_pred_frm(IK_FRM_ATTR, rnr, args, k as i32 + 1);
                 let (attr_nr, a) = self.tabs.adjust_attr_frm(&f1);
@@ -1271,7 +1436,9 @@ impl Kernel {
     fn is_sethood_type(&mut self, t: &Typ) -> bool {
         for i in 0..self.properties_list.len() {
             let p = &self.properties_list[i];
-            if p.property_kind != PropertyKind::Sethood as i32 || !self.tabs.typ_reachable(&p.object, t) {
+            if p.property_kind != PropertyKind::Sethood as i32
+                || !self.tabs.typ_reachable(&p.object, t)
+            {
                 continue;
             }
             reset_subst(&mut self.subst);
@@ -1281,7 +1448,9 @@ impl Kernel {
                 continue;
             };
             if comp_es_typ(&self.tabs, &mut self.subst, &obj, &l, false)
-                && obj.lower.is_subset_of_es(&self.tabs, &mut self.subst, &l.upper, true)
+                && obj
+                    .lower
+                    .is_subset_of_es(&self.tabs, &mut self.subst, &l.upper, true)
                 && self.check_loci_types(&prims)
             {
                 return true;

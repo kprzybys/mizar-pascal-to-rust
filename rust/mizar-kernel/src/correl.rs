@@ -19,17 +19,16 @@
 //! (RunTimeError, MizAssert, nil dereferences) are panics.
 //! See PORTING_NOTES.md for what is ported and for the aliasing.
 
-use std::borrow::Cow;
 use crate::builtin::{REQUIREMENT_COUNT, RQ_ANY, RQ_SET_MODE};
 use crate::enums::{
-    constructor_kind, prop_bit, ConstructorsKind, PropertyKind, PropertySet,
-    ALL_CONSTRUCTORS_KINDS,
+    constructor_kind, prop_bit, ConstructorsKind, PropertyKind, PropertySet, ALL_CONSTRUCTORS_KINDS,
 };
 use crate::lexicon::*;
 use crate::limits::{MAX_ARG_NBR, MAX_ELEM_NBR, MAX_INST_TRM_NBR};
 use crate::Kernel;
 use mizar_numbers::RComplex;
 use mizar_parser::mobjects::NatSet;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -52,7 +51,11 @@ pub enum TrmKind {
     /// FuncTrmObj
     Func { nr: i32, args: TrmList },
     /// LocFuncTrmObj (private functors)
-    PrivFunc { nr: i32, args: TrmList, exp: Box<Trm> },
+    PrivFunc {
+        nr: i32,
+        args: TrmList,
+        exp: Box<Trm>,
+    },
     /// FraenkelTrmObj
     Fraenkel {
         lambda_args: Vec<Typ>,
@@ -170,7 +173,11 @@ pub enum FrmKind {
     /// PredFrmObj (predicates, attributes, scheme predicates)
     Pred { nr: i32, args: TrmList },
     /// LocPredFrmObj
-    LocPred { nr: i32, args: TrmList, exp: Box<Frm> },
+    LocPred {
+        nr: i32,
+        args: TrmList,
+        exp: Box<Frm>,
+    },
     /// QualFrmObj
     Qual { trm: Box<Trm>, typ: Box<Typ> },
     /// NegFrmObj
@@ -180,7 +187,11 @@ pub enum FrmKind {
     /// ConjFrmObj
     Conj { conjuncts: Vec<Frm> },
     /// UnivFrmObj
-    Univ { var_id: i32, typ: Box<Typ>, scope: Box<Frm> },
+    Univ {
+        var_id: i32,
+        typ: Box<Typ>,
+        scope: Box<Frm>,
+    },
     /// UniqFrmObj (verum, thesis, error)
     Uniq,
     /// FlexFrmObj
@@ -462,7 +473,10 @@ pub fn new_fraenkel_trm(scope: Trm, compr: Frm, lambda_args: Vec<Typ>) -> Trm {
 
 /// NewFraenkelTrmI
 pub fn new_fraenkel_trm_i(scope: Trm, compr: Frm, lambda_args: Vec<Typ>, idents: Vec<i32>) -> Trm {
-    assert!(idents.len() == lambda_args.len(), "MizAssert 2583 (errBadTypeIds)");
+    assert!(
+        idents.len() == lambda_args.len(),
+        "MizAssert 2583 (errBadTypeIds)"
+    );
     Trm {
         sort: IK_TRM_FRAENKEL,
         patt_nr: 0,
@@ -515,7 +529,13 @@ pub fn new_incor_trm() -> Trm {
 }
 
 /// TypObj.Init
-pub fn new_typ(sort: u8, lower: AttrCollection, upper: AttrCollection, mod_nr: i32, args: TrmList) -> Typ {
+pub fn new_typ(
+    sort: u8,
+    lower: AttrCollection,
+    upper: AttrCollection,
+    mod_nr: i32,
+    args: TrmList,
+) -> Typ {
     Typ {
         sort,
         patt_nr: 0,
@@ -527,7 +547,13 @@ pub fn new_typ(sort: u8, lower: AttrCollection, upper: AttrCollection, mod_nr: i
 }
 
 /// NewStandardTyp: mode 0 gives an incorrect type
-pub fn new_standard_typ(sort: u8, lower: AttrCollection, upper: AttrCollection, mod_nr: i32, args: TrmList) -> Typ {
+pub fn new_standard_typ(
+    sort: u8,
+    lower: AttrCollection,
+    upper: AttrCollection,
+    mod_nr: i32,
+    args: TrmList,
+) -> Typ {
     if mod_nr != 0 {
         new_typ(sort, lower, upper, mod_nr, args)
     } else {
@@ -537,7 +563,13 @@ pub fn new_standard_typ(sort: u8, lower: AttrCollection, upper: AttrCollection, 
 
 /// NewInCorTyp
 pub fn new_incor_typ() -> Typ {
-    new_typ(IK_ERROR, AttrCollection::new(), AttrCollection::new(), 0, Vec::new())
+    new_typ(
+        IK_ERROR,
+        AttrCollection::new(),
+        AttrCollection::new(),
+        0,
+        Vec::new(),
+    )
 }
 
 fn new_frm(sort: u8, kind: FrmKind) -> Frm {
@@ -626,7 +658,13 @@ pub fn new_qual_frm(trm: Trm, typ: Typ) -> Frm {
 }
 
 /// NewFlexFrm (FrmSort ikFrmFlexConj)
-pub fn new_flex_frm(left_orig: Frm, right_orig: Frm, expansion: Frm, left_trm: Trm, right_trm: Trm) -> Frm {
+pub fn new_flex_frm(
+    left_orig: Frm,
+    right_orig: Frm,
+    expansion: Frm,
+    left_trm: Trm,
+    right_trm: Trm,
+) -> Frm {
     new_frm(
         IK_FRM_FLEX_CONJ,
         FrmKind::Flex {
@@ -1150,7 +1188,10 @@ impl Tables {
         } else if t2.sort != IK_TRM_FUNCTOR {
             1
         } else {
-            compare_int(self.func_redef_nr(t1.func().0), self.func_redef_nr(t2.func().0))
+            compare_int(
+                self.func_redef_nr(t1.func().0),
+                self.func_redef_nr(t2.func().0),
+            )
         }
     }
 }
@@ -1321,8 +1362,14 @@ fn compare_frms(tabs: &Tables, f1: &Frm, f2: &Frm) -> i32 {
             compare_trm_lists(tabs, a1, a2)
         }
         IK_FRM_UNIV => {
-            let (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }) =
-                (&f1.kind, &f2.kind)
+            let (
+                FrmKind::Univ {
+                    typ: y1, scope: s1, ..
+                },
+                FrmKind::Univ {
+                    typ: y2, scope: s2, ..
+                },
+            ) = (&f1.kind, &f2.kind)
             else {
                 panic!("CompareFrms: bad universal formula")
             };
@@ -1603,8 +1650,14 @@ fn comp_frms(tabs: &Tables, s: bool, f1: &Frm, f2: &Frm) -> i32 {
             comp_trm_lists(tabs, s, a1, a2)
         }
         IK_FRM_UNIV => {
-            let (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }) =
-                (&f1.kind, &f2.kind)
+            let (
+                FrmKind::Univ {
+                    typ: y1, scope: s1, ..
+                },
+                FrmKind::Univ {
+                    typ: y2, scope: s2, ..
+                },
+            ) = (&f1.kind, &f2.kind)
             else {
                 panic!("CompFrms: bad universal formula")
             };
@@ -1846,7 +1899,11 @@ impl AttrCollection {
     /// IsSubsetOf with an equality that does not use gSubstTrm (the
     /// saving and restoring of gSubstTrm is then void). `eq` gets
     /// (aClu^.Items^\[j], Items^\[i]).
-    pub fn is_subset_of(&self, other: &AttrCollection, mut eq: impl FnMut(&Attr, &Attr) -> bool) -> bool {
+    pub fn is_subset_of(
+        &self,
+        other: &AttrCollection,
+        mut eq: impl FnMut(&Attr, &Attr) -> bool,
+    ) -> bool {
         if other.items.len() < self.items.len() {
             return false;
         }
@@ -1860,7 +1917,13 @@ impl AttrCollection {
 
     /// IsSubsetOf with EsAttrRev (`rev`) or EsAttr, which change
     /// gSubstTrm: it is restored after each failed comparison.
-    pub fn is_subset_of_es(&self, tabs: &Tables, subst: &mut Subst, other: &AttrCollection, rev: bool) -> bool {
+    pub fn is_subset_of_es(
+        &self,
+        tabs: &Tables,
+        subst: &mut Subst,
+        other: &AttrCollection,
+        rev: bool,
+    ) -> bool {
         if other.items.len() < self.items.len() {
             return false;
         }
@@ -2046,8 +2109,14 @@ pub fn eq_frm(tabs: &Tables, f1: &Frm, f2: &Frm) -> bool {
             }
         }
         IK_FRM_UNIV => {
-            let (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }) =
-                (&f1.kind, &f2.kind)
+            let (
+                FrmKind::Univ {
+                    typ: y1, scope: s1, ..
+                },
+                FrmKind::Univ {
+                    typ: y2, scope: s2, ..
+                },
+            ) = (&f1.kind, &f2.kind)
             else {
                 panic!("EqFrm: bad universal formula")
             };
@@ -2090,7 +2159,11 @@ pub fn eq_trm(tabs: &Tables, t1: &Trm, t2: &Trm) -> bool {
                 if t1.var_nr() == t2.var_nr() {
                     return true;
                 }
-                eq_trm(tabs, &tabs.infer_const(t1.var_nr()).def, &tabs.infer_const(t2.var_nr()).def)
+                eq_trm(
+                    tabs,
+                    &tabs.infer_const(t1.var_nr()).def,
+                    &tabs.infer_const(t2.var_nr()).def,
+                )
             }
             IK_TRM_FUNCTOR => {
                 let (n1, a1) = tabs.adjust_trm(t1);
@@ -2230,8 +2303,14 @@ pub fn es_frm(tabs: &Tables, subst: &mut Subst, f: &Frm, a: &Frm) -> bool {
             n1 == n && es_trm_list(tabs, subst, a1, args)
         }
         IK_FRM_UNIV => {
-            let (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }) =
-                (&f.kind, &a.kind)
+            let (
+                FrmKind::Univ {
+                    typ: y1, scope: s1, ..
+                },
+                FrmKind::Univ {
+                    typ: y2, scope: s2, ..
+                },
+            ) = (&f.kind, &a.kind)
             else {
                 panic!("EsFrm: bad universal formula")
             };
@@ -2314,8 +2393,7 @@ pub fn es_trm(tabs: &Tables, subst: &mut Subst, f: &Trm, a: &Trm) -> bool {
                 es_trm(tabs, subst, s1, s2) && es_frm(tabs, subst, c1, c2)
             }
             IK_TRM_CHOICE => {
-                let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) =
-                    (&f.kind, &a.kind)
+                let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) = (&f.kind, &a.kind)
                 else {
                     unreachable!()
                 };
@@ -2382,7 +2460,11 @@ impl Tables {
                 if t.mod_nr == self.rq(RQ_ANY) {
                     return None;
                 }
-                let mut l = inst_typ(self.at(ConstructorsKind::Mode, t.mod_nr).typ(), &t.args, bound_var_nbr);
+                let mut l = inst_typ(
+                    self.at(ConstructorsKind::Mode, t.mod_nr).typ(),
+                    &t.args,
+                    bound_var_nbr,
+                );
                 l.upper = AttrCollection::copy_allowed(self, t, &t.upper);
                 Some(l)
             }
@@ -2408,7 +2490,12 @@ impl Tables {
 
     /// WidenningPath: the prefixes leading from the structure `nr` to
     /// `target` (gWidStruct, gWidStructFound, gTargetStructNr)
-    pub fn widenning_path<'a>(&'a self, nr: i32, target: i32, path: &mut Vec<Option<&'a Typ>>) -> bool {
+    pub fn widenning_path<'a>(
+        &'a self,
+        nr: i32,
+        target: i32,
+        path: &mut Vec<Option<&'a Typ>>,
+    ) -> bool {
         let ind = path.len();
         path.push(None);
         let st = self
@@ -2441,13 +2528,20 @@ impl Tables {
 
     /// TypObj.WideningOf without copying `source`: Borrowed means `source`
     /// itself is the result
-    pub fn widening_of_ref<'s>(&self, t: &Typ, source: &'s Typ, bound_var_nbr: i32) -> Option<Cow<'s, Typ>> {
+    pub fn widening_of_ref<'s>(
+        &self,
+        t: &Typ,
+        source: &'s Typ,
+        bound_var_nbr: i32,
+    ) -> Option<Cow<'s, Typ>> {
         match t.sort {
             IK_TYP_MODE => {
                 let (mod_nr, _) = self.adjust_typ(t);
                 let mut t1: Cow<'s, Typ> = Cow::Borrowed(source);
                 while t1.sort == IK_TYP_MODE && t1.mod_nr >= mod_nr {
-                    if t1.mod_nr == mod_nr || self.original_nr(ConstructorsKind::Mode, t1.mod_nr) == mod_nr {
+                    if t1.mod_nr == mod_nr
+                        || self.original_nr(ConstructorsKind::Mode, t1.mod_nr) == mod_nr
+                    {
                         return Some(t1);
                     }
                     t1 = Cow::Owned(
@@ -2678,7 +2772,11 @@ impl Kernel {
             }
             IK_TRM_PRIV_FUNC => {
                 let (nr, args) = t.func();
-                inst_typ(&self.loc_func_def[(nr - 1) as usize].func_typ, args, self.bound_var_nbr)
+                inst_typ(
+                    &self.loc_func_def[(nr - 1) as usize].func_typ,
+                    args,
+                    self.bound_var_nbr,
+                )
             }
             IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG => {
                 let (nr, args) = t.func();
@@ -2770,7 +2868,12 @@ impl Kernel {
     /// RoundUpTrmTypeWithType: rounds up `typ` (the type of `t`) by the
     /// functor clusters of `t`. With `pair`, `typ` is the nTyp of that
     /// pair of gTermCollection, which is kept equal to it.
-    pub fn round_up_trm_type_with_type(&mut self, mut typ: Typ, t: &Trm, pair: Option<&Rc<TTPair>>) -> Typ {
+    pub fn round_up_trm_type_with_type(
+        &mut self,
+        mut typ: Typ,
+        t: &Trm,
+        pair: Option<&Rc<TTPair>>,
+    ) -> Typ {
         if !is_func_like(t.sort) {
             return typ;
         }
@@ -2822,7 +2925,13 @@ impl Kernel {
     /// cluster applies to `t` (of type `typ`), its consequent is added to
     /// `clu`.
     #[allow(clippy::needless_range_loop)] // parallel arrays indexed as in Pascal
-    pub fn round_up_with_fcluster(&mut self, fc: &FCluster, t: &Trm, typ: &Typ, clu: &RefCell<AttrCollection>) -> bool {
+    pub fn round_up_with_fcluster(
+        &mut self,
+        fc: &FCluster,
+        t: &Trm,
+        typ: &Typ,
+        clu: &RefCell<AttrCollection>,
+    ) -> bool {
         let mut result = false;
         reset_subst(&mut self.subst);
         let l_subst = self.subst.clone();
@@ -2849,9 +2958,12 @@ impl Kernel {
                         break 'one;
                     };
                     if !comp_es_typ(&self.tabs, &mut self.subst, ct, &l_typ, false)
-                        || !ct
-                            .lower
-                            .is_subset_of_es(&self.tabs, &mut self.subst, &l_typ.upper, true)
+                        || !ct.lower.is_subset_of_es(
+                            &self.tabs,
+                            &mut self.subst,
+                            &l_typ.upper,
+                            true,
+                        )
                         || !self.check_loci_types(&fc.primaries)
                     {
                         break 'one;
@@ -2915,25 +3027,33 @@ impl Kernel {
             };
             loop {
                 step = match step {
-                    Step::Again(w) => match self.tabs.widening_of(&list[locus], w, self.bound_var_nbr) {
-                        Some(w) => {
-                            let ok = comp_es_typ(&self.tabs, &mut self.subst, &list[locus], &w, false);
-                            l_subst_typ[locus] = Some(w);
-                            if ok {
-                                while locus != 0 && self.subst[locus].is_none() {
-                                    locus -= 1;
+                    Step::Again(w) => {
+                        match self.tabs.widening_of(&list[locus], w, self.bound_var_nbr) {
+                            Some(w) => {
+                                let ok = comp_es_typ(
+                                    &self.tabs,
+                                    &mut self.subst,
+                                    &list[locus],
+                                    &w,
+                                    false,
+                                );
+                                l_subst_typ[locus] = Some(w);
+                                if ok {
+                                    while locus != 0 && self.subst[locus].is_none() {
+                                        locus -= 1;
+                                    }
+                                    continue 'outer;
                                 }
-                                continue 'outer;
-                            }
-                            for i in 1..=locus {
-                                if differs(&self.subst[i], &l_subst[locus][i]) {
-                                    self.subst[i] = None;
+                                for i in 1..=locus {
+                                    if differs(&self.subst[i], &l_subst[locus][i]) {
+                                        self.subst[i] = None;
+                                    }
                                 }
+                                Step::Widen
                             }
-                            Step::Widen
+                            None => Step::BackTrack,
                         }
-                        None => Step::BackTrack,
-                    },
+                    }
                     Step::BackTrack => {
                         loop {
                             l_subst_typ[locus] = None;
@@ -2955,7 +3075,10 @@ impl Kernel {
                                 .expect("CheckLociTypes: nil dereference");
                             if (st.sort == IK_TYP_MODE || st.mod_nr != 1)
                                 && list[locus].sort == IK_TYP_MODE
-                                && self.tabs.original_nr(ConstructorsKind::Mode, list[locus].mod_nr) == 0
+                                && self
+                                    .tabs
+                                    .original_nr(ConstructorsKind::Mode, list[locus].mod_nr)
+                                    == 0
                             {
                                 break;
                             }
@@ -3366,7 +3489,10 @@ pub fn remove_qua(l: &mut [Trm]) {
 /// the list.
 pub fn skip_superfluous_owned(l: Vec<Trm>, n: u8) -> Vec<Trm> {
     let n = n as usize;
-    assert!(n <= l.len(), "nil dereference skipping superfluous arguments");
+    assert!(
+        n <= l.len(),
+        "nil dereference skipping superfluous arguments"
+    );
     l.into_iter().skip(n).collect()
 }
 
@@ -3402,7 +3528,9 @@ impl Tables {
         if target.lower.items.is_empty() {
             return true;
         }
-        target.lower.is_subset_of(&t.upper, |a, b| eq_attr(self, a, b))
+        target
+            .lower
+            .is_subset_of(&t.upper, |a, b| eq_attr(self, a, b))
     }
 
     /// EqualClusters with EqAttr
@@ -3595,7 +3723,9 @@ impl Kernel {
         if exactly {
             return false;
         }
-        if l_typ.sort != IK_TYP_MODE || self.tabs.original_nr(ConstructorsKind::Mode, l_typ.mod_nr) != 0 {
+        if l_typ.sort != IK_TYP_MODE
+            || self.tabs.original_nr(ConstructorsKind::Mode, l_typ.mod_nr) != 0
+        {
             return false;
         }
         loop {
@@ -3660,22 +3790,30 @@ impl Kernel {
             };
             loop {
                 step = match step {
-                    Step::Again(w) => match self.tabs.widening_of(&list[locus], w, self.bound_var_nbr) {
-                        Some(w) => {
-                            let ok = comp_es_typ(&self.tabs, &mut self.subst, &list[locus], &w, false);
-                            l_subst_typ[locus] = Some(w);
-                            if ok {
-                                continue 'outer;
-                            }
-                            for i in 1..=locus {
-                                if differs(&self.subst[i], &l_subst[locus][i]) {
-                                    self.subst[i] = None;
+                    Step::Again(w) => {
+                        match self.tabs.widening_of(&list[locus], w, self.bound_var_nbr) {
+                            Some(w) => {
+                                let ok = comp_es_typ(
+                                    &self.tabs,
+                                    &mut self.subst,
+                                    &list[locus],
+                                    &w,
+                                    false,
+                                );
+                                l_subst_typ[locus] = Some(w);
+                                if ok {
+                                    continue 'outer;
                                 }
+                                for i in 1..=locus {
+                                    if differs(&self.subst[i], &l_subst[locus][i]) {
+                                        self.subst[i] = None;
+                                    }
+                                }
+                                Step::Widen
                             }
-                            Step::Widen
+                            None => Step::BackTrack,
                         }
-                        None => Step::BackTrack,
-                    },
+                    }
                     Step::BackTrack => {
                         loop {
                             l_subst_typ[locus] = None;
@@ -3689,7 +3827,10 @@ impl Kernel {
                                 .expect("CheckLociTypesN: nil dereference");
                             if (st.sort == IK_TYP_MODE || st.mod_nr != self.tabs.rq(RQ_ANY))
                                 && list[locus].sort == IK_TYP_MODE
-                                && self.tabs.original_nr(ConstructorsKind::Mode, list[locus].mod_nr) == 0
+                                && self
+                                    .tabs
+                                    .original_nr(ConstructorsKind::Mode, list[locus].mod_nr)
+                                    == 0
                             {
                                 break;
                             }
@@ -3724,7 +3865,12 @@ impl Kernel {
         let n = self.tabs.constr[ConstructorsKind::StructMode.index()].len();
         for k in 1..n {
             let s = self.tabs.at(ConstructorsKind::StructMode, k as i32);
-            if s.structure.as_ref().expect("not a structure").fields.contains(&selector) {
+            if s.structure
+                .as_ref()
+                .expect("not a structure")
+                .fields
+                .contains(&selector)
+            {
                 return k as i32;
             }
         }
@@ -3740,7 +3886,13 @@ impl Kernel {
         if m == 0 {
             return None;
         }
-        let ms = new_standard_typ(IK_TYP_STRUCT, AttrCollection::new(), AttrCollection::new(), m, Vec::new());
+        let ms = new_standard_typ(
+            IK_TYP_STRUCT,
+            AttrCollection::new(),
+            AttrCollection::new(),
+            m,
+            Vec::new(),
+        );
         let t = self.tabs.widening_of_ref(&ms, typ, self.bound_var_nbr)?;
         let mut args = t.into_owned().args;
         args.push(last_arg);
@@ -3759,7 +3911,13 @@ impl Kernel {
         if aggr_nr == 0 {
             return new_incor_trm();
         }
-        let t1 = new_standard_typ(IK_TYP_STRUCT, AttrCollection::new(), AttrCollection::new(), structure, Vec::new());
+        let t1 = new_standard_typ(
+            IK_TYP_STRUCT,
+            AttrCollection::new(),
+            AttrCollection::new(),
+            structure,
+            Vec::new(),
+        );
         let Some(l_typ) = self.tabs.widening_of(&t1, typ, self.bound_var_nbr) else {
             return new_incor_trm();
         };
@@ -3957,7 +4115,10 @@ pub fn strict_eq_frm(tabs: &Tables, f1: &Frm, f2: &Frm) -> bool {
                 return false;
             }
             if n1 == tabs.rq(crate::builtin::RQ_EQUALS_TO) {
-                assert!(a1.len() >= 2 && a2.len() >= 2, "StrictEqFrm: nil dereference");
+                assert!(
+                    a1.len() >= 2 && a2.len() >= 2,
+                    "StrictEqFrm: nil dereference"
+                );
                 (strict_eq_trm(tabs, &a1[0], &a2[0]) && strict_eq_trm(tabs, &a1[1], &a2[1]))
                     || (strict_eq_trm(tabs, &a1[1], &a2[0]) && strict_eq_trm(tabs, &a1[0], &a2[1]))
             } else {
@@ -3965,8 +4126,14 @@ pub fn strict_eq_frm(tabs: &Tables, f1: &Frm, f2: &Frm) -> bool {
             }
         }
         IK_FRM_UNIV => {
-            let (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }) =
-                (&f1.kind, &f2.kind)
+            let (
+                FrmKind::Univ {
+                    typ: y1, scope: s1, ..
+                },
+                FrmKind::Univ {
+                    typ: y2, scope: s2, ..
+                },
+            ) = (&f1.kind, &f2.kind)
             else {
                 panic!("StrictEqFrm: bad universal formula")
             };
@@ -3990,7 +4157,9 @@ pub fn strict_eq_frm(tabs: &Tables, f1: &Frm, f2: &Frm) -> bool {
             else {
                 panic!("StrictEqFrm: bad flex formula")
             };
-            strict_eq_frm(tabs, l1, l2) && strict_eq_frm(tabs, r1, r2) && strict_eq_frm(tabs, e1, e2)
+            strict_eq_frm(tabs, l1, l2)
+                && strict_eq_frm(tabs, r1, r2)
+                && strict_eq_frm(tabs, e1, e2)
         }
         IK_ERROR => true,
         s => panic!("RunTimeError 2049: StrictEqFrm of sort {s}"),
@@ -4165,7 +4334,14 @@ impl Kernel {
     }
 
     /// RClusterObj.RegisterCluster
-    pub fn register_rcluster(&mut self, abs_nr: i32, article: &[u8], clu: &AttrCollection, prim: Vec<Typ>, typ: &Typ) -> RCluster {
+    pub fn register_rcluster(
+        &mut self,
+        abs_nr: i32,
+        article: &[u8],
+        clu: &AttrCollection,
+        prim: Vec<Typ>,
+        typ: &Typ,
+    ) -> RCluster {
         self.set_loc_arg_typ(&prim);
         let bvn = self.bound_var_nbr;
         let mut lower = clu.clone();
@@ -4252,7 +4428,11 @@ impl Kernel {
                 };
                 let mut lower = clu.clone();
                 let mut upper = clu.clone();
-                upper.enlarge_by(&self.tabs, &l_typ.upper, &mut CopyCtx::plain(self.bound_var_nbr));
+                upper.enlarge_by(
+                    &self.tabs,
+                    &l_typ.upper,
+                    &mut CopyCtx::plain(self.bound_var_nbr),
+                );
                 let mut upper = self.round_up_with(upper, &l_typ);
                 if !upper.consistent {
                     let pos = self.cur_pos;
@@ -4337,7 +4517,8 @@ impl Kernel {
                 }
                 e
             }
-            IK_TRM_FUNCTOR | IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR => {
+            IK_TRM_FUNCTOR | IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_PRIV_FUNC
+            | IK_TRM_SELECTOR => {
                 let args = t1.func().1.clone();
                 self.is_subterm_list(&args, t2, found)
             }
@@ -4444,7 +4625,8 @@ impl Tables {
         let (found, mut i) = self.infer_const_find(&c.def);
         if found {
             let l = &self.infer_const_def;
-            while i < l.index.len() && comp_trms(self, true, &l.items[l.index[i]].def, &c.def) == 0 {
+            while i < l.index.len() && comp_trms(self, true, &l.items[l.index[i]].def, &c.def) == 0
+            {
                 i += 1;
             }
         }
@@ -4636,9 +4818,10 @@ pub fn copy_exp_trm(t: &Trm) -> Trm {
         return t.clone();
     }
     match (&t.kind, t.sort) {
-        (TrmKind::Func { nr, args }, IK_TRM_SCH_FUNC | IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG) => {
-            new_loc_func_trm(t.sort, *nr, copy_exp_trm_list(args))
-        }
+        (
+            TrmKind::Func { nr, args },
+            IK_TRM_SCH_FUNC | IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG,
+        ) => new_loc_func_trm(t.sort, *nr, copy_exp_trm_list(args)),
         (TrmKind::PrivFunc { nr, args, exp }, IK_TRM_PRIV_FUNC) => {
             if exp.sort != IK_ERROR {
                 copy_exp_trm(exp)
@@ -4656,10 +4839,17 @@ pub fn copy_exp_trm(t: &Trm) -> Trm {
             IK_TRM_FRAENKEL,
         ) => {
             let args = lambda_args.iter().map(copy_exp_typ).collect();
-            new_fraenkel_trm_i(copy_exp_trm(scope), copy_exp_frm(compr), args, idents.clone())
+            new_fraenkel_trm_i(
+                copy_exp_trm(scope),
+                copy_exp_frm(compr),
+                args,
+                idents.clone(),
+            )
         }
         (TrmKind::Choice { typ }, IK_TRM_CHOICE) => new_choice_trm(copy_exp_typ(typ)),
-        (TrmKind::Qua { trm, typ }, IK_TRM_QUA) => new_qua_trm(copy_exp_trm(trm), copy_exp_typ(typ)),
+        (TrmKind::Qua { trm, typ }, IK_TRM_QUA) => {
+            new_qua_trm(copy_exp_trm(trm), copy_exp_typ(typ))
+        }
         (
             TrmKind::Var { nr },
             IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_NUMERAL
@@ -4704,7 +4894,8 @@ pub fn exp_priv_func_in_trm(t: &mut Trm) {
             exp_priv_func_in_trm_list(args);
         }
         IK_TRM_PRIV_FUNC => {
-            let TrmKind::PrivFunc { exp, .. } = std::mem::replace(&mut t.kind, TrmKind::Uniq) else {
+            let TrmKind::PrivFunc { exp, .. } = std::mem::replace(&mut t.kind, TrmKind::Uniq)
+            else {
                 unreachable!()
             };
             *t = *exp;

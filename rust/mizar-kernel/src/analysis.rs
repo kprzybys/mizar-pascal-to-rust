@@ -89,13 +89,21 @@ impl Analysis {
         let readable = |ext: &str| std::fs::File::open(format!("{env_file_name}.{ext}")).is_ok();
         let an = &mut self.a;
         ANALYZER.store(an, Ordering::SeqCst);
-        let missing = [("cho", 2), ("sgl", 3)].into_iter().find(|(ext, _)| !readable(ext));
+        let missing = [("cho", 2), ("sgl", 3)]
+            .into_iter()
+            .find(|(ext, _)| !readable(ext));
         if let Some((_, r)) = missing {
             crate::extunit::save_formats(env_file_name, miz_file_name, &formats, formats_base);
             ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
             return r;
         }
-        an.export_signature(env_file_name, miz_file_name, article_name, &formats, formats_base);
+        an.export_signature(
+            env_file_name,
+            miz_file_name,
+            article_name,
+            &formats,
+            formats_base,
+        );
         ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
         0
     }
@@ -221,7 +229,10 @@ pub fn analyze(
         let a = unsafe { &*p };
         if ANALYZING.load(Ordering::SeqCst) {
             let xml = a.rep.o.bytes();
-            let _ = std::fs::write(&hook_xml_name, &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE]);
+            let _ = std::fs::write(
+                &hook_xml_name,
+                &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE],
+            );
             report_errors(a, error_cb);
         }
         crash_cb(code, nr, a.k.cur_pos.line, a.k.cur_pos.col);
@@ -250,8 +261,14 @@ mod tests {
     fn run_error_codes() {
         assert_eq!(run_error("MizAssert 7506"), Some((98, 7506)));
         assert_eq!(run_error("RunTimeError 2037: x"), Some((99, 2037)));
-        assert_eq!(run_error("RunError 215: NatFunc.Add overflow"), Some((215, 0)));
-        assert_eq!(run_error("MList.At: index out of range (RunError 213)"), Some((213, 0)));
+        assert_eq!(
+            run_error("RunError 215: NatFunc.Add overflow"),
+            Some((215, 0))
+        );
+        assert_eq!(
+            run_error("MList.At: index out of range (RunError 213)"),
+            Some((213, 0))
+        );
         assert_eq!(run_error("index out of bounds"), None);
     }
 }

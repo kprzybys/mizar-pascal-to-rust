@@ -39,7 +39,9 @@ impl Default for RelInfer {
 
 impl RelInfer {
     pub fn new() -> Self {
-        RelInfer { disp: checker_display() }
+        RelInfer {
+            disp: checker_display(),
+        }
     }
 }
 
@@ -90,7 +92,12 @@ fn simple_justify(p: &mut Prep<'_, RelInfer>, inf: &Inference) {
         let n = inf.references.len();
         let l_prem_nbr = n + inf.linked as usize;
         for i in 0..n {
-            let Reference::Private { lab_nr, pos: ref_pos, .. } = inf.references[i] else {
+            let Reference::Private {
+                lab_nr,
+                pos: ref_pos,
+                ..
+            } = inf.references[i]
+            else {
                 continue;
             };
             // GetLabeled is evaluated before the scheme test
@@ -117,7 +124,11 @@ fn simple_justify(p: &mut Prep<'_, RelInfer>, inf: &Inference) {
                 }
                 // the references of lInf
                 if l.linked {
-                    let s = k.propositions.first_quotable_before(lab_nr).sentence.clone();
+                    let s = k
+                        .propositions
+                        .first_quotable_before(lab_nr)
+                        .sentence
+                        .clone();
                     k.insert_ref(inf.pos, &s);
                 }
                 k.collect_refs(&l);

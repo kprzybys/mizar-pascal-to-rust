@@ -22,9 +22,21 @@ use std::ffi::OsStr;
 /// environment files `env`.dct, .prf and .frm, like
 /// InitScanning, InitWSMizarArticle and Parse; None if a file cannot be
 /// read.
-pub fn parse(article: &OsStr, article_id: &[u8], article_ext: &[u8], env: &str, long_lines: bool, axioms_allowed: bool) -> Option<Parser> {
+pub fn parse(
+    article: &OsStr,
+    article_id: &[u8],
+    article_ext: &[u8],
+    env: &str,
+    long_lines: bool,
+    axioms_allowed: bool,
+) -> Option<Parser> {
     let file = |ext: &str| std::fs::read(format!("{env}{ext}")).ok();
-    let (Some(text), Some(dct), Some(prf), Some(frm)) = (std::fs::read(article).ok(), file(".dct"), file(".prf"), file(".frm")) else {
+    let (Some(text), Some(dct), Some(prf), Some(frm)) = (
+        std::fs::read(article).ok(),
+        file(".dct"),
+        file(".prf"),
+        file(".frm"),
+    ) else {
         return None;
     };
     let scan = MScanner::init_scanning(text, dct, &prf, long_lines);
@@ -38,7 +50,15 @@ pub fn parse(article: &OsStr, article_id: &[u8], article_ext: &[u8], env: &str, 
 /// empty: wsmparser does not store formats), `idx` (FinishScanning, with
 /// `mizfiles` and `article_id`), then `wsx` (Write_WSMizArticle, names from
 /// `miz_file_name`.dct and .idx). False if a file cannot be written.
-pub fn parse_write(p: &mut Parser, frx: &OsStr, idx: &OsStr, wsx: &str, miz_file_name: &str, article_id: &[u8], mizfiles: &[u8]) -> bool {
+pub fn parse_write(
+    p: &mut Parser,
+    frx: &OsStr,
+    idx: &OsStr,
+    wsx: &str,
+    miz_file_name: &str,
+    article_id: &[u8],
+    mizfiles: &[u8],
+) -> bool {
     if !frx.is_empty() && std::fs::write(frx, p.add.formats.store()).is_err() {
         return false;
     }
@@ -59,7 +79,10 @@ pub fn msm_with(miz_file_name: &str, frm: &OsStr, stop: Option<fn(&Errors)>) -> 
     let frm = std::fs::read(frm).ok()?;
     let mut formats = Formats::load(&frm);
     formats.done();
-    let mut err = Errors { stop_on_error: stop, ..Errors::default() };
+    let mut err = Errors {
+        stop_on_error: stop,
+        ..Errors::default()
+    };
     crate::first_identification::msm_analyzer(miz_file_name, &mut err, &mut formats).ok()?;
     Some(err)
 }
@@ -77,7 +100,11 @@ pub struct Transfer {
 /// `miz_file_name`.par (and .ref). None if a file cannot be read or
 /// written.
 pub fn transfer(env: &str, miz: &str, exporter: bool) -> Option<Transfer> {
-    let mut t = Transfer { err: Errors::default(), pragmas: PragmaTables::default(), cur_pos: Position { line: 1, col: 1 } };
+    let mut t = Transfer {
+        err: Errors::default(),
+        pragmas: PragmaTables::default(),
+        cur_pos: Position { line: 1, col: 1 },
+    };
     let mut formats = Formats::default();
     let files = TransferFiles {
         env_file_name: env,

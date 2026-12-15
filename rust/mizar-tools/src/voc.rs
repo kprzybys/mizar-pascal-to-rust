@@ -22,7 +22,9 @@ use mizar_kernel::runtime::monitor;
 /// UpperCase of FPC for the ASCII letters (the only ones of the MML names
 /// and of the patterns)
 pub fn upper_case(s: &[u8]) -> Vec<u8> {
-    s.iter().map(|&c| if c.is_ascii_lowercase() { c - 32 } else { c }).collect()
+    s.iter()
+        .map(|&c| if c.is_ascii_lowercase() { c - 32 } else { c })
+        .collect()
 }
 
 /// c in AvailableSymbols
@@ -43,11 +45,10 @@ pub fn symbol_str(s: &Symbol) -> Vec<u8> {
                 r.extend_from_slice(s.prior.to_string().as_bytes());
             }
         }
-        b'R'
-            if !s.infinitive.is_empty() => {
-                r.push(b' ');
-                r.extend_from_slice(&s.infinitive);
-            }
+        b'R' if !s.infinitive.is_empty() => {
+            r.push(b' ');
+            r.extend_from_slice(&s.infinitive);
+        }
         _ => {}
     }
     r
@@ -209,7 +210,9 @@ pub fn add_name(names: &mut Vec<Vec<u8>>, name: Vec<u8>) {
 
 /// FileExists (MFileExists): a directory is not a file
 pub fn file_exists(name: &[u8]) -> bool {
-    std::fs::metadata(fpc::path(name)).map(|m| m.is_file()).unwrap_or(false)
+    std::fs::metadata(fpc::path(name))
+        .map(|m| m.is_file())
+        .unwrap_or(false)
 }
 
 /// GetPrivateVoc: the private vocabulary of `name` ('.voc' added when the
@@ -238,9 +241,19 @@ mod tests {
     #[test]
     fn strings() {
         assert_eq!(upper_case(b"aBz_1"), b"ABZ_1".to_vec());
-        let s = Symbol { kind: b'O', repr: b"+".to_vec(), infinitive: Vec::new(), prior: 32 };
+        let s = Symbol {
+            kind: b'O',
+            repr: b"+".to_vec(),
+            infinitive: Vec::new(),
+            prior: 32,
+        };
         assert_eq!(symbol_str(&s), b"O+ 32".to_vec());
-        let s = Symbol { kind: b'R', repr: b"=".to_vec(), infinitive: b"equals".to_vec(), prior: 0 };
+        let s = Symbol {
+            kind: b'R',
+            repr: b"=".to_vec(),
+            infinitive: b"equals".to_vec(),
+            prior: 0,
+        };
         assert_eq!(symbol_str(&s), b"R= equals".to_vec());
     }
 

@@ -201,12 +201,16 @@ fn main() {
     if irr_the == 1 {
         out("**** One irrelevant 'theorems' directive detected.\n");
     } else if irr_the > 1 {
-        out(&format!("**** {irr_the} irrelevant 'theorems' directives detected.\n"));
+        out(&format!(
+            "**** {irr_the} irrelevant 'theorems' directives detected.\n"
+        ));
     }
     if irr_sch == 1 {
         out("**** One irrelevant 'schemes' directive detected.\n");
     } else if irr_sch > 1 {
-        out(&format!("**** {irr_sch} irrelevant 'schemes' directives detected.\n"));
+        out(&format!(
+            "**** {irr_sch} irrelevant 'schemes' directives detected.\n"
+        ));
     }
     finish_drawing();
     halt(Some(&err), 0)

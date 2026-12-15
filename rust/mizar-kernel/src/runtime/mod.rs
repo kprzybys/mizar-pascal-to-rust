@@ -35,6 +35,9 @@ pub mod version;
 /// EmptyParameterList: Noise, "****  Empty Parameter List ? ****" and
 /// Halt(2) (through _Halt_ when the exit procedure is armed)
 pub fn empty_parameter_list() -> ! {
-    console::out(&format!("{}\n****  Empty Parameter List ? ****\n", console::NOISE));
+    console::out(&format!(
+        "{}\n****  Empty Parameter List ? ****\n",
+        console::NOISE
+    ));
     monitor::halt(None, 2)
 }

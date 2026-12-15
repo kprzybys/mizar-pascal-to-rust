@@ -37,11 +37,17 @@ pub fn is_mml_identifier(s: &str) -> bool {
 /// A name that is not an MML identifier halts: DrawMessage('Only letters,
 /// numbers and _ allowed in Mizar file names') and Halt(1).
 pub fn get_article_name(mizfiles: String, default_ext: &str) -> Article {
-    let names: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with('-')).collect();
+    let names: Vec<String> = std::env::args()
+        .skip(1)
+        .filter(|a| !a.starts_with('-'))
+        .collect();
     match article_names(&names, mizfiles, default_ext) {
         Some(a) => a,
         None => {
-            draw_message("Only letters, numbers and _ allowed in Mizar file names", "");
+            draw_message(
+                "Only letters, numbers and _ allowed in Mizar file names",
+                "",
+            );
             halt(None, 1)
         }
     }
@@ -51,17 +57,27 @@ pub fn get_article_name(mizfiles: String, default_ext: &str) -> Article {
 /// '-'; None for a name that is not an MML identifier
 pub fn article_names(names: &[String], mizfiles: String, default_ext: &str) -> Option<Article> {
     let Some(arg) = names.first() else {
-        return Some(Article { mizfiles, ..Article::default() });
+        return Some(Article {
+            mizfiles,
+            ..Article::default()
+        });
     };
     let (miz_file_name, article_ext) = match arg.rfind('.') {
         Some(i) if !arg[i..].contains('/') => (arg[..i].to_string(), arg[i..].to_string()),
         _ => (arg.clone(), default_ext.to_string()),
     };
-    let article_name = miz_file_name.rsplit('/').next().unwrap_or(&miz_file_name).to_string();
+    let article_name = miz_file_name
+        .rsplit('/')
+        .next()
+        .unwrap_or(&miz_file_name)
+        .to_string();
     if !is_mml_identifier(&article_name) {
         return None;
     }
-    let env_file_name = names.get(1).cloned().unwrap_or_else(|| miz_file_name.clone());
+    let env_file_name = names
+        .get(1)
+        .cloned()
+        .unwrap_or_else(|| miz_file_name.clone());
     Some(Article {
         article_id: article_name.to_ascii_uppercase(),
         article_name,
@@ -134,12 +150,30 @@ mod tests {
     #[test]
     fn names() {
         let a = article_names(&n(&["dir.x/abc_1"]), "/m/".into(), ".miz").unwrap();
-        assert_eq!((a.miz_file_name.as_str(), a.article_ext.as_str()), ("dir.x/abc_1", ".miz"));
-        assert_eq!((a.article_name.as_str(), a.article_id.as_str()), ("abc_1", "ABC_1"));
+        assert_eq!(
+            (a.miz_file_name.as_str(), a.article_ext.as_str()),
+            ("dir.x/abc_1", ".miz")
+        );
+        assert_eq!(
+            (a.article_name.as_str(), a.article_id.as_str()),
+            ("abc_1", "ABC_1")
+        );
         assert_eq!(a.env_file_name, "dir.x/abc_1");
         let a = article_names(&n(&["t.axm", "env"]), "/m/".into(), ".miz").unwrap();
-        assert_eq!((a.miz_file_name.as_str(), a.article_ext.as_str(), a.env_file_name.as_str()), ("t", ".axm", "env"));
+        assert_eq!(
+            (
+                a.miz_file_name.as_str(),
+                a.article_ext.as_str(),
+                a.env_file_name.as_str()
+            ),
+            ("t", ".axm", "env")
+        );
         assert!(article_names(&n(&["a-b"]), "/m/".into(), ".miz").is_none());
-        assert_eq!(article_names(&[], "/m/".into(), ".miz").unwrap().miz_file_name, "");
+        assert_eq!(
+            article_names(&[], "/m/".into(), ".miz")
+                .unwrap()
+                .miz_file_name,
+            ""
+        );
     }
 }

@@ -21,20 +21,21 @@
 //! (`init_verifier` with its own title), `error`, the passes and the
 //! parser stages.
 
-use crate::e_prep::save_theorems_and_schemes;
 use crate::analysis::{analyze as run_analyze, set_analyze_start_pos, Analysis, AnalyzeOptions};
+use crate::e_prep::save_theorems_and_schemes;
 use crate::mizprep::PrepHooks;
 use crate::prepstage::{check, export_prep, CheckOptions, ClassicalChecker, Display};
 use crate::runtime::console::{
-    display_line, display_line_in_signal, draw_article_name, draw_errors_msg, finish_drawing, draw_message, draw_mizar_screen, draw_time,
-    draw_verifier_exit, flush_out, init_display_line, out, set_fpc_buffering, quiet, set_finishing_pass, set_quiet,
+    display_line, display_line_in_signal, draw_article_name, draw_errors_msg, draw_message,
+    draw_mizar_screen, draw_time, draw_verifier_exit, finish_drawing, flush_out, init_display_line,
+    out, quiet, set_finishing_pass, set_fpc_buffering, set_quiet,
 };
+use crate::runtime::empty_parameter_list;
 use crate::runtime::librenv::init_libr_env;
 use crate::runtime::mizenv::{file_exam, get_article_name, Article};
 use crate::runtime::monitor::{self, cur_pos, raw_out, set_cur_pos, LineBuf};
 use crate::runtime::mtime::{elapsed_time, report_time, start_time, time_mark, write_time};
 use crate::runtime::options::Options;
-use crate::runtime::empty_parameter_list;
 use mizar_parser::errhan::Errors;
 use mizar_parser::formats::Formats;
 use mizar_parser::front;
@@ -214,7 +215,11 @@ pub fn forwarding_errors() -> Errors {
             error(pos, nr);
         }
     }
-    Errors { error_nbr: error_nbr(), stop_on_error: Some(forward), ..Errors::default() }
+    Errors {
+        error_nbr: error_nbr(),
+        stop_on_error: Some(forward),
+        ..Errors::default()
+    }
 }
 
 /// Which program starts (InitVerifier, MSMExportArticle, ReviewArticle)
@@ -302,7 +307,10 @@ pub fn finish_pass() {
         display_line(cur_pos().line, error_nbr());
     }
     set_finishing_pass(false);
-    draw_time(&format!("  {}", report_time(PASS_TIME.load(Ordering::SeqCst))));
+    draw_time(&format!(
+        "  {}",
+        report_time(PASS_TIME.load(Ordering::SeqCst))
+    ));
 }
 
 /// FollowingPass
@@ -326,8 +334,14 @@ pub fn parse_article(frx: &str, wsx: &str) {
     let miz = format!("{}{}", a.miz_file_name, a.article_ext);
     let id = a.article_id.as_bytes();
     let front = FRONT_PROGRESS.load(Ordering::SeqCst);
-    let Some(mut p) = front::parse(OsStr::new(&miz), id, a.article_ext.as_bytes(), env, o.long_lines, o.axioms_allowed)
-    else {
+    let Some(mut p) = front::parse(
+        OsStr::new(&miz),
+        id,
+        a.article_ext.as_bytes(),
+        env,
+        o.long_lines,
+        o.axioms_allowed,
+    ) else {
         // The in-memory front end: LoadPrf's (or the .frm's) reset in
         // {$I+} after StartScaner (CurPos 1,0)
         if front {
@@ -337,7 +351,15 @@ pub fn parse_article(frx: &str, wsx: &str) {
     };
     report_all(&p.err.list);
     let idx = format!("{env}.idx");
-    if !front::parse_write(&mut p, OsStr::new(frx), OsStr::new(&idx), wsx, &a.miz_file_name, id, a.mizfiles.as_bytes()) {
+    if !front::parse_write(
+        &mut p,
+        OsStr::new(frx),
+        OsStr::new(&idx),
+        wsx,
+        &a.miz_file_name,
+        id,
+        a.mizfiles.as_bytes(),
+    ) {
         // The in-memory front end: InitScannerNames of Write_WSMizArticle
         // resets MizFileName.dct and .idx in {$I+}
         if front {
@@ -360,7 +382,8 @@ fn file_not_found(pos: Position) -> ! {
 pub fn io_crash(msg: &str, frames: usize, pos: Position) -> ! {
     use std::io::Write;
     flush_out();
-    let mut s = format!("An unhandled exception occurred at $0000000000000000:\nEInOutError: {msg}\n");
+    let mut s =
+        format!("An unhandled exception occurred at $0000000000000000:\nEInOutError: {msg}\n");
     for _ in 0..frames {
         s.push_str("  $0000000000000000\n");
     }
@@ -380,8 +403,14 @@ pub fn msm_article() {
     // The in-memory MSMAnalyzer with -s stops at its first error (before
     // the .msx is written)
     let stop: Option<fn(&Errors)> =
-        if FRONT_PROGRESS.load(Ordering::SeqCst) && options().stop_on_error { Some(|e| report_all(&e.list)) } else { None };
-    let Some(e) = front::msm_with(&a.miz_file_name, OsStr::new(&frm), stop) else { run_error(2) };
+        if FRONT_PROGRESS.load(Ordering::SeqCst) && options().stop_on_error {
+            Some(|e| report_all(&e.list))
+        } else {
+            None
+        };
+    let Some(e) = front::msm_with(&a.miz_file_name, OsStr::new(&frm), stop) else {
+        run_error(2)
+    };
     report_all(&e.list);
 }
 
@@ -390,7 +419,9 @@ pub fn msm_article() {
 pub fn transfer(exporter: bool) -> PragmaTables {
     let a = article();
     exam(&format!("{}.frx", a.env_file_name));
-    let Some(t) = front::transfer(&a.env_file_name, &a.miz_file_name, exporter) else { run_error(2) };
+    let Some(t) = front::transfer(&a.env_file_name, &a.miz_file_name, exporter) else {
+        run_error(2)
+    };
     report_all(&t.err.list);
     if FRONT_PROGRESS.load(Ordering::SeqCst) {
         // The in-memory Analyze starts at the global CurPos the transfer
@@ -420,7 +451,11 @@ fn analyze(verifying: bool, axioms_allowed: bool) -> Box<Analysis> {
         &a.miz_file_name,
         a.article_id.as_bytes(),
         a.mizfiles.as_bytes(),
-        AnalyzeOptions { verifying, axioms_allowed, stop_on_error: o.stop_on_error },
+        AnalyzeOptions {
+            verifying,
+            axioms_allowed,
+            stop_on_error: o.stop_on_error,
+        },
         report_error,
         crash,
     ) else {
@@ -460,7 +495,8 @@ fn analyze_export_article() -> [i32; 7] {
     if error_nbr() == 0 {
         let a = article();
         let env = &a.env_file_name;
-        let count = |ext: &str| std::fs::read(format!("{env}.{ext}")).map(|b| Formats::load(&b).count());
+        let count =
+            |ext: &str| std::fs::read(format!("{env}.{ext}")).map(|b| Formats::load(&b).count());
         // SaveFormats: gFormatsBase < gFormatsColl.Count
         if let (Ok(base), Ok(n)) = (count("frm"), count("frx")) {
             if base < n {
@@ -501,14 +537,22 @@ pub fn msm_export_article() -> ! {
     let constr_base = analyze_export_article();
     if error_nbr() == 0 {
         init_display_line("- Theorems ");
-        let Some((k, ext)) =
-            export_prep(env, &a.miz_file_name, cur_pos(), options().stop_on_error, report_error, display, crash)
-        else {
+        let Some((k, ext)) = export_prep(
+            env,
+            &a.miz_file_name,
+            cur_pos(),
+            options().stop_on_error,
+            report_error,
+            display,
+            crash,
+        ) else {
             run_error(2)
         };
         monitor::install_panic_hook();
         set_cur_pos(k.cur_pos);
-        if let Err(e) = save_theorems_and_schemes(&k, &ext, &constr_base, &a.article_name, &a.miz_file_name) {
+        if let Err(e) =
+            save_theorems_and_schemes(&k, &ext, &constr_base, &a.article_name, &a.miz_file_name)
+        {
             run_error(io_error_code(&e));
         }
     }
@@ -529,7 +573,12 @@ fn io_error_code(e: &std::io::Error) -> i32 {
 /// CheckArticle of rschecker, with the pragma tables of the transfer
 /// stage (empty with CheckerOnly)
 pub fn check_article(pragmas: &PragmaTables) {
-    let mut chk = ClassicalChecker { disp: Display { error_cb: report_error, display_cb: display } };
+    let mut chk = ClassicalChecker {
+        disp: Display {
+            error_cb: report_error,
+            display_cb: display,
+        },
+    };
     check_with(pragmas, &mut chk);
 }
 
@@ -549,7 +598,15 @@ fn check_with<H: PrepHooks>(pragmas: &PragmaTables, hooks: &mut H) {
         verify: pragmas.verify_pragma_intervals.items.clone(),
         scheme: pragmas.scheme_pragma_intervals.items.clone(),
     };
-    let Some(pos) = check(env, &a.miz_file_name, cur_pos(), &opt, hooks, report_error, crash) else {
+    let Some(pos) = check(
+        env,
+        &a.miz_file_name,
+        cur_pos(),
+        &opt,
+        hooks,
+        report_error,
+        crash,
+    ) else {
         run_error(2)
     };
     // check left the default hook
@@ -560,7 +617,10 @@ fn check_with<H: PrepHooks>(pragmas: &PragmaTables, hooks: &mut H) {
 /// The progress display of the checker stage for the hooks of a review
 /// tool (rschecker's Display, through `Display::show`)
 pub fn checker_display() -> Display {
-    Display { error_cb: report_error, display_cb: display }
+    Display {
+        error_cb: report_error,
+        display_cb: display,
+    }
 }
 
 /// ReviewArticle(aName, aChkInf, aPBloc) of verfinit.pas, the main program

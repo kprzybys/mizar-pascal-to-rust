@@ -27,7 +27,12 @@ fn write_file(name: &str, data: &[u8]) {
 /// XMLOutStreamObj (unlike the other files). `formats` is gFormatsColl
 /// (as TransferToExporter loads it from EnvFileName.frx), `formats_base`
 /// gFormatsBase (the number of formats of EnvFileName.frm).
-pub fn save_formats(env_file_name: &str, miz_file_name: &str, formats: &Formats, formats_base: usize) {
+pub fn save_formats(
+    env_file_name: &str,
+    miz_file_name: &str,
+    formats: &Formats,
+    formats_base: usize,
+) {
     if formats_base >= formats.count() {
         return;
     }
@@ -66,7 +71,8 @@ impl Analyzer {
 
     /// OutSgn(gImpSgnNames, aWriteCurArticle) on `w`
     fn out_sgn(&self, w: &mut OutVrfFile, write_cur_article: bool, article_name: &str) {
-        let cur = (write_cur_article && self.has_new_constructors()).then(|| article_name.to_ascii_uppercase());
+        let cur = (write_cur_article && self.has_new_constructors())
+            .then(|| article_name.to_ascii_uppercase());
         w.out_sgn(&self.k.imp_sgn_names, cur.as_deref().map(str::as_bytes));
     }
 
@@ -90,7 +96,13 @@ impl Analyzer {
     /// SaveSignature: MizFileName.dno (the new patterns with their
     /// formats), .dco (the new constructors), .dcl (the new clusters).
     /// `formats` is gFormatsColl.
-    pub fn save_signature(&self, env_file_name: &str, miz_file_name: &str, article_name: &str, formats: &Formats) {
+    pub fn save_signature(
+        &self,
+        env_file_name: &str,
+        miz_file_name: &str,
+        article_name: &str,
+        formats: &Formats,
+    ) {
         if ALL_NOTATION_KINDS
             .iter()
             .any(|nk| self.k.notat[nk.index()].len() > self.k.notat_base[nk.index()])
@@ -107,7 +119,9 @@ impl Analyzer {
                     let f = usize::try_from(p.form_nr - 1)
                         .ok()
                         .and_then(|i| formats.items.get(i))
-                        .unwrap_or_else(|| panic!("gFormatsColl.Items^[{}] out of range", p.form_nr - 1));
+                        .unwrap_or_else(|| {
+                            panic!("gFormatsColl.Items^[{}] out of range", p.form_nr - 1)
+                        });
                     w.out_pattern_with_format(p, f);
                 }
             }
@@ -121,14 +135,19 @@ impl Analyzer {
             self.out_sgn(&mut w, false, article_name);
             let mut counts = [0; 7];
             for c in ALL_CONSTRUCTORS_KINDS {
-                counts[c.index()] = self.k.tabs.constr[c.index()].len() as i32 - self.d.constr_base[c.index()];
+                counts[c.index()] =
+                    self.k.tabs.constr[c.index()].len() as i32 - self.d.constr_base[c.index()];
             }
             w.out_constr_counts(&counts);
             for c in ALL_CONSTRUCTORS_KINDS {
                 let items = &self.k.tabs.constr[c.index()];
                 // the relative number is the index (item i is the
                 // constructor number i)
-                for (i, item) in items.iter().enumerate().skip(self.d.constr_base[c.index()] as usize) {
+                for (i, item) in items
+                    .iter()
+                    .enumerate()
+                    .skip(self.d.constr_base[c.index()] as usize)
+                {
                     w.out_constructor(item, i as i32);
                 }
             }

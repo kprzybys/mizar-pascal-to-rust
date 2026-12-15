@@ -182,11 +182,15 @@ fn new_univ_list1(fl: &[Typ], ids: &[i32], f: Frm, frst_const_nr: i32) -> Frm {
     }
     let mut f = f;
     let mut count = fl.len() as i32;
-    within_frm(&mut f, &mut |t| change_sk_fixed_to_bound(t, count, frst_const_nr));
+    within_frm(&mut f, &mut |t| {
+        change_sk_fixed_to_bound(t, count, frst_const_nr)
+    });
     for k in (0..fl.len()).rev() {
         count -= 1;
         let mut t = fl[k].clone();
-        within_typ(&mut t, &mut |v| change_sk_fixed_to_bound(v, count, frst_const_nr));
+        within_typ(&mut t, &mut |v| {
+            change_sk_fixed_to_bound(v, count, frst_const_nr)
+        });
         f = new_univ_i(ids[k], t, f);
     }
     f
@@ -404,7 +408,10 @@ impl Analyzer {
                         self.k.sch_func_arity[self.cur_sch_func_nbr + n].id = nr;
                         self.k.in_word();
                     }
-                    assert!(self.cur_sch_func_nbr + n <= MAX_FUNC_VAR_NBR, "MizAssert 2616");
+                    assert!(
+                        self.cur_sch_func_nbr + n <= MAX_FUNC_VAR_NBR,
+                        "MizAssert 2616"
+                    );
                     let typs = self.analize_arg_type_list();
                     self.k.in_word();
                     let typ = self.read_type();
@@ -482,7 +489,10 @@ impl Analyzer {
     fn x_formula(&mut self, f: Frm) -> Frm {
         let mut f = new_neg_dis(f);
         for kk in (self.fixed_base + 1..=self.k.g.var_nbr).rev() {
-            let t = self.k.fixed_var[kk as usize].typ.as_ref().expect("FixedVar.nTyp is nil");
+            let t = self.k.fixed_var[kk as usize]
+                .typ
+                .as_ref()
+                .expect("FixedVar.nTyp is nil");
             if t.sort == IK_ERROR {
                 return new_incor_frm();
             }
@@ -519,8 +529,12 @@ impl Analyzer {
 
     fn write_qualified(&mut self) {
         for i in self.fixed_base + 1..=self.k.g.var_nbr {
-            let t = self.k.fixed_var[i as usize].typ.as_ref().expect("FixedVar.nTyp is nil");
-            self.rep.out_type_with_id(t, self.rep.fixed_var_ident[i as usize]);
+            let t = self.k.fixed_var[i as usize]
+                .typ
+                .as_ref()
+                .expect("FixedVar.nTyp is nil");
+            self.rep
+                .out_type_with_id(t, self.rep.fixed_var_ident[i as usize]);
         }
     }
 
@@ -592,7 +606,9 @@ impl Analyzer {
         let prims = def.primary_list.clone();
         let mut it = args.iter();
         for &e in &ess {
-            let t = it.next().unwrap_or_else(|| panic!("InitEssentialsArgs: nil dereference"));
+            let t = it
+                .next()
+                .unwrap_or_else(|| panic!("InitEssentialsArgs: nil dereference"));
             if t.sort == IK_TRM_EXACTLY {
                 self.k.exactly[e as usize] = true;
             }
@@ -611,7 +627,10 @@ impl Analyzer {
             }
         };
         if def.partial_definientia.is_empty() {
-            let mut d = frm(def.otherwise.as_ref().expect("MakeDefiniens: nOtherwise is nil"));
+            let mut d = frm(def
+                .otherwise
+                .as_ref()
+                .expect("MakeDefiniens: nOtherwise is nil"));
             if negated {
                 d = new_neg_dis(d);
             }
@@ -1032,7 +1051,10 @@ impl Analyzer {
                     let th = self.take_thesis();
                     self.set_thesis(new_neg_dis(th));
                     let v = self.k.g.var_nbr as usize;
-                    let t = self.k.fixed_var[v].typ.as_ref().expect("FixedVar.nTyp is nil");
+                    let t = self.k.fixed_var[v]
+                        .typ
+                        .as_ref()
+                        .expect("FixedVar.nTyp is nil");
                     self.rep.out_type_with_id(t, self.rep.fixed_var_ident[v]);
                     self.rep.out_term(&trm);
                     self.rep.o.el_end(EL_TAKE_AS_VAR);
@@ -1112,7 +1134,11 @@ impl Analyzer {
                     let lab_nr = self.k.in_int();
                     let lab_id = self.k.in_int();
                     let pos = self.k.in_pos();
-                    Reference::Private { lab_nr, lab_id, pos }
+                    Reference::Private {
+                        lab_nr,
+                        lab_id,
+                        pos,
+                    }
                 }
                 b't' => {
                     let article_nr = self.k.in_int();
@@ -1150,7 +1176,8 @@ impl Analyzer {
         self.rep.out_pos_as_attrs(self.k.cur_pos);
         self.rep.o.attr_end();
         self.rep.o.el_start0(EL_BLOCK_THESIS);
-        self.rep.out_formula(self.k.g.thesis.as_ref().expect("g.Thesis is nil"));
+        self.rep
+            .out_formula(self.k.g.thesis.as_ref().expect("g.Thesis is nil"));
         self.rep.o.el_end(EL_BLOCK_THESIS);
         self.k.in_word();
         let inference = self.load_inference();
@@ -1268,7 +1295,11 @@ impl Analyzer {
             self.k.in_pos();
             self.k.in_word();
             self.rep.out_end_pos(self.k.cur_pos);
-            self.rep.o.el_end(if itis_case { EL_CASE_BLOCK } else { EL_SUPPOSE_BLOCK });
+            self.rep.o.el_end(if itis_case {
+                EL_CASE_BLOCK
+            } else {
+                EL_SUPPOSE_BLOCK
+            });
             self.k.g.thesis = c_thesis.clone();
             let le = self.k.g.last_entry.take();
             self.dispose_level(c, le);
@@ -1279,8 +1310,10 @@ impl Analyzer {
         self.rep.o.el_end(EL_PER_CASES);
         self.rep.o.el_start0(EL_THESIS);
         self.rep.out_formula(&l_thesis);
-        self.rep
-            .out_nat_func(EL_THESIS_EXPANSIONS, per_cases_defs.as_deref().unwrap_or(&[]));
+        self.rep.out_nat_func(
+            EL_THESIS_EXPANSIONS,
+            per_cases_defs.as_deref().unwrap_or(&[]),
+        );
         self.rep.o.el_end(EL_THESIS);
         self.rep.out_end_pos(self.k.cur_pos);
         self.rep.o.el_end(EL_PER_CASES_REASONING);
@@ -1297,7 +1330,8 @@ impl Analyzer {
 
     /// Demonstration
     fn demonstration(&mut self, thesis_id: i32, lab_id: i32, thesis: &Frm) {
-        self.rep.out_propos(thesis_id, lab_id, self.k.cur_pos, thesis);
+        self.rep
+            .out_propos(thesis_id, lab_id, self.k.cur_pos, thesis);
         self.rep.o.el_start(EL_PROOF);
         if thesis_id != 0 {
             self.rep.o.int_attr(AT_NR, thesis_id);
@@ -1522,7 +1556,11 @@ impl Analyzer {
         let mut f = f;
         while let Some(entry) = self.k.g.last_entry.take() {
             sub_results.push(cp_frm(&l_frm));
-            let RsnRec { previous, form, body } = *entry;
+            let RsnRec {
+                previous,
+                form,
+                body,
+            } = *entry;
             match (form, body) {
                 (b'A', RsnBody::Snt { sk_snt, d_snt }) => {
                     f = new_impl(sk_snt, f);
@@ -1589,7 +1627,7 @@ impl Analyzer {
         self.k.in_word();
         let mut per_cases = new_neg(new_verum());
         let mut c = self.save_level();
-        
+
         let result = match self.k.cur_kind() {
             IK_BLC_CASE => {
                 let mut l_result = new_neg(new_verum());
@@ -1762,7 +1800,8 @@ impl Analyzer {
         self.k.in_word();
         match self.k.cur_kind() {
             IK_INF_FROM => {
-                self.rep.out_propos(thesis_id, lab_id, self.k.cur_pos, thesis);
+                self.rep
+                    .out_propos(thesis_id, lab_id, self.k.cur_pos, thesis);
                 let inf = self.load_inference();
                 self.rep.out_inference(&inf);
                 self.k.in_word();
@@ -1773,7 +1812,8 @@ impl Analyzer {
                 self.demonstration(thesis_id, lab_id, thesis);
             }
             _ => {
-                self.rep.out_propos(thesis_id, lab_id, self.k.cur_pos, thesis);
+                self.rep
+                    .out_propos(thesis_id, lab_id, self.k.cur_pos, thesis);
                 self.rep.o.el1(EL_SKIPPED_PROOF);
             }
         }
@@ -1978,8 +2018,12 @@ impl Analyzer {
                 self.k.in_word();
                 let typ = self.read_type();
                 for i in loc_base + 1..=self.k.g.var_nbr {
-                    self.rep.out_type_with_id(&typ, self.rep.fixed_var_ident[i as usize]);
-                    let d = self.k.fixed_var[i as usize].def.as_ref().expect("FixedVar.nDef is nil");
+                    self.rep
+                        .out_type_with_id(&typ, self.rep.fixed_var_ident[i as usize]);
+                    let d = self.k.fixed_var[i as usize]
+                        .def
+                        .as_ref()
+                        .expect("FixedVar.nDef is nil");
                     self.rep.out_term(d);
                 }
                 for i in loc_base + 1..=self.k.g.var_nbr {
@@ -1987,7 +2031,10 @@ impl Analyzer {
                 }
                 let mut f = new_verum();
                 for i in loc_base + 1..=self.k.g.var_nbr {
-                    let d = self.k.fixed_var[i as usize].def.clone().expect("FixedVar.nDef is nil");
+                    let d = self.k.fixed_var[i as usize]
+                        .def
+                        .clone()
+                        .expect("FixedVar.nDef is nil");
                     f = new_conj(f, new_qual_frm(d, typ.clone()));
                 }
                 self.justify(0, 0, &f);
@@ -2103,7 +2150,13 @@ impl Analyzer {
     /// Analyze: `env_file_name` and `miz_file_name` without extensions;
     /// the report is `self.rep` (opened with the XSL header by the
     /// caller), the .par file is read from `par`
-    pub fn analyze(&mut self, env_file_name: &str, article_id: &[u8], miz_files: &[u8], par: Vec<u8>) {
+    pub fn analyze(
+        &mut self,
+        env_file_name: &str,
+        article_id: &[u8],
+        miz_files: &[u8],
+        par: Vec<u8>,
+    ) {
         self.k.load_env_constructors(env_file_name);
         self.init_defs(article_id);
         self.any_typ = new_typ(

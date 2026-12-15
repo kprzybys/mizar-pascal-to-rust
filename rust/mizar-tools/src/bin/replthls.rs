@@ -106,13 +106,29 @@ impl AllReferences {
     /// PutLibRef
     fn put_lib_ref(&self, f: &mut TextOut) {
         let first = &self.lib_ref[0];
-        f.writeln(&[&b"i"[..], first.fstr.as_slice(), b":", theorem_nr(first).as_slice()].concat());
+        f.writeln(
+            &[
+                &b"i"[..],
+                first.fstr.as_slice(),
+                b":",
+                theorem_nr(first).as_slice(),
+            ]
+            .concat(),
+        );
         for i in 1..self.lib_ref.len() {
             let r = &self.lib_ref[i];
             if r.fstr == self.lib_ref[i - 1].fstr {
                 f.writeln(&[&b"i,"[..], theorem_nr(r).as_slice()].concat());
             } else {
-                f.writeln(&[&b"i,"[..], r.fstr.as_slice(), b":", theorem_nr(r).as_slice()].concat());
+                f.writeln(
+                    &[
+                        &b"i,"[..],
+                        r.fstr.as_slice(),
+                        b":",
+                        theorem_nr(r).as_slice(),
+                    ]
+                    .concat(),
+                );
             }
         }
     }
@@ -252,7 +268,10 @@ fn read_input_file(h: &mut Repl, fname: &[u8]) {
 fn add_theorem_dir(h: &mut Repl, fname: &[u8]) {
     let d = &mut h.env.directive[DirectiveKind::Theorems as usize];
     if !d.iter().any(|a| a.name == fname) {
-        d.push(ImpArticleId { name: fname.to_vec(), pos: Position { line: 1, col: 1 } });
+        d.push(ImpArticleId {
+            name: fname.to_vec(),
+            pos: Position { line: 1, col: 1 },
+        });
     }
 }
 
@@ -342,7 +361,10 @@ impl Hooks for Repl {
 
     fn start_simple_justification(p: &mut P) {
         let c = p.scan.cur_pos;
-        p.hooks.start_ref = Position { line: c.line, col: c.col - 1 };
+        p.hooks.start_ref = Position {
+            line: c.line,
+            col: c.col - 1,
+        };
         p.hooks.all_refs = Some(AllReferences::default());
         p.hooks.to_correct = p.scan.cur_word.kind == SY_BY;
     }
@@ -367,7 +389,12 @@ impl Hooks for Repl {
 
     fn process_private_reference(p: &mut P) {
         let s = p.scan.cur_word.spelling.clone();
-        p.hooks.all_refs.as_mut().expect("gAllReferences").all_local.push(s);
+        p.hooks
+            .all_refs
+            .as_mut()
+            .expect("gAllReferences")
+            .all_local
+            .push(s);
     }
 
     fn process_def(p: &mut P) {
@@ -384,7 +411,10 @@ impl Hooks for Repl {
     fn process_theorem_number(p: &mut P) {
         let nr = p.scan.cur_word.nr;
         let r = LibrRef::new(p.hooks.libr_ident.clone(), p.hooks.def_occ, nr);
-        libr_insert(&mut p.hooks.all_refs.as_mut().expect("gAllReferences").lib_ref, r);
+        libr_insert(
+            &mut p.hooks.all_refs.as_mut().expect("gAllReferences").lib_ref,
+            r,
+        );
     }
 }
 
@@ -413,7 +443,8 @@ fn main() {
     };
     // InitArticle
     let edt_name = format!("{}.edt", a.miz_file_name);
-    h.edt = Some(TextOut::rewrite(edt_name.as_bytes(), 256).unwrap_or_else(|c| fpc::io_crash(c, 2)));
+    h.edt =
+        Some(TextOut::rewrite(edt_name.as_bytes(), 256).unwrap_or_else(|c| fpc::io_crash(c, 2)));
     let doc = b"replthls.doc";
     if mizenv::file_exists("replthls.doc") {
         read_input_file(&mut h, doc);
@@ -428,7 +459,8 @@ fn main() {
     ptools::exam(&dct_name);
     let miz_text = std::fs::read(ptools::miz(&a)).unwrap_or_default();
     let dct = std::fs::read(&dct_name).unwrap_or_default();
-    h.env = EnvironmentDescr::read_environment(miz_text, dct, o.long_lines, false, ptools::errors());
+    h.env =
+        EnvironmentDescr::read_environment(miz_text, dct, o.long_lines, false, ptools::errors());
     init_display_line("Processing");
     ptools::exam(&format!("{}.dct", a.env_file_name));
     ptools::set_progress();

@@ -74,10 +74,17 @@ impl Kernel {
                         self.tabs.constr[c.index()][i].constr_typ = Some(t);
                     }
                     ConstructorsKind::StructMode => {
-                        let st = self.tabs.constr[c.index()][i].structure.as_ref().expect("not a structure");
+                        let st = self.tabs.constr[c.index()][i]
+                            .structure
+                            .as_ref()
+                            .expect("not a structure");
                         let mut l = st.prefixes.clone();
                         self.collect_const_in_typ_list(&mut l);
-                        self.tabs.constr[c.index()][i].structure.as_mut().unwrap().prefixes = l;
+                        self.tabs.constr[c.index()][i]
+                            .structure
+                            .as_mut()
+                            .unwrap()
+                            .prefixes = l;
                     }
                     _ => {}
                 }
@@ -110,8 +117,14 @@ impl Kernel {
     pub fn in_libraries(&mut self, env_file_name: &str, only_theorems: bool) {
         let key_s = |x: &SntRef| x.key;
         let key_sch = |x: &SchRef| x.key;
-        self.ord_theorem = vec![SntRef { key: (0, 0), snt: None }];
-        self.def_theorem = vec![SntRef { key: (0, 0), snt: None }];
+        self.ord_theorem = vec![SntRef {
+            key: (0, 0),
+            snt: None,
+        }];
+        self.def_theorem = vec![SntRef {
+            key: (0, 0),
+            snt: None,
+        }];
         self.ord_scheme = vec![SchRef::init1()];
         if let Ok(buf) = std::fs::read(format!("{env_file_name}.eth")) {
             let mut s = MizXInStream::open(buf);
@@ -122,7 +135,10 @@ impl Kernel {
                 xml_assert(s.el_is(EL_THEOREM));
                 let libr_nr = s.get_int_attr(AT_ARTICLE_NR);
                 let theo_nr = s.get_int_attr(AT_NR);
-                let kind = *s.get_attr(AT_KIND).first().expect("GetAttr(atKind)[1] of an empty string");
+                let kind = *s
+                    .get_attr(AT_KIND)
+                    .first()
+                    .expect("GetAttr(atKind)[1] of an empty string");
                 s.next_element_state();
                 let refs = match kind {
                     b'T' => Some(&self.theo_refer_nbr),
@@ -369,11 +385,10 @@ impl Kernel {
             let def = self.tabs.infer_const_def.items[i].def.clone();
             match def.sort {
                 IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG | IK_TRM_SCH_FUNC => {
-                    let to_be_rounded = def
-                        .func()
-                        .1
-                        .iter()
-                        .any(|a| a.sort == IK_TRM_INF_CONST && rounded_up.has_in_dom(a.var_nr()));
+                    let to_be_rounded =
+                        def.func().1.iter().any(|a| {
+                            a.sort == IK_TRM_INF_CONST && rounded_up.has_in_dom(a.var_nr())
+                        });
                     if !to_be_rounded {
                         continue;
                     }
@@ -425,7 +440,10 @@ impl<C: PrepHooks> Prep<'_, C> {
             return self.ext_create_item(kind);
         }
         self.k.mark_terms_in_tt_coll();
-        assert!(!kind.is_top() || self.block().kind == BlockKind::Main, "MizAssert 7002");
+        assert!(
+            !kind.is_top() || self.block().kind == BlockKind::Main,
+            "MizAssert 7002"
+        );
         self.block_mut().items.push(Item { kind, item_lab: 0 });
         match kind {
             ItemKind::SchemeTypes => self.k.cur_sch_func_typ.clear(),
@@ -509,7 +527,13 @@ impl<C: PrepHooks> Prep<'_, C> {
         let n = self.blocks.len();
         let (pv, pi, pl, pp, plab) = {
             let p = &self.blocks[n - 2];
-            (p.var_nbr, p.infer_const_nbr, p.loc_func_nbr, p.prop_nbr, p.lab_nbr)
+            (
+                p.var_nbr,
+                p.infer_const_nbr,
+                p.loc_func_nbr,
+                p.prop_nbr,
+                p.lab_nbr,
+            )
         };
         for k in pv + 1..=self.block().var_nbr {
             let v = &mut self.k.fixed_var[k as usize];
@@ -558,7 +582,8 @@ impl<C: PrepHooks> Prep<'_, C> {
                 within_typ(&mut c.cluster_type, p);
             }
             Defined::CCluster(i) => {
-                let c = Rc::get_mut(&mut self.k.conditional_cluster.items[i]).expect("ConditionalCluster item shared");
+                let c = Rc::get_mut(&mut self.k.conditional_cluster.items[i])
+                    .expect("ConditionalCluster item shared");
                 within_attr_coll(c.consequent.upper.get_mut(), p);
                 for t in &mut c.primaries {
                     within_typ(t, p);
@@ -567,7 +592,8 @@ impl<C: PrepHooks> Prep<'_, C> {
                 within_attr_coll(&mut c.antecedent, p);
             }
             Defined::FCluster(i) => {
-                let c = Rc::get_mut(&mut self.k.functor_cluster.items[i]).expect("FunctorCluster item shared");
+                let c = Rc::get_mut(&mut self.k.functor_cluster.items[i])
+                    .expect("FunctorCluster item shared");
                 within_attr_coll(c.consequent.upper.get_mut(), p);
                 for t in &mut c.primaries {
                     within_typ(t, p);
@@ -610,7 +636,10 @@ impl<C: PrepHooks> Prep<'_, C> {
             b.thesis_kind,
         );
         if label != 0 {
-            assert!(self.k.propositions.get_last_lab() + 1 == label, "MizAssert 2532");
+            assert!(
+                self.k.propositions.get_last_lab() + 1 == label,
+                "MizAssert 2532"
+            );
             self.k.propositions.insert_labeled(prop);
         } else {
             self.k.propositions.insert_unlabeled(prop);
@@ -637,7 +666,9 @@ impl<C: PrepHooks> Prep<'_, C> {
         for f in &mut sch.sch_props {
             within_frm_inc(f, &mut bvn, &mut |x, n| expand_infer_consts(tabs, x, n));
         }
-        k.tabs.infer_const_def.free_items_from(parent_infer_const_nbr);
+        k.tabs
+            .infer_const_def
+            .free_items_from(parent_infer_const_nbr);
         k.cur_sch_func_typ.clear();
         let b = self.block();
         let state = if b.sch_lab == 0 {
@@ -655,7 +686,10 @@ impl<C: PrepHooks> Prep<'_, C> {
         if self.ext.is_some() {
             return self.ext_process_scheme_label();
         }
-        assert!(self.block().kind == BlockKind::PublicScheme, "MizAssert 7007");
+        assert!(
+            self.block().kind == BlockKind::PublicScheme,
+            "MizAssert 7007"
+        );
         let lab = self.cur_nr;
         self.block_mut().sch_lab = lab;
         let mut s = SchRef::init1();
@@ -693,7 +727,10 @@ impl<C: PrepHooks> Prep<'_, C> {
                 self.parent_mut().lab_nbr -= 1;
             }
             self.k.propositions.skip_block_label();
-            assert!(label == self.k.propositions.get_last_lab(), "MizAssert 2532");
+            assert!(
+                label == self.k.propositions.get_last_lab(),
+                "MizAssert 2532"
+            );
         }
     }
 
@@ -705,7 +742,10 @@ impl<C: PrepHooks> Prep<'_, C> {
         let f = self.last_formula.take().expect("nLastFormula is nil");
         let b = self.blocks.last_mut().unwrap();
         if let Some(th) = &b.thesis {
-            assert!(b.kind == BlockKind::Proof && eq_frm(&self.k.tabs, th, &f), "MizAssert 7005");
+            assert!(
+                b.kind == BlockKind::Proof && eq_frm(&self.k.tabs, th, &f),
+                "MizAssert 7005"
+            );
             self.last_formula = Some(f);
         } else {
             b.thesis = Some(f);
@@ -717,7 +757,10 @@ impl<C: PrepHooks> Prep<'_, C> {
         if self.ext.is_some() {
             return;
         }
-        let p = self.last_proposition.as_mut().expect("nLastProposition is nil");
+        let p = self
+            .last_proposition
+            .as_mut()
+            .expect("nLastProposition is nil");
         self.k.collect_const_in_frm(&mut p.sentence);
     }
 
@@ -726,7 +769,8 @@ impl<C: PrepHooks> Prep<'_, C> {
         if self.ext.is_some() {
             return;
         }
-        self.k.collect_const_in_frm(self.last_formula.as_mut().unwrap());
+        self.k
+            .collect_const_in_frm(self.last_formula.as_mut().unwrap());
     }
 
     /// ProcessTerm
@@ -734,7 +778,8 @@ impl<C: PrepHooks> Prep<'_, C> {
         if self.ext.is_some() {
             return;
         }
-        self.k.collect_const_in_trm(self.last_term.as_mut().unwrap());
+        self.k
+            .collect_const_in_trm(self.last_term.as_mut().unwrap());
     }
 
     /// ProcessType
@@ -742,7 +787,8 @@ impl<C: PrepHooks> Prep<'_, C> {
         if self.ext.is_some() {
             return;
         }
-        self.k.collect_const_in_typ(self.last_type.as_mut().unwrap());
+        self.k
+            .collect_const_in_typ(self.last_type.as_mut().unwrap());
     }
 
     /// ProcessTypeList
@@ -750,7 +796,8 @@ impl<C: PrepHooks> Prep<'_, C> {
         if self.ext.is_some() {
             return;
         }
-        self.k.collect_const_in_typ_list(self.last_type_list.as_mut().unwrap());
+        self.k
+            .collect_const_in_typ_list(self.last_type_list.as_mut().unwrap());
     }
 
     /// ProcessIterSteps
@@ -804,15 +851,27 @@ impl<C: PrepHooks> Prep<'_, C> {
         self.block_mut().defined.push(Defined::Constr(kind, i));
         let c = &self.k.tabs.constr[kind.index()][i];
         match kind {
-            ConstructorsKind::Functor | ConstructorsKind::Mode | ConstructorsKind::Selector | ConstructorsKind::Aggregate => {
+            ConstructorsKind::Functor
+            | ConstructorsKind::Mode
+            | ConstructorsKind::Selector
+            | ConstructorsKind::Aggregate => {
                 let mut t = c.typ().clone();
                 self.k.collect_const_in_typ(&mut t);
                 self.k.tabs.constr[kind.index()][i].constr_typ = Some(t);
             }
             ConstructorsKind::StructMode => {
-                let mut l = c.structure.as_ref().expect("not a structure").prefixes.clone();
+                let mut l = c
+                    .structure
+                    .as_ref()
+                    .expect("not a structure")
+                    .prefixes
+                    .clone();
                 self.k.collect_const_in_typ_list(&mut l);
-                self.k.tabs.constr[kind.index()][i].structure.as_mut().unwrap().prefixes = l;
+                self.k.tabs.constr[kind.index()][i]
+                    .structure
+                    .as_mut()
+                    .unwrap()
+                    .prefixes = l;
             }
             _ => {}
         }
@@ -824,10 +883,17 @@ impl<C: PrepHooks> Prep<'_, C> {
             return;
         }
         let lab = self.cur_nr;
-        self.block_mut().items.last_mut().expect("nCurrItm is nil").item_lab = lab;
+        self.block_mut()
+            .items
+            .last_mut()
+            .expect("nCurrItm is nil")
+            .item_lab = lab;
         if lab != 0 {
             assert!(lab as usize <= MAX_LAB_NBR, "MizAssert 2529");
-            assert!(self.k.propositions.get_last_lab() + 1 == lab, "MizAssert 2530");
+            assert!(
+                self.k.propositions.get_last_lab() + 1 == lab,
+                "MizAssert 2530"
+            );
         }
     }
 
@@ -836,7 +902,10 @@ impl<C: PrepHooks> Prep<'_, C> {
         if self.ext.is_some() {
             return;
         }
-        let p = self.last_proposition.take().expect("nLastProposition is nil");
+        let p = self
+            .last_proposition
+            .take()
+            .expect("nLastProposition is nil");
         let lab = self.item().item_lab;
         assert!(lab == p.lab_nr, "MizAssert 7005");
         if lab != 0 {
@@ -851,7 +920,10 @@ impl<C: PrepHooks> Prep<'_, C> {
         if self.ext.is_some() {
             return;
         }
-        let p = self.last_proposition.take().expect("nLastProposition is nil");
+        let p = self
+            .last_proposition
+            .take()
+            .expect("nLastProposition is nil");
         self.k.propositions.insert_unlabeled(p);
     }
 
@@ -994,10 +1066,14 @@ impl<C: PrepHooks> Prep<'_, C> {
                 self.k.collect_const_in_trm(&mut t);
                 self.k.bound_var_nbr = bvn;
                 assert!(t.sort == IK_TRM_INF_CONST, "MizAssert 4369");
-                self.k.tabs.infer_const_def.items[i].eq_const.insert_elem(t.var_nr());
+                self.k.tabs.infer_const_def.items[i]
+                    .eq_const
+                    .insert_elem(t.var_nr());
             }
         }
-        self.k.equals.insert_at_lexem(d.constr_kind, d.constr_nr, Rc::new(e));
+        self.k
+            .equals
+            .insert_at_lexem(d.constr_kind, d.constr_nr, Rc::new(e));
     }
 
     /// FinishIdentify
@@ -1019,21 +1095,28 @@ impl<C: PrepHooks> Prep<'_, C> {
             }
             reset_subst(&mut self.k.subst);
             let def = self.k.tabs.infer_const_def.items[i].def.clone();
-            if es_trm(&self.k.tabs, &mut self.k.subst, p0, &def) && self.k.check_loci_types(&id.primary_list) {
+            if es_trm(&self.k.tabs, &mut self.k.subst, p0, &def)
+                && self.k.check_loci_types(&id.primary_list)
+            {
                 let mut widening = true;
                 for &(x, y) in &id.eq_args {
                     assert!(self.k.subst[y as usize].is_none(), "MizAssert 3931");
                     let wider = id.primary_list[(x - 1) as usize].clone();
-                    if !self
-                        .k
-                        .tabs
-                        .is_wider_than(&id.primary_list[(y - 1) as usize], wider, self.k.bound_var_nbr)
-                    {
+                    if !self.k.tabs.is_wider_than(
+                        &id.primary_list[(y - 1) as usize],
+                        wider,
+                        self.k.bound_var_nbr,
+                    ) {
                         widening = false;
                         break;
                     }
-                    let sx = self.k.subst[x as usize].clone().expect("FinishIdentify: nil dereference");
-                    self.k.subst[y as usize] = Some(Rc::new(copy_term(&sx, &mut CopyCtx::plain(self.k.bound_var_nbr))));
+                    let sx = self.k.subst[x as usize]
+                        .clone()
+                        .expect("FinishIdentify: nil dereference");
+                    self.k.subst[y as usize] = Some(Rc::new(copy_term(
+                        &sx,
+                        &mut CopyCtx::plain(self.k.bound_var_nbr),
+                    )));
                 }
                 if widening {
                     let crate::identify::IdPattern::Trm(p1) = &id.pattern[1] else {
@@ -1045,12 +1128,17 @@ impl<C: PrepHooks> Prep<'_, C> {
                     self.k.collect_const_in_trm(&mut t);
                     self.k.bound_var_nbr = bvn;
                     assert!(t.sort == IK_TRM_INF_CONST, "MizAssert 4369");
-                    self.k.tabs.infer_const_def.items[i].eq_const.insert_elem(t.var_nr());
+                    self.k.tabs.infer_const_def.items[i]
+                        .eq_const
+                        .insert_elem(t.var_nr());
                 }
             }
             reset_subst(&mut self.k.subst);
         }
-        let nr = self.k.tabs.adjusted_nr(ConstructorsKind::Functor, p0.func().0);
+        let nr = self
+            .k
+            .tabs
+            .adjusted_nr(ConstructorsKind::Functor, p0.func().0);
         let idx = self.k.identifications.len() - 1;
         self.k.func_ids.insert_at_lexem(id.constr_kind, nr, idx);
     }
@@ -1074,7 +1162,11 @@ impl<C: PrepHooks> Prep<'_, C> {
         let k = &mut *self.k;
         k.conditional_cluster.insert(&k.tabs, c);
         let ci = k.conditional_cluster.items.len() - 1;
-        self.blocks.last_mut().unwrap().defined.push(Defined::CCluster(ci));
+        self.blocks
+            .last_mut()
+            .unwrap()
+            .defined
+            .push(Defined::CCluster(ci));
         let cl = Rc::clone(&k.conditional_cluster.items[ci]);
         let mut first = None;
         let mut rounded_up = NatSet::default();
@@ -1084,16 +1176,26 @@ impl<C: PrepHooks> Prep<'_, C> {
                 continue;
             }
             reset_subst(&mut k.subst);
-            if cl.antecedent.is_subset_of_es(&k.tabs, &mut k.subst, &typ.upper, true)
+            if cl
+                .antecedent
+                .is_subset_of_es(&k.tabs, &mut k.subst, &typ.upper, true)
                 && !cl
                     .consequent
                     .upper
                     .borrow()
                     .is_subset_of(&typ.upper, |a, b| attr_equals(&k.tabs, a, b))
             {
-                if let Some(l_typ) = k.tabs.widening_of_ref(&cl.cluster_type, &typ, k.bound_var_nbr) {
+                if let Some(l_typ) = k
+                    .tabs
+                    .widening_of_ref(&cl.cluster_type, &typ, k.bound_var_nbr)
+                {
                     if comp_es_typ(&k.tabs, &mut k.subst, &cl.cluster_type, &l_typ, false)
-                        && cl.cluster_type.lower.is_subset_of_es(&k.tabs, &mut k.subst, &l_typ.upper, true)
+                        && cl.cluster_type.lower.is_subset_of_es(
+                            &k.tabs,
+                            &mut k.subst,
+                            &l_typ.upper,
+                            true,
+                        )
                         && k.check_loci_types(&cl.primaries)
                     {
                         let mut clu = typ.upper.clone();
@@ -1130,7 +1232,11 @@ impl<C: PrepHooks> Prep<'_, C> {
         let k = &mut *self.k;
         k.functor_cluster.insert(&k.tabs, c);
         let ci = k.functor_cluster.items.len() - 1;
-        self.blocks.last_mut().unwrap().defined.push(Defined::FCluster(ci));
+        self.blocks
+            .last_mut()
+            .unwrap()
+            .defined
+            .push(Defined::FCluster(ci));
         let fc = Rc::clone(&k.functor_cluster.items[ci]);
         let mut first = None;
         let mut rounded_up = NatSet::default();

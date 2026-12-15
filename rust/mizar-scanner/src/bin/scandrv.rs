@@ -57,7 +57,13 @@ fn main() -> std::io::Result<()> {
         }
         scanner.get_token();
         ahead = scanner.token.clone();
-        out.write_all(format!("T {} {} {} {} ", cur.kind, cur.nr, cur_pos.line, cur_pos.col).as_bytes())?;
+        out.write_all(
+            format!(
+                "T {} {} {} {} ",
+                cur.kind, cur.nr, cur_pos.line, cur_pos.col
+            )
+            .as_bytes(),
+        )?;
         out.write_all(&cur.spelling)?;
         out.write_all(b"\n")?;
         if cur.kind == EOT {

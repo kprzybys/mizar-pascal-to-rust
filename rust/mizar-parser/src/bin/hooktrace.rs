@@ -27,10 +27,20 @@ struct Trace {
 fn log(p: &mut Parser<Trace>, name: &str) {
     let s = &p.scan;
     let o = &mut p.hooks.out;
-    let (c, w, pp, a, aw) = (s.cur_pos, &s.cur_word, s.prev_pos, s.ahead_pos, &s.ahead_word);
+    let (c, w, pp, a, aw) = (
+        s.cur_pos,
+        &s.cur_word,
+        s.prev_pos,
+        s.ahead_pos,
+        &s.ahead_word,
+    );
     let _ = write!(o, "{name} | C {} {} {} {} ", c.line, c.col, w.kind, w.nr);
     o.extend_from_slice(&w.spelling);
-    let _ = write!(o, " | P {} {} | A {} {} {} {} ", pp.line, pp.col, a.line, a.col, aw.kind, aw.nr);
+    let _ = write!(
+        o,
+        " | P {} {} | A {} {} {} {} ",
+        pp.line, pp.col, a.line, a.col, aw.kind, aw.nr
+    );
     o.extend_from_slice(&aw.spelling);
     o.push(b'\n');
 }
@@ -127,14 +137,20 @@ fn main() -> ExitCode {
     if article_ext == ".axm" {
         axioms_allowed = true;
     }
-    let env_file_name = names.get(1).cloned().unwrap_or_else(|| miz_file_name.clone());
+    let env_file_name = names
+        .get(1)
+        .cloned()
+        .unwrap_or_else(|| miz_file_name.clone());
     let scan = MScanner::init_scanning(
         read(&format!("{miz_file_name}{article_ext}")),
         read(&format!("{env_file_name}.dct")),
         &read(&format!("{env_file_name}.prf")),
         long_lines,
     );
-    let hooks = Trace { blocks: vec![BlockKind::BlMain], ..Trace::default() };
+    let hooks = Trace {
+        blocks: vec![BlockKind::BlMain],
+        ..Trace::default()
+    };
     let mut p = Parser::with_hooks(scan, Errors::default(), axioms_allowed, hooks);
     p.parse();
     let write = |name: String, data: &[u8]| {

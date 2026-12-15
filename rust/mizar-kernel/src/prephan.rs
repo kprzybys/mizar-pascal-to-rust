@@ -11,8 +11,8 @@
 //! InFile.Current, which the parser uses to pass labels and numbers to
 //! the handlers, is `cur_kind`, `cur_nr`.
 
-use crate::correl::{Frm, Trm, Typ};
 use crate::correl::{CCluster, FCluster, RCluster};
+use crate::correl::{Frm, Trm, Typ};
 use crate::enums::ConstructorsKind;
 use crate::identify::{Definiens, Identify, PropertyReg, Reduction};
 use crate::inout::{xml_assert, MizXInStream};
@@ -137,7 +137,12 @@ fn definiens_item(sym: u8, redef: bool, expand: bool) -> ItemKind {
 /// an invalid number, which the analyzer does not write)
 fn opt_nr(s: &MizXInStream, at: &[u8]) -> i32 {
     s.get_opt_attr(at)
-        .map(|v| std::str::from_utf8(&v).ok().and_then(|x| x.parse().ok()).unwrap_or(0))
+        .map(|v| {
+            std::str::from_utf8(&v)
+                .ok()
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0)
+        })
         .unwrap_or(0)
 }
 
@@ -763,8 +768,12 @@ impl<C: PrepHooks> Prep<'_, C> {
         xml_assert(self.el_is(EL_DEF_THEOREM));
         self.cur_kind = IK_ERROR;
         if self.src.get_opt_attr(AT_CONSTR_KIND).is_some() {
-            self.src
-                .get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut self.cur_kind, &mut self.cur_nr);
+            self.src.get_lexem_attrs(
+                AT_CONSTR_KIND,
+                AT_CONSTR_NR,
+                &mut self.cur_kind,
+                &mut self.cur_nr,
+            );
         }
         self.create_item(ItemKind::DefTheorem);
         self.nes();
@@ -830,7 +839,10 @@ impl<C: PrepHooks> Prep<'_, C> {
             b'D' => ItemKind::CanceledDef,
             b'T' => ItemKind::Canceled,
             b'S' => ItemKind::CanceledScheme,
-            k => panic!("Parse_Canceled: kind {} (an uninitialized item kind in Pascal)", k as char),
+            k => panic!(
+                "Parse_Canceled: kind {} (an uninitialized item kind in Pascal)",
+                k as char
+            ),
         };
         self.create_item(kind);
         self.finish_last_item();
@@ -841,7 +853,8 @@ impl<C: PrepHooks> Prep<'_, C> {
     /// Parse_SchemeTypes
     fn parse_scheme_types(&mut self) {
         self.create_item(ItemKind::SchemeTypes);
-        while !self.at_end() && (self.el_is(EL_SCHEME_FUNC_DECL) || self.el_is(EL_SCHEME_PRED_DECL)) {
+        while !self.at_end() && (self.el_is(EL_SCHEME_FUNC_DECL) || self.el_is(EL_SCHEME_PRED_DECL))
+        {
             if self.el_is(EL_SCHEME_FUNC_DECL) {
                 self.nes();
                 xml_assert(self.el_is(EL_ARG_TYPES));
@@ -916,8 +929,14 @@ impl<C: PrepHooks> Prep<'_, C> {
     /// Parse_OneDefinition (the patterns are read and dropped)
     fn parse_one_definition(&mut self) {
         xml_assert(self.el_is(EL_DEFINITION));
-        let redef = self.src.get_opt_attr(AT_REDEFINITION).is_some_and(|v| v == b"true");
-        let expand = self.src.get_opt_attr(AT_EXPANDABLE).is_some_and(|v| v == b"true");
+        let redef = self
+            .src
+            .get_opt_attr(AT_REDEFINITION)
+            .is_some_and(|v| v == b"true");
+        let expand = self
+            .src
+            .get_opt_attr(AT_EXPANDABLE)
+            .is_some_and(|v| v == b"true");
         let kind = definiens_item(self.src.get_attr(AT_KIND)[0], redef, expand);
         self.create_item(kind);
         if self.src.get_opt_attr(AT_NR).is_some() {

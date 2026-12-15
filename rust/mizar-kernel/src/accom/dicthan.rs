@@ -127,7 +127,11 @@ fn val_digits(s: &[u8], mut c: usize, base: u64, max: u64) -> Option<u64> {
 /// its low bytes).
 pub fn val_signed(s: &[u8], size: u32) -> Option<i64> {
     let (c, neg, base) = init_val(s);
-    let max = if base == 10 { i64::MAX as u64 + neg as u64 } else { u64::MAX };
+    let max = if base == 10 {
+        i64::MAX as u64 + neg as u64
+    } else {
+        u64::MAX
+    };
     let t = val_digits(s, c, base, max)?;
     let mut v = t as i64;
     if neg {
@@ -279,7 +283,11 @@ pub fn get_public_voc(vct: &[u8], name: &[u8]) -> Option<Vec<Symbol>> {
         if l.first() == Some(&b'#') && &l[1..] == name {
             let counts = it.next().unwrap_or(b"");
             let mut n: i64 = 0;
-            for w in counts.split(|&c| c == b' ').filter(|w| !w.is_empty()).take(AVAILABLE_SYMBOLS.len()) {
+            for w in counts
+                .split(|&c| c == b' ')
+                .filter(|w| !w.is_empty())
+                .take(AVAILABLE_SYMBOLS.len())
+            {
                 n += val_signed(&w[1..], 4).map_or(0, |v| v as i32 as i64);
             }
             let mut reprs = Vec::new();
@@ -311,7 +319,10 @@ mod tests {
         let s = Symbol::extract(b"O\\+\\ 30");
         assert_eq!((s.repr.as_slice(), s.prior), (&b"\\+\\"[..], 30));
         let s = Symbol::extract(b"Rc= is_less");
-        assert_eq!((s.repr.as_slice(), s.infinitive.as_slice()), (&b"c="[..], &b"is_less"[..]));
+        assert_eq!(
+            (s.repr.as_slice(), s.infinitive.as_slice()),
+            (&b"c="[..], &b"is_less"[..])
+        );
         assert_eq!(Symbol::extract(b"Oa").prior, STANDARD_PRIORITY);
     }
 
@@ -352,7 +363,8 @@ mod tests {
 
     #[test]
     fn public() {
-        let vct = b"#A\nG0 K0 L0 M1 O1 R0 U0 V0 \nMfoo\nO+ 32\n#B\nG0 K0 L0 M0 O0 R0 U0 V1 \nVbar\n";
+        let vct =
+            b"#A\nG0 K0 L0 M1 O1 R0 U0 V0 \nMfoo\nO+ 32\n#B\nG0 K0 L0 M0 O0 R0 U0 V1 \nVbar\n";
         let a = get_public_voc(vct, b"A").unwrap();
         assert_eq!(a.len(), 2);
         assert_eq!(a[1].prior, 32);

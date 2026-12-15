@@ -176,8 +176,16 @@ impl PropList {
 
     /// ExtractCurrent
     pub fn extract_current(&mut self) -> PrepPropos {
-        let p = self.items.pop().expect("MList.At: index out of range (RunError 213)");
-        if *self.labeled.last().expect("IntSequence.Value: index out of range") == self.count() {
+        let p = self
+            .items
+            .pop()
+            .expect("MList.At: index out of range (RunError 213)");
+        if *self
+            .labeled
+            .last()
+            .expect("IntSequence.Value: index out of range")
+            == self.count()
+        {
             self.labeled.pop();
         }
         p
@@ -267,7 +275,10 @@ impl PropList {
     pub fn free_props_and_labs(&mut self, index: i32, lab: i32) {
         free_items_from(&mut self.items, index);
         let lab = usize::try_from(lab).expect("FreePropsAndLabs: negative label count");
-        assert!(lab <= self.labeled.len(), "FreePropsAndLabs: Labeled.fCount enlarged");
+        assert!(
+            lab <= self.labeled.len(),
+            "FreePropsAndLabs: Labeled.fCount enlarged"
+        );
         self.labeled.truncate(lab);
     }
 }

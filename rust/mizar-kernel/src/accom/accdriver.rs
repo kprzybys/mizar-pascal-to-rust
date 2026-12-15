@@ -27,15 +27,15 @@
 
 use super::accconstr::{ConstrState, RunTimeError};
 use super::accdict::{process_vocabularies, DictFiles};
-use super::envhan::{DirectiveKind, EnvironmentDescr};
 use super::dicthan::val_signed;
+use super::envhan::{DirectiveKind, EnvironmentDescr};
 use crate::driver::Article;
+use crate::iocorrel::OutVrfFile;
 use crate::runtime::console::*;
 use crate::runtime::librenv::init_libr_env;
 use crate::runtime::mizenv::{file_exam, file_time, get_article_name, read_exam};
 use crate::runtime::monitor::{self, halt};
 use crate::runtime::options::option_chars;
-use crate::iocorrel::OutVrfFile;
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
 use std::io::Write;
@@ -268,7 +268,11 @@ fn cur_pos() -> Option<Position> {
 fn loc_files(mizfiles: &str, cs: &ConstrState, dict_files: &[Vec<u8>]) -> Vec<String> {
     let mut v: Vec<String> = vec![format!("{mizfiles}mml.vct")];
     v.extend(cs.loc_files.iter().cloned());
-    v.extend(dict_files.iter().map(|p| String::from_utf8_lossy(p).into_owned()));
+    v.extend(
+        dict_files
+            .iter()
+            .map(|p| String::from_utf8_lossy(p).into_owned()),
+    );
     v.sort();
     v.dedup();
     v
@@ -332,7 +336,11 @@ fn load_fil(text: &[u8]) -> Vec<(String, i32)> {
         }
         let l = text[b..*pos].to_vec();
         if *pos < n {
-            *pos += if text[*pos] == b'\r' && text.get(*pos + 1) == Some(&b'\n') { 2 } else { 1 };
+            *pos += if text[*pos] == b'\r' && text.get(*pos + 1) == Some(&b'\n') {
+                2
+            } else {
+                1
+            };
         }
         l
     };
@@ -360,7 +368,13 @@ fn load_fil(text: &[u8]) -> Vec<(String, i32)> {
 
 /// The phases of Accomodate after ReadEnvironment, the .fil included;
 /// a RunTimeError halts
-fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localization: bool, err: &mut Errors) -> Vec<String> {
+fn accomodate(
+    art: &Article,
+    env: &EnvironmentDescr,
+    o: &AccOptions,
+    localization: bool,
+    err: &mut Errors,
+) -> Vec<String> {
     let ef = |ext: &str| format!("{}{}", art.env_file_name, ext);
     let write = |ext: &str, b: &[u8]| crate::driver::write(&ef(ext), b);
     let out_or_erase = |ext: &str, r: Option<Vec<u8>>| match r {
@@ -389,9 +403,16 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
     let mizar_dct = read_exam(&format!("{}mizar.dct", art.mizfiles), Some(err));
     let mml_vct = read_exam(&format!("{}mml.vct", art.mizfiles), Some(err));
     let private_voc = |p: &[u8]| std::fs::read(String::from_utf8_lossy(p).as_ref()).ok();
-    let files = DictFiles { mizar_dct: &mizar_dct, mml_vct: &mml_vct, private_voc: &private_voc };
+    let files = DictFiles {
+        mizar_dct: &mizar_dct,
+        mml_vct: &mml_vct,
+        private_voc: &private_voc,
+    };
     let (mut dict, dout) = process_vocabularies(env, &files, aid, art.mizfiles.as_bytes(), err);
-    let voc_line = env.dir(DirectiveKind::Vocabularies).last().map_or(1, |d| d.pos.line);
+    let voc_line = env
+        .dir(DirectiveKind::Vocabularies)
+        .last()
+        .map_or(1, |d| d.pos.line);
     display_line(voc_line, err.error_nbr);
     write(".dct", &dout.dct);
     write(".dcx", &dout.dcx);
@@ -452,11 +473,31 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
     }
     // ProcessIdentify, ProcessReductions, ProcessProperties: drawn only
     // with a registrations directive
-    type RegFn = fn(&mut ConstrState, &EnvironmentDescr, &mut [bool], &[u8]) -> Result<Option<Vec<u8>>, RunTimeError>;
+    type RegFn = fn(
+        &mut ConstrState,
+        &EnvironmentDescr,
+        &mut [bool],
+        &[u8],
+    ) -> Result<Option<Vec<u8>>, RunTimeError>;
     let reg_phases: [(bool, &str, &str, RegFn); 3] = [
-        (o.identify, "-Identify     ", ".eid", ConstrState::process_identify),
-        (o.reduction, "-Reductions   ", ".erd", ConstrState::process_reductions),
-        (o.properties, "-Properties   ", ".epr", ConstrState::process_properties),
+        (
+            o.identify,
+            "-Identify     ",
+            ".eid",
+            ConstrState::process_identify,
+        ),
+        (
+            o.reduction,
+            "-Reductions   ",
+            ".erd",
+            ConstrState::process_reductions,
+        ),
+        (
+            o.properties,
+            "-Properties   ",
+            ".epr",
+            ConstrState::process_properties,
+        ),
     ];
     for (on, comment, ext, f) in reg_phases {
         if on {
@@ -478,11 +519,34 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
     }
     // ProcessDefinitions .. ProcessSchemes: drawn only with their
     // directive
-    type DefFn = fn(&mut ConstrState, &EnvironmentDescr, &[u8], &mut Errors) -> Result<Option<Vec<u8>>, RunTimeError>;
+    type DefFn = fn(
+        &mut ConstrState,
+        &EnvironmentDescr,
+        &[u8],
+        &mut Errors,
+    ) -> Result<Option<Vec<u8>>, RunTimeError>;
     let def_phases: [(bool, DirectiveKind, &str, &str, DefFn); 3] = [
-        (o.definitions, DirectiveKind::Definitions, "-Definitions  ", ".dfs", ConstrState::process_definitions),
-        (o.equalities, DirectiveKind::Equalities, "-Equalities   ", ".dfe", ConstrState::process_equalities),
-        (o.expansions, DirectiveKind::Expansions, "-Expansions   ", ".dfx", ConstrState::process_expansions),
+        (
+            o.definitions,
+            DirectiveKind::Definitions,
+            "-Definitions  ",
+            ".dfs",
+            ConstrState::process_definitions,
+        ),
+        (
+            o.equalities,
+            DirectiveKind::Equalities,
+            "-Equalities   ",
+            ".dfe",
+            ConstrState::process_equalities,
+        ),
+        (
+            o.expansions,
+            DirectiveKind::Expansions,
+            "-Expansions   ",
+            ".dfx",
+            ConstrState::process_expansions,
+        ),
     ];
     for (on, kind, comment, ext, f) in def_phases {
         if on {
@@ -502,10 +566,28 @@ fn accomodate(art: &Article, env: &EnvironmentDescr, o: &AccOptions, localizatio
     }
     // ProcessTheorems, ProcessSchemes: LoadDct(EnvFileName) of the .dct
     // written above
-    type ThFn = fn(&mut ConstrState, &EnvironmentDescr, &[u8], &[u8], &mut Errors) -> Result<Option<Vec<u8>>, RunTimeError>;
+    type ThFn = fn(
+        &mut ConstrState,
+        &EnvironmentDescr,
+        &[u8],
+        &[u8],
+        &mut Errors,
+    ) -> Result<Option<Vec<u8>>, RunTimeError>;
     let th_phases: [(bool, DirectiveKind, &str, &str, ThFn); 2] = [
-        (o.theorems, DirectiveKind::Theorems, "-Theorems     ", ".eth", ConstrState::process_theorems),
-        (o.schemes, DirectiveKind::Schemes, "-Schemes      ", ".esh", ConstrState::process_schemes),
+        (
+            o.theorems,
+            DirectiveKind::Theorems,
+            "-Theorems     ",
+            ".eth",
+            ConstrState::process_theorems,
+        ),
+        (
+            o.schemes,
+            DirectiveKind::Schemes,
+            "-Schemes      ",
+            ".esh",
+            ConstrState::process_schemes,
+        ),
     ];
     for (on, kind, comment, ext, f) in th_phases {
         if on {
@@ -555,10 +637,19 @@ fn start(title: &str, draw_name: bool, err: &mut Errors) -> Article {
     art
 }
 
-fn read_env(art: &Article, sw: &Switches, insert_hidden_files: bool, err: &mut Errors) -> EnvironmentDescr {
+fn read_env(
+    art: &Article,
+    sw: &Switches,
+    insert_hidden_files: bool,
+    err: &mut Errors,
+) -> EnvironmentDescr {
     let dct = read_exam(&format!("{}mizar.dct", art.mizfiles), Some(err));
-    let source = read_exam(&format!("{}{}", art.miz_file_name, art.article_ext), Some(err));
-    let env = EnvironmentDescr::read_environment(source, dct, sw.long_lines, insert_hidden_files, err);
+    let source = read_exam(
+        &format!("{}{}", art.miz_file_name, art.article_ext),
+        Some(err),
+    );
+    let env =
+        EnvironmentDescr::read_environment(source, dct, sw.long_lines, insert_hidden_files, err);
     monitor::set_cur_pos(env.end_pos);
     env
 }
@@ -606,7 +697,15 @@ pub fn makeenv() -> ! {
 /// accom (`localization` false) and naccom (true)
 pub fn accom(naccom: bool) -> ! {
     let mut err = Errors::default();
-    let art = start(if naccom { "New Accomodator" } else { "Accommodator" }, true, &mut err);
+    let art = start(
+        if naccom {
+            "New Accomodator"
+        } else {
+            "Accommodator"
+        },
+        true,
+        &mut err,
+    );
     open_log(&format!("{}.log", art.miz_file_name));
     let mut sw = Switches::default();
     let o = get_acc_options(&mut sw);

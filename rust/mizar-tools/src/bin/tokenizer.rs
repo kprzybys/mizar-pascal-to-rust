@@ -67,10 +67,11 @@ fn main() {
     // ProcessArticle: AddToken stores gScanner^.fLexem (the token after
     // CurWord), so the first one is skipped and EOT is the last stored
     let mut words: Vec<(Vec<u8>, Position)> = Vec::new();
-    let add_token = |scan: &mut MScanner, err: &mut Errors, words: &mut Vec<(Vec<u8>, Position)>| {
-        scan.read_token(err);
-        words.push((scan.ahead_word.spelling.clone(), scan.ahead_pos));
-    };
+    let add_token =
+        |scan: &mut MScanner, err: &mut Errors, words: &mut Vec<(Vec<u8>, Position)>| {
+            scan.read_token(err);
+            words.push((scan.ahead_word.spelling.clone(), scan.ahead_pos));
+        };
     add_token(&mut scan, &mut err, &mut words);
     while scan.cur_word.kind != EOT {
         add_token(&mut scan, &mut err, &mut words);

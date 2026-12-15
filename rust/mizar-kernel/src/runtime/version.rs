@@ -35,6 +35,9 @@ mod tests {
     #[test]
     fn strings() {
         assert_eq!(super::pc_mizar_version_str(), "Mizar Ver. 8.2.01");
-        assert_eq!(super::copyright(), "Copyright (c) 1990-2025 Association of Mizar Users");
+        assert_eq!(
+            super::copyright(),
+            "Copyright (c) 1990-2025 Association of Mizar Users"
+        );
     }
 }

@@ -15,7 +15,9 @@ use mizar_kernel::runtime::librenv::{init_libr_env, mizfiles};
 use mizar_kernel::runtime::monitor::{halt, init_ctrl, init_exit_proc};
 use mizar_tools::fpc::{self, TextIn};
 use mizar_tools::names::{args, extract_file_ext, extract_file_name, file_exam};
-use mizar_tools::voc::{add_name, load_mml_vcb, object_of, read_sorted_names, symbol_str, upper_case, Vocab};
+use mizar_tools::voc::{
+    add_name, load_mml_vcb, object_of, read_sorted_names, symbol_str, upper_case, Vocab,
+};
 
 /// InitAllVocs: the sorted list of the vocabulary names of the file
 fn init_all_vocs(vocs: &[Vocab]) -> Vec<Vec<u8>> {

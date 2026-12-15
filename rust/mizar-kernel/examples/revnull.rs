@@ -38,6 +38,8 @@ impl PrepHooks for Null {
 }
 
 fn main() {
-    let mut n = Null(ClassicalChecker { disp: checker_display() });
+    let mut n = Null(ClassicalChecker {
+        disp: checker_display(),
+    });
     review_article("Irrelevant Premises Detector", "Checker ", &mut n)
 }

@@ -15,6 +15,7 @@
 //! One module per Pascal unit; see PORTING_NOTES.md.
 
 pub mod accom;
+pub mod analysis;
 pub mod analyzer;
 pub mod builtin;
 pub mod checker;
@@ -22,56 +23,55 @@ pub mod correl;
 pub mod driver;
 pub mod e_prep;
 pub mod ellipses;
-pub mod generato;
-pub mod justhan;
 pub mod enums;
 pub mod equalizer;
 pub mod extunit;
-pub mod analysis;
 pub mod formats;
+pub mod generato;
 pub mod identify;
+pub mod inf_prep;
 pub mod inlibr;
 pub mod inout;
 pub mod iocorrel;
+pub mod itr_prep;
+pub mod justhan;
 pub mod lexicon;
 pub mod limits;
 pub mod mizprep;
 pub mod outlibr;
 pub mod polynom;
-pub mod prephan;
-pub mod prepstage;
 pub mod prechecker;
+pub mod prephan;
 pub mod prepobj;
+pub mod prepstage;
 pub mod propcoll;
-pub mod inf_prep;
-pub mod itr_prep;
-pub mod td_prep;
 pub mod relpprep;
 pub mod roundcl;
 pub mod runtime;
 pub mod schemes;
 pub mod schemhan;
 pub mod stdprep;
+pub mod td_prep;
 pub mod transfer;
 pub mod unifier;
-pub mod xmldict;
 pub mod verfinit;
 pub mod wsmproc;
+pub mod xmldict;
 
 use correl::{
-    empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, FuncDef, LexemAndListList, LocPredDef, Pattern,
-    RCluster, Subst, TTPair, Tables, Typ, Frm,
+    empty_subst, init_constructors, CCluster, FCluster, FClusterList, FixedVarRec, Frm, FuncDef,
+    LexemAndListList, LocPredDef, Pattern, RCluster, Subst, TTPair, Tables, Typ,
 };
 use generato::{Arity, LevelRec};
-use inout::ParInStream;
-use mizar_parser::errhan::Errors;
-use mizar_parser::Position;
 use identify::{Definiens, EqualsDef, Identify, PropertyReg, Reduction};
+use inout::ParInStream;
 use justhan::SntRef;
-use mizar_parser::mobjects::{BinIntFunc, IntSet};
-use schemhan::SchRef;
 use limits::{MAX_ARG_NBR, MAX_FUNC_VAR_NBR, MAX_PRED_VAR_NBR, MAX_RES_NBR, MAX_VAR_NBR};
+use mizar_parser::errhan::Errors;
+use mizar_parser::mobjects::{BinIntFunc, IntSet};
+use mizar_parser::Position;
 use roundcl::CondClList;
+use schemhan::SchRef;
 use std::rc::Rc;
 
 /// The global variables of the units, as the loaders leave them.

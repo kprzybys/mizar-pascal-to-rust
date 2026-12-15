@@ -13,7 +13,13 @@
 pub fn val(s: &[u8]) -> (i64, usize) {
     // InitVal (1-based code)
     let len = s.len();
-    let at = |i: usize| -> u8 { if i >= 1 && i <= len { s[i - 1] } else { 0 } };
+    let at = |i: usize| -> u8 {
+        if i >= 1 && i <= len {
+            s[i - 1]
+        } else {
+            0
+        }
+    };
     let mut code = 1usize;
     let mut negative = false;
     let mut base: u64 = 10;
@@ -65,7 +71,11 @@ pub fn val(s: &[u8]) -> (i64, usize) {
         return (0, code);
     }
     let max_prev = u64::MAX / base;
-    let max_new: u64 = if base == 10 { i64::MAX as u64 + negative as u64 } else { u64::MAX };
+    let max_new: u64 = if base == 10 {
+        i64::MAX as u64 + negative as u64
+    } else {
+        u64::MAX
+    };
     let mut temp: u64 = 0;
     while code <= len {
         let c = at(code);

@@ -24,8 +24,8 @@ use mizar_kernel::runtime::monitor::{self, halt};
 use mizar_kernel::transfer::{in_constr_counts1, skip_constr_names, Counter, ImpCluster};
 use mizar_kernel::xmldict::*;
 use mizar_kernel::Kernel;
-use mizar_tools::fpc;
 use mizar_parser::errhan::Errors;
+use mizar_tools::fpc;
 use std::collections::BTreeSet;
 
 // ---------------------------------------------------------------------
@@ -218,7 +218,14 @@ fn init_params() -> (Option<Vec<u8>>, LibrReference) {
     if nr > 255 {
         bad_parameters(b"Too big number");
     }
-    (miz_file_name, LibrReference { str_: article_name, kind, nr })
+    (
+        miz_file_name,
+        LibrReference {
+            str_: article_name,
+            kind,
+            nr,
+        },
+    )
 }
 
 /// ExtractFileExt
@@ -281,7 +288,13 @@ fn load_dco(mizfiles: &str, path: &str, err: &mut Errors) -> Vec<ImpConstr> {
     s.next_element_state();
     s.next_element_state();
     let names = get_constr_names(&mut s);
-    let mut sgn: Vec<ImpConstr> = names.into_iter().map(|name| ImpConstr { name, n_base: [0; 7] }).collect();
+    let mut sgn: Vec<ImpConstr> = names
+        .into_iter()
+        .map(|name| ImpConstr {
+            name,
+            n_base: [0; 7],
+        })
+        .collect();
     for x in &mut sgn {
         let lower = lowercase(&x.name);
         let Some(p) = library_path(mizfiles, &lower, ".dco") else {
@@ -321,7 +334,10 @@ fn get_theorems(path: &str, k: &mut Kernel) -> Vec<Theorem> {
     let mut ths = Vec::new();
     while !s.at_end() {
         xml_assert(s.el_is(EL_THEOREM));
-        let kind = *s.get_attr(AT_KIND).first().expect("GetAttr(atKind)[1] of an empty string");
+        let kind = *s
+            .get_attr(AT_KIND)
+            .first()
+            .expect("GetAttr(atKind)[1] of an empty string");
         if kind == b'D' && s.get_opt_attr(AT_CONSTR_KIND).is_some() {
             let (mut ck, mut cn) = (0u8, 0i32);
             s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut ck, &mut cn);
@@ -350,7 +366,10 @@ fn get_schemes(path: &str, k: &mut Kernel) -> Vec<Scheme> {
     let mut schs = Vec::new();
     while !s.at_end() {
         if s.el_is(EL_CANCELED) {
-            schs.push(Scheme { types: Vec::new(), props: Vec::new() });
+            schs.push(Scheme {
+                types: Vec::new(),
+                props: Vec::new(),
+            });
             s.next_element_state();
         } else {
             xml_assert(s.el_is(EL_SCHEME));
@@ -513,7 +532,11 @@ fn print_all_constructors(
     miz_file_name: Option<&[u8]>,
 ) {
     if matches!(r.kind, LibrRefKind::Th | LibrRefKind::Def) {
-        let t_kind = if r.kind == LibrRefKind::Def { b'D' } else { b'T' };
+        let t_kind = if r.kind == LibrRefKind::Def {
+            b'D'
+        } else {
+            b'T'
+        };
         let (mut defnr, mut thnr) = (0, 0);
         for t in ths {
             if t.kind != t_kind {
@@ -559,7 +582,10 @@ fn print_all_constructors(
         out("    ==================================================\n");
     }
 
-    if matches!(r.kind, LibrRefKind::Exreg | LibrRefKind::Funcreg | LibrRefKind::Condreg) {
+    if matches!(
+        r.kind,
+        LibrRefKind::Exreg | LibrRefKind::Funcreg | LibrRefKind::Condreg
+    ) {
         let i_kind = match r.kind {
             LibrRefKind::Exreg => b'R',
             LibrRefKind::Funcreg => b'F',
@@ -634,7 +660,11 @@ fn print_constructors(
             all.counts.frm_list(&x.props);
         }
         LibrRefKind::Def | LibrRefKind::Th => {
-            let t_kind = if r.kind == LibrRefKind::Def { b'D' } else { b'T' };
+            let t_kind = if r.kind == LibrRefKind::Def {
+                b'D'
+            } else {
+                b'T'
+            };
             let mut found = None;
             let mut j = 0;
             for t in ths {
@@ -749,17 +779,27 @@ fn main() {
     open_log("constr.log");
 
     let mut k = Kernel::new();
-    let mut all = AllConstrs { imp_sgn: Vec::new(), sgn_marks: BTreeSet::new(), counts: Counter::default() };
+    let mut all = AllConstrs {
+        imp_sgn: Vec::new(),
+        sgn_marks: BTreeSet::new(),
+        counts: Counter::default(),
+    };
     let (mut ths, mut schs, mut cls) = (Vec::new(), Vec::new(), Vec::new());
-    let path = library_path(&mizfiles, &r.str_, match r.kind {
-        LibrRefKind::Exreg | LibrRefKind::Funcreg | LibrRefKind::Condreg => ".dcl",
-        LibrRefKind::Th | LibrRefKind::Def => ".the",
-        LibrRefKind::Sch => ".sch",
-    });
+    let path = library_path(
+        &mizfiles,
+        &r.str_,
+        match r.kind {
+            LibrRefKind::Exreg | LibrRefKind::Funcreg | LibrRefKind::Condreg => ".dcl",
+            LibrRefKind::Th | LibrRefKind::Def => ".the",
+            LibrRefKind::Sch => ".sch",
+        },
+    );
     if let Some(p) = &path {
         all.imp_sgn = load_dco(&mizfiles, p, &mut err);
         match r.kind {
-            LibrRefKind::Exreg | LibrRefKind::Funcreg | LibrRefKind::Condreg => cls = get_clusters(p, &mut k),
+            LibrRefKind::Exreg | LibrRefKind::Funcreg | LibrRefKind::Condreg => {
+                cls = get_clusters(p, &mut k)
+            }
             LibrRefKind::Th | LibrRefKind::Def => ths = get_theorems(p, &mut k),
             LibrRefKind::Sch => schs = get_schemes(p, &mut k),
         }
@@ -780,7 +820,12 @@ fn main() {
         out(NOISE);
         return;
     }
-    if e_cl && matches!(r.kind, LibrRefKind::Exreg | LibrRefKind::Funcreg | LibrRefKind::Condreg) {
+    if e_cl
+        && matches!(
+            r.kind,
+            LibrRefKind::Exreg | LibrRefKind::Funcreg | LibrRefKind::Condreg
+        )
+    {
         out("Can't find ");
         out_bytes(&r.str_);
         out(".dcl\n");
@@ -798,9 +843,25 @@ fn main() {
     let mut st = PrintState::default();
     read_sgl(miz_file_name.as_deref(), &mut st);
     if r.nr != 0 {
-        print_constructors(&mut all, &mut st, &r, &ths, &schs, &cls, miz_file_name.as_deref());
+        print_constructors(
+            &mut all,
+            &mut st,
+            &r,
+            &ths,
+            &schs,
+            &cls,
+            miz_file_name.as_deref(),
+        );
     } else {
-        print_all_constructors(&mut all, &mut st, &r, &ths, &schs, &cls, miz_file_name.as_deref());
+        print_all_constructors(
+            &mut all,
+            &mut st,
+            &r,
+            &ths,
+            &schs,
+            &cls,
+            miz_file_name.as_deref(),
+        );
     }
     // close(gLogFile); erase(gLogFile)
     let _ = std::fs::remove_file("constr.log");

@@ -31,7 +31,10 @@
 //!   "Stopped on first error" and exit 1; before `init_exit_proc`
 //!   "Runtime error 99 at $0000000000000000" and exit 99).
 
-use super::console::{close_log, close_log_in_signal, draw_message, flush_out, flush_out_in_signal, out, ERR_MSG, NOISE};
+use super::console::{
+    close_log, close_log_in_signal, draw_message, flush_out, flush_out_in_signal, out, ERR_MSG,
+    NOISE,
+};
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
 use std::io::Write;
@@ -120,7 +123,10 @@ fn stops(e: &Errors) -> bool {
 
 /// CurPos := pos
 pub fn set_cur_pos(pos: Position) {
-    CUR_POS.store(((pos.line as i64) << 32) | (pos.col as u32 as i64), Ordering::SeqCst);
+    CUR_POS.store(
+        ((pos.line as i64) << 32) | (pos.col as u32 as i64),
+        Ordering::SeqCst,
+    );
 }
 
 /// The CurPos of the program is `f` when it gives one
@@ -140,7 +146,10 @@ pub fn cur_pos() -> Position {
         return p;
     }
     let v = CUR_POS.load(Ordering::SeqCst);
-    Position { line: (v >> 32) as i32, col: v as i32 }
+    Position {
+        line: (v >> 32) as i32,
+        col: v as i32,
+    }
 }
 
 fn at_halt() {
@@ -248,7 +257,11 @@ fn exit_halt(code: i32, rt: i32, pos: Position, err: Option<&mut Errors>) -> ! {
         }
         finish(None, code);
     }
-    let code = if code == 0 && err.as_ref().is_some_and(|e| e.error_nbr != 0) { 1 } else { code };
+    let code = if code == 0 && err.as_ref().is_some_and(|e| e.error_nbr != 0) {
+        1
+    } else {
+        code
+    };
     finish(err.as_deref(), code)
 }
 
@@ -392,7 +405,10 @@ extern "C" fn catch_signal(_sig: std::os::raw::c_int) {
         if let Some(p) = p.as_ref() {
             if let Ok(mut f) = std::fs::File::create(p) {
                 let mut l = LineBuf { b: [0; 48], n: 0 };
-                let _ = std::fmt::Write::write_fmt(&mut l, format_args!("{} {} 1255\n", pos.line, pos.col));
+                let _ = std::fmt::Write::write_fmt(
+                    &mut l,
+                    format_args!("{} {} 1255\n", pos.line, pos.col),
+                );
                 let _ = f.write_all(&e.text);
                 let _ = f.write_all(&l.b[..l.n]);
             }
@@ -410,12 +426,24 @@ mod tests {
 
     #[test]
     fn reports() {
-        assert_eq!(halt_report(99, 1255, false), (1255, Some(("User break".into(), "".into()))));
-        assert_eq!(halt_report(97, 1234, true).1.unwrap().0, "Mizar parameter overflow: 1234");
+        assert_eq!(
+            halt_report(99, 1255, false),
+            (1255, Some(("User break".into(), "".into())))
+        );
+        assert_eq!(
+            halt_report(97, 1234, true).1.unwrap().0,
+            "Mizar parameter overflow: 1234"
+        );
         assert_eq!(halt_report(98, 7503, false).1.unwrap().0, "Internal Error");
-        assert_eq!(halt_report(2, 0, false), (1002, Some(("I/O error".into(), "File not found".into()))));
+        assert_eq!(
+            halt_report(2, 0, false),
+            (1002, Some(("I/O error".into(), "File not found".into())))
+        );
         assert_eq!(halt_report(101, 0, false).1.unwrap().1, "Disk write error");
-        assert_eq!(halt_report(217, 0, false).1.unwrap().0, "Segmentation fault");
+        assert_eq!(
+            halt_report(217, 0, false).1.unwrap().0,
+            "Segmentation fault"
+        );
         assert_eq!(halt_report(255, 0, false), (1255, None));
         assert_eq!(halt_report(7, 0, false).0, 7);
     }

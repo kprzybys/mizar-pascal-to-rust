@@ -34,12 +34,18 @@ pub struct Monomial {
 impl Monomial {
     /// MonomialObj.Init
     pub fn new(coef: RComplex) -> Monomial {
-        Monomial { coef, pp: Vec::new() }
+        Monomial {
+            coef,
+            pp: Vec::new(),
+        }
     }
 
     /// MonomialObj.InitMonomial
     pub fn new_var(coef: RComplex, var: i32) -> Monomial {
-        Monomial { coef, pp: vec![(var, 1)] }
+        Monomial {
+            coef,
+            pp: vec![(var, 1)],
+        }
     }
 
     /// MonomialObj.IsNumeric
@@ -54,7 +60,8 @@ impl Monomial {
 
     /// MonomialObj.IsVariable
     pub fn is_variable(&self) -> i32 {
-        if self.is_uni_variant() && self.pp[0].1 == 1 && compare_complex(&self.coef, &c_one()) == 0 {
+        if self.is_uni_variant() && self.pp[0].1 == 1 && compare_complex(&self.coef, &c_one()) == 0
+        {
             self.pp[0].0
         } else {
             0
@@ -114,7 +121,11 @@ fn compare_nat_func(a: &PowerProduct, b: &PowerProduct) -> i32 {
 pub fn compare_monomials(m1: &Monomial, m2: &Monomial) -> i32 {
     let (a, b) = (&m1.pp, &m2.pp);
     for i in 0..a.len() {
-        let c = if i < b.len() { compare_int(a[i].0, b[i].0) } else { -1 };
+        let c = if i < b.len() {
+            compare_int(a[i].0, b[i].0)
+        } else {
+            -1
+        };
         if c != 0 {
             return c;
         }

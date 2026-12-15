@@ -10,7 +10,6 @@
 //! as in Pascal; positions and the helpers `at` and `copy` are 1-based like
 //! the Pascal code they mirror.
 
-
 pub const MAX_LINE_LENGTH: usize = 80;
 pub const MAX_CONST_INT: i64 = 2147483647;
 
@@ -60,7 +59,9 @@ pub struct Tokens {
 impl Tokens {
     /// MSortedList.Find: the first sorted position whose spelling is >= s.
     fn find(&self, s: &[u8]) -> (bool, usize) {
-        let pos = self.index.partition_point(|&i| self.items[i].2.as_slice() < s);
+        let pos = self
+            .index
+            .partition_point(|&i| self.items[i].2.as_slice() < s);
         let found = pos < self.index.len() && self.items[self.index[pos]].2 == s;
         (found, pos)
     }
@@ -109,7 +110,10 @@ impl TextFile {
 
     pub fn readln(&mut self) -> Vec<u8> {
         let start = self.pos;
-        while self.pos < self.data.len() && self.data[self.pos] != b'\n' && self.data[self.pos] != b'\r' {
+        while self.pos < self.data.len()
+            && self.data[self.pos] != b'\n'
+            && self.data[self.pos] != b'\r'
+        {
             self.pos += 1;
         }
         let line = self.data[start..self.pos].to_vec();
@@ -213,7 +217,12 @@ impl Scanner {
     /// MScannObj.InitScanning: reads the first token.
     pub fn new(source: Vec<u8>, dict: Dictionary, long_lines: bool) -> Scanner {
         let mut s = Scanner {
-            token: Token { kind: b' ', nr: 0, spelling: Vec::new(), pos: Position::default() },
+            token: Token {
+                kind: b' ',
+                nr: 0,
+                spelling: Vec::new(),
+                pos: Position::default(),
+            },
             allowed: DEFAULT_ALLOWED,
             idents: Tokens::default(),
             long_lines,
@@ -237,7 +246,12 @@ impl Scanner {
     }
 
     fn push(&mut self, kind: u8, nr: i32, spelling: Vec<u8>, pos: Position) {
-        self.buf.push_back(Token { kind, nr, spelling, pos });
+        self.buf.push_back(Token {
+            kind,
+            nr,
+            spelling,
+            pos,
+        });
     }
 
     /// MTokeniser.GetToken.
@@ -385,7 +399,9 @@ impl Scanner {
                         let number = if ident_length > MAX_CONST_INT.to_string().len() {
                             None
                         } else {
-                            let n = spelling.iter().fold(0i64, |n, &c| n * 10 + (c - b'0') as i64);
+                            let n = spelling
+                                .iter()
+                                .fold(0i64, |n, &c| n * 10 + (c - b'0') as i64);
                             (n <= MAX_CONST_INT).then_some(n)
                         };
                         match number {

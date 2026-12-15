@@ -24,11 +24,17 @@ pub fn out_format(o: &mut MizXOutStream, f: &Format, form_nr: i32) {
     o.int_attr(AT_SYMBOL_NR, f.nr());
     match *f {
         Format::Prefix { right_args, .. } => o.int_attr(AT_ARG_NR, right_args as i32),
-        Format::Infix { left_args, right_args, .. } => {
+        Format::Infix {
+            left_args,
+            right_args,
+            ..
+        } => {
             o.int_attr(AT_ARG_NR, left_args as i32 + right_args as i32);
             o.int_attr(AT_LEFT_ARG_NR, left_args as i32);
         }
-        Format::Bracket { right_symbol, args, .. } => {
+        Format::Bracket {
+            right_symbol, args, ..
+        } => {
             o.int_attr(AT_ARG_NR, args as i32);
             o.int_attr(AT_RIGHT_SYMBOL_NR, right_symbol);
         }
@@ -45,12 +51,27 @@ pub fn in_format(s: &mut crate::inout::MizXInStream) -> Format {
     let f = match kind {
         b'O' | b'R' => {
             let left = s.get_int_attr(AT_LEFT_ARG_NR);
-            Format::Infix { kind, nr, left_args: left as u8, right_args: (args - left) as u8 }
+            Format::Infix {
+                kind,
+                nr,
+                left_args: left as u8,
+                right_args: (args - left) as u8,
+            }
         }
-        b'J' | b'U' | b'V' | b'G' | b'L' | b'M' => Format::Prefix { kind, nr, right_args: args as u8 },
+        b'J' | b'U' | b'V' | b'G' | b'L' | b'M' => Format::Prefix {
+            kind,
+            nr,
+            right_args: args as u8,
+        },
         b'K' => {
             let right_symbol = s.get_int_attr(AT_RIGHT_SYMBOL_NR);
-            Format::Bracket { nr, right_symbol, args: args as u8, left_args: 0, right_args: 0 }
+            Format::Bracket {
+                nr,
+                right_symbol,
+                args: args as u8,
+                left_args: 0,
+                right_args: 0,
+            }
         }
         _ => panic!("RunTimeError 2019: In_Format of kind {kind}"),
     };

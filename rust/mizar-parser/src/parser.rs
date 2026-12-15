@@ -160,7 +160,11 @@ fn closed_term_beg(k: TokenKind) -> bool {
 /// contents depend on the process's heap layout; the port reads 0 there
 /// (and drops the writes), deterministically.
 fn max_args(list: &[i32], i: i32) -> i32 {
-    usize::try_from(i).ok().and_then(|i| list.get(i)).copied().unwrap_or(0)
+    usize::try_from(i)
+        .ok()
+        .and_then(|i| list.get(i))
+        .copied()
+        .unwrap_or(0)
 }
 
 fn set_max_args(list: &mut [i32], i: i32, v: i32) {

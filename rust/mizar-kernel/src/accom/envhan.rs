@@ -92,7 +92,11 @@ impl EnvironmentDescr {
         };
         e.directive[DirectiveKind::Vocabularies as usize].push(hidden());
         if insert_hidden_files {
-            for d in [DirectiveKind::Notations, DirectiveKind::Constructors, DirectiveKind::Requirements] {
+            for d in [
+                DirectiveKind::Notations,
+                DirectiveKind::Constructors,
+                DirectiveKind::Requirements,
+            ] {
                 e.directive[d as usize].push(hidden());
             }
         }
@@ -101,7 +105,13 @@ impl EnvironmentDescr {
 
     /// ReadEnvironment on the article `source` with the scanner of
     /// accom (mizar.dct only, `dct` its contents). The errors go to `err`.
-    pub fn read_environment(source: Vec<u8>, dct: Vec<u8>, long_lines: bool, insert_hidden_files: bool, err: &mut Errors) -> EnvironmentDescr {
+    pub fn read_environment(
+        source: Vec<u8>,
+        dct: Vec<u8>,
+        long_lines: bool,
+        insert_hidden_files: bool,
+        err: &mut Errors,
+    ) -> EnvironmentDescr {
         // AccScannObj: an MScannObj without a .prf (the parser's arrays
         // stay empty); IsIdentifierLetter is the same as MScannObj's
         let scan = MScanner::init_scanning(source, dct, b"0 0 0", long_lines);
@@ -127,8 +137,8 @@ impl EnvironmentDescr {
                 }
                 EOT => break,
                 SY_ENVIRON => r.unexpected_word(211),
-                SY_RESERVE | SY_STRUCT | SY_SCHEME | SY_THEOREM | SY_NOW | SY_HEREBY | SY_PROOF | SY_DEFINITION
-                | SY_NOTATION | SY_REGISTRATION => {
+                SY_RESERVE | SY_STRUCT | SY_SCHEME | SY_THEOREM | SY_NOW | SY_HEREBY | SY_PROOF
+                | SY_DEFINITION | SY_NOTATION | SY_REGISTRATION => {
                     r.wrong_word(213);
                     break;
                 }

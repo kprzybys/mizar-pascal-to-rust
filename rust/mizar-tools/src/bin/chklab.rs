@@ -7,7 +7,9 @@
 //! irlabact.pas): a label that is never referred to is error 601 and its
 //! deletion goes to MizFileName.edt.
 
-use mizar_kernel::runtime::console::{display_line, draw_errors_msg, finish_drawing, init_display_line, out};
+use mizar_kernel::runtime::console::{
+    display_line, draw_errors_msg, finish_drawing, init_display_line, out,
+};
 use mizar_kernel::runtime::monitor;
 use mizar_parser::hooks::Hooks;
 use mizar_parser::mscanner::{IDENTIFIER, SY_COLON};
@@ -69,11 +71,24 @@ fn block_init(h: &mut IrrLab, kind: BlockKind, line: i32, errs: i32) {
         }
         _ => {}
     }
-    h.blocks.push(Blk { kind, lab_nbr: if kind == BlockKind::BlMain { 0 } else { lab_nbr } });
+    h.blocks.push(Blk {
+        kind,
+        lab_nbr: if kind == BlockKind::BlMain {
+            0
+        } else {
+            lab_nbr
+        },
+    });
 }
 
 fn label(p: &P, beg: Position) -> Label {
-    Label { name: short(&p.scan.cur_word.spelling), lab_pos: p.scan.cur_pos, beg, end: p.scan.ahead_pos, refs: 0 }
+    Label {
+        name: short(&p.scan.cur_word.spelling),
+        lab_pos: p.scan.cur_pos,
+        beg,
+        end: p.scan.ahead_pos,
+        refs: 0,
+    }
 }
 
 impl Hooks for IrrLab {
@@ -83,7 +98,11 @@ impl Hooks for IrrLab {
         let b = p.hooks.blocks.pop().expect("RunTimeError(2141)");
         for i in b.lab_nbr..p.hooks.labs.len() {
             if p.hooks.labs[i].refs == 0 {
-                let (lp, bp, ep) = (p.hooks.labs[i].lab_pos, p.hooks.labs[i].beg, p.hooks.labs[i].end);
+                let (lp, bp, ep) = (
+                    p.hooks.labs[i].lab_pos,
+                    p.hooks.labs[i].beg,
+                    p.hooks.labs[i].end,
+                );
                 p.err.error(lp, 601);
                 p.hooks.irr += 1;
                 p.hooks.edt.insert_d(bp, ep);
@@ -100,10 +119,9 @@ impl Hooks for IrrLab {
                     h.labs.push(l);
                 }
             }
-            BlockKind::BlMain
-                if h.irr > 0 => {
-                    h.edt.store_edt(&h.miz_file_name);
-                }
+            BlockKind::BlMain if h.irr > 0 => {
+                h.edt.store_edt(&h.miz_file_name);
+            }
             _ => {}
         }
     }
@@ -131,7 +149,10 @@ impl Hooks for IrrLab {
         if p.scan.cur_word.kind == IDENTIFIER && p.scan.ahead_word.kind == SY_COLON {
             inc_index(p.hooks.labs.len());
             let name_len = short(&p.scan.cur_word.spelling).len() as i32;
-            let beg = Position { line: p.scan.cur_pos.line, col: p.scan.cur_pos.col - name_len + 1 };
+            let beg = Position {
+                line: p.scan.cur_pos.line,
+                col: p.scan.cur_pos.col - name_len + 1,
+            };
             let l = label(p, beg);
             p.hooks.labs.push(l);
         }

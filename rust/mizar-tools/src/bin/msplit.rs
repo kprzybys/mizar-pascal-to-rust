@@ -45,7 +45,11 @@ fn read_source(name: &[u8]) -> Vec<u8> {
 fn main() {
     let mizfiles = init_libr_env();
     monitor::init_ctrl();
-    out(&format!("Msplit, {}\n{}\n", pc_mizar_version_str(), copyright()));
+    out(&format!(
+        "Msplit, {}\n{}\n",
+        pc_mizar_version_str(),
+        copyright()
+    ));
     if std::env::args_os().len() == 1 {
         out("Syntax:  msplit [-l] ArticleName\n\n");
     }
@@ -127,7 +131,11 @@ fn main() {
         // EmptyLine
         let mut empty = true;
         for k in 1..=n {
-            let c = if k <= source_line.len() { source_line[k - 1] } else { 0 };
+            let c = if k <= source_line.len() {
+                source_line[k - 1]
+            } else {
+                0
+            };
             if c != b' ' {
                 empty = false;
                 break;

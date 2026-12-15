@@ -38,7 +38,13 @@ fn main() -> ExitCode {
         // TransferToExporter: gFormatsColl is loaded from .frx
         let formats_base = Formats::load(&read(&format!("{env_file_name}.frm"))).count();
         let formats = Formats::load(&read(&format!("{env_file_name}.frx")));
-        a.export_signature(env_file_name, &art.miz_file_name, &art.article_name, &formats, formats_base);
+        a.export_signature(
+            env_file_name,
+            &art.miz_file_name,
+            &art.article_name,
+            &formats,
+            formats_base,
+        );
     }
     let Analyzer { k, rep, .. } = *a;
     write(&format!("{}.xml", art.miz_file_name), &rep.o.into_bytes());

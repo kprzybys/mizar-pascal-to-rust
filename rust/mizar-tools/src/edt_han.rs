@@ -120,8 +120,14 @@ impl Editor {
 
     fn complete_line(&mut self) {
         if (self.cur.col as i64) <= self.source_line.len() as i64 {
-            let l = fpc::copy(&self.source_line, self.cur.col as i64, self.source_line.len() as i64);
-            if self.force_short_lines && self.target_line.len() + trim_string_right(&l).len() >= MAX_LINE_LENGTH {
+            let l = fpc::copy(
+                &self.source_line,
+                self.cur.col as i64,
+                self.source_line.len() as i64,
+            );
+            if self.force_short_lines
+                && self.target_line.len() + trim_string_right(&l).len() >= MAX_LINE_LENGTH
+            {
                 self.print_line();
             }
             self.target_line.extend_from_slice(&l);
@@ -169,7 +175,11 @@ impl Editor {
     fn take_buffer_to(&mut self, name: Vec<u8>, to: Pos, cut: bool) {
         let mut lines: Vec<Vec<u8>> = Vec::new();
         if self.cur.line < to.line {
-            lines.push(fpc::copy(&self.source_line, self.cur.col as i64, self.source_line.len() as i64));
+            lines.push(fpc::copy(
+                &self.source_line,
+                self.cur.col as i64,
+                self.source_line.len() as i64,
+            ));
             if !cut {
                 self.complete_line();
             }
@@ -201,7 +211,8 @@ impl Editor {
     }
 
     fn add_string(&mut self) {
-        if self.force_short_lines && self.target_line.len() + self.inserted.len() >= MAX_LINE_LENGTH {
+        if self.force_short_lines && self.target_line.len() + self.inserted.len() >= MAX_LINE_LENGTH
+        {
             self.print_line();
         }
         let s = self.inserted.clone();
@@ -227,7 +238,13 @@ impl Editor {
 /// EditFile(SourceFileName, TargetFileName, Copying) with
 /// gForceShortLines; `frames` is the depth of EditFile's own frame for the
 /// run-time errors (2 in edtfile)
-pub fn edit_file(source_name: &[u8], target_name: &[u8], copying: bool, force_short_lines: bool, frames: usize) {
+pub fn edit_file(
+    source_name: &[u8],
+    target_name: &[u8],
+    copying: bool,
+    force_short_lines: bool,
+    frames: usize,
+) {
     let instr_name = change_file_ext(source_name, b".edt");
     let mut instr = TextIn::reset(&instr_name).unwrap_or_else(|c| fpc::io_crash(c, frames));
     if !copying {
@@ -251,7 +268,9 @@ pub fn edit_file(source_name: &[u8], target_name: &[u8], copying: bool, force_sh
         buffers: BTreeMap::new(),
     };
     ed.get_line();
-    ed.target = Some(TextOut::rewrite(target_name, TARGET_BUF).unwrap_or_else(|c| fpc::io_crash(c, frames)));
+    ed.target = Some(
+        TextOut::rewrite(target_name, TARGET_BUF).unwrap_or_else(|c| fpc::io_crash(c, frames)),
+    );
     let ptr_name = change_file_ext(target_name, b".ptr");
     let ptr = TextOut::rewrite(&ptr_name, DEFAULT_BUF).unwrap_or_else(|c| fpc::io_crash(c, frames));
     ed.target_line.clear();
@@ -287,7 +306,10 @@ pub fn edit_file(source_name: &[u8], target_name: &[u8], copying: bool, force_sh
                 if ioresult() != 0 || count <= 0 {
                     ed.bug();
                 }
-                let p = Pos { line: ed.cur.line.wrapping_add(count), col: 1 };
+                let p = Pos {
+                    line: ed.cur.line.wrapping_add(count),
+                    col: 1,
+                };
                 if kind == b'G' {
                     ed.process_lines_to(p);
                 } else {

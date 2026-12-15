@@ -20,19 +20,23 @@
 //!   concatenated by UnionTrms while other code walks them);
 //! - FuncTrmList, FrOper and ChoiceTerm hold arena indices.
 
-use std::rc::Rc;
 use crate::builtin::{RQ_ANY, RQ_BELONGS_TO, RQ_ELEMENT, RQ_EQUALS_TO, RQ_IMAGINARY_UNIT, RQ_NONE};
 use crate::builtin::{RQ_POSITIVE, RQ_REAL_ADD, RQ_REAL_DIFF};
-use crate::builtin::{RQ_REAL_DIV, RQ_REAL_INV, RQ_REAL_MULT, RQ_REAL_NEG, RQ_ZERO, RQ_ZERO_NUMBER};
+use crate::builtin::{
+    RQ_REAL_DIV, RQ_REAL_INV, RQ_REAL_MULT, RQ_REAL_NEG, RQ_ZERO, RQ_ZERO_NUMBER,
+};
 use crate::correl::*;
 use crate::enums::{ConstructorsKind, PropertyKind};
 use crate::identify::rel_assign;
 use crate::lexicon::*;
 use crate::polynom::*;
-use crate::prechecker::{basic_frm_nr, compare_with, has_in_dom, join_atom, value, weaker_than, Eval};
+use crate::prechecker::{
+    basic_frm_nr, compare_with, has_in_dom, join_atom, value, weaker_than, Eval,
+};
 use crate::Kernel;
 use mizar_numbers::*;
 use mizar_parser::mobjects::NatSet;
+use std::rc::Rc;
 
 const RQ_EMPTY: usize = 5;
 const RQ_EMPTY_SET: usize = 6;
@@ -63,7 +67,13 @@ const K_AGGREG: usize = 1;
 const K_SELECTOR: usize = 2;
 const K_PRIV_FUNC: usize = 3;
 const K_SCH_FUNC: usize = 4;
-const TRM_KIND_ARR: [u8; 5] = [IK_TRM_FUNCTOR, IK_TRM_AGGREG, IK_TRM_SELECTOR, IK_TRM_PRIV_FUNC, IK_TRM_SCH_FUNC];
+const TRM_KIND_ARR: [u8; 5] = [
+    IK_TRM_FUNCTOR,
+    IK_TRM_AGGREG,
+    IK_TRM_SELECTOR,
+    IK_TRM_PRIV_FUNC,
+    IK_TRM_SCH_FUNC,
+];
 
 /// ValRec
 #[derive(Clone, Debug)]
@@ -320,7 +330,9 @@ fn e_typs(tabs: &Tables, t1: &Typ, t2: &Typ) -> bool {
         IK_TYP_MODE => {
             let (n1, a1) = tabs.adjust_typ(t1);
             let (n2, a2) = tabs.adjust_typ(t2);
-            n1 == n2 && equal_clusters(t1, t2, |a, b| e_attrs(tabs, a, b)) && e_trm_lists(tabs, a1, a2)
+            n1 == n2
+                && equal_clusters(t1, t2, |a, b| e_attrs(tabs, a, b))
+                && e_trm_lists(tabs, a1, a2)
         }
         IK_TYP_STRUCT => {
             t1.mod_nr == t2.mod_nr
@@ -337,14 +349,22 @@ pub(crate) fn switch_args(first: i32, second: i32, l: &[Trm]) -> TrmList {
     assert!(l.len() >= 2, "MizAssert 2345");
     let mut r = l.to_vec();
     let (f, s) = (first as usize, second as usize);
-    assert!(f >= 1 && f <= r.len() && s >= 1 && s <= r.len(), "SwitchArgs: argument out of range");
+    assert!(
+        f >= 1 && f <= r.len() && s >= 1 && s <= r.len(),
+        "SwitchArgs: argument out of range"
+    );
     r.swap(f - 1, s - 1);
     r
 }
 
 /// AdjustTrmList(ikFrmPred/ikTrmFunctor, nr, list): the arguments
 /// without the superfluous ones
-pub(crate) fn adjust_trm_list<'a>(tabs: &Tables, kind: ConstructorsKind, nr: i32, l: &'a [Trm]) -> &'a [Trm] {
+pub(crate) fn adjust_trm_list<'a>(
+    tabs: &Tables,
+    kind: ConstructorsKind,
+    nr: i32,
+    l: &'a [Trm],
+) -> &'a [Trm] {
     let n = tabs.at(kind, nr).superfluous as usize;
     &l[n.min(l.len())..]
 }
@@ -399,9 +419,15 @@ fn e_frms(tabs: &Tables, f1: &Frm, f2: &Frm) -> bool {
                 }
             }
         }
-        (FrmKind::Univ { typ: y1, scope: s1, .. }, FrmKind::Univ { typ: y2, scope: s2, .. }, IK_FRM_UNIV) => {
-            e_typs(tabs, y1, y2) && e_frms(tabs, s1, s2)
-        }
+        (
+            FrmKind::Univ {
+                typ: y1, scope: s1, ..
+            },
+            FrmKind::Univ {
+                typ: y2, scope: s2, ..
+            },
+            IK_FRM_UNIV,
+        ) => e_typs(tabs, y1, y2) && e_frms(tabs, s1, s2),
         (_, _, IK_FRM_VERUM | IK_FRM_THESIS | IK_ERROR) => true,
         (_, _, s) => panic!("RunTimeError 2021: EqFrms of sort {s}"),
     }
@@ -460,7 +486,8 @@ fn e_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> bool {
             e_trms(tabs, s1, s2) && e_frms(tabs, c1, c2)
         }
         IK_TRM_CHOICE => {
-            let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) = (&t1.kind, &t2.kind) else {
+            let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) = (&t1.kind, &t2.kind)
+            else {
                 unreachable!()
             };
             e_typs(tabs, y1, y2)
@@ -472,7 +499,12 @@ fn e_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> bool {
 
 /// MAttrCollection.GetAttr(nr, args): the attribute equal to (nr, args)
 /// by CompAbsAttr
-pub(crate) fn get_attr<'a>(tabs: &Tables, c: &'a AttrCollection, nr: i32, args: &[Trm]) -> Option<&'a Attr> {
+pub(crate) fn get_attr<'a>(
+    tabs: &Tables,
+    c: &'a AttrCollection,
+    nr: i32,
+    args: &[Trm],
+) -> Option<&'a Attr> {
     let key = Attr {
         nr,
         neg: 0,
@@ -557,7 +589,10 @@ fn rat_inv(a: &ValRec) -> ValRec {
 }
 
 fn both_integers(a: &ValRec, b: &ValRec) -> bool {
-    a.determined && is_integer_number(&a.numeric_value) && b.determined && is_integer_number(&b.numeric_value)
+    a.determined
+        && is_integer_number(&a.numeric_value)
+        && b.determined
+        && is_integer_number(&b.numeric_value)
 }
 
 /// IntDiv
@@ -624,10 +659,12 @@ fn int_lcm(a: &ValRec, b: &ValRec) -> ValRec {
 
 fn visit_trm(t: &Trm, p: &mut dyn FnMut(&Trm)) {
     match t.sort {
-        IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_EQ_CONST | IK_TRM_FREE_VAR
-        | IK_TRM_LAMBDA_VAR | IK_TRM_IT => p(t),
+        IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_EQ_CONST
+        | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_IT => p(t),
         IK_TRM_NUMERAL | IK_ERROR => {}
-        IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_FUNCTOR | IK_TRM_SELECTOR => visit_list(t.func().1, p),
+        IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_FUNCTOR | IK_TRM_SELECTOR => {
+            visit_list(t.func().1, p)
+        }
         IK_TRM_PRIV_FUNC => {
             let TrmKind::PrivFunc { args, exp, .. } = &t.kind else {
                 unreachable!()
@@ -738,7 +775,9 @@ fn there_are_bound(t: &Trm, bound_var_nbr: i32) -> bool {
 impl SortedOccs {
     /// MSortedList.Search (CompRdTrms): the item index, or Count
     fn search(&self, tabs: &Tables, occs: &[Occ], key: &Trm) -> (bool, usize) {
-        let (found, i) = sorted_search(&self.index, |&k| comp_rd_trms(tabs, &occs[self.items[k]].trm, key));
+        let (found, i) = sorted_search(&self.index, |&k| {
+            comp_rd_trms(tabs, &occs[self.items[k]].trm, key)
+        });
         if found {
             (true, self.index[i])
         } else {
@@ -749,7 +788,9 @@ impl SortedOccs {
     /// MSortedList.Insert
     fn insert(&mut self, tabs: &Tables, occs: &[Occ], occ: usize) {
         let key = &occs[occ].trm;
-        let (found, i) = sorted_search(&self.index, |&k| comp_rd_trms(tabs, &occs[self.items[k]].trm, key));
+        let (found, i) = sorted_search(&self.index, |&k| {
+            comp_rd_trms(tabs, &occs[self.items[k]].trm, key)
+        });
         if !found {
             self.items.push(occ);
             self.index.insert(i, self.items.len() - 1);
@@ -774,11 +815,17 @@ impl EqState {
     }
 
     pub(crate) fn sc(&self, k: usize) -> &AttrCollection {
-        self.trm_s[k].super_cluster.as_ref().expect("nil SuperCluster")
+        self.trm_s[k]
+            .super_cluster
+            .as_ref()
+            .expect("nil SuperCluster")
     }
 
     fn sc_mut(&mut self, k: usize) -> &mut AttrCollection {
-        self.trm_s[k].super_cluster.as_mut().expect("nil SuperCluster")
+        self.trm_s[k]
+            .super_cluster
+            .as_mut()
+            .expect("nil SuperCluster")
     }
 
     /// TIntKeyCollection.Search
@@ -798,12 +845,19 @@ impl EqState {
         let key = match t.sort {
             IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_FREE_VAR
             | IK_TRM_LAMBDA_VAR | IK_TRM_NUMERAL | IK_TRM_EQ_CONST => t.var_nr(),
-            IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC | IK_TRM_AGGREG | IK_TRM_FUNCTOR | IK_TRM_SELECTOR => t.func().0,
+            IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC | IK_TRM_AGGREG | IK_TRM_FUNCTOR
+            | IK_TRM_SELECTOR => t.func().0,
             _ => return,
         };
         match self.con_search(kind, key) {
             Ok(i) => self.func_trm_list[kind][i].terms.push(occ),
-            Err(i) => self.func_trm_list[kind].insert(i, ConItem { key, terms: vec![occ] }),
+            Err(i) => self.func_trm_list[kind].insert(
+                i,
+                ConItem {
+                    key,
+                    terms: vec![occ],
+                },
+            ),
         }
     }
 
@@ -954,7 +1008,10 @@ impl Kernel {
             if f.sort != IK_TYP_MODE || f.mod_nr == 1 {
                 break;
             }
-            f = self.tabs.widening(&f, self.bound_var_nbr).expect("Widening: nil");
+            f = self
+                .tabs
+                .widening(&f, self.bound_var_nbr)
+                .expect("Widening: nil");
         }
         let mut l_count = self.eq.trm_s[k].x_typ_class.len();
         if f.sort == IK_TYP_STRUCT {
@@ -973,10 +1030,11 @@ impl Kernel {
                     l.lower.items.clear();
                     l.upper.items.clear();
                     let tabs = &self.tabs;
-                    let found = self.eq.trm_s[k]
-                        .x_typ_class
-                        .iter()
-                        .any(|x| x.sort == l.sort && x.mod_nr == l.mod_nr && e_trm_lists(tabs, &x.args, &l.args));
+                    let found = self.eq.trm_s[k].x_typ_class.iter().any(|x| {
+                        x.sort == l.sort
+                            && x.mod_nr == l.mod_nr
+                            && e_trm_lists(tabs, &x.args, &l.args)
+                    });
                     if !found {
                         self.eq.trm_s[k].x_typ_class.push(l);
                     }
@@ -1035,7 +1093,9 @@ impl Kernel {
             }
             (
                 FrmKind::Flex {
-                    left_orig, right_orig, ..
+                    left_orig,
+                    right_orig,
+                    ..
                 },
                 IK_FRM_FLEX_CONJ,
             ) => {
@@ -1146,7 +1206,8 @@ impl Kernel {
                 let org_nr = org.func().0;
                 let c = self.tabs.at(ConstructorsKind::Functor, org_nr);
                 if c.has_property(PropertyKind::Commutativity) {
-                    let l_comm_trm = new_func_trm(org_nr, switch_args(c.first_arg, c.second_arg, &l_arg_list1));
+                    let l_comm_trm =
+                        new_func_trm(org_nr, switch_args(c.first_arg, c.second_arg, &l_arg_list1));
                     let (l_func1, l_arg_list2) = self.tabs.adjust_trm(&l_comm_trm);
                     let l_comm_trm1 = new_func_trm(l_func1, l_arg_list2.to_vec());
                     // lCommTrm1^.TrmInfo:=TrmNbr (the current TrmNbr, which
@@ -1202,7 +1263,9 @@ impl Kernel {
                     return;
                 }
                 if let Some(o) = self.eq.find_term(&self.tabs, K_SELECTOR, t) {
-                    *t = self.eq.trm_s[self.eq.occs[o].trm_info as usize].term.clone();
+                    *t = self.eq.trm_s[self.eq.occs[o].trm_info as usize]
+                        .term
+                        .clone();
                     return;
                 }
                 let occ = self.y_eq_class(t.clone());
@@ -1248,7 +1311,9 @@ impl Kernel {
                 let (found, ii) = self.eq.choice_term.search(&self.tabs, &self.eq.occs, t);
                 if found {
                     let o = self.eq.choice_term.items[ii];
-                    *t = self.eq.trm_s[self.eq.occs[o].trm_info as usize].term.clone();
+                    *t = self.eq.trm_s[self.eq.occs[o].trm_info as usize]
+                        .term
+                        .clone();
                     return;
                 }
                 let occ = self.y_eq_class(t.clone());
@@ -1271,7 +1336,10 @@ impl Kernel {
                 let v = t.var_nr();
                 for ii in 1..=self.eq.trm_nbr as usize {
                     let s = &self.eq.trm_s[ii];
-                    if s.eq_class.is_some() && s.num_value.determined && is_eq_with_int(&s.num_value.numeric_value, v) {
+                    if s.eq_class.is_some()
+                        && s.num_value.determined
+                        && is_eq_with_int(&s.num_value.numeric_value, v)
+                    {
                         *fi = trm_info(&s.term);
                         return;
                     }
@@ -1282,7 +1350,8 @@ impl Kernel {
                 let nr = t.func().0;
                 let c = self.tabs.at(ConstructorsKind::Functor, nr);
                 if c.has_property(PropertyKind::Commutativity) {
-                    let l_comm_trm = new_func_trm(nr, switch_args(c.first_arg, c.second_arg, t.func().1));
+                    let l_comm_trm =
+                        new_func_trm(nr, switch_args(c.first_arg, c.second_arg, t.func().1));
                     let (n1, a1) = self.tabs.adjust_trm(&l_comm_trm);
                     comm = Some((n1, a1.to_vec()));
                 }
@@ -1334,7 +1403,10 @@ impl Kernel {
                     let eq = &self.eq;
                     for &o in &eq.func_trm_list[K_AGGREG][i].terms {
                         let (a1, a2) = (t.func().1, eq.occs[o].trm.func().1);
-                        assert!(a1.len() >= base && a2.len() >= base, "YYTerm: nil dereference");
+                        assert!(
+                            a1.len() >= base && a2.len() >= base,
+                            "YYTerm: nil dereference"
+                        );
                         if e_trm_lists(tabs, &a1[base..], &a2[base..]) {
                             *fi = eq.occs[o].trm_info;
                             return;
@@ -1467,7 +1539,9 @@ impl Kernel {
                             if let Some(v) = s.polynomial_values[i].get_numeric() {
                                 s.num_value.numeric_value = v;
                             }
-                        } else if !s.polynomial_values[i].is_numeric_equal_with(&s.num_value.numeric_value) {
+                        } else if !s.polynomial_values[i]
+                            .is_numeric_equal_with(&s.num_value.numeric_value)
+                        {
                             self.set_contr(4);
                         }
                     }
@@ -1478,7 +1552,11 @@ impl Kernel {
                 }
             }
             for p in l_pv {
-                sorted_insert(&mut self.eq.trm_s[t].polynomial_values, p, std_compare_polynomials);
+                sorted_insert(
+                    &mut self.eq.trm_s[t].polynomial_values,
+                    p,
+                    std_compare_polynomials,
+                );
             }
         }
         res
@@ -1498,7 +1576,8 @@ impl Kernel {
         loop {
             for t in 1..=self.eq.trm_nbr as usize {
                 let s = &self.eq.trm_s[t];
-                if s.eq_class.is_some() && s.num_value.determined && s.polynomial_values.len() == 1 {
+                if s.eq_class.is_some() && s.num_value.determined && s.polynomial_values.len() == 1
+                {
                     pending.insert_elem(t as i32);
                 }
             }
@@ -1534,8 +1613,10 @@ impl Kernel {
         self.eq.clash = true;
         if self.eq.trm_s[a].num_value.determined {
             if self.eq.trm_s[b].num_value.determined {
-                if !are_eq_complex(&self.eq.trm_s[a].num_value.numeric_value, &self.eq.trm_s[b].num_value.numeric_value)
-                {
+                if !are_eq_complex(
+                    &self.eq.trm_s[a].num_value.numeric_value,
+                    &self.eq.trm_s[b].num_value.numeric_value,
+                ) {
                     self.set_contr(5);
                     return;
                 }
@@ -1577,7 +1658,11 @@ impl Kernel {
         }
         let pv = std::mem::take(&mut self.eq.trm_s[a].polynomial_values);
         for p in pv {
-            sorted_insert(&mut self.eq.trm_s[b].polynomial_values, p, std_compare_polynomials);
+            sorted_insert(
+                &mut self.eq.trm_s[b].polynomial_values,
+                p,
+                std_compare_polynomials,
+            );
         }
         if self.eq.trm_s[b].polynomial_values.len() == 2 {
             let mut pending = NatSet::default();
@@ -1615,8 +1700,13 @@ impl Kernel {
         let mut l_polynomials: Vec<Polynomial> = Vec::new();
         for &(x, y) in equals.iter() {
             let (rx, ry) = (self.eq.root(x), self.eq.root(y));
-            if !self.eq.trm_s[rx].polynomial_values.is_empty() && !self.eq.trm_s[ry].polynomial_values.is_empty() {
-                let p = diff_polynomials(&self.eq.trm_s[rx].polynomial_values[0], &self.eq.trm_s[ry].polynomial_values[0]);
+            if !self.eq.trm_s[rx].polynomial_values.is_empty()
+                && !self.eq.trm_s[ry].polynomial_values.is_empty()
+            {
+                let p = diff_polynomials(
+                    &self.eq.trm_s[rx].polynomial_values[0],
+                    &self.eq.trm_s[ry].polynomial_values[0],
+                );
                 if p.is_numeric() {
                     if !p.is_numeric_equal_with(&c_zero()) {
                         self.set_contr(7);
@@ -1633,14 +1723,15 @@ impl Kernel {
         // lVariables: MSortedList of monomials (CompareMonomials)
         let mut var_items: Vec<Monomial> = Vec::new();
         let mut var_index: Vec<usize> = Vec::new();
-        let var_search = |items: &Vec<Monomial>, index: &Vec<usize>, m: &Monomial| -> (bool, usize) {
-            let (found, i) = sorted_search(index, |&k| compare_monomials(&items[k], m));
-            if found {
-                (true, index[i])
-            } else {
-                (false, items.len())
-            }
-        };
+        let var_search =
+            |items: &Vec<Monomial>, index: &Vec<usize>, m: &Monomial| -> (bool, usize) {
+                let (found, i) = sorted_search(index, |&k| compare_monomials(&items[k], m));
+                if found {
+                    (true, index[i])
+                } else {
+                    (false, items.len())
+                }
+            };
         let mut l_equations: Vec<Polynomial> = Vec::new();
         for p in &l_polynomials {
             let mut l_eq = Polynomial::new();
@@ -1652,7 +1743,8 @@ impl Kernel {
                     lm.pp = m.pp.clone();
                     let (found, l) = var_search(&var_items, &var_index, &lm);
                     if !found {
-                        let (_, i) = sorted_search(&var_index, |&k| compare_monomials(&var_items[k], &lm));
+                        let (_, i) =
+                            sorted_search(&var_index, |&k| compare_monomials(&var_items[k], &lm));
                         var_items.push(lm);
                         var_index.insert(i, var_items.len() - 1);
                     }
@@ -1685,7 +1777,9 @@ impl Kernel {
         drop(a_polynomials);
         let trm_nbr = self.eq.trm_nbr as usize;
         for t1 in 1..=trm_nbr {
-            if self.eq.trm_s[t1].eq_class.is_none() || self.eq.trm_s[t1].polynomial_values.is_empty() {
+            if self.eq.trm_s[t1].eq_class.is_none()
+                || self.eq.trm_s[t1].polynomial_values.is_empty()
+            {
                 continue;
             }
             for t2 in t1 + 1..=trm_nbr {
@@ -1764,14 +1858,25 @@ impl Kernel {
         // `c` is sorted (CompAbsAttr) without duplicates, so inserting its
         // kept attributes one by one only appends them: filter in order.
         let mut r = AttrCollection::new();
-        r.items = c.items.iter().filter(|a| !self.check_for_d_consts(a)).cloned().collect();
+        r.items = c
+            .items
+            .iter()
+            .filter(|a| !self.check_for_d_consts(a))
+            .cloned()
+            .collect();
         #[cfg(feature = "verify-fast-paths")]
         {
             let slow = self.allowed_attribute_in_cluster_slow(c);
             assert!(
                 slow.consistent == r.consistent
                     && slow.items.len() == r.items.len()
-                    && slow.items.iter().zip(&r.items).all(|(x, y)| crate::correl::attr_equals(&self.tabs, x, y) && x.neg == y.neg),
+                    && slow
+                        .items
+                        .iter()
+                        .zip(&r.items)
+                        .all(
+                            |(x, y)| crate::correl::attr_equals(&self.tabs, x, y) && x.neg == y.neg
+                        ),
                 "allowed_attribute_in_cluster fast path differs"
             );
         }
@@ -1898,7 +2003,10 @@ impl Kernel {
         let tabs = &self.tabs;
         if etrm.sort != IK_TRM_EQ_CONST {
             assert!(
-                matches!(etrm.sort, IK_TRM_FUNCTOR | IK_TRM_NUMERAL | IK_TRM_SELECTOR | IK_TRM_AGGREG),
+                matches!(
+                    etrm.sort,
+                    IK_TRM_FUNCTOR | IK_TRM_NUMERAL | IK_TRM_SELECTOR | IK_TRM_AGGREG
+                ),
                 "MizAssert 1898"
             );
             if etrm.sort == IK_TRM_NUMERAL {
@@ -1947,12 +2055,17 @@ impl Kernel {
             return z;
         }
         assert!(
-            matches!(atrm.sort, IK_TRM_FUNCTOR | IK_TRM_NUMERAL | IK_TRM_SELECTOR | IK_TRM_AGGREG),
+            matches!(
+                atrm.sort,
+                IK_TRM_FUNCTOR | IK_TRM_NUMERAL | IK_TRM_SELECTOR | IK_TRM_AGGREG
+            ),
             "MizAssert 1888"
         );
         if atrm.sort == IK_TRM_NUMERAL {
             let nv = &self.eq.trm_s[enr].num_value;
-            return if nv.determined && compare_complex(&nv.numeric_value, &int_to_complex(atrm.var_nr())) == 0 {
+            return if nv.determined
+                && compare_complex(&nv.numeric_value, &int_to_complex(atrm.var_nr())) == 0
+            {
                 ANInst::top()
             } else {
                 ANInst::bottom()
@@ -2051,8 +2164,13 @@ impl Kernel {
         let n = eq.trm_nbr as usize;
         match a.sort {
             IK_TRM_LOCUS => {
-                let g = value(eq.an_instantiation.as_ref().expect("gANInstantiation nil"), a.var_nr());
-                (1..=n).find(|&i| eq.trm_s[i].term.var_nr() == g).map(|i| eq.trm_s[i].term.clone())
+                let g = value(
+                    eq.an_instantiation.as_ref().expect("gANInstantiation nil"),
+                    a.var_nr(),
+                );
+                (1..=n)
+                    .find(|&i| eq.trm_s[i].term.var_nr() == g)
+                    .map(|i| eq.trm_s[i].term.clone())
             }
             IK_TRM_INF_CONST => {
                 for i in 1..=n {
@@ -2070,7 +2188,9 @@ impl Kernel {
             IK_TRM_NUMERAL => (1..=n)
                 .find(|&i| {
                     let s = &eq.trm_s[i];
-                    s.eq_class.is_some() && s.num_value.determined && is_eq_with_int(&s.num_value.numeric_value, a.var_nr())
+                    s.eq_class.is_some()
+                        && s.num_value.determined
+                        && is_eq_with_int(&s.num_value.numeric_value, a.var_nr())
                 })
                 .map(|i| eq.trm_s[i].term.clone()),
             IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG => {
@@ -2105,7 +2225,10 @@ impl Kernel {
             let la = if a.args.is_empty() {
                 Some(a.clone())
             } else {
-                self.locate_term_list(&a.args).map(|l| Attr { args: l, ..a.clone() })
+                self.locate_term_list(&a.args).map(|l| Attr {
+                    args: l,
+                    ..a.clone()
+                })
             };
             if let Some(x) = la {
                 r.insert(&self.tabs, x);
@@ -2171,7 +2294,11 @@ impl Kernel {
             for i in 0..self.eq.allowed_fcluster.len() {
                 let (n_ind, n_cluster) = self.eq.allowed_fcluster[i].clone();
                 let fc = self.functor_cluster.items[n_ind].clone();
-                let mut inst = self.instantiate_term(&fc.primaries, &self.eq.trm_s[enr].term, &fc.cluster_term);
+                let mut inst = self.instantiate_term(
+                    &fc.primaries,
+                    &self.eq.trm_s[enr].term,
+                    &fc.cluster_term,
+                );
                 if let Some(ty) = &fc.cluster_type {
                     if inst.count() != 0 {
                         inst.join_with(self.instantiate_type(&fc.primaries, enr, ty));
@@ -2216,7 +2343,9 @@ impl Kernel {
             }
             let mut ii = 1;
             while ii <= self.eq.trm_nbr as usize {
-                if self.eq.trm_s[ii].eq_class.is_some() && self.eq.attr_neg(&self.tabs, ii, rq_attr) == Some(1) {
+                if self.eq.trm_s[ii].eq_class.is_some()
+                    && self.eq.attr_neg(&self.tabs, ii, rq_attr) == Some(1)
+                {
                     let mut u = new_func_trm(self.tabs.rq(rq_const), Vec::new());
                     self.y_term(&mut u);
                     if ii as i32 != trm_info(&u) {
@@ -2230,7 +2359,10 @@ impl Kernel {
 
     /// IsStrict
     fn is_strict(&self, a: &Attr) -> bool {
-        self.tabs.at(ConstructorsKind::Attribute, a.nr).has_property(PropertyKind::Abstractness) && a.neg == 1
+        self.tabs
+            .at(ConstructorsKind::Attribute, a.nr)
+            .has_property(PropertyKind::Abstractness)
+            && a.neg == 1
     }
 
     /// InitStructuresInEqClass
@@ -2300,7 +2432,8 @@ impl Kernel {
         }
         for i in 0..self.reductions.len() {
             let red = &self.reductions[i];
-            let inst0 = self.instantiate_term(&red.primary_list, &self.eq.trm_s[enr].term, &red.terms[0]);
+            let inst0 =
+                self.instantiate_term(&red.primary_list, &self.eq.trm_s[enr].term, &red.terms[0]);
             if inst0.top {
                 self.execute_reduction(enr, i);
                 res = true;
@@ -2391,7 +2524,10 @@ impl Kernel {
         }
         for i in 1..=self.eq.trm_nbr as usize {
             let s = &self.eq.trm_s[i];
-            if s.eq_class.is_some() && s.num_value.determined && are_eq_complex(&s.num_value.numeric_value, &v.numeric_value) {
+            if s.eq_class.is_some()
+                && s.num_value.determined
+                && are_eq_complex(&s.num_value.numeric_value, &v.numeric_value)
+            {
                 self.union_trms(n as i32, i as i32);
                 if self.eq.contr > 0 {
                     return;
@@ -2421,11 +2557,23 @@ impl Kernel {
                     let (t1, t2) = (&self.eq.occs[o1].trm, &self.eq.occs[o2].trm);
                     let cl = match ff {
                         IK_TRM_FUNCTOR => {
-                            let a1 = adjust_trm_list(tabs, ConstructorsKind::Functor, t1.func().0, t1.func().1);
-                            let a2 = adjust_trm_list(tabs, ConstructorsKind::Functor, t2.func().0, t2.func().1);
+                            let a1 = adjust_trm_list(
+                                tabs,
+                                ConstructorsKind::Functor,
+                                t1.func().0,
+                                t1.func().1,
+                            );
+                            let a2 = adjust_trm_list(
+                                tabs,
+                                ConstructorsKind::Functor,
+                                t2.func().0,
+                                t2.func().1,
+                            );
                             e_trm_lists(tabs, a1, a2)
                         }
-                        IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC => e_trm_lists(tabs, t1.func().1, t2.func().1),
+                        IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC => {
+                            e_trm_lists(tabs, t1.func().1, t2.func().1)
+                        }
                         IK_TRM_AGGREG => {
                             let base = tabs
                                 .at(ConstructorsKind::Aggregate, t2.func().0)
@@ -2466,7 +2614,8 @@ impl Kernel {
                                 && e_frms(tabs, c2, c1)
                         }
                         IK_TRM_CHOICE => {
-                            let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) = (&t1.kind, &t2.kind)
+                            let (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) =
+                                (&t1.kind, &t2.kind)
                             else {
                                 unreachable!()
                             };
@@ -2562,7 +2711,10 @@ impl Kernel {
                     || key != self.tabs.rq(RQ_REAL_NEG)
                     || key != self.tabs.rq(RQ_REAL_INV))
                     && c.has_property(PropertyKind::Involutiveness);
-                for (prop, on) in [(PropertyKind::Involutiveness, invol), (PropertyKind::Projectivity, true)] {
+                for (prop, on) in [
+                    (PropertyKind::Involutiveness, invol),
+                    (PropertyKind::Projectivity, true),
+                ] {
                     if !on || !c.has_property(prop) {
                         continue;
                     }
@@ -2617,12 +2769,14 @@ impl Kernel {
                                     if e1 {
                                         self.union_trms(l, trm_info(&lt1));
                                     }
-                                    if self.eq.is_it_empty_set(&self.tabs, trm_info(&lt2) as usize) {
+                                    if self.eq.is_it_empty_set(&self.tabs, trm_info(&lt2) as usize)
+                                    {
                                         self.union_trms(l, trm_info(&lt1));
                                     }
                                 }
                                 _ => {
-                                    if self.eq.is_it_empty_set(&self.tabs, trm_info(&lt2) as usize) {
+                                    if self.eq.is_it_empty_set(&self.tabs, trm_info(&lt2) as usize)
+                                    {
                                         self.union_trms(l, trm_info(&lt1));
                                     }
                                 }
@@ -2685,8 +2839,16 @@ impl Kernel {
     fn arith_identities(&mut self, rq: usize, key: i32) -> bool {
         if !matches!(
             rq,
-            RQ_REAL_ADD | RQ_REAL_MULT | RQ_REAL_NEG | RQ_REAL_INV | RQ_REAL_DIFF | RQ_REAL_DIV | RQ_DIV | RQ_MOD
-                | RQ_LCM | RQ_GCD
+            RQ_REAL_ADD
+                | RQ_REAL_MULT
+                | RQ_REAL_NEG
+                | RQ_REAL_INV
+                | RQ_REAL_DIFF
+                | RQ_REAL_DIV
+                | RQ_DIV
+                | RQ_MOD
+                | RQ_LCM
+                | RQ_GCD
         ) {
             return false;
         }
@@ -2700,7 +2862,9 @@ impl Kernel {
                 RQ_REAL_ADD => {
                     let lt2 = self.occ_arg(o, 2);
                     let l = self.eq.root(ti) as i32;
-                    if self.eq.num(t1()).determined && is_eq_with_int(&self.eq.num(t1()).numeric_value, 0) {
+                    if self.eq.num(t1()).determined
+                        && is_eq_with_int(&self.eq.num(t1()).numeric_value, 0)
+                    {
                         self.union_trms(l, trm_info(&lt2));
                     }
                     Some((l, rat_add(self.eq.num(t1()), self.eq.num(trm_info(&lt2)))))
@@ -2743,7 +2907,9 @@ impl Kernel {
                 }
                 RQ_REAL_DIV => {
                     let lt2 = self.occ_arg(o, 2);
-                    if self.eq.num(t1()).determined && is_eq_with_int(&self.eq.num(t1()).numeric_value, 0) {
+                    if self.eq.num(t1()).determined
+                        && is_eq_with_int(&self.eq.num(t1()).numeric_value, 0)
+                    {
                         self.union_trms(ti, t1());
                     }
                     let l = self.eq.root(ti) as i32;
@@ -2804,7 +2970,9 @@ impl Kernel {
         while ii < eq_pendings.len() {
             let (x, y) = eq_pendings[ii];
             let (rx, ry) = (self.eq.root(x), self.eq.root(y));
-            if self.eq.is_complex_number(&self.tabs, rx) || self.eq.is_complex_number(&self.tabs, ry) {
+            if self.eq.is_complex_number(&self.tabs, rx)
+                || self.eq.is_complex_number(&self.tabs, ry)
+            {
                 self.insert_complex(rx);
                 let ry = self.eq.root(y);
                 self.insert_complex(ry);
@@ -2841,7 +3009,9 @@ impl Kernel {
                             if let Some(v) = s.polynomial_values[i].get_numeric() {
                                 s.num_value.numeric_value = v;
                             }
-                        } else if !s.polynomial_values[i].is_numeric_equal_with(&s.num_value.numeric_value) {
+                        } else if !s.polynomial_values[i]
+                            .is_numeric_equal_with(&s.num_value.numeric_value)
+                        {
                             self.set_contr(15);
                         }
                     }
@@ -2851,7 +3021,11 @@ impl Kernel {
                 }
             }
             for p in l_pv {
-                sorted_insert(&mut self.eq.trm_s[t].polynomial_values, p, std_compare_polynomials);
+                sorted_insert(
+                    &mut self.eq.trm_s[t].polynomial_values,
+                    p,
+                    std_compare_polynomials,
+                );
             }
         }
     }
@@ -2884,10 +3058,12 @@ impl Kernel {
                 let complex = self.eq.is_complex_number(&self.tabs, t);
                 let nv = self.eq.trm_s[t].num_value.clone();
                 let pv = &mut self.eq.trm_s[t].polynomial_values;
-                let ins = |pv: &mut Vec<Polynomial>, p: Polynomial| sorted_insert(pv, p, std_compare_polynomials);
+                let ins = |pv: &mut Vec<Polynomial>, p: Polynomial| {
+                    sorted_insert(pv, p, std_compare_polynomials)
+                };
                 match lt.sort {
-                    IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC | IK_TRM_AGGREG | IK_TRM_SELECTOR | IK_TRM_FRAENKEL
-                    | IK_TRM_EQ_CONST => {
+                    IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC | IK_TRM_AGGREG | IK_TRM_SELECTOR
+                    | IK_TRM_FRAENKEL | IK_TRM_EQ_CONST => {
                         if complex {
                             ins(pv, Polynomial::with_monomial(c_one(), ti));
                         }
@@ -2917,7 +3093,10 @@ impl Kernel {
                                 let p = match rq {
                                     RQ_REAL_ADD => add_polynomials(&p1, &p2),
                                     RQ_REAL_MULT => mult_polynomials(&p1, &p2),
-                                    _ => add_polynomials(&p1, &n_mult_polynomial(&c_minus_one(), &p2)),
+                                    _ => add_polynomials(
+                                        &p1,
+                                        &n_mult_polynomial(&c_minus_one(), &p2),
+                                    ),
                                 };
                                 ins(&mut self.eq.trm_s[t].polynomial_values, p);
                                 pending.insert_elem(ti);
@@ -2925,7 +3104,10 @@ impl Kernel {
                             RQ_REAL_NEG => {
                                 let a1 = trm_info(&self.eq.trm_s[trm_info(&args[0]) as usize].term);
                                 let p1 = Polynomial::with_monomial(c_one(), a1);
-                                ins(&mut self.eq.trm_s[t].polynomial_values, n_mult_polynomial(&c_minus_one(), &p1));
+                                ins(
+                                    &mut self.eq.trm_s[t].polynomial_values,
+                                    n_mult_polynomial(&c_minus_one(), &p1),
+                                );
                                 pending.insert_elem(ti);
                             }
                             RQ_REAL_INV => ins(pv, Polynomial::with_monomial(c_one(), ti)),
@@ -2977,7 +3159,9 @@ impl Kernel {
         while !equals.is_empty() {
             let (x, y) = equals[0];
             let (rx, ry) = (self.eq.root(x), self.eq.root(y));
-            if !self.eq.trm_s[rx].polynomial_values.is_empty() && !self.eq.trm_s[ry].polynomial_values.is_empty() {
+            if !self.eq.trm_s[rx].polynomial_values.is_empty()
+                && !self.eq.trm_s[ry].polynomial_values.is_empty()
+            {
                 let p = self.eq.trm_s[ry].polynomial_values[0].clone();
                 self.substitute_variable(x, &p, &mut pending);
             }
@@ -2995,7 +3179,9 @@ impl Kernel {
         let mut pending = NatSet::default();
         loop {
             for t in 1..=self.eq.trm_nbr as usize {
-                if self.eq.trm_s[t].eq_class.is_none() || self.eq.trm_s[t].polynomial_values.is_empty() {
+                if self.eq.trm_s[t].eq_class.is_none()
+                    || self.eq.trm_s[t].polynomial_values.is_empty()
+                {
                     continue;
                 }
                 let i = self.eq.trm_s[t].polynomial_values[0].is_variable();
@@ -3023,7 +3209,9 @@ impl Kernel {
             'outer: while i < equals.len() {
                 let (x, y) = equals[i];
                 let (rx, ry) = (self.eq.root(x), self.eq.root(y));
-                if !self.eq.trm_s[rx].polynomial_values.is_empty() && !self.eq.trm_s[ry].polynomial_values.is_empty() {
+                if !self.eq.trm_s[rx].polynomial_values.is_empty()
+                    && !self.eq.trm_s[ry].polynomial_values.is_empty()
+                {
                     for j1 in 0..self.eq.trm_s[rx].polynomial_values.len() {
                         for j2 in 0..self.eq.trm_s[ry].polynomial_values.len() {
                             if compare_polynomials(
@@ -3044,14 +3232,18 @@ impl Kernel {
                             self.union_trms(x, y);
                             equals.remove(i);
                             continue;
-                        } else if self.eq.trm_s[ry].num_value.determined && self.eq.trm_s[ry].polynomial_values.len() == 1 {
+                        } else if self.eq.trm_s[ry].num_value.determined
+                            && self.eq.trm_s[ry].polynomial_values.len() == 1
+                        {
                             let p = self.eq.trm_s[ry].polynomial_values[0].clone();
                             self.substitute_variable(x, &p, &mut pending);
                             self.union_trms(x, y);
                             equals.remove(i);
                             continue;
                         }
-                    } else if self.eq.trm_s[rx].num_value.determined && self.eq.trm_s[rx].polynomial_values.len() == 1 {
+                    } else if self.eq.trm_s[rx].num_value.determined
+                        && self.eq.trm_s[rx].polynomial_values.len() == 1
+                    {
                         if l_var2 == y {
                             let p = self.eq.trm_s[rx].polynomial_values[0].clone();
                             self.substitute_variable(y, &p, &mut pending);
@@ -3075,11 +3267,15 @@ impl Kernel {
     fn equate_polynomials(&mut self) {
         let n = self.eq.trm_nbr as usize;
         for i1 in 1..=n {
-            if self.eq.trm_s[i1].eq_class.is_none() || self.eq.trm_s[i1].polynomial_values.is_empty() {
+            if self.eq.trm_s[i1].eq_class.is_none()
+                || self.eq.trm_s[i1].polynomial_values.is_empty()
+            {
                 continue;
             }
             'next: for i2 in i1 + 1..=n {
-                if self.eq.trm_s[i2].eq_class.is_none() || self.eq.trm_s[i2].polynomial_values.is_empty() {
+                if self.eq.trm_s[i2].eq_class.is_none()
+                    || self.eq.trm_s[i2].polynomial_values.is_empty()
+                {
                     continue;
                 }
                 for j1 in 0..self.eq.trm_s[i1].polynomial_values.len() {
@@ -3109,7 +3305,9 @@ impl Kernel {
         for ii in 1..=n {
             if self.eq.trm_s[ii].eq_class.is_some() {
                 self.eq.eq_class_nbr += 1;
-                cell(&self.eq.trm_s[ii].term).var_nr.set(self.eq.eq_class_nbr);
+                cell(&self.eq.trm_s[ii].term)
+                    .var_nr
+                    .set(self.eq.eq_class_nbr);
             }
         }
         for ii in 1..=n {
@@ -3337,8 +3535,11 @@ impl Kernel {
             if f.sort == IK_FRM_PRED {
                 let (nr, args) = f.pred();
                 let c = self.tabs.at(ConstructorsKind::Predicate, nr);
-                if c.has_property(PropertyKind::Asymmetry) && basic_frm_nr(&self.tabs, f, &self.eq.neg_bas) < 0 {
-                    let nf = new_pred_frm(f.sort, nr, switch_args(c.first_arg, c.second_arg, args), 0);
+                if c.has_property(PropertyKind::Asymmetry)
+                    && basic_frm_nr(&self.tabs, f, &self.eq.neg_bas) < 0
+                {
+                    let nf =
+                        new_pred_frm(f.sort, nr, switch_args(c.first_arg, c.second_arg, args), 0);
                     self.eq.neg_bas.push(nf);
                 }
             }
@@ -3351,8 +3552,11 @@ impl Kernel {
             if f.sort == IK_FRM_PRED {
                 let (nr, args) = f.pred();
                 let c = self.tabs.at(ConstructorsKind::Predicate, nr);
-                if c.has_property(PropertyKind::Connectedness) && basic_frm_nr(&self.tabs, f, &self.eq.pos_bas) < 0 {
-                    let nf = new_pred_frm(f.sort, nr, switch_args(c.first_arg, c.second_arg, args), 0);
+                if c.has_property(PropertyKind::Connectedness)
+                    && basic_frm_nr(&self.tabs, f, &self.eq.pos_bas) < 0
+                {
+                    let nf =
+                        new_pred_frm(f.sort, nr, switch_args(c.first_arg, c.second_arg, args), 0);
                     self.eq.pos_bas.push(nf);
                 }
             }
@@ -3504,7 +3708,9 @@ impl Kernel {
                 }
                 for anj in 1..=self.eq.trm_nbr as usize {
                     if self.depends_on(ani, anj) {
-                        let d = self.eq.dependencies[anj - 1].as_mut().expect("gDependencies: nil");
+                        let d = self.eq.dependencies[anj - 1]
+                            .as_mut()
+                            .expect("gDependencies: nil");
                         if !d.has_in_dom(ani as i32) {
                             d.insert_elem(ani as i32);
                         }
@@ -3579,7 +3785,10 @@ impl Kernel {
                     continue;
                 }
                 let (l_pred, l_args) = self.tabs.adjust_frm(&self.eq.pos_bas[ii]);
-                if ![RQ_LESS_OR_EQUAL, RQ_BELONGS_TO, RQ_INCLUSION, RQ_DIVIDES].iter().any(|&r| l_pred == rq(self, r)) {
+                if ![RQ_LESS_OR_EQUAL, RQ_BELONGS_TO, RQ_INCLUSION, RQ_DIVIDES]
+                    .iter()
+                    .any(|&r| l_pred == rq(self, r))
+                {
                     // (the arguments are read in the branches only)
                     continue;
                 }
@@ -3611,8 +3820,20 @@ impl Kernel {
                             let l_zero = self.eq.attr_neg(&self.tabs, li, RQ_ZERO);
                             let r_zero = self.eq.attr_neg(&self.tabs, ri, RQ_ZERO);
                             let steps = [
-                                (r_zero == Some(0) && l_neg == Some(0), ri, RQ_POSITIVE, 1, 30),
-                                (l_zero == Some(0) && r_pos == Some(0), li, RQ_NEGATIVE_, 1, 31),
+                                (
+                                    r_zero == Some(0) && l_neg == Some(0),
+                                    ri,
+                                    RQ_POSITIVE,
+                                    1,
+                                    30,
+                                ),
+                                (
+                                    l_zero == Some(0) && r_pos == Some(0),
+                                    li,
+                                    RQ_NEGATIVE_,
+                                    1,
+                                    31,
+                                ),
                             ];
                             for (cond, k, r, neg, contr) in steps {
                                 if cond {
@@ -3627,7 +3848,10 @@ impl Kernel {
                         }
                     }
                     let (nr, nl) = (self.eq.num(ri as i32), self.eq.num(li as i32));
-                    if nr.determined && nl.determined && is_rational_gt(&nl.numeric_value, &nr.numeric_value) {
+                    if nr.determined
+                        && nl.determined
+                        && is_rational_gt(&nl.numeric_value, &nr.numeric_value)
+                    {
                         self.set_contr(32);
                         return true;
                     }
@@ -3651,7 +3875,10 @@ impl Kernel {
                         );
                         self.insert_type(ty, li);
                     }
-                } else if l_pred == rq(self, RQ_INCLUSION) && rq(self, RQ_ELEMENT) > 0 && rq(self, RQ_POWER_SET) > 0 {
+                } else if l_pred == rq(self, RQ_INCLUSION)
+                    && rq(self, RQ_ELEMENT) > 0
+                    && rq(self, RQ_POWER_SET) > 0
+                {
                     let mut r2 = new_func_trm(rq(self, RQ_POWER_SET), vec![right.clone()]);
                     self.y_term(&mut r2);
                     let ty = new_standard_typ(
@@ -3702,7 +3929,8 @@ impl Kernel {
                         let mut l = self.eq.trm_s[a0].eq_class;
                         while let Some(o) = l {
                             let t = self.eq.occs[o].trm.clone();
-                            if t.sort == IK_TRM_FUNCTOR && t.func().0 == self.tabs.rq(RQ_POWER_SET) {
+                            if t.sort == IK_TRM_FUNCTOR && t.func().0 == self.tabs.rq(RQ_POWER_SET)
+                            {
                                 let arg = t.func().1[0].clone();
                                 let lti = trm_info(&arg) as usize;
                                 let nr = self.tabs.rq(RQ_EMPTY);
@@ -3740,7 +3968,10 @@ impl Kernel {
     fn has_radix(&self, k: usize, l_typ: &Typ) -> bool {
         let tabs = &self.tabs;
         self.eq.trm_s[k].x_typ_class.iter().any(|x| {
-            (l_typ.lower.items.is_empty() || l_typ.lower.is_subset_of(&x.upper, |a, b| e_attrs(tabs, a, b)))
+            (l_typ.lower.items.is_empty()
+                || l_typ
+                    .lower
+                    .is_subset_of(&x.upper, |a, b| e_attrs(tabs, a, b)))
                 && tabs.eq_radices(l_typ, x)
         })
     }
@@ -3760,14 +3991,22 @@ impl Kernel {
                         let (nr, args) = f.pred();
                         if sort == IK_FRM_ATTR {
                             let last = args.last().expect("MizAssert 2513");
-                            let a = get_attr(tabs, eq.sc(trm_info(last) as usize), nr, &args[..args.len() - 1]);
+                            let a = get_attr(
+                                tabs,
+                                eq.sc(trm_info(last) as usize),
+                                nr,
+                                &args[..args.len() - 1],
+                            );
                             if matches!(a, Some(a) if a.neg == 1) {
                                 self.set_contr(35);
                                 return true;
                             }
                         }
                         for p in &eq.pos_bas {
-                            if p.sort == f.sort && p.pred().0 == nr && e_trm_lists(tabs, p.pred().1, args) {
+                            if p.sort == f.sort
+                                && p.pred().0 == nr
+                                && e_trm_lists(tabs, p.pred().1, args)
+                            {
                                 self.set_contr(36);
                                 return true;
                             }
@@ -3781,69 +4020,80 @@ impl Kernel {
                             .iter()
                             .any(|&r| l_pred == rq(self, r));
                         if two {
-                        let (left, right) = (l_args[0].clone(), l_args[1].clone());
-                        let (li, ri) = (trm_info(&left) as usize, trm_info(&right) as usize);
-                        if l_pred == rq(self, RQ_LESS_OR_EQUAL) {
-                            if rq(self, RQ_POSITIVE) > 0 && rq(self, RQ_NEGATIVE_) > 0 {
-                                let l_pos = self.eq.attr_neg(&self.tabs, li, RQ_POSITIVE);
-                                let r_neg = self.eq.attr_neg(&self.tabs, ri, RQ_NEGATIVE_);
-                                let steps = [(l_pos == Some(0), ri, RQ_NEGATIVE_, 37), (r_neg == Some(0), li, RQ_POSITIVE, 38)];
-                                for (cond, k, r, contr) in steps {
-                                    if cond {
-                                        let (a, ok) = self.insert_builtin_attr(k, r, 1);
-                                        added_attr |= a;
-                                        if !ok {
-                                            self.set_contr(contr);
-                                            return true;
+                            let (left, right) = (l_args[0].clone(), l_args[1].clone());
+                            let (li, ri) = (trm_info(&left) as usize, trm_info(&right) as usize);
+                            if l_pred == rq(self, RQ_LESS_OR_EQUAL) {
+                                if rq(self, RQ_POSITIVE) > 0 && rq(self, RQ_NEGATIVE_) > 0 {
+                                    let l_pos = self.eq.attr_neg(&self.tabs, li, RQ_POSITIVE);
+                                    let r_neg = self.eq.attr_neg(&self.tabs, ri, RQ_NEGATIVE_);
+                                    let steps = [
+                                        (l_pos == Some(0), ri, RQ_NEGATIVE_, 37),
+                                        (r_neg == Some(0), li, RQ_POSITIVE, 38),
+                                    ];
+                                    for (cond, k, r, contr) in steps {
+                                        if cond {
+                                            let (a, ok) = self.insert_builtin_attr(k, r, 1);
+                                            added_attr |= a;
+                                            if !ok {
+                                                self.set_contr(contr);
+                                                return true;
+                                            }
                                         }
                                     }
                                 }
-                            }
-                            let (nr, nl) = (self.eq.num(ri as i32), self.eq.num(li as i32));
-                            if nr.determined && nl.determined && is_rational_le(&nl.numeric_value, &nr.numeric_value) {
-                                self.set_contr(39);
-                                return true;
-                            }
-                        } else if l_pred == rq(self, RQ_BELONGS_TO) && rq(self, RQ_ELEMENT) > 0 {
-                            if self.eq.attr_neg(&self.tabs, ri, RQ_EMPTY) == Some(0) {
+                                let (nr, nl) = (self.eq.num(ri as i32), self.eq.num(li as i32));
+                                if nr.determined
+                                    && nl.determined
+                                    && is_rational_le(&nl.numeric_value, &nr.numeric_value)
+                                {
+                                    self.set_contr(39);
+                                    return true;
+                                }
+                            } else if l_pred == rq(self, RQ_BELONGS_TO) && rq(self, RQ_ELEMENT) > 0
+                            {
+                                if self.eq.attr_neg(&self.tabs, ri, RQ_EMPTY) == Some(0) {
+                                    let l_typ = new_standard_typ(
+                                        IK_TYP_MODE,
+                                        AttrCollection::new(),
+                                        AttrCollection::new(),
+                                        rq(self, RQ_ELEMENT),
+                                        vec![right.clone()],
+                                    );
+                                    if self.has_radix(li, &l_typ) {
+                                        self.set_contr(40);
+                                        return true;
+                                    }
+                                }
+                            } else if l_pred == rq(self, RQ_INCLUSION)
+                                && rq(self, RQ_ELEMENT) > 0
+                                && rq(self, RQ_POWER_SET) > 0
+                            {
+                                let mut r2 =
+                                    new_func_trm(rq(self, RQ_POWER_SET), vec![right.clone()]);
+                                self.y_term(&mut r2);
                                 let l_typ = new_standard_typ(
                                     IK_TYP_MODE,
                                     AttrCollection::new(),
                                     AttrCollection::new(),
                                     rq(self, RQ_ELEMENT),
-                                    vec![right.clone()],
+                                    vec![r2],
                                 );
-                                if self.has_radix(li, &l_typ) {
-                                    self.set_contr(40);
+                                if self.has_radix(trm_info(&left) as usize, &l_typ) {
+                                    self.set_contr(41);
+                                    return true;
+                                }
+                            } else if l_pred == rq(self, RQ_DIVIDES) {
+                                let (nr, nl) = (self.eq.num(ri as i32), self.eq.num(li as i32));
+                                if nr.determined
+                                    && nl.determined
+                                    && is_integer_number(&nl.numeric_value)
+                                    && is_integer_number(&nr.numeric_value)
+                                    && divides(&nl.numeric_value.re.num, &nr.numeric_value.re.num)
+                                {
+                                    self.set_contr(321);
                                     return true;
                                 }
                             }
-                        } else if l_pred == rq(self, RQ_INCLUSION) && rq(self, RQ_ELEMENT) > 0 && rq(self, RQ_POWER_SET) > 0 {
-                            let mut r2 = new_func_trm(rq(self, RQ_POWER_SET), vec![right.clone()]);
-                            self.y_term(&mut r2);
-                            let l_typ = new_standard_typ(
-                                IK_TYP_MODE,
-                                AttrCollection::new(),
-                                AttrCollection::new(),
-                                rq(self, RQ_ELEMENT),
-                                vec![r2],
-                            );
-                            if self.has_radix(trm_info(&left) as usize, &l_typ) {
-                                self.set_contr(41);
-                                return true;
-                            }
-                        } else if l_pred == rq(self, RQ_DIVIDES) {
-                            let (nr, nl) = (self.eq.num(ri as i32), self.eq.num(li as i32));
-                            if nr.determined
-                                && nl.determined
-                                && is_integer_number(&nl.numeric_value)
-                                && is_integer_number(&nr.numeric_value)
-                                && divides(&nl.numeric_value.re.num, &nr.numeric_value.re.num)
-                            {
-                                self.set_contr(321);
-                                return true;
-                            }
-                        }
                         }
                         let tabs = &self.tabs;
                         let eq = &self.eq;
@@ -3858,7 +4108,11 @@ impl Kernel {
                         let FrmKind::Qual { trm, typ } = &eq.neg_bas[ii].kind else {
                             unreachable!()
                         };
-                        if eq.trm_s[trm_info(trm) as usize].x_typ_class.iter().any(|x| tabs.eq_radices(typ, x)) {
+                        if eq.trm_s[trm_info(trm) as usize]
+                            .x_typ_class
+                            .iter()
+                            .any(|x| tabs.eq_radices(typ, x))
+                        {
                             self.set_contr(43);
                             return true;
                         }
@@ -3926,7 +4180,8 @@ impl Kernel {
                 let t = &eq.occs[o].trm;
                 mix(t.sort as i64);
                 match t.sort {
-                    IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG | IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC => {
+                    IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG | IK_TRM_SCH_FUNC
+                    | IK_TRM_PRIV_FUNC => {
                         mix(t.func().0 as i64);
                         mix_args(&mut mix, t.func().1);
                     }
@@ -3952,4 +4207,3 @@ impl Kernel {
         fp as i32
     }
 }
-

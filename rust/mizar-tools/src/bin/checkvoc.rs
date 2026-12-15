@@ -12,16 +12,16 @@ use std::collections::HashMap;
 
 use mizar_kernel::accom::accdict::Tokens;
 use mizar_kernel::accom::dicthan::Symbol;
-use mizar_kernel::runtime::console::{draw_mizar_screen, draw_message_bytes, finish_drawing, out, out_bytes, NOISE};
+use mizar_kernel::runtime::console::{
+    draw_message_bytes, draw_mizar_screen, finish_drawing, out, out_bytes, NOISE,
+};
 use mizar_kernel::runtime::librenv::{init_libr_env, mizfiles};
 use mizar_kernel::runtime::monitor::{halt, init_ctrl};
 use mizar_tools::fpc;
 use mizar_tools::names::{
     args, cat, change_file_ext, file_exam, get_file_name, get_miz_file_name, MizName,
 };
-use mizar_tools::voc::{
-    available, file_exists, get_private_voc, load_mml_vcb, symbol_str, Vocab,
-};
+use mizar_tools::voc::{available, file_exists, get_private_voc, load_mml_vcb, symbol_str, Vocab};
 
 /// The private vocabulary with its first symbol per representation
 struct PrivateVoc {
@@ -152,7 +152,11 @@ fn main() {
     draw_mizar_screen("Checking Vocabulary");
     let a = args();
     bad_parameters(&a);
-    let MizName { mut miz_file_name, article_name, .. } = get_miz_file_name(b".voc", 3);
+    let MizName {
+        mut miz_file_name,
+        article_name,
+        ..
+    } = get_miz_file_name(b".voc", 3);
     let miz_files = mizfiles().into_bytes();
     let g_vocs_file_name = if a.len() >= 2 {
         get_file_name(2, b".vct")

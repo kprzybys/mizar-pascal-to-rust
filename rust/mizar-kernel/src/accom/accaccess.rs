@@ -13,10 +13,12 @@
 
 use super::accconstr::ConstrState;
 use super::envhan::{DirectiveKind, EnvironmentDescr};
-use crate::runtime::console::logln;
 use crate::correl::*;
-use crate::enums::{constructor_kind, constructor_repr, ConstructorsKind as K, ALL_CONSTRUCTORS_KINDS};
+use crate::enums::{
+    constructor_kind, constructor_repr, ConstructorsKind as K, ALL_CONSTRUCTORS_KINDS,
+};
 use crate::lexicon::*;
+use crate::runtime::console::logln;
 
 impl ConstrState {
     /// InitAccessibility
@@ -223,7 +225,10 @@ impl ConstrState {
         let i = self.imp_constr_nr(c, nr);
         assert!(i > 0, "ImpConstrNr: ImpConstr[0] is nil ({c:?} {nr})");
         let imp = &self.imp[i];
-        let in_dir = env.dir(DirectiveKind::Constructors).iter().any(|d| d.name == imp.name);
+        let in_dir = env
+            .dir(DirectiveKind::Constructors)
+            .iter()
+            .any(|d| d.name == imp.name);
         format!(
             "{}{}:{}{}",
             if in_dir { ' ' } else { '*' },

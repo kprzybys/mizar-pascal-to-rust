@@ -23,7 +23,9 @@
 //! off and is not ported. Where Pascal dereferences a nil pointer or reads
 //! Items^\[0] of an empty list, the Rust printer panics.
 
-use crate::abstract_syntax::{Adjective, Formula, QualifiedSegment, Term, Type, Variable, VariableKind};
+use crate::abstract_syntax::{
+    Adjective, Formula, QualifiedSegment, Term, Type, Variable, VariableKind,
+};
 use crate::mscanner::PropertyKind;
 use crate::syntax::{BlockKind, ExpKind, ItemKind};
 use crate::wsm::*;
@@ -241,7 +243,12 @@ impl<'a> WsMizarPrinter<'a> {
         self.ps(")");
     }
 
-    fn print_private_predicative_formula(&mut self, pred_id_nr: i32, args: &[Term], ms: Option<&MsLocalDefRef>) {
+    fn print_private_predicative_formula(
+        &mut self,
+        pred_id_nr: i32,
+        args: &[Term],
+        ms: Option<&MsLocalDefRef>,
+    ) {
         if self.ms {
             let ms = ms.expect("MSPrivatePredicativeFormulaPtr of a PrivatePredicativeFormulaObj");
             self.print_char(var_first_letter(ms.kind));
@@ -270,22 +277,34 @@ impl<'a> WsMizarPrinter<'a> {
                 self.print_formula(arg);
             }
             Formula::Conjunctive {
-                left_arg, right_arg, ..
+                left_arg,
+                right_arg,
+                ..
             }
             | Formula::Disjunctive {
-                left_arg, right_arg, ..
+                left_arg,
+                right_arg,
+                ..
             }
             | Formula::Conditional {
-                left_arg, right_arg, ..
+                left_arg,
+                right_arg,
+                ..
             }
             | Formula::Biconditional {
-                left_arg, right_arg, ..
+                left_arg,
+                right_arg,
+                ..
             }
             | Formula::FlexaryConjunctive {
-                left_arg, right_arg, ..
+                left_arg,
+                right_arg,
+                ..
             }
             | Formula::FlexaryDisjunctive {
-                left_arg, right_arg, ..
+                left_arg,
+                right_arg,
+                ..
             } => self.print_binary_formula(frm, left_arg, right_arg),
             Formula::Predicative {
                 pred_nr,
@@ -330,10 +349,14 @@ impl<'a> WsMizarPrinter<'a> {
                     let (neg, f) = Self::scrap(s);
                     let (pred_nr, right_args) = match f {
                         Formula::RightSideOfPredicative {
-                            pred_nr, right_args, ..
+                            pred_nr,
+                            right_args,
+                            ..
                         } => (pred_nr, right_args),
                         Formula::Predicative {
-                            pred_nr, right_args, ..
+                            pred_nr,
+                            right_args,
+                            ..
                         } => (pred_nr, right_args),
                         _ => panic!("a scrap of a MultiPredicativeFormula is not predicative"),
                     };
@@ -472,7 +495,9 @@ impl<'a> WsMizarPrinter<'a> {
                 ..
             } => {
                 if self.ms {
-                    let ms = ms.as_ref().expect("MSPrivateFunctorTermPtr of a PrivateFunctorTermObj");
+                    let ms = ms
+                        .as_ref()
+                        .expect("MSPrivateFunctorTermPtr of a PrivateFunctorTermObj");
                     self.print_char(var_first_letter(ms.kind));
                     self.print_number(ms.serial_nr);
                 } else {
@@ -681,9 +706,7 @@ impl<'a> WsMizarPrinter<'a> {
                     self.print_number(*theo_nr);
                 }
                 Reference::Definition {
-                    article_nr,
-                    def_nr,
-                    ..
+                    article_nr, def_nr, ..
                 } => {
                     self.name(|n| &n.mml_identifier_name, *article_nr);
                     self.ps(":");
@@ -960,7 +983,8 @@ impl<'a> WsMizarPrinter<'a> {
         self.cur_pos = Some(item.item_pos);
         let block = item.block;
         let content = item.content.as_ref();
-        let mismatch = || -> ! { panic!("item kind {:?} with content {:?}", item.item_kind, content) };
+        let mismatch =
+            || -> ! { panic!("item kind {:?} with content {:?}", item.item_kind, content) };
         let end = |p: &mut Self| {
             p.ps(";");
             p.print_new_line();
@@ -1381,7 +1405,10 @@ impl<'a> WsMizarPrinter<'a> {
                 let Some(ItemContent::NotationDeclaration(n)) = content else {
                     mismatch()
                 };
-                if matches!(item.item_kind, ItemKind::ItPredAntonym | ItemKind::ItAttrAntonym) {
+                if matches!(
+                    item.item_kind,
+                    ItemKind::ItPredAntonym | ItemKind::ItAttrAntonym
+                ) {
                     self.ps("antonym");
                 } else {
                     self.ps("synonym");
@@ -1400,14 +1427,22 @@ impl<'a> WsMizarPrinter<'a> {
                     ClusterBody::Existential => {
                         self.print_adjective_list(&c.consequent);
                         self.ps("for");
-                        self.print_type(c.cluster_type.as_ref().expect("an EClusterObj without a type"));
+                        self.print_type(
+                            c.cluster_type
+                                .as_ref()
+                                .expect("an EClusterObj without a type"),
+                        );
                     }
                     ClusterBody::Conditional { antecedent } => {
                         self.print_adjective_list(antecedent);
                         self.ps("->");
                         self.print_adjective_list(&c.consequent);
                         self.ps("for");
-                        self.print_type(c.cluster_type.as_ref().expect("a CClusterObj without a type"));
+                        self.print_type(
+                            c.cluster_type
+                                .as_ref()
+                                .expect("a CClusterObj without a type"),
+                        );
                     }
                     ClusterBody::Functorial { cluster_term } => {
                         self.print_term(cluster_term);
@@ -1450,7 +1485,11 @@ impl<'a> WsMizarPrinter<'a> {
                 if r.property_sort == PropertyKind::SySethood {
                     self.print_string(r.property_sort.name());
                     self.ps("of");
-                    self.print_type(r.sethood_type.as_ref().expect("a sethood registration without a type"));
+                    self.print_type(
+                        r.sethood_type
+                            .as_ref()
+                            .expect("a sethood registration without a type"),
+                    );
                     let j = r
                         .justification
                         .as_ref()
@@ -1489,7 +1528,11 @@ type MsLocalDefRef = crate::abstract_syntax::MsLocalDef;
 
 /// The printer on `tree` with the given names; returns the text and the
 /// last CurPos.
-pub fn print_text(tree: &WsTextProper, names: &ScannerNames, ms: bool) -> (Vec<u8>, Option<Position>) {
+pub fn print_text(
+    tree: &WsTextProper,
+    names: &ScannerNames,
+    ms: bool,
+) -> (Vec<u8>, Option<Position>) {
     let mut p = WsMizarPrinter::new(tree, names, ms);
     p.print_text_proper();
     (p.out, p.cur_pos)

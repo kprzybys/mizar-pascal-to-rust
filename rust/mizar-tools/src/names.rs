@@ -123,10 +123,17 @@ pub fn get_miz_file_name(default_ext: &[u8], av_frames: usize) -> MizName {
             let (miz_file_name, article_ext) = get_file_ext_name(i + 1, default_ext);
             let article_name = extract_file_name(&miz_file_name);
             if !is_mml_identifier(&article_name) {
-                draw_message("Only letters, numbers and _ allowed in Mizar file names", "");
+                draw_message(
+                    "Only letters, numbers and _ allowed in Mizar file names",
+                    "",
+                );
                 halt(None, 1);
             }
-            return MizName { miz_file_name, article_ext, article_name };
+            return MizName {
+                miz_file_name,
+                article_ext,
+                article_name,
+            };
         }
     }
     MizName::default()

@@ -7,7 +7,7 @@
 //! Rust functions of mizar-numbers (the ones that replaced numbers.pas),
 //! printing the same per-case lines. No golden file is read here.
 
-use mizar_numbers::{divides, div_pos, diva, gcd, lcm};
+use mizar_numbers::{div_pos, diva, divides, gcd, lcm};
 use std::fmt::Write;
 
 struct Checker {

@@ -22,7 +22,9 @@ use crate::identify::{DefPart, Definiens, IdPattern, Identify, PropertyReg, Redu
 use crate::inout::{xml_assert, MizXInStream};
 use crate::iocorrel::{in_vocs, OutVrfFile, Vocabulary, AVAILABLE_SYMBOLS};
 use crate::lexicon::*;
-use crate::runtime::console::{draw_message, draw_mizar_screen, draw_pass, finish_drawing, out, NOISE};
+use crate::runtime::console::{
+    draw_message, draw_mizar_screen, draw_pass, finish_drawing, out, NOISE,
+};
 use crate::runtime::librenv::init_libr_env;
 use crate::runtime::mizenv::{article_names, file_exam, file_exists, Article};
 use crate::runtime::monitor;
@@ -137,7 +139,16 @@ impl Counter {
                 self.trm(trm);
                 self.typ(typ);
             }
-            (IK_FRM_FLEX_CONJ, FrmKind::Flex { left_orig, right_orig, left_trm, right_trm, expansion }) => {
+            (
+                IK_FRM_FLEX_CONJ,
+                FrmKind::Flex {
+                    left_orig,
+                    right_orig,
+                    left_trm,
+                    right_trm,
+                    expansion,
+                },
+            ) => {
                 self.frm(left_orig);
                 self.frm(right_orig);
                 self.frm(expansion);
@@ -172,7 +183,15 @@ impl Counter {
                 self.up(K::Selector, *nr);
                 self.trm_list(args);
             }
-            (IK_TRM_FRAENKEL, TrmKind::Fraenkel { lambda_args, scope, compr, .. }) => {
+            (
+                IK_TRM_FRAENKEL,
+                TrmKind::Fraenkel {
+                    lambda_args,
+                    scope,
+                    compr,
+                    ..
+                },
+            ) => {
                 self.typ_list(lambda_args);
                 self.trm(scope);
                 self.frm(compr);
@@ -411,7 +430,10 @@ impl AllConstrs {
             self.constrs[c.kind.index()].push(c);
         }
         let n_base = std::array::from_fn(|c| self.constrs[c].len() as i32);
-        self.imp_sgn.push(ImpConstr { name: article_name.to_ascii_uppercase().into_bytes(), n_base });
+        self.imp_sgn.push(ImpConstr {
+            name: article_name.to_ascii_uppercase().into_bytes(),
+            n_base,
+        });
     }
 
     /// InitMark
@@ -433,7 +455,8 @@ impl AllConstrs {
                     self.counts.typ(r.typ());
                 }
                 if x.kind == K::StructMode {
-                    self.counts.typ_list(&x.structure.as_ref().unwrap().prefixes);
+                    self.counts
+                        .typ_list(&x.structure.as_ref().unwrap().prefixes);
                 }
             }
         }
@@ -442,7 +465,10 @@ impl AllConstrs {
     /// Mark1Sgn
     fn mark1_sgn(&mut self, j: usize) {
         for c in ALL_CONSTRUCTORS_KINDS {
-            let (from, to) = (self.imp_sgn[j - 1].n_base[c.index()], self.imp_sgn[j].n_base[c.index()]);
+            let (from, to) = (
+                self.imp_sgn[j - 1].n_base[c.index()],
+                self.imp_sgn[j].n_base[c.index()],
+            );
             for i in from..to {
                 self.counts.constr(&self.constrs[c.index()][i as usize]);
             }
@@ -512,7 +538,15 @@ impl AllConstrs {
         o.o.el_start0(EL_CONSTRUCTORS);
         self.out_marked_sgn(&mut o, self.imp_sgn.len() as i32 - 2);
         o.out_constr_counts(&self.constr_nbr);
-        for c in [K::Attribute, K::Functor, K::Mode, K::Predicate, K::StructMode, K::Aggregate, K::Selector] {
+        for c in [
+            K::Attribute,
+            K::Functor,
+            K::Mode,
+            K::Predicate,
+            K::StructMode,
+            K::Aggregate,
+            K::Selector,
+        ] {
             let l = &self.constrs[c.index()];
             for i in self.bases[c.index()]..l.len() {
                 o.out_constructor(&l[i], i as i32 + 1);
@@ -563,7 +597,9 @@ fn symbol_trans(vocs: &[Vocabulary], formats: &[Format]) -> SymbolTrans {
             old[ix(c)] = cumul[ix(c)];
             cumul[ix(c)] += v.symbol_cnt[ix(c)] as i32;
         }
-        let in_range = |c: u8, nr: i32| AVAILABLE_SYMBOLS.contains(&c) && old[ix(c)] < nr && nr <= cumul[ix(c)];
+        let in_range = |c: u8, nr: i32| {
+            AVAILABLE_SYMBOLS.contains(&c) && old[ix(c)] < nr && nr <= cumul[ix(c)]
+        };
         for f in formats {
             if in_range(f.kind(), f.nr()) {
                 dict_marks[j] = true;
@@ -617,11 +653,17 @@ impl SymbolTrans {
         let mut f = *f;
         match &mut f {
             Format::Prefix { kind, nr, .. } => {
-                let k = if matches!(*kind, b'L' | b'J') { b'G' } else { *kind };
+                let k = if matches!(*kind, b'L' | b'J') {
+                    b'G'
+                } else {
+                    *kind
+                };
                 *nr = self.strans(k, *nr);
             }
             Format::Infix { kind, nr, .. } => *nr = self.strans(*kind, *nr),
-            Format::Bracket { nr, right_symbol, .. } => {
+            Format::Bracket {
+                nr, right_symbol, ..
+            } => {
                 *nr = self.strans(b'K', *nr);
                 *right_symbol = self.strans(b'L', *right_symbol);
             }
@@ -691,7 +733,9 @@ struct Transfer {
 fn io_crash() -> ! {
     draw_message("Segmentation fault", "");
     let mut e = std::io::stderr().lock();
-    let mut s = String::from("An unhandled exception occurred at $0000000000000000:\nEInOutError: File not open\n");
+    let mut s = String::from(
+        "An unhandled exception occurred at $0000000000000000:\nEInOutError: File not open\n",
+    );
     for _ in 0..8 {
         s.push_str("  $0000000000000000\n");
     }
@@ -808,7 +852,8 @@ impl Transfer {
         }
         let formats: Vec<Format> = notation.iter().map(|(_, f)| *f).collect();
         let st = symbol_trans(&vocs, &formats);
-        self.all.mark(|c| notation.iter().for_each(|(p, _)| c.pattern(p)));
+        self.all
+            .mark(|c| notation.iter().for_each(|(p, _)| c.pattern(p)));
         let data = self.all.put_marked(EL_NOTATIONS, |o| {
             st.out_marked_vocs(o, &vocs);
             for (p, f) in &notation {
@@ -863,7 +908,9 @@ impl Transfer {
             ids.push(k.in_identify(&mut s));
         }
         self.all.mark(|c| ids.iter().for_each(|x| c.identify(x)));
-        let data = self.all.put_marked(EL_IDENTIFY_REGISTRATIONS, |o| ids.iter().for_each(|x| o.out_identify(x)));
+        let data = self.all.put_marked(EL_IDENTIFY_REGISTRATIONS, |o| {
+            ids.iter().for_each(|x| o.out_identify(x))
+        });
         self.write("did", &data);
     }
 
@@ -881,7 +928,9 @@ impl Transfer {
             rs.push(k.in_reduction(&mut s));
         }
         self.all.mark(|c| rs.iter().for_each(|x| c.reduction(x)));
-        let data = self.all.put_marked(EL_REDUCTION_REGISTRATIONS, |o| rs.iter().for_each(|x| o.out_reduction(x)));
+        let data = self.all.put_marked(EL_REDUCTION_REGISTRATIONS, |o| {
+            rs.iter().for_each(|x| o.out_reduction(x))
+        });
         self.write("drd", &data);
     }
 
@@ -899,7 +948,9 @@ impl Transfer {
             ps.push(k.in_property_reg(&mut s));
         }
         self.all.mark(|c| ps.iter().for_each(|x| c.property(x)));
-        let data = self.all.put_marked(EL_PROPERTY_REGISTRATION, |o| ps.iter().for_each(|x| o.out_property_reg(x)));
+        let data = self.all.put_marked(EL_PROPERTY_REGISTRATION, |o| {
+            ps.iter().for_each(|x| o.out_property_reg(x))
+        });
         self.write("dpr", &data);
     }
 
@@ -917,7 +968,9 @@ impl Transfer {
             ds.push(k.in_vrf_definiens(&mut s));
         }
         self.all.mark(|c| ds.iter().for_each(|x| c.definiens(x)));
-        let data = self.all.put_marked(EL_DEFINIENTIA, |o| ds.iter().for_each(|x| o.out_definiens(x, 0)));
+        let data = self.all.put_marked(EL_DEFINIENTIA, |o| {
+            ds.iter().for_each(|x| o.out_definiens(x, 0))
+        });
         self.write("def", &data);
     }
 
@@ -935,14 +988,22 @@ impl Transfer {
         let mut cn = 0i32;
         while !s.at_end() {
             xml_assert(s.el_is(EL_THEOREM));
-            let kind = *s.get_attr(AT_KIND).first().expect("GetAttr(atKind)[1] of an empty string");
+            let kind = *s
+                .get_attr(AT_KIND)
+                .first()
+                .expect("GetAttr(atKind)[1] of an empty string");
             let mut ck = IK_ERROR;
             if kind == b'D' && s.get_opt_attr(AT_CONSTR_KIND).is_some() {
                 s.get_lexem_attrs(AT_CONSTR_KIND, AT_CONSTR_NR, &mut ck, &mut cn);
             }
             s.next_element_state();
             let frm = k.in_formula(&mut s);
-            ths.push(Theorem { kind, def_kind: ck, def_nr: cn, frm });
+            ths.push(Theorem {
+                kind,
+                def_kind: ck,
+                def_nr: cn,
+                frm,
+            });
             s.next_element_state();
         }
         // Mark: the constructor of a definitional theorem is marked as an
@@ -984,7 +1045,10 @@ impl Transfer {
         let mut schs = Vec::new();
         while !s.at_end() {
             if s.el_is(EL_CANCELED) {
-                schs.push(Scheme { types: Vec::new(), props: Vec::new() });
+                schs.push(Scheme {
+                    types: Vec::new(),
+                    props: Vec::new(),
+                });
                 s.next_element_state();
             } else {
                 xml_assert(s.el_is(EL_SCHEME));
@@ -1035,7 +1099,10 @@ fn article(mizfiles: String) -> Article {
     match article_names(&names, mizfiles, "") {
         Some(a) => a,
         None => {
-            draw_message("Only letters, numbers and _ allowed in Mizar file names", "");
+            draw_message(
+                "Only letters, numbers and _ allowed in Mizar file names",
+                "",
+            );
             monitor::halt(None, 1)
         }
     }
