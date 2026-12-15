@@ -154,12 +154,8 @@ Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 - `run_chktest.sh` skips `xprimet1` (`tests/mml/chktest_exclude.txt`). Its theses
   are disjunctions of more than 100 equalities, so the chktest mutation needs more than
   2 h. The verifier golden still covers the article file by file.
-- `./test.sh` skips a golden subset whose inputs are missing. It then prints
-  `SKIPPED (...)` and the run still passes, so read the summary lines. The inputs
-  are made by `tests/envtools/prepare_inputs.sh` and `tests/r6tools/prepare_inputs.sh`.
-  Both scripts expect the harness layout (`/harness/...`). On another machine pass
-  the paths through `ART_INPUTS`, `MIZFILES` and `PT_INPUTS`, or link
-  `work/env_inputs` and `work/r6_inputs` to ready copies.
+- `./test.sh` skips a golden subset whose inputs are missing and lists it under `NOT RUN`.
+  `tests/prepare_all.sh` makes all inputs from a public Mizar package.
 - `tests/envtools/expected/` was recorded on 2026-12-14 with the hybrid
   `work/oracle/newbuild17/bin` (`check.sh --update`). Against pure Pascal one of its
   190 cases differs (deviation 4).

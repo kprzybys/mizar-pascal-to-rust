@@ -2,13 +2,11 @@
 """Redundancy / error mutants for the review tools (relprem, chkrprem, relinfer,
 reliters, trivdemo): step R1.0 of docs/PORTING_HISTORY.md.
 
-Usage: gen_mutants.py SRC OUT [N]
+Usage: gen_mutants.py SRC OUT
   SRC  directory with the prepared MML articles (<a>.miz, e.g. work/chk_inputs)
   OUT  directory for the mutant articles (<name>.miz only; their environment is
        made afterwards by makeenv, see tests/review/prepare_inputs.sh)
-  N    number of base articles (default 30)
-Also needs MIZFILES (mml.lar) and the verifier times work/verifier_golden/results.tsv
-(VTIMES, default <repo>/work/verifier_golden/results.tsv) to pick small articles.
+The base articles are listed in base_articles.txt.
 
 Deterministic (no randomness beyond a fixed seed per article).  Every base
 article is first truncated: the environ and the body up to the first top-level

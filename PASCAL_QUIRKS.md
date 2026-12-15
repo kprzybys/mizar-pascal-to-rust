@@ -468,7 +468,7 @@ Interface and golden: work/envtools_golden, tests/envtools; details in rust/miza
 
 ## clrenv tools: mglue, commextr, createvd, msplit (R6)
 
-Interface and golden: tests/r6tools, /harness/golden6; details in rust/mizar-tools/PORTING_NOTES.md. Reproduced:
+Interface and golden: tests/r6tools, work/r6_golden; details in rust/mizar-tools/PORTING_NOTES.md. Reproduced:
 - `mglue` reads no options (`-q` has no effect; GetMizFileName('') only skips option arguments). The `^Z` cut of the `.evd` is per BlockRead chunk ($E001 bytes) and checks `Buffer[NumRead]` down to `Buffer[1]`, never `Buffer[0]` (and the byte past the array on a full read): a `^Z` at the first byte of a chunk is kept, and chunks after a truncated one are still glued. The `.tpr` is copied whole.
 - `mglue` calls FileExam of the `.evd` and `.tpr` before `Processing`, and InitExitProc before the `.miz` rewrite: a `.miz` that cannot be rewritten (read-only file, directory) is an unhandled EInOutError (`Segmentation fault`, RC 217, one backtrace line); a `.tpr` that is a directory passes FileExam and fails at BlockRead.
 - `commextr` reads no options and prints the syntax line without halting when there is no argument; FileExam(MizFileName+ArticleExt) with no argument is FileExam('') (`Can't open ' .miz '`). InitExitProc comes after GetMizFileName (an empty argument is an access violation without the `Segmentation fault` line, 2 frames).

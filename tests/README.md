@@ -1,0 +1,118 @@
+# Tests
+
+The port has one rule: **the Rust programs must do what the Pascal programs do.** So most
+tests run a program, record every file it writes, its exit code and its console text, and
+compare them with a recording made earlier. Such a recording is called a *golden master*, or
+just a *golden*.
+
+There are three levels.
+
+| Level | Command | Time | Needs |
+|---|---|---|---|
+| 1. Quick, no library | `./test.sh` | about a minute | `make` |
+| 2. Quick, all tools | `tests/prepare_all.sh SHARE`, then `./test.sh` | 2 minutes to prepare, then about a minute | a Mizar package with MML 5.106, Python 3, 4 GB of disk |
+| 3. Full MML | `tests/mml/run_verifier.sh`, `tests/mml/run_chktest.sh` | @@FULLTIME@@ | the same package and, for the second script, a reference recording |
+
+## Level 1: quick tests
+
+`./test.sh` needs only the built programs. It runs the soundness tests of the checker, the
+scanner and arithmetic tests, and 449 cases of the small text tools. Tests whose inputs are
+missing are listed at the end under `NOT RUN`.
+
+`cargo test` in `rust/` runs the unit tests.
+
+## Level 2: all tools
+
+The other cases need articles from the Mizar library, which is not in this repository:
+
+```sh
+tests/prepare_all.sh /path/to/mizar/share
+./test.sh
+```
+
+`SHARE` is the directory of the unpacked Mizar package that contains `mml.lar`, `mml/` and
+`prel/`. The script writes only to `work/`, which git ignores. It links the library, computes
+the environment of every article, and makes the damaged articles (mutants) that test error
+handling. The mutants use a fixed random seed, so everybody gets the same ones.
+
+A complete run ends with `ALL TESTS PASSED` and covers these sets:
+
+| Directory | What is tested | Cases |
+|---|---|---:|
+| `addtools` | `errflag`, `addfmsg`, `remflags`, `chkerr`, `edtfile`, `prune` | 449 |
+| `envtools` | `envget`, `irrvoc`, `irrths`, `tokenizer`, `findvoc`, `listvoc`, `checkvoc` | 190 |
+| `parsertools` | `absedt`, `chklab`, `inacc`, `refrem`, `renthlab`, `dellink`, `unhereby` | 268 |
+| `r6tools` | `constr`, `replthls`, `lisppars`, `msplit`, `commextr`, `createvd`, `mglue` | 213 |
+| `review` | `relprem`, `chkrprem`, `relinfer`, `reliters`, `trivdemo` | 285 |
+| `wsm` | `wsmparser`, `msmprocessor`, `esmprocessor` | 147 |
+| `scanner` | the scanner | 17 |
+| `numbers` | arithmetic: 15,641 calls with known results | |
+
+On a slow or busy computer raise the limit per set (60 seconds): `TEST_TIMEOUT=300 ./test.sh`.
+
+## Level 3: the full MML
+
+**Verifier.** Runs `makeenv` and `verifier` on all 1522 articles and stores the SHA-256 of
+every output file.
+
+```sh
+export MIZFILES=$PWD/work/mizfiles
+tests/mml/run_verifier.sh work/new 16               # 16 parallel processes
+tests/mml/compare_verifier.sh work/old work/new
+```
+
+`work/old` is an earlier run to compare with, for example one made with the Pascal programs:
+`BIN=/path/to/pascal/bin tests/mml/run_verifier.sh work/old`. Use the same `MIZFILES` path
+for both runs, because the path is written into some output files.
+
+**Checker test (`chktest`).** The verifier test shows that correct articles are accepted. This
+one also asks whether *wrong* inferences are rejected. It takes each inference of the MML,
+changes it in several ways and records the answer of the checker: 7.1 million answers in total.
+
+```sh
+CHKTEST=rust/target/release/chktest tests/mml/run_chktest.sh work/chk_new 16
+python3 tests/mml/compare_chk.py work/chk_old work/chk_new
+```
+
+The comparison names the kind of each difference. `fail->ok` is the dangerous one: the new
+checker accepts something that the old one rejected.
+
+## Direct comparison with Pascal
+
+If you have the official Pascal programs (built from upstream commit `ed8e3ea`), compare
+single articles directly. Speed is measured by the second script:
+
+```sh
+PAS=/path/to/pascal/bin tests/pascal/compare.sh xboole_1 funct_1 my_article.miz
+tests/pascal/bench.sh pascal=/path/to/pascal/bin rust=bin
+```
+
+## What must pass before a merge to `main`
+
+1. `./test.sh` at level 2, with nothing under `NOT RUN`.
+2. `cargo test --release` in `rust/`.
+3. For changes in `rust/mizar-kernel`, `rust/mizar-parser`, `rust/mizar-scanner` or
+   `rust/mizar-numbers`: both full MML tests, with no difference.
+
+The CI on GitHub runs level 1 only, because it has no library.
+
+## Other directories
+
+- `manifests/`: SHA-256 lists of the full golden masters, which are too big for git
+  ([README](manifests/README.md)).
+- `harness/`: scripts used during the port to make and compare goldens. They expect those
+  full recordings in `work/` and are kept as a record.
+- `accom`, `analyzer`, `checker`, `chktest`, `exporter`, `msm`, `parser`, `trans`, `transfer`,
+  `verifier`: test drivers of the single stages. The `.dpr` files are Pascal and need `fpc`.
+- `*/INTERFACE.md`: exact description of the options and files of each tool.
+
+## Test data from the MML
+
+Some files under `tests/*/expected/` (mostly `wsm`, `parsertools`, `r6tools` and `review`)
+contain text derived from articles of the [Mizar Mathematical Library](https://mizar.uwb.edu.pl),
+version 5.106, copyright (c) Association of Mizar Users. The programs under test transformed
+the articles, and some articles were shortened or damaged on purpose.
+
+The MML is distributed under the GNU General Public License version 3.0 or later, or the
+Creative Commons Attribution-ShareAlike License version 3.0 or later. This repository uses it
+under the GPL. The authors of each article are named in the article itself in the MML.

@@ -15,23 +15,12 @@ ROOT=$(cd -P "$(dirname "$0")/.." && pwd)
 SHARE=$(cd -P "$1" && pwd)
 [ $# -lt 2 ] || export JOBS=$2
 W=$ROOT/work
-for f in mml prel abstr mizar.dct mizar.msg mml.lar mml.vct miz.xml mizar.el; do
-  [ -e "$SHARE/$f" ] || { echo "prepare_all: no $SHARE/$f"; exit 1; }
-done
 [ -x "$ROOT/bin/makeenv" ] || { echo "prepare_all: no bin/makeenv; run make first"; exit 1; }
 grep -q '^MMLVersion=5\.106' "$SHARE/mml.ini" ||
   echo "prepare_all: WARNING: this is not MML 5.106, the goldens will differ"
 
 echo "== 1/6 library links: work/mizfiles"
-mkdir -p "$W/mizfiles"
-for f in mml prel abstr mizar.dct mizar.msg mml.lar mml.vct miz.xml mizar.el; do
-  ln -sfn "$SHARE/$f" "$W/mizfiles/$f"
-done
-# The version the port reproduces: Mizar 8.2.1.
-{
-  printf '[Mizar verifier]\nMizarReleaseNbr=8\nMizarVersionNbr=2\nMizarVariantNbr=1\n'
-  sed -n '/^\[MML\]/,$p' "$SHARE/mml.ini"
-} > "$W/mizfiles/mml.ini"
+"$ROOT/scripts/link_mml.sh" "$SHARE" "$W/mizfiles"
 export MIZFILES=$W/mizfiles
 
 echo "== 2/6 environment of every MML article: work/chk_inputs"

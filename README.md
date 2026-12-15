@@ -1,53 +1,138 @@
 # mizar-pascal-to-rust
 
-This is a fork of [MizarProject/system](https://github.com/MizarProject/system) (GPL-3.0). The official Mizar checker
-was ported from Pascal to Rust one module at a time, each step verified byte for byte against golden masters on the
-whole MML. The port is complete: `main` builds every tool in Rust and needs no Free Pascal compiler; the last
-Pascal build is the tag `pascal-last`. The per-stage branches
-(`numbers-rust` → `scanner-rust` → `parser-rust` → `msm-rust` → `trans-rust` → `analyzer-rust` → `checker-rust` …)
-keep the history of the port. Evidence and the known deviations from Pascal: `VERIFICATION.md`. Porting notes: `rust/*/PORTING_NOTES.md`.
+The [Mizar](https://mizar.uwb.edu.pl) proof checker, ported from Pascal to Rust.
 
-This repository contains the source code of the Mizar system. 
-Mizar is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+This is an **unofficial** fork of [MizarProject/system](https://github.com/MizarProject/system),
+the official Mizar system. Every program of Mizar 8.2.1 that this fork builds is now
+written in Rust. The programs read the same files, take the same options and write the same
+output files as the Pascal originals, so they can replace them in existing scripts.
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+- **Same results.** On the whole Mizar Mathematical Library (MML 5.106, 1522 articles) all
+  50,770 output files are byte-identical to those of the Pascal system.
+- **Faster.** @@SPEED@@
+- **Simple to build.** You need `cargo` and `make`. There is no Pascal compiler and there are
+  no third-party crates.
 
-Binary distribution for major platforms can be downloaded from the main Mizar website (https://mizar.uwb.edu.pl).
+The few known differences from Pascal are listed in [VERIFICATION.md](VERIFICATION.md).
 
-## Mizar project family
+## Quick start
 
-| Repository | What it is |
+You need Linux, a recent stable Rust toolchain (tested with 1.97) and the Mizar library.
+
+**1. Build.** The programs are copied to `bin/`.
+
+```sh
+git clone https://github.com/kprzybys/mizar-pascal-to-rust
+cd mizar-pascal-to-rust
+make
+```
+
+**2. Get the library.** Download a Mizar package with MML 5.106 from
+<https://mizar.uwb.edu.pl>, unpack it, and find the directory that contains `mml.lar`, `mml/`
+and `prel/`. Then run:
+
+```sh
+scripts/link_mml.sh /path/to/that/directory ~/mizfiles
+export MIZFILES=~/mizfiles
+export PATH=$PWD/bin:$PWD/scripts/POSIX:$PATH
+```
+
+`link_mml.sh` is needed because Mizar refuses a library whose `mml.ini` names a different
+Mizar version. The script links the library and writes a matching `mml.ini`. It does not
+change the original package.
+
+**3. Check an article.**
+
+```sh
+cp $MIZFILES/mml/xboole_1.miz .
+mizf xboole_1
+```
+
+`mizf` runs `makeenv` (collects what the article imports), then `verifier` (checks it), and
+writes any errors into the article as lines starting with `::>`. If there are no such lines,
+the article is correct.
+
+The programs still introduce themselves as `Mizar Ver. 8.2.01 (Linux/FPC)`. This is on purpose:
+their output is kept identical to the Pascal system.
+
+## The programs
+
+| Group | Programs | Purpose |
+|---|---|---|
+| Checking | `makeenv`, `accom`, `naccom`, `verifier` | prepare the environment of an article and verify it |
+| Library | `exporter`, `transfer`, `constr` | export an article to a library and look up what library items use |
+| Error reports | `errflag`, `addfmsg`, `remflags`, `chkerr` | put error marks and explanations into the article, or remove them |
+| Proof review | `relprem`, `chkrprem`, `relinfer`, `reliters`, `trivdemo` | find unnecessary references, inferences, steps and proofs |
+| Article review | `chklab`, `inacc`, `irrvoc`, `irrths` | find unused labels, unused items and unnecessary imports |
+| Editing | `absedt`, `dellink`, `renthlab`, `refrem`, `replthls`, `unhereby`, `edtfile`, `prune` | make abstracts, change labels and references, clean up text |
+| Vocabularies | `findvoc`, `listvoc`, `checkvoc` | search, list and check vocabularies |
+| Other | `envget`, `tokenizer`, `wsmparser`, `msmprocessor`, `esmprocessor`, `lisppars`, `msplit`, `mglue`, `commextr`, `createvd` | export tokens, syntax trees and environments; split and join articles |
+
+A program that is started without arguments usually prints its syntax. The header of each
+`rust/*/src/bin/<program>.rs` says what it does and which Pascal file it comes from.
+
+## Where things are
+
+| Path | Content |
 |---|---|
-| [mizar-workbench](https://github.com/kprzybys/mizar-workbench) | Mizar built from git and checked against the whole MML (`pascal-tests/`), an agent skill for writing Mizar, a cheat sheet, Mizar vs Lean comparisons, formalisations. The other repositories use its Mizar build. |
-| [mizar-lean-translator](https://github.com/kprzybys/mizar-lean-translator) | Lean 4 (Mathlib) → Mizar translator in Rust, with automated proving and fidelity tests. |
-| [mizar-pascal-to-rust](https://github.com/kprzybys/mizar-pascal-to-rust) | Fork of [MizarProject/system](https://github.com/MizarProject/system): the official checker ported module by module from Pascal to Rust, each step verified byte for byte on the whole MML. |
-| [mizar-in-rust](https://github.com/kprzybys/mizar-in-rust) (mir) | Clean-room reimplementation of Mizar in Rust from the documentation only: no Pascal sources, no output of the original programs. |
+| `rust/mizar-scanner` | the lexical scanner |
+| `rust/mizar-parser` | the parser and the syntax trees (WSM, MSM) |
+| `rust/mizar-numbers` | exact arithmetic on integers, rationals and complex rationals |
+| `rust/mizar-kernel` | accommodator, analyzer, preparator, checker and exporter; the main programs |
+| `rust/mizar-tools` | the smaller tools |
+| `base/`, `kernel/`, `libtools/`, `usrtools/`, `addtools/` | the original Pascal sources, kept for reference and not compiled |
+| `scripts/` | the original helper scripts (`mizf` and others) and `link_mml.sh` |
+| `tests/` | the tests, see [tests/README.md](tests/README.md) |
 
-## Building and tests
+More documentation:
 
-The default build is Rust only and needs just `cargo` (https://www.rust-lang.org)
-and `make`: `make` builds the workspace and copies the binaries into `bin/`.
-No Free Pascal compiler is needed. The build is set up for Linux.
+- [VERIFICATION.md](VERIFICATION.md): how the port was checked, what differs, what was not checked.
+- [PASCAL_QUIRKS.md](PASCAL_QUIRKS.md): odd behaviour of the Pascal programs and what Rust does with it.
+- [docs/PORTING_HISTORY.md](docs/PORTING_HISTORY.md): how the port was made, stage by stage, and the important tags.
+- `rust/*/PORTING_NOTES.md`: detailed notes for people who read the Rust and Pascal code side by side.
 
-The Pascal reference is the official Pascal Mizar 8.2.1 at upstream commit
-ed8e3ea, the commit this fork started from (build it with `fpc` and the upstream
-Makefile). `make pascal-ref` builds the tag `pascal-last` under `work/pascal-ref`;
-those programs already link Rust modules, so they are not pure Pascal. Recorded Pascal
-quirks are listed in `PASCAL_QUIRKS.md`: reproduced ones, and not reproduced
-ones that no MML article reaches (Pascal crashes, Rust panics). The known differences from
-pure Pascal (console progress lines, the error code for a missing input file,
-`lisppars` `edge.empty_prf`) and the comparison script `tests/pascal/compare.sh`
-are described in `VERIFICATION.md`.
+## Versions: `main` and the faithful port
 
-Tests: `./test.sh` (unit and characterization tests, no fpc needed),
-`cargo test` in `rust/`, and the golden masters: `tests/envtools/check.sh`
-(environment/vocabulary tools), `tests/r6tools/check.sh` (R6 tools) and
-`tests/mml/` (`run_verifier.sh`, `run_chktest.sh`). Some golden sets need
-their inputs prepared first (`tests/*/prepare_inputs.sh`) and are skipped
-when those are missing (look for `SKIPPED` in the output of `./test.sh`).
+- **`main`** is the current and fastest version. Its code is optimized, so it no longer
+  follows the Pascal line by line, but its output must stay the same.
+- **`rust-faithful-1.0`** (tag) is the direct port, made before any optimization. Use it to
+  compare the Rust code with the Pascal code.
+
+A change goes into `main` only after it passes the tests described in
+[tests/README.md](tests/README.md). Changes to the checker must also pass the full MML
+comparison.
+
+## Testing
+
+```sh
+./test.sh                       # quick tests that need no library
+tests/prepare_all.sh SHARE      # once: prepare the inputs of the other tests
+./test.sh                       # now all quick tests run
+```
+
+## Contributing
+
+Bug reports are welcome. For a wrong result please attach the article, the MML version and,
+if you can, the output of the official Pascal system. Mizar is used to check proofs, so
+**an article that this port accepts and the Pascal system rejects is the most serious kind
+of bug**. Questions about the Mizar language or the MML belong to the
+[Mizar project](https://mizar.uwb.edu.pl).
+
+## Authors and license
+
+Mizar was created by Andrzej Trybulec and is developed by the Mizar project. The original
+Pascal sources are copyright (c) Association of Mizar Users. The Rust port was made in
+December 2026 by Karol Przybyszewski. Most of the Rust code was written by AI coding agents
+(Anthropic's Claude and SubQ's Savant) under the author's direction. That is why the port
+relies on comparison with the original programs and not on code review alone.
+
+This is a modified version of the Mizar system. The modifications, made since 4 December
+2026, are recorded in the git history.
+
+Mizar is free software: you can redistribute it and/or modify it under the terms of the GNU
+General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for details.
+
+Some test data is derived from MML articles; see [tests/README.md](tests/README.md#test-data-from-the-mml).

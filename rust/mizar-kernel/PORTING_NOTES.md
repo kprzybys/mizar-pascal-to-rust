@@ -1416,8 +1416,7 @@ from work/ana_inputs, tests/exporter/run_mml.sh) identical to
 work/exp_golden_full (files, console, counts); tests/harness/exp_opts.sh
 diff -r against work/exp_golden_opts empty. The RC 98 mutants' truncated
 .xml and the mf_* message boxes depend on the length of MIZFILES, so run
-exp_opts.sh as it is (MIZFILES under mizar-pascal-to-rust), not via the
-mizar-refactor symlink.
+exp_opts.sh with the MIZFILES path the golden was made with.
 
 ## The review tools' preparator (step R1.1 of docs/PORTING_HISTORY.md)
 

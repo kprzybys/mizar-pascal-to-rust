@@ -39,9 +39,6 @@ the directory as `BIN=`/`MIZBIN=`/`BUILD=` (see `tests/harness/`).
 (stdin `/dev/null`, timeout 10 s): path and exit code. All start; the usage exits
 are 0-2, `scandrv_pascal` ends in RTE 217 (no input file), as expected.
 
-Off-machine copy of `work/oracle`, `work/share` (the MML) and the golden directories:
-USER ACTION (see `docs/PORTING_HISTORY.md`, "Waiting for the user").
-
 ## Golden masters: `<dir>.sha256`
 
 One manifest per golden directory `work/<dir>` (every file, paths relative to it).
@@ -80,16 +77,11 @@ Note: `numbers.pas` itself calls the Rust numbers (`libmizar_ffi`), so
 
 ## Harness scripts: `tests/harness/`
 
-The scripts that made or checked the goldens, moved from `work/harness/` in step S0.3
-(`work/harness/*.sh` and the article lists are now symlinks to them, so old command
-lines still work). Each script starts with its usage. The repository root is `REPO`:
-scripts that used `/home/karol/mizar-refactor` keep it as the default (their sums
-contain `MIZFILES` spelled `$REPO/work/mizfiles`), the others default to the
-repository the script lives in. Fixed builds are `BUILD=` (default: the build the
-script was written for), the run lists `MUT_LIST=` (chain.sh). `run_each.sh` takes
-`PUEUE_GROUP=`, `tests/parser/run_mml.sh` takes `KEEPDIR=` (keep the raw output files).
-Re-run after the move (identical to the goldens): `transfer_golden.sh PART=edge`
-(newbuild17, BIN through the mizar-refactor symlink), `exp_opts.sh SKIP_RUN=1`
-(edge cases, newbuild16); `acc_sig.sh` gives the same output before and after the
-move, but in the agent's sandbox the signal cases differ from `work/acc_sig_pascal.txt`
-(signals are delivered differently there), so it is not a proof.
+The scripts that made or checked the goldens. Each script starts with its usage. The
+repository root is `REPO` (default: the repository the script lives in). Fixed builds are
+`BUILD=` (default: the build the script was written for), the article list of `chain.sh` is
+`MUT_LIST=`. `run_each.sh` takes `PUEUE_GROUP=`, `tests/parser/run_mml.sh` takes `KEEPDIR=`
+(keep the raw output files).
+
+The scripts need the full recordings in `work/`, which are not published because of their
+size. Some sums contain the `MIZFILES` path they were made with.
