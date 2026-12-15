@@ -170,6 +170,18 @@ describes them, with the corrections for the Pascal sources. In the code they ha
 `PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
 results for the MML stay the same.
 
+## Code checkers (2026-12-15)
+
+| Checker | Scope | Result |
+|---|---|---|
+| `cargo fmt`, `cargo clippy`, `cargo doc` | all code | no warnings; CI keeps it so |
+| `unsafe` code | 19 places | each has a comment that says why it is sound (checked by Clippy) |
+| [Miri](https://github.com/rust-lang/miri), Stacked and Tree Borrows | the whole `verifier` on an article of 5 lines, only the installation of signal handlers left out | no undefined behaviour |
+| Miri | unit tests | no undefined behaviour; the long tests of `mizar-numbers` and `mizar-kernel` were stopped after 5 minutes |
+| AddressSanitizer | `tests/minimml` and the verifier on 7 larger MML articles | no errors. Leaks are not counted: some data is kept on purpose until the program ends |
+| Overflow checks and debug assertions | `./test.sh` without the sets that need prepared inputs | all pass |
+| cargo-deny | dependencies | there are no third-party crates |
+
 ## What is not checked yet
 
 - The full R4, R6, review and wsm case sets against pure Pascal. They were compared
