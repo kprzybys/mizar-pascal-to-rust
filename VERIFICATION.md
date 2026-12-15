@@ -168,7 +168,8 @@ Since 15 December 2026 the port no longer follows Pascal where Pascal is known t
 Four errors are corrected; two of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
 describes them, with the corrections for the Pascal sources. In the code they have the comment
 `PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
-results for the MML stay the same.
+results for the MML stay the same: after the corrections the verifier was run again on all 1522
+articles, and all 50 770 files were identical to those of Pascal (2026-12-15).
 
 ## Code checkers (2026-12-15)
 
