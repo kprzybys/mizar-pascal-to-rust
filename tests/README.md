@@ -20,7 +20,21 @@ scanner and arithmetic tests, 449 cases of the small text tools, and
 [minimml](minimml/README.md): the main programs on 56 MML articles that are included here.
 Tests whose inputs are missing are listed at the end under `NOT RUN`.
 
-`cargo test` in `rust/` runs the unit tests.
+`cargo test` in `rust/` runs the unit tests. Among them are tests of the checker on bare
+formulas, without an article or a library. One line of
+[`cases.txt`](../rust/mizar-kernel/tests/inference/cases.txt) is one test:
+
+```text
+ok   syllogism : P[a]; for x holds P[x] implies Q[x] |- Q[a]
+fail syllogism-other-constant : P[a]; for x holds P[x] implies Q[x] |- Q[b]
+```
+
+Each line is checked in two ways: by the checker, and by a search for a small model in which
+the premises are true and the goal is false. The search shares no code with the checker, so it
+can also find errors that the Rust and the Pascal version have in common. The same search
+judges what the checker accepts among 4000 random inferences. After a change of `cases.txt`
+run `pascal.sh` (in the same directory) with the Pascal programs: it turns the cases into a
+Mizar article and compares the verdicts.
 
 ## Level 2: all tools
 

@@ -1,0 +1,69 @@
+# One line is one test of the checker:   <expectation> <name> : <premises> |- <goal>
+#
+#   ok    valid, accepted
+#   fail  not valid (a countermodel exists), rejected
+#   gap   valid, but more than one Mizar inference can do, rejected
+#
+# A `fail` case is best written as an `ok` case with one thing changed.
+
+# --- propositional (prechecker: normal form)
+ok   modus-ponens : P[a]; P[a] implies Q[a] |- Q[a]
+fail modus-ponens-reversed : Q[a]; P[a] implies Q[a] |- P[a]
+ok   contraposition : P[a] implies Q[a]; not Q[a] |- not P[a]
+fail contraposition-sign : P[a] implies Q[a]; not P[a] |- not Q[a]
+ok   excluded-middle : |- P[a] or not P[a]
+fail not-a-tautology : |- P[a] or not Q[a]
+ok   ex-falso : contradiction |- P[a]
+ok   inconsistent-premises : P[a]; not P[a] |- Q[b]
+ok   case-split : P[a] or Q[a]; P[a] implies P[b]; Q[a] implies P[b] |- P[b]
+fail case-split-one-missing : P[a] or Q[a]; P[a] implies P[b] |- P[b]
+ok   de-morgan : not (P[a] & Q[a]) |- not P[a] or not Q[a]
+fail de-morgan-wrong : not (P[a] & Q[a]) |- not P[a] & not Q[a]
+ok   iff-forward : P[a] iff Q[a]; P[a] |- Q[a]
+ok   iff-backward : P[a] iff Q[a]; not P[a] |- not Q[a]
+fail iff-is-not-and : P[a] iff Q[a] |- P[a] & Q[a]
+ok   iff-chain : P[a] iff Q[a]; Q[a] iff P[b] |- P[a] iff P[b]
+ok   distribute : P[a] & (Q[a] or Q[b]) |- (P[a] & Q[a]) or (P[a] & Q[b])
+
+# --- quantifiers (unifier)
+ok   instance : for x holds P[x] |- P[a]
+fail instance-of-existence : ex x st P[x] |- P[a]
+ok   syllogism : P[a]; for x holds P[x] implies Q[x] |- Q[a]
+fail syllogism-other-constant : P[a]; for x holds P[x] implies Q[x] |- Q[b]
+ok   witness : P[a] & Q[a] |- ex x st P[x] & Q[x]
+fail witness-split : P[a] & Q[b] |- ex x st P[x] & Q[x]
+ok   not-all : not P[a] |- not (for x holds P[x])
+ok   same-universal : for x holds P[x] & Q[x] |- for x holds P[x]
+fail weaker-universal : for x holds P[x] or Q[x] |- for x holds P[x]
+ok   two-variables : for x,y holds R[x,y] |- R[a,b]
+ok   swap-arguments : for x,y holds R[x,y] implies R[y,x]; R[a,b] |- R[b,a]
+fail no-symmetry : R[a,b] |- R[b,a]
+ok   diagonal : for x,y holds R[x,y] |- for x holds R[x,x]
+fail diagonal-reversed : for x holds R[x,x] |- for x,y holds R[x,y]
+ok   transitivity : for x,y,z holds R[x,y] & R[y,z] implies R[x,z]; R[a,b]; R[b,c] |- R[a,c]
+fail transitivity-no-link : for x,y,z holds R[x,y] & R[y,z] implies R[x,z]; R[a,b]; R[c,b] |- R[a,c]
+ok   ex-all-to-all-ex : ex x st for y holds R[x,y] |- for y holds ex x st R[x,y]
+fail all-ex-to-ex-all : for y holds ex x st R[x,y] |- ex x st for y holds R[x,y]
+ok   two-universals-chained : P[a]; for x holds P[x] implies Q[x]; for x holds Q[x] implies S[x] |- S[a]
+gap  same-universal-twice : for x holds P[x] implies P[f(x)]; P[a] |- P[f(f(a))]
+
+# --- equality and congruence (equalizer)
+ok   reflexivity : |- a = a
+ok   symmetry : a = b |- b = a
+ok   eq-transitivity : a = b; b = c |- a = c
+fail eq-no-link : a = b; c = d |- a = c
+ok   substitute : a = b; P[a] |- P[b]
+fail substitute-wrong-place : a = b; P[c] |- P[b]
+ok   congruence : a = b |- f(a) = f(b)
+fail injectivity : f(a) = f(b) |- a = b
+ok   congruence-nested : a = f(a) |- a = f(f(f(a)))
+ok   congruence-closure : f(f(f(a))) = a; f(f(f(f(f(a))))) = a |- f(a) = a
+fail congruence-cycle : f(f(f(f(a)))) = a; f(f(a)) = b |- f(a) = a
+ok   congruence-two-arguments : a = b; c = d |- g(a,c) = g(b,d)
+fail argument-order : a = b |- g(a,c) = g(c,b)
+ok   distinguish : P[a]; not P[b] |- a <> b
+fail distinguish-wrong : P[a]; P[b] |- a = b
+ok   instance-modulo-equality : for x holds P[f(x)]; b = f(a) |- P[b]
+fail instance-not-in-range : for x holds P[f(x)] |- P[a]
+ok   function-in-unifier : for x holds f(x) = x |- f(a) = a
+fail fixpoint-of-other : f(a) = a |- f(b) = b
