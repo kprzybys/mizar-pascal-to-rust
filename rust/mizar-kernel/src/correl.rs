@@ -2876,17 +2876,22 @@ impl Kernel {
             Widen,
         }
         let count = list.len();
-        let mut l_subst: Vec<Subst> = vec![Vec::new(); 2 * MAX_ARG_NBR];
-        let mut l_subst_typ: Vec<Option<Typ>> = vec![None; 2 * MAX_ARG_NBR];
+        let mut locus = count;
+        while locus != 0 && self.subst[locus].is_none() {
+            locus -= 1;
+        }
+        if locus == 0 {
+            // nothing substituted: no work and no stacks to allocate
+            return true;
+        }
+        // the indices used below stay under count + 1 (Pascal: 2 * MaxArgNbr)
+        let mut l_subst: Vec<Subst> = vec![Vec::new(); count + 1];
+        let mut l_subst_typ: Vec<Option<Typ>> = vec![None; count + 1];
         let differs = |a: &Option<Rc<Trm>>, b: &Option<Rc<Trm>>| match (a, b) {
             (None, None) => false,
             (Some(x), Some(y)) => !Rc::ptr_eq(x, y),
             _ => true,
         };
-        let mut locus = count;
-        while locus != 0 && self.subst[locus].is_none() {
-            locus -= 1;
-        }
         'outer: while locus != 0 {
             let t = self.subst[locus].clone().expect("MizAssert 2558");
             l_subst[locus - 1] = self.subst.clone();
