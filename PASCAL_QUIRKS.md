@@ -334,7 +334,7 @@ Reproduced:
 - `RunTimeError` with -s — ErrImm in the exit procedure hits StopOnError: 'Stopped on first error', exit 1, the error never reaches the .err (silent wrong output).
 - `InitDisplayLine` — -q suppresses only DisplayLine; the phase names are still written.
 - `GetAccOptions` -v/-f/-P/-e — the phases switched off are not called, so their env files from an earlier run stay (stale .eno/.nol/.ano with -f/-P, identify .. schemes with -e) (silent wrong output).
-- `CatchSignal` (monitor) — installed by monitor's initialization, after librenv's (which reads mml.ini): a SIGINT/SIGQUIT/SIGTERM while mml.ini is read kills the program (exit 130/131/143); after it RunTimeError(1255): "line col 1255" at CurPos in the .err, "User break", exit 99; with -s "Stopped on first error", an empty .err, exit 1; before InitExitProc FPC's "Runtime error 99 at $..." with a backtrace, exit 99 (work/harness/acc_sig.sh, work/acc_sig_pascal.txt).
+- `CatchSignal` (monitor) — installed by monitor's initialization, after librenv's (which reads mml.ini): a SIGINT/SIGQUIT/SIGTERM while mml.ini is read kills the program (exit 130/131/143); after it RunTimeError(1255): "line col 1255" at CurPos in the .err, "User break", exit 99; with -s "Stopped on first error", an empty .err, exit 1; before InitExitProc FPC's "Runtime error 99 at $..." with a backtrace, exit 99 (tests/harness/acc_sig.sh, work/acc_sig_pascal.txt).
 - `ProcessVocabularies` — CurPos is the vocabulary being read (a signal there reports e.g. 17 37), the other phases start at 1 1, before Accomodate it is the end of the environ.
 - `MFileExists`/`GetFileTime` (FPC FileExists/FileAge) — anything but a directory exists: a FIFO named prel/x.dno is opened (and blocks) rather than skipped.
 - `ReportTime` (mtime) — the seconds are rounded from hundredths without a carry into the minutes: 59.5 s prints " 0:60".
@@ -348,7 +348,7 @@ Not reproduced (port differs, unreachable on MML):
 
 ## Transfer
 
-Golden: work/harness/transfer_golden.sh (tests/transfer/), cases in work/transfer_golden/edge. Found with the Pascal build (step 0c of work/driver_plan.md); to reproduce in the Rust transfer unless decided otherwise.
+Golden: tests/harness/transfer_golden.sh (tests/transfer/), cases in work/transfer_golden/edge. Found with the Pascal build (step 0c of docs/PORTING_HISTORY.md); to reproduce in the Rust transfer unless decided otherwise.
 
 - `GetTransfOptions` — the option is read only from ParamStr(2) and must be exactly 2 chars `-p`/`/p` (any case): `transfer -p art` writes flat prel/ (the article name is ParamStr(2)); `-px`, `-z`, a third parameter are ignored silently.
 - `GetMizFileName` — any extension of the name is dropped (`art.xyz` = `art`); the first letter of prel/<x>/ keeps the case of the name given (`COUNTERS -p` -> prel/C/).
@@ -381,7 +381,7 @@ Observed on the main build (work/newbuild16) by tests/verifier/run_opts.sh; to r
 
 ## Addtools: errflag, addfmsg, remflags, chkerr, edtfile (edt_han), prune
 
-Details: rust/mizar-tools/PORTING_NOTES.md; interface and golden: tests/addtools/INTERFACE.md, work/addtools_golden (step R2 of work/rest_plan.md). All reproduced by the Rust tools (rust/mizar-tools).
+Details: rust/mizar-tools/PORTING_NOTES.md; interface and golden: tests/addtools/INTERFACE.md, work/addtools_golden (step R2 of docs/PORTING_HISTORY.md). All reproduced by the Rust tools (rust/mizar-tools).
 
 Reproduced:
 - `GetMizFileName` — an empty argument reads ParamStr(i)[1] of an empty string: access violation, RC 217 (crash); `prune a ''` crashes the same way on Options[1].
@@ -401,7 +401,7 @@ Reproduced:
 
 ## Review tools: relprem, chkrprem (relpprep), relinfer (inf_prep), reliters (itr_prep), trivdemo (td_prep)
 
-Details: rust/mizar-kernel/PORTING_NOTES.md ("relprem and chkrprem", "relinfer and reliters", "trivdemo"); interface and golden: tests/review/INTERFACE.md, work/rev_golden_opts (steps R1.2, R1.3, R1.4 of work/rest_plan.md). All reproduced by the Rust tools (rust/mizar-kernel/src/bin/relprem.rs, chkrprem.rs, relinfer.rs, reliters.rs, trivdemo.rs).
+Details: rust/mizar-kernel/PORTING_NOTES.md ("relprem and chkrprem", "relinfer and reliters", "trivdemo"); interface and golden: tests/review/INTERFACE.md, work/rev_golden_opts (steps R1.2, R1.3, R1.4 of docs/PORTING_HISTORY.md). All reproduced by the Rust tools (rust/mizar-kernel/src/bin/relprem.rs, chkrprem.rs, relinfer.rs, reliters.rs, trivdemo.rs).
 
 Reproduced:
 - `chkrprem` — FindRelPrem never checks the full inference, so an unjustified `by` gets no error 4 (relprem reports it): e.g. golden `edge.no_dfx` (relprem: three `4`, chkrprem: none), `mut_070_real_1` (silent wrong output).
@@ -420,7 +420,7 @@ Reproduced:
 
 ## Parser-based tools: absedt, chklab, inacc, refrem, renthlab, dellink, unhereby
 
-Interface and golden: tests/parsertools/INTERFACE.md, work/pt_golden (step R3.0 of work/rest_plan.md). Recorded, not fixed:
+Interface and golden: tests/parsertools/INTERFACE.md, work/pt_golden (step R3.0 of docs/PORTING_HISTORY.md). Recorded, not fixed:
 - `renthlab` — uses labelact, but InitAuxiliaryLabels/SaveAuxiliaryLabels/GenAuxiliaryLabel are never called: `auxlabs.doc` is ignored (output identical with, without, with garbage in, or a directory named `auxlabs.doc`).
 - `refrem` — an empty or missing `<art>.$er` halts silently with RC 0 after OpenErrors (only an empty `.err`); a non-numeric `.$er` crashes (Segmentation fault, RC 217); an error positioned after the last justification is ignored, RC 0, with no `unused errors` message; the message for a 603 without link is spelled `Wrong error numer`.
 - `chklab`, `inacc`, `renthlab`, `dellink`, `unhereby`, `refrem` — `.prf` is not checked by FileExam: a missing `.prf` is an unhandled I/O error, RC 217, `1217` in the `.err` (absedt checks it: `Can't open`, RC 1).
@@ -436,7 +436,7 @@ Interface and golden: tests/parsertools/INTERFACE.md, work/pt_golden (step R3.0 
 
 ## XML processors: wsmparser, msmprocessor, esmprocessor
 
-Interface and golden: tests/wsm/INTERFACE.md, work/wsm_golden (step R5.0 of work/rest_plan.md); details in rust/mizar-kernel/PORTING_NOTES.md, "The XML processors (R5)". Reproduced:
+Interface and golden: tests/wsm/INTERFACE.md, work/wsm_golden (step R5.0 of docs/PORTING_HISTORY.md); details in rust/mizar-kernel/PORTING_NOTES.md, "The XML processors (R5)". Reproduced:
 - `esmprocessor` — InitProcessing examines `<art>.msm` (missing: `Can't open`, RC 1) but never reads it; the program then needs `.wsx` without FileExam: a missing `.wsx` is an unhandled `File not open`, RC 217, `1217` in the `.err`.
 - `wsmparser` — ParseArticle('', ...) writes no `.frx`; it reports the parser's errors only after the whole parse, all with CurPos line 1; the `.wsm` is printed after syntax errors too.
 - `msmprocessor`/`esmprocessor` — LoadFormats without Done (no effect on the output); a missing `.dct`/`.idx` is noticed only after First Identification, in Write_MSMizArticle's InitScannerNames (unhandled `File not found`, RC 217, at the last item's position).
@@ -482,7 +482,7 @@ Interface and golden: tests/r6tools, /harness/golden6; details in rust/mizar-too
 - `msplit` splits at `CurPos` of `begin` minus 4 columns: the `.evd` is everything before it (the rest of that line kept only when not blank) and the `.tpr` from it on; the source text is always MizFileName+'.miz' (not ArticleExt).
 ## Vocabulary tools (findvoc, listvoc, checkvoc)
 
-Details: rust/mizar-tools/PORTING_NOTES.md, section "Vocabulary tools (step R4 of work/rest_plan.md)".
+Details: rust/mizar-tools/PORTING_NOTES.md, section "Vocabulary tools (step R4 of docs/PORTING_HISTORY.md)".
 
 Reproduced:
 - `Pos(sub, s)` with an empty `sub` is 0 (not the first position): an empty search pattern matches nothing (`findvoc ''` after options, `findvoc -`).
@@ -497,7 +497,7 @@ Not reproduced: none (all are ported).
 
 ## R6 tools: replthls (and lisppars, msplit, commextr, createvd, mglue below)
 
-Golden master: tests/r6tools (work/R6-GOLDEN-REPORT.md); self-check with
+Golden master: tests/r6tools (tests/r6tools/GOLDEN-REPORT.md); self-check with
 `tests/r6tools/check.sh golden`.
 Reproduced, not fixed:
 - `replthls` — `UpperCase(fIdent)` is called as a statement, its result is discarded: an article name in `replthls.doc` matches only in upper case.

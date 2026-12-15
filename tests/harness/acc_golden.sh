@@ -1,10 +1,9 @@
 #!/bin/bash
 # Accommodator golden master (Pascal makeenv of BUILD) on work/acc_inputs, twice.
-# REPO: the repository root. Default: the /home/karol/mizar-refactor symlink,
-# kept because the existing golden sums were made with MIZFILES spelled
-# $REPO/work/mizfiles.
+# REPO: the repository root (default: the one this script is in). The sums of
+# some goldens contain the MIZFILES path, so compare runs made with the same one.
 set -u
-REPO=${REPO:-/home/karol/mizar-refactor}
+REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
 cd "$REPO"
 export LC_ALL=C MIZFILES=$PWD/work/mizfiles RUNNER=pueue PUEUE_WINDOW=8 BIN=$PWD/work/${BUILD:-newbuild14}/bin
 for o in ${OUTS:-acc_golden acc_golden2}; do

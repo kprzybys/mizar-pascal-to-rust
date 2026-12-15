@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Case list of the review-tool goldens (relprem, chkrprem, relinfer, reliters,
-trivdemo): step R1.0 of work/rest_plan.md; interface tests/review/INTERFACE.md.
+trivdemo): step R1.0 of docs/PORTING_HISTORY.md; interface tests/review/INTERFACE.md.
 
 Usage: gen_cases.py SET > cases.jsonl
   opts     the option matrix (CONFIGS) on OPTS_ARTS (10 small inputs)
@@ -8,7 +8,7 @@ Usage: gen_cases.py SET > cases.jsonl
            and on the chk_inputs parser/analyzer mutants CHK_MUTANTS
   edge     start-up edge cases (no argument, bad names, missing files,
            MIZFILES unset/empty, read-only directory, ...) on EDGE_ART
-  sample   -q on the 150 articles of work/harness/chk_sample_checker.txt
+  sample   -q on the 150 articles of tests/harness/chk_sample_checker.txt
            (minus tests/review/sample_excluded.txt)
   golden   opts + mutants + edge + sample (work/rev_golden_opts)
   full     -q on tests/review/rev_full_list.txt (work/rev_golden_full)
@@ -129,7 +129,7 @@ def edge():
 
 def sample():
     excl = set(read_list(os.path.join(D, "sample_excluded.txt")))
-    for a in read_list(os.path.join(REPO, "work/harness/chk_sample_checker.txt")):
+    for a in read_list(os.path.join(REPO, "tests/harness/chk_sample_checker.txt")):
         if a in excl:
             continue
         for t in TOOLS:

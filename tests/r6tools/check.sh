@@ -1,7 +1,7 @@
 #!/bin/bash
 # Characterization test of the last seven Pascal programs (constr,
 # replthls, lisppars, msplit, commextr, mglue, createvd) against the Pascal
-# golden master (step R6.0 of work/rest_plan.md; interface:
+# golden master (step R6.0 of docs/PORTING_HISTORY.md; interface:
 # tests/r6tools/INTERFACE.md).
 # Usage:
 #   check.sh [fast] [--update]   the quick subset (gen_cases.py fast, a few
@@ -9,7 +9,7 @@
 #       work/r6_inputs (tests/r6tools/prepare_inputs.sh) and MIZFILES;
 #       skipped when the tools or the inputs are missing. BIN default:
 #       <repo>/bin (skipped if it has no constr). --update rewrites
-#       expected/ (only from the Pascal tools, BIN=/harness/pascal-bin).
+#       expected/ (only from the Pascal tools, BIN=work/oracle/newbuild17/bin).
 #   check.sh golden              art + opts + edge + lib through 10 parallel
 #       shards against GOLDEN (default work/r6_golden); BIN required; OUT
 #       default work/r6_check.
@@ -26,7 +26,7 @@ for a in "$@"; do
     *) echo "usage: check.sh [fast|golden] [--update]"; exit 2 ;;
   esac
 done
-export MIZFILES=${MIZFILES:-/harness/mizfiles}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 
 if [ "$MODE" != fast ]; then
   : "${BIN:?BIN=<dir with the tools> is required for check.sh $MODE}"

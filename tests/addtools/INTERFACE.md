@@ -1,4 +1,4 @@
-# Interface of the addtools (step R2.0 of `work/rest_plan.md`)
+# Interface of the addtools (step R2.0 of `docs/PORTING_HISTORY.md`)
 
 What a port of `errflag`, `addfmsg`, `remflags`, `chkerr`, `edtfile` (with the unit
 `libtools/edt_han.pas`) and `prune` must reproduce, as observed on the Pascal programs

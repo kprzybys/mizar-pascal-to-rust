@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cases of the envtools goldens (step R4.0 of work/rest_plan.md; interface:
+"""Cases of the envtools goldens (step R4.0 of docs/PORTING_HISTORY.md; interface:
 tests/envtools/INTERFACE.md), JSONL for tests/review/runner.py.
 
 Usage: gen_cases.py SET   (SET: golden = mml+opts+edge+vocab+vopts, fast, or

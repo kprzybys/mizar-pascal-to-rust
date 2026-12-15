@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The streams of kernel/inout.pas that the environment uses:
 //! MizXOutStream (the XML writer of the kernel: no indentation, since
 //! OutIndent is a no-op without _XML_INDENTING), MizXInStream (the XML

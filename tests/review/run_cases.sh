@@ -1,6 +1,6 @@
 #!/bin/bash
 # Golden master of the review tools (relprem, chkrprem, relinfer, reliters,
-# trivdemo): step R1.0 of work/rest_plan.md. Interface: tests/review/INTERFACE.md.
+# trivdemo): step R1.0 of docs/PORTING_HISTORY.md. Interface: tests/review/INTERFACE.md.
 # Usage: BIN=<dir with the tools> OUT=<dir> SET=<set> run_cases.sh
 #   SET (tests/review/gen_cases.py): golden (opts+mutants+edge+sample), full
 #   (the reduced list), fast (tracked subset), or one of opts mutants edge sample.
@@ -16,7 +16,7 @@
 # pueue task each (largest verifier time first), the others PAR shards; group
 # PUEUE_GROUP (default review), PAR (default 11, at most 11) parallel.
 # RUNNER=local: one process. TIMEOUT per run (s): default 1800.
-# MIZFILES: default /home/karol/mizar-refactor/work/mizfiles (the spelling the
+# MIZFILES: default <repo>/work/mizfiles (the spelling the
 # other goldens were made with; it is replaced by $MIZFILES in the records).
 set -eu
 REPO=${REPO:-$(cd -P "$(dirname "$0")/../.." && pwd)}
@@ -25,7 +25,7 @@ D=$REPO/tests/review
 SET=${SET:-golden}
 BIN=$(cd "$BIN" && pwd)
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-export MIZFILES=${MIZFILES-/home/karol/mizar-refactor/work/mizfiles}
+export MIZFILES=${MIZFILES-$REPO/work/mizfiles}
 export TIMEOUT=${TIMEOUT:-1800}
 PAR=${PAR:-11}
 [ "$PAR" -le 11 ] || { echo "PAR must be <= 11"; exit 2; }

@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The Rust counterpart of tests/trans/transdrv.dpr: does what the
 //! verifier does up to Transfer2Analyzer (kernel/verfinit.pas) and stops;
 //! with TRANSDRV_EXPORTER=1 in the environment, Transfer2Exporter instead,

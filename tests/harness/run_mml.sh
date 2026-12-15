@@ -3,13 +3,12 @@
 # Usage: run_mml.sh OUTDIR [JOBS]
 #   OUTDIR  - created; per-article dirs + results.tsv
 #   JOBS    - parallel jobs; default = free cores (nproc - load average)
-# REPO: the repository root. Default: the /home/karol/mizar-refactor symlink,
-# kept because the existing golden sums were made with MIZFILES spelled
-# $REPO/work/mizfiles.
+# REPO: the repository root (default: the one this script is in). The sums of
+# some goldens contain the MIZFILES path, so compare runs made with the same one.
 set -eu
 export LC_ALL=C
 
-REPO=${REPO:-/home/karol/mizar-refactor}
+REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
 WORK=$REPO/work
 BIN=${BIN:-$REPO/bin}
 export MIZFILES=$WORK/mizfiles

@@ -51,7 +51,7 @@ dirs:
 # The Pascal reference (the oracle of the golden masters) needs fpc and the
 # C bridges that linked Pascal to Rust. F1b deleted the bridges from this
 # tree, so it is built from the tagged commit `pascal-last` instead (the
-# last commit whose full build uses Free Pascal; see work/F1-PLAN.md).
+# last commit whose full build uses Free Pascal).
 PASCAL_REF_TAG ?= pascal-last
 PASCAL_REF_DIR ?= work/pascal-ref
 pascal-ref:

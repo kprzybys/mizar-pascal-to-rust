@@ -3,7 +3,7 @@
 Branch `r6-tests`. Harness `tests/r6tools/` (INTERFACE.md, gen_cases.py,
 prepare_inputs.sh, run_cases.sh, check.sh, README.md); runner
 `tests/review/runner.py` extended with the input source kind `r6` and a
-`write` setup step. Oracle: `/harness/pascal-bin`, `MIZFILES=/harness/mizfiles`.
+`write` setup step. Oracle: `work/oracle/newbuild17/bin`, `MIZFILES=work/mizfiles`.
 
 ## Result
 
@@ -79,13 +79,13 @@ Notable recorded behaviour:
   instead.
 - constr: 10 sampled articles x kinds, not every MML library reference
   (1525 articles x kinds would add no new code paths, only volume); `.sgl`
-  input: one real file (`/harness/pt_inputs/ae_bciideal.sgl`) plus synthetic
+  input: one real file (`work/pt_inputs/ae_bciideal.sgl`) plus synthetic
   ones, not all 150 pt_inputs `.sgl` files.
-- Only `MIZFILES=/harness/mizfiles` (MML 5.106, Mizar 8.2.1) is used; other
+- Only `MIZFILES=work/mizfiles` (MML 5.106, Mizar 8.2.1) is used; other
   MML versions are not covered. The mml.ini incompatibility path is covered
   with a synthetic bad mml.ini.
 - Windows-only behaviour and the WINDOWS scripts are out of scope
-  (work/rest_plan.md); `remflags` is not one of the seven programs.
+  (docs/PORTING_HISTORY.md); `remflags` is not one of the seven programs.
 - The `.lsp`, `.cmm`, `.evd`, `.tpr` contents of the art sweep are compared
   by sha256 in `files.txt`, not stored (only in the fast subset for `.edt`);
   this keeps the golden at ~200 MB while still checking them byte for byte.

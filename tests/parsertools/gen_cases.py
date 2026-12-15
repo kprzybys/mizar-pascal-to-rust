@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Case list of the parser-tool goldens (absedt, chklab, inacc, refrem,
-renthlab, dellink, unhereby): step R3.0 of work/rest_plan.md; interface
+renthlab, dellink, unhereby): step R3.0 of docs/PORTING_HISTORY.md; interface
 tests/parsertools/INTERFACE.md. Runner: tests/review/runner.py (src "pt" =
 work/pt_inputs of tests/parsertools/prepare_inputs.sh, "chk" = work/chk_inputs).
 
@@ -10,7 +10,7 @@ Usage: gen_cases.py SET > cases.jsonl
            refrem with the relprem (.rpe) and the chkrprem (.cpe) .err as
            <art>.$er; renthlab without and with an auxlabs.doc
   edge     start-up edge cases on EDGE_ART (and the refrem .$er cases)
-  sample   no option on the 150 articles of work/harness/chk_sample_checker.txt
+  sample   no option on the 150 articles of tests/harness/chk_sample_checker.txt
            (refrem: not run, it needs a .$er)
   golden   opts + mutants + edge + sample (work/pt_golden)
   fast     the tracked quick subset (tests/parsertools/expected)
@@ -136,7 +136,7 @@ def edge():
 
 def sample():
     excl = set(read_list(os.path.join(REPO, "tests/review/sample_excluded.txt")))
-    for a in read_list(os.path.join(REPO, "work/harness/chk_sample_checker.txt")):
+    for a in read_list(os.path.join(REPO, "tests/harness/chk_sample_checker.txt")):
         if a in excl:
             continue
         for t in TOOLS:

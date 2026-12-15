@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! Runs the cases of examples/test_schemes_soundness.rs (the port of
 //! tests/test_schemes_soundness.dpr) and compares the output with the
 //! stored Pascal output tests/soundness_golden/test_schemes_soundness.txt.

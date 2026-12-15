@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The Free Pascal (3.2.2, Linux) number conversion `Val` and the integer
 //! read of a text file (rtl/inc/sstrings.inc, rtl/inc/text.inc), shared by
 //! the parser (`mscanner::MScanner::load_prf`) and the tools' FPC text

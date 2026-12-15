@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! Port of base/xml_parser.pas (XMLScannObj, XMLParserObj) and of the
 //! input half of base/xml_inout.pas (XMLInStreamObj: GetOptAttr, GetAttr,
 //! GetIntAttr; XMLToStr), as far as the .wsx reader uses them.

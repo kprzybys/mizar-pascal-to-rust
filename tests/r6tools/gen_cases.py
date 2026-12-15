@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cases of the R6.0 goldens (work/rest_plan.md; interface:
+"""Cases of the R6.0 goldens (docs/PORTING_HISTORY.md; interface:
 tests/r6tools/INTERFACE.md), JSONL for tests/review/runner.py.
 
 Usage: gen_cases.py SET   (SET: golden = art+opts+edge+lib, fast, or one of
@@ -7,12 +7,12 @@ art opts edge lib)
 
 Inputs: R6_INPUTS (default REPO/work/r6_inputs, made by
 tests/r6tools/prepare_inputs.sh):
-  <art>.miz .dct .prf .evl   every MML article of /harness/env_inputs/art
+  <art>.miz .dct .prf .evl   every MML article of work/env_inputs/art
   articles.txt              their names
   lib_cases.txt             "art has_the has_sch has_dcl" for each article
                             (the MIZFILES/prel/<l>/<art>.{the,sch,dcl} files)
   sgl_*.sgl                 constructor lists for constr -f (a real .sgl of
-                            /harness/pt_inputs plus synthetic ones)
+                            work/pt_inputs plus synthetic ones)
 
 The tools: constr, replthls, lisppars, msplit, commextr, mglue, createvd.
 Every case runs in its own directory (tests/review/runner.py), src "r6".

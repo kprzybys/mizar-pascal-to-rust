@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Helpers of tests/envtools/prepare_inputs.sh (step R4.0 of work/rest_plan.md).
+"""Helpers of tests/envtools/prepare_inputs.sh (step R4.0 of docs/PORTING_HISTORY.md).
 
 make_inputs.py vocs MML.VCT OUTDIR
     one <lowercase name>.voc per vocabulary of MML.VCT (its symbol lines as

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepares the inputs of the review-tool goldens (step R1.0 of work/rest_plan.md):
+# Prepares the inputs of the review-tool goldens (step R1.0 of docs/PORTING_HISTORY.md):
 #   1. tests/review/gen_mutants.py: truncated small MML articles and their
 #      redundancy / parser-error / analyzer-error mutants -> INPUTS/<name>.miz
 #      (list: INPUTS/mutants.tsv)
@@ -14,8 +14,8 @@ set -eu
 export LC_ALL=C
 ROOT=$(cd -P "$(dirname "$0")/../.." && pwd)
 INPUTS=${INPUTS:-$ROOT/work/rev_inputs}
-ACCBIN=${ACCBIN:-$ROOT/work/oracle/newbuild17/bin}
-export MIZFILES=${MIZFILES:-/home/karol/mizar-refactor/work/mizfiles}
+ACCBIN=${ACCBIN:-$ROOT/bin}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 rm -rf "$INPUTS"; mkdir -p "$INPUTS"
 python3 -I "$ROOT/tests/review/gen_mutants.py" "$ROOT/work/chk_inputs" "$INPUTS" > "$INPUTS/mutants.tsv.tmp"
 mv "$INPUTS/mutants.tsv.tmp" "$INPUTS/mutants.tsv"

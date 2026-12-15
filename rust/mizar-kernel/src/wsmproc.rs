@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The XML processors of base/: wsmparser.dpr (parse, .wsx, then
 //! Print_WSMizArticle into .wsm), msmprocessor.dpr and esmprocessor.dpr
 //! (.wsx, First Identification, .msx, then Print_MSMizArticle into .msm;

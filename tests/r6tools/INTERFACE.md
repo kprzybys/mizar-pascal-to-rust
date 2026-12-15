@@ -1,7 +1,7 @@
-# R6 tools: interface (step R6.0 of work/rest_plan.md)
+# R6 tools: interface (step R6.0 of docs/PORTING_HISTORY.md)
 
 The last seven programs without a golden master, all Pascal in the oracle
-`/harness/pascal-bin`:
+`work/oracle/newbuild17/bin`:
 
 | tool | source | units that matter here |
 |---|---|---|
@@ -15,7 +15,7 @@ The last seven programs without a golden master, all Pascal in the oracle
 
 Everything below was read from the `.dpr`/units and observed on the oracle
 binaries (golden: `work/r6_golden`, tracked subset: `expected/`). The MML
-version of the material is 8.2.1 (`MIZFILES=/harness/mizfiles`).
+version of the material is 8.2.1 (`MIZFILES=work/mizfiles`).
 
 ## Command line and environment (all tools)
 
@@ -158,16 +158,16 @@ All of them use `mizenv`/`librenv`, whose unit initialization runs before
 ## Harness
 
 - `prepare_inputs.sh`: `work/r6_inputs` = `.miz .dct .prf .evl` of all 1882
-  articles of `/harness/env_inputs/art`, `articles.txt`, `lib_cases.txt`
+  articles of `work/env_inputs/art`, `articles.txt`, `lib_cases.txt`
   (which articles have `.the/.sch/.dcl` in `MIZFILES/prel`) and the
-  `sgl_*.sgl` constructor lists (`/harness/pt_inputs/ae_bciideal.sgl` plus
+  `sgl_*.sgl` constructor lists (`work/pt_inputs/ae_bciideal.sgl` plus
   synthetic ones).
 - `gen_cases.py` sets: `art` (each article and tool, plus the clrenv chain),
   `opts` (option/placement/extension/environment-argument matrix),
   `edge` (argument, environment and input-file errors), `lib` (constr library
   references and `-f`), `golden` = art+opts+edge+lib, `fast` (the tracked
   subset used by `check.sh fast`).
-- `run_cases.sh`: `BIN=/harness/pascal-bin OUT=work/r6_golden SET=golden
+- `run_cases.sh`: `BIN=work/oracle/newbuild17/bin OUT=work/r6_golden SET=golden
   PAR=10` (10 parallel `runner.py` shards; `PAR=1` is one process).
 - `runner.py` (tests/review) gets the input source kind `r6` (`R6_INPUTS`)
   and a `write` setup step (literal files, e.g. `replthls.doc`).

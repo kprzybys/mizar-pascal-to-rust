@@ -1,12 +1,12 @@
 #!/bin/bash
 # Characterization test of the environment and vocabulary tools (envget,
 # irrvoc, irrths, tokenizer, findvoc, listvoc, checkvoc) against the Pascal golden master (step R4.0 of
-# work/rest_plan.md; interface: tests/envtools/INTERFACE.md).
+# docs/PORTING_HISTORY.md; interface: tests/envtools/INTERFACE.md).
 # Usage:
 #   check.sh [fast] [--update]   the quick subset (gen_cases.py fast, a few
 #       seconds) against tests/envtools/expected/ (tracked). Needs
 #       work/env_inputs (tests/envtools/prepare_inputs.sh) and
-#       MIZFILES (default /home/karol/mizar-refactor/work/mizfiles); skipped
+#       MIZFILES (default <repo>/work/mizfiles); skipped
 #       when missing. BIN default: <repo>/bin (skipped if it has no
 #       envget). --update rewrites expected/ (only from the Pascal tools,
 #       BIN=work/oracle/newbuild17/bin).
@@ -26,7 +26,7 @@ for a in "$@"; do
     *) echo "usage: check.sh [fast|golden] [--update]"; exit 2 ;;
   esac
 done
-export MIZFILES=${MIZFILES:-/home/karol/mizar-refactor/work/mizfiles}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 
 if [ "$MODE" != fast ]; then
   : "${BIN:?BIN=<dir with the tools> is required for check.sh $MODE}"

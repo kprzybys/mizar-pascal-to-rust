@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The Rust irrths (usrtools/irrths.dpr): reports the `theorems` and
 //! `schemes` directives of the environment that the article text does not
 //! use (errors 706 and 707) and drops them from name.$ev.

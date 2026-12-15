@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Case list of the addtools golden master (step R2.0 of work/rest_plan.md).
+"""Case list of the addtools golden master (step R2.0 of docs/PORTING_HISTORY.md).
 
 Writes one JSON case per line (JSONL) to stdout. A case:
   {"tool": T, "name": N, "effect": RULE,

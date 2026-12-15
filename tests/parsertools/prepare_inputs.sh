@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepares the inputs of the parser-tool goldens (step R3.0 of work/rest_plan.md):
+# Prepares the inputs of the parser-tool goldens (step R3.0 of docs/PORTING_HISTORY.md):
 #   1. a copy of work/rev_inputs (tests/review/prepare_inputs.sh: truncated MML
 #      articles tr_*, redundancy rv_*, parser-error pe_*, analyzer-error ae_*
 #      mutants with their environment)
@@ -16,8 +16,8 @@ set -eu
 export LC_ALL=C
 ROOT=$(cd -P "$(dirname "$0")/../.." && pwd)
 INPUTS=${INPUTS:-$ROOT/work/pt_inputs}
-ACCBIN=${ACCBIN:-$ROOT/work/oracle/newbuild17/bin}
-export MIZFILES=${MIZFILES:-/home/karol/mizar-refactor/work/mizfiles}
+ACCBIN=${ACCBIN:-$ROOT/bin}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 rm -rf "$INPUTS"; mkdir -p "$INPUTS"
 cp "$ROOT"/work/rev_inputs/* "$INPUTS/"
 rm -f "$INPUTS/verifier.tsv"

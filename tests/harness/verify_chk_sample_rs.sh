@@ -1,17 +1,16 @@
 #!/bin/bash
 # Rust chktest (work/chktest_rs/chktest, a copy of rust/target/release/chktest)
-# on a list of articles (default: harness/chk_sample_checker.txt), compared with
+# on a list of articles (default: tests/harness/chk_sample_checker.txt), compared with
 # chk_golden: compare_chk.py (records, .err, exit codes) and byte equality
 # (cmp) of every .chk and .err.  Usage: verify_chk_sample_rs.sh OUTDIR [LIST]
-# REPO: the repository root. Default: the /home/karol/mizar-refactor symlink,
-# kept because the existing golden sums were made with MIZFILES spelled
-# $REPO/work/mizfiles.
+# REPO: the repository root (default: the one this script is in). The sums of
+# some goldens contain the MIZFILES path, so compare runs made with the same one.
 set -u
-REPO=${REPO:-/home/karol/mizar-refactor}
+REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
 cd "$REPO/work"
 export LC_ALL=C MIZFILES=$PWD/mizfiles RUNNER=pueue PUEUE_WINDOW=8 BIN=$PWD/${BUILD:-newbuild8}/bin
 O=$1
-S=${2:-harness/chk_sample_checker.txt}
+S=${2:-$REPO/tests/harness/chk_sample_checker.txt}
 rm -rf $O ${O}_base
 echo "rust chktest start $(date +%T)"
 ARTICLES=$PWD/$S CHKTEST=$PWD/chktest_rs/chktest REFRUN=$PWD/chk_golden \

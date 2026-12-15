@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! Port of kernel/prephan.pas: the preparator's parser of the article's
 //! .xml (MPrepParser) and Prepare. Its state with the blocks of prepobj
 //! (gPrBlockPtr is the last of `blocks`, nCurrItm the last item of a

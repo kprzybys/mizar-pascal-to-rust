@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! Port of the part of base/dicthan.pas that the accommodator uses: the
 //! symbols of a vocabulary (TSymbol), a private vocabulary dict/<name>.voc
 //! (GetPrivateVoc) and a vocabulary of the library file mml.vct

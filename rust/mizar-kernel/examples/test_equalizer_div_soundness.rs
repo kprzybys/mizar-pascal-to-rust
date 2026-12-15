@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! Port of tests/test_equalizer_div_soundness.dpr: the same integer
 //! division cases against the Rust port of kernel/equalizer.pas
 //! (Kernel::equate), printing the same per-case lines. No golden file is

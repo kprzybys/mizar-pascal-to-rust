@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 description = "Port of the Mizar parser stage: the parser (base/parser.pas, parseraddition.pas, syntax.pas, mscanner.pas), the weakly strict Mizar article tree and its .wsx writer"
 license = "GPL-3.0-or-later"
+repository = "https://github.com/kprzybys/mizar-pascal-to-rust"
+publish = false
 
 [dependencies]
 mizar-scanner = { path = "../mizar-scanner" }

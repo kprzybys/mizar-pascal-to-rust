@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Label / accessibility mutants for the parser-based tools (absedt, chklab,
-inacc, refrem, renthlab, dellink, unhereby): step R3.0 of work/rest_plan.md.
+inacc, refrem, renthlab, dellink, unhereby): step R3.0 of docs/PORTING_HISTORY.md.
 
 Usage: gen_mutants.py SRC OUT
   SRC  work/rev_inputs (the truncated tr_<b> articles of tests/review/gen_mutants.py,

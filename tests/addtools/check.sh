@@ -1,7 +1,7 @@
 #!/bin/bash
 # Characterization test of the addtools (errflag, addfmsg, remflags, chkerr,
 # edtfile, prune) against the Pascal golden master (step R2.0 of
-# work/rest_plan.md; interface: tests/addtools/INTERFACE.md).
+# docs/PORTING_HISTORY.md; interface: tests/addtools/INTERFACE.md).
 # Usage:
 #   check.sh [fast] [--update]   the synthetic cases (gen_cases.py fast, ~450,
 #       about a second) with their own MIZFILES (mml.ini from base/pcmizver.pas,

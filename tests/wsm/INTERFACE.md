@@ -1,4 +1,4 @@
-# XML processors: interface (step R5.0 of work/rest_plan.md)
+# XML processors: interface (step R5.0 of docs/PORTING_HISTORY.md)
 
 Tools: `wsmparser` (base/wsmparser.dpr), `msmprocessor` and `esmprocessor` (base/msmprocessor.dpr,
 esmprocessor = the same program with `mstate`). Pascal reference: work/oracle/newbuild17/bin.

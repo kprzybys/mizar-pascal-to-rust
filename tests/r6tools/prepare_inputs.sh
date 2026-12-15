@@ -1,7 +1,7 @@
 #!/bin/bash
-# Prepares the inputs of the R6.0 goldens (work/rest_plan.md;
+# Prepares the inputs of the R6.0 goldens (docs/PORTING_HISTORY.md;
 # tests/r6tools/INTERFACE.md):
-#   INPUTS/<art>.miz .dct .prf .evl   every MML article of /harness/env_inputs/art
+#   INPUTS/<art>.miz .dct .prf .evl   every MML article of work/env_inputs/art
 #                                    (msplit: .miz; lisppars/replthls: .miz .dct .prf;
 #                                     createvd: .evl; the chain: all)
 #   INPUTS/articles.txt              their names
@@ -10,16 +10,16 @@
 #                                    (constr reads its library from MIZFILES)
 #   INPUTS/sgl_*.sgl                 constructor lists for constr -f:
 #                                    sgl_ae_bciideal (a real one of
-#                                    /harness/pt_inputs) and synthetic ones
-# Usage: [INPUTS=work/r6_inputs] [ART_INPUTS=/harness/env_inputs/art]
-#        [MIZFILES=/harness/mizfiles] [PT_INPUTS=/harness/pt_inputs] prepare_inputs.sh
+#                                    work/pt_inputs) and synthetic ones
+# Usage: [INPUTS=work/r6_inputs] [ART_INPUTS=work/env_inputs/art]
+#        [MIZFILES=work/mizfiles] [PT_INPUTS=work/pt_inputs] prepare_inputs.sh
 set -eu
 export LC_ALL=C
 ROOT=$(cd -P "$(dirname "$0")/../.." && pwd)
 INPUTS=${INPUTS:-$ROOT/work/r6_inputs}
-ART_INPUTS=${ART_INPUTS:-/harness/env_inputs/art}
-PT_INPUTS=${PT_INPUTS:-/harness/pt_inputs}
-export MIZFILES=${MIZFILES:-/harness/mizfiles}
+ART_INPUTS=${ART_INPUTS:-$ROOT/work/env_inputs/art}
+PT_INPUTS=${PT_INPUTS:-$ROOT/work/pt_inputs}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 rm -rf "$INPUTS"; mkdir -p "$INPUTS"
 cd "$INPUTS"
 : > articles.txt

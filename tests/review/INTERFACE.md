@@ -1,4 +1,4 @@
-# Review tools: interface (step R1.0 of work/rest_plan.md)
+# Review tools: interface (step R1.0 of docs/PORTING_HISTORY.md)
 
 Tools: `relprem` (usrtools/relprem.dpr), `chkrprem`, `relinfer`, `reliters`, `trivdemo`
 (libtools/*.dpr). Pascal reference: work/oracle/newbuild17/bin. Everything below was observed

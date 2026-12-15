@@ -7,7 +7,7 @@ a later run, or a copy of `work/` on another machine, can be checked with
 ## Oracle kit: `work/oracle/` (`oracle.sha256`, `oracle_smoke.tsv`)
 
 Copies (not links) of the Pascal programs used to make goldens, made in step S0.2
-of `work/rest_plan.md` (2026-12-07). The last commit that builds with fpc is the tag
+of `docs/PORTING_HISTORY.md` (2026-12-07). The last commit that builds with fpc is the tag
 `pascal-last` (= main b44bd70). Compiler: Free Pascal 3.2.2+dfsg-51 (x86_64 Linux).
 Paths in `oracle.sha256` are relative to `work/oracle`.
 
@@ -29,7 +29,7 @@ time stamp; the binaries were built from the working tree, not from a tag.
 
 How to run: the programs are dynamically linked against libc only (the FPC tools
 `addfmsg chkerr commextr errflag mglue prune remflags` are static). Set `MIZFILES`
-to the library the goldens were made with, `/home/karol/mizar-refactor/work/mizfiles`
+to the library the goldens were made with, `<repo>/work/mizfiles`
 (symlinks into `work/share`; the sums replace that spelling by `MIZFILES/`), then run
 the program in the article's directory, e.g.
 `MIZFILES=... work/oracle/newbuild14/bin/verifier -q aff_1`. The harness scripts take
@@ -40,7 +40,7 @@ the directory as `BIN=`/`MIZBIN=`/`BUILD=` (see `tests/harness/`).
 are 0-2, `scandrv_pascal` ends in RTE 217 (no input file), as expected.
 
 Off-machine copy of `work/oracle`, `work/share` (the MML) and the golden directories:
-USER ACTION (see `work/rest_plan.md`, "Waiting for the user").
+USER ACTION (see `docs/PORTING_HISTORY.md`, "Waiting for the user").
 
 ## Golden masters: `<dir>.sha256`
 

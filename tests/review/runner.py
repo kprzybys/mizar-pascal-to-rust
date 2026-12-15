@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs review-tool cases (JSONL of tests/review/gen_cases.py) and records what
-they do (step R1.0 of work/rest_plan.md; interface: tests/review/INTERFACE.md).
+they do (step R1.0 of docs/PORTING_HISTORY.md; interface: tests/review/INTERFACE.md).
 
 Usage: runner.py CASES.jsonl OUT BIN [--shard I/N | --cases I,J,..] [--keep-all]
 Environment: MIZFILES (passed to the tools), REPO (repository root),

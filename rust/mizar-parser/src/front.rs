@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The front-end stages as plain Rust (kernel/verfinit.pas, extunit.pas and
 //! base/wsmparser.dpr used to reach them through base/rsparser.pas, the C
 //! bridge that F1b deleted): parse an article and write .frx, .idx and

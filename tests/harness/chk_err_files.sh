@@ -2,7 +2,7 @@
 # The verifier's .err files and exit codes on the 1862 inputs of
 # work/chk_golden_err (work/chk_inputs: the MML articles and the parser
 # mutants, with their whole environment), kept as files, not only as sums
-# (step S0.4 of work/rest_plan.md, F3 moved forward).
+# (step S0.4 of docs/PORTING_HISTORY.md, F3 moved forward).
 #   1. the Pascal verifier of BUILD_PAS (default work/oracle/newbuild14/bin)
 #      -> work/chk_err_<name>/ (sums, must equal work/chk_golden_err) and
 #      the .err files -> work/chk_golden_err_files/ (+ counts.tsv: RC, lines)
@@ -11,11 +11,10 @@
 #   3. sums and files compared: work/chk_err_files.cmp
 # PART=pas|rs|cmp|all (default all). Through pueue, group PUEUE_GROUP
 # (default oracle), window PUEUE_WINDOW (default 11).
-# REPO: the repository root. Default: the /home/karol/mizar-refactor symlink,
-# kept because work/chk_golden_err was made with MIZFILES spelled
-# $REPO/work/mizfiles (the sums hash .err with that prefix replaced).
+# REPO: the repository root (default: the one this script is in). The sums of
+# some goldens contain the MIZFILES path, so compare runs made with the same one.
 set -u
-REPO=${REPO:-/home/karol/mizar-refactor}
+REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
 cd "$REPO"
 W=$REPO/work
 PAS=${BUILD_PAS:-$W/oracle/newbuild14/bin}

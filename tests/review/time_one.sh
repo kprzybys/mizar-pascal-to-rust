@@ -1,6 +1,6 @@
 #!/bin/bash
 # Times one review tool on one prepared MML article (step R1.0 of
-# work/rest_plan.md): copies <art>.* from INPUTS (default work/chk_inputs) to
+# docs/PORTING_HISTORY.md): copies <art>.* from INPUTS (default work/chk_inputs) to
 # a fresh directory, runs `BIN/TOOL -q art` with a hard limit (TIMEOUT s,
 # default 1800, SIGKILL: SIGTERM would make the Pascal tools write a *1255
 # error), and appends "tool art rc wall user sys maxrss_kb errlines" to

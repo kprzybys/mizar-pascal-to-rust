@@ -1,13 +1,13 @@
 #!/bin/bash
 # Characterization test of the review tools (relprem, chkrprem, relinfer,
 # reliters, trivdemo) against the Pascal golden master (step R1.0 of
-# work/rest_plan.md; interface: tests/review/INTERFACE.md).
+# docs/PORTING_HISTORY.md; interface: tests/review/INTERFACE.md).
 # Usage:
 #   check.sh [fast] [--update]   the quick subset (gen_cases.py fast, 285
 #       cases, about 30 s) against tests/review/expected/ (tracked). Needs the
 #       prepared inputs work/rev_inputs (tests/review/prepare_inputs.sh) and
 #       work/chk_inputs and the library MIZFILES (default
-#       /home/karol/mizar-refactor/work/mizfiles); skipped when they are
+#       <repo>/work/mizfiles); skipped when they are
 #       missing. BIN default: <repo>/bin; if BIN is not given and bin/ has no
 #       relprem, the test is skipped. --update rewrites expected/ (only from
 #       the Pascal tools, BIN=work/oracle/newbuild17/bin).
@@ -31,7 +31,7 @@ for a in "$@"; do
     *) echo "usage: check.sh [fast|golden|full] [--update]"; exit 2 ;;
   esac
 done
-export MIZFILES=${MIZFILES:-/home/karol/mizar-refactor/work/mizfiles}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 
 if [ "$MODE" != fast ]; then
   : "${BIN:?BIN=<dir with the tools> is required for check.sh $MODE}"

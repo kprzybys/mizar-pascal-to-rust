@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepares the inputs of the envtools goldens (step R4.0 of work/rest_plan.md;
+# Prepares the inputs of the envtools goldens (step R4.0 of docs/PORTING_HISTORY.md;
 # tests/envtools/INTERFACE.md):
 #   INPUTS/art  every MML article of work/chk_inputs (.miz .dct .prf .vcl,
 #               hard links) with its .evl made by envget of ACCBIN, plus the
@@ -9,15 +9,15 @@
 #   INPUTS/voc  <name>.voc for every vocabulary of MIZFILES/mml.vct, the
 #               edge vocabularies x_*, vocabulary lists *.VCT, name lists *.lst
 #               (tests/envtools/make_inputs.py)
-# Usage: [INPUTS=work/env_inputs] [ACCBIN=work/oracle/newbuild17/bin] prepare_inputs.sh
+# Usage: [INPUTS=work/env_inputs] [ACCBIN=bin] prepare_inputs.sh
 # About 1900 envget runs: run the script itself as one pueue task.
 set -eu
 export LC_ALL=C
 ROOT=$(cd -P "$(dirname "$0")/../.." && pwd)
 INPUTS=${INPUTS:-$ROOT/work/env_inputs}
-ACCBIN=${ACCBIN:-$ROOT/work/oracle/newbuild17/bin}
+ACCBIN=${ACCBIN:-$ROOT/bin}
 CHK=${CHK_INPUTS:-$ROOT/work/chk_inputs}
-export MIZFILES=${MIZFILES:-/home/karol/mizar-refactor/work/mizfiles}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 rm -rf "$INPUTS"; mkdir -p "$INPUTS/art" "$INPUTS/voc"
 python3 -I "$ROOT/tests/envtools/make_inputs.py" vocs "$MIZFILES/mml.vct" "$INPUTS/voc"
 cd "$INPUTS/art"

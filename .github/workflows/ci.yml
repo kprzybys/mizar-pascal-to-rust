@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust version
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc --version
+      - name: Build
+        run: make
+      - name: Unit tests
+        run: cd rust && cargo test --release --locked
+      # The subsets that need the Mizar library are reported as SKIPPED here.
+      - name: Characterization tests
+        run: ./test.sh

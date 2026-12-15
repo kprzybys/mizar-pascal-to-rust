@@ -1,6 +1,6 @@
 #!/bin/bash
 # Console + RC + file golden master of the exporter (step 0b of
-# work/driver_plan.md), through tests/verifier/run_opts.sh.
+# docs/PORTING_HISTORY.md), through tests/verifier/run_opts.sh.
 # Usage: BIN=<dir with exporter> OUT=<dir> exp_opts.sh
 #   Pascal: BIN=work/newbuild16/bin OUT=work/exp_golden_opts
 # then: diff -r work/exp_golden_opts <OUT of the port>

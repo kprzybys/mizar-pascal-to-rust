@@ -1,11 +1,10 @@
 #!/bin/bash
 # Step 3 (numbers.pas -> Rust) verification: full MML, verifier and chktest,
 # built from work/newbuild, compared with the golden masters.
-# REPO: the repository root. Default: the /home/karol/mizar-refactor symlink,
-# kept because the existing golden sums were made with MIZFILES spelled
-# $REPO/work/mizfiles.
+# REPO: the repository root (default: the one this script is in). The sums of
+# some goldens contain the MIZFILES path, so compare runs made with the same one.
 set -u
-REPO=${REPO:-/home/karol/mizar-refactor}
+REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
 cd "$REPO/work"
 export LC_ALL=C MIZFILES=$PWD/mizfiles RUNNER=pueue PUEUE_WINDOW=8 BIN=$PWD/${BUILD:-newbuild}/bin
 rm -rf v_step3 c_step3

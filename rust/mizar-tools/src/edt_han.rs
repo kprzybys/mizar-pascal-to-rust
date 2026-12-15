@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! libtools/edt_han.pas: EditFile, the editor of edtfile. It copies the
 //! source to the target and applies the instructions of the .edt file
 //! (SourceFileName with the extension .edt):
@@ -12,7 +17,7 @@
 //! With gForceShortLines (default) a line that would reach MaxLineLength
 //! (80) is ended before the text is added. The rest of edt_han
 //! (ErrorsCollection, EDTCollection) is used only by tools that are not
-//! ported (see work/rest_plan.md).
+//! ported (see docs/PORTING_HISTORY.md).
 
 use crate::fpc::{self, ioresult, TextIn, TextOut};
 use crate::names::change_file_ext;

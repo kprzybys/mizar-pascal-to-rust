@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The objects of kernel/justhan.pas the analyzer builds: the inference
 //! (InferenceObj) with its references, and the iterative equality step
 //! (IterStepObj). For the checker stage (step 2a-1): ReferNbrLoad and

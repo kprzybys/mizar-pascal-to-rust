@@ -1,6 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The common start and end of the parser-based tools (absedt, chklab,
 //! inacc, refrem, renthlab, dellink, unhereby: step R3 of
-//! work/rest_plan.md, tests/parsertools/INTERFACE.md) and the parts of
+//! docs/PORTING_HISTORY.md, tests/parsertools/INTERFACE.md) and the parts of
 //! libtools/edt_han.pas they use: PosCollection (a sorted collection whose
 //! Compare never gives 0, so an item goes after the equal ones),
 //! ErrorsCollection.ReadErrors/GetError, EDTCollection.Insert_*/StoreEDT.

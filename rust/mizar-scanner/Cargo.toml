@@ -4,5 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Port of base/scanner.pas (the Mizar lexical scanner)"
 license = "GPL-3.0-or-later"
+repository = "https://github.com/kprzybys/mizar-pascal-to-rust"
+publish = false
 
 [dependencies]

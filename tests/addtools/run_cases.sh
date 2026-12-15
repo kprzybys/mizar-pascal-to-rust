@@ -1,6 +1,6 @@
 #!/bin/bash
 # Golden master of the addtools (errflag, addfmsg, remflags, chkerr, edtfile,
-# prune): step R2.0 of work/rest_plan.md. Interface: tests/addtools/INTERFACE.md.
+# prune): step R2.0 of docs/PORTING_HISTORY.md. Interface: tests/addtools/INTERFACE.md.
 # Usage: BIN=<dir with the tools> OUT=<dir> [SET=full|fast] run_cases.sh
 #   Pascal golden: BIN=work/oracle/newbuild17/bin OUT=work/addtools_golden
 #   compare a port: tests/addtools/check.sh full (BIN=...)

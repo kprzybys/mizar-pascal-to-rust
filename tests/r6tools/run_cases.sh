@@ -1,11 +1,11 @@
 #!/bin/bash
 # Golden master of the last seven Pascal programs (constr, replthls,
 # lisppars, msplit, commextr, mglue, createvd): step R6.0 of
-# work/rest_plan.md. Interface: tests/r6tools/INTERFACE.md.
+# docs/PORTING_HISTORY.md. Interface: tests/r6tools/INTERFACE.md.
 # Usage: BIN=<dir with the tools> OUT=<dir> SET=<set> run_cases.sh
 #   SET (tests/r6tools/gen_cases.py): golden (art+opts+edge+lib), fast
 #   (tracked subset), or one of art opts edge lib.
-#   Pascal golden: BIN=/harness/pascal-bin OUT=work/r6_golden SET=golden
+#   Pascal golden: BIN=work/oracle/newbuild17/bin OUT=work/r6_golden SET=golden
 #   compare a port: tests/r6tools/check.sh golden (BIN=...)
 # Inputs: work/r6_inputs (tests/r6tools/prepare_inputs.sh); MIZFILES.
 # Each case runs in a fresh directory (tests/review/runner.py) and leaves
@@ -27,7 +27,7 @@ SET=${SET:-golden}
 BIN=$(cd "$BIN" && pwd)
 OUT=${OUT:-$REPO/work/r6_out}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-export MIZFILES=${MIZFILES:-/harness/mizfiles}
+export MIZFILES=${MIZFILES:-$REPO/work/mizfiles}
 export R6_INPUTS=${R6_INPUTS:-$REPO/work/r6_inputs}
 export TIMEOUT=${TIMEOUT:-300}
 PAR=${PAR:-10}

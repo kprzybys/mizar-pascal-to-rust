@@ -1,4 +1,4 @@
-# Addtools port: notes (step R2 of work/rest_plan.md)
+# Addtools port: notes (step R2 of docs/PORTING_HISTORY.md)
 
 Build and checks: `make` (or `cargo build --release` in `rust/`) needs only
 cargo and make, no fpc. The Pascal oracle is built with `make pascal-ref`
@@ -54,7 +54,7 @@ from the Pascal `ADD_EXE`).
 - Unit tests in fpc.rs (Val, line ends, integers, ^Z in SeekEof, Copy/Pos)
   and names.rs (extensions).
 
-## Parser-based tools (step R3 of work/rest_plan.md)
+## Parser-based tools (step R3 of docs/PORTING_HISTORY.md)
 
 absedt, chklab, inacc (usrtools), refrem, renthlab, dellink, unhereby
 (libtools): literal ports on the Rust parser (`mizar_parser`), built by
@@ -77,7 +77,7 @@ the Makefile (`RUST_PARSERTOOLS`, excluded from `LIB_EXE`/`USR_EXE`).
 - Tests: `BIN=$PWD/bin tests/parsertools/check.sh golden` — 2738 cases,
   0 diffs (10462 files); `tests/parsertools/check.sh` (268 fast cases).
 
-## Environment tools (step R4 of work/rest_plan.md)
+## Environment tools (step R4 of docs/PORTING_HISTORY.md)
 
 envget (libtools/envget.dpr) and irrvoc (usrtools/irrvoc.dpr):
 literal ports, built by the Makefile (`RUST_ENVTOOLS`, excluded from
@@ -112,11 +112,10 @@ literal ports, built by the Makefile (`RUST_ENVTOOLS`, excluded from
 - `src/env.rs` — LoadPrf with FPC's text-file semantics (shared by
   irrvoc, irrths and tokenizer, which differ in the backtrace frames of
   the unhandled EInOutError).
-- Tests: the frozen runner.py/compare.py on /harness/golden (see
-  work/R4-PROGRESS.md) — envget 1931 cases, 0 diffs (7674 files);
+- Tests: the frozen runner.py/compare.py on the recorded goldens — envget 1931 cases, 0 diffs (7674 files);
   irrvoc 1937 cases, 0 diffs (7830 files); irrths 1952 cases, 0 diffs
   (6247 files); tokenizer 1931 cases, 0 diffs (3863 files).
-## Vocabulary tools (step R4 of work/rest_plan.md)
+## Vocabulary tools (step R4 of docs/PORTING_HISTORY.md)
 
 findvoc, listvoc (usrtools) and checkvoc (libtools): literal ports of
 `usrtools/findvoc.dpr`, `usrtools/listvoc.dpr`, `libtools/checkvoc.dpr`,
@@ -152,9 +151,9 @@ after `eof`, 3 for `ParamStr(i)[1]`, 4 for a count that is not a number,
   1689, 1283 and 1282 cases, 0 diffs.
 - Unit tests in voc.rs (UpperCase, SymbolStr, sorted names).
 
-## R6 tools (work/rest_plan.md, the optional group)
+## R6 tools (docs/PORTING_HISTORY.md, the optional group)
 
-Golden master: tests/r6tools (9928 cases, work/R6-GOLDEN-REPORT.md);
+Golden master: tests/r6tools (9928 cases, tests/r6tools/GOLDEN-REPORT.md);
 self-check with `tests/r6tools/check.sh golden`. Ported here: replthls
 (1972/1972 cases) and lisppars (1968/1969; `edge.empty_prf` is
 uninitialized-memory behaviour, see PASCAL_QUIRKS.md).

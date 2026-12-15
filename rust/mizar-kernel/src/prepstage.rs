@@ -1,13 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! The checker stage as plain Rust: the verifier's ClassicalChecker
 //! (mizprep.pas), the exporter's checker, and the runs of the preparator
 //! they make (`check`: the verifier's and the review tools'
 //! InitPrepData and Prepare; `export_prep`: the exporter's "- Theorems"
-//! stage). The C interface (ffi.rs: mz_check) wraps `check`.
+//! stage).
 //!
 //! The errors found are handed to `error_cb` in the order found: where the
 //! preparator shows its progress (then `display_cb` gets CurPos), at the
 //! end, and before a crash. A run-time error (a panic) ends the program
-//! through `crash_cb` (see ffi.rs), after the errors found so far were
+//! through `crash_cb`, after the errors found so far were
 //! handed to `error_cb`.
 
 use crate::e_prep::{prepare_ext, ExtPrep};

@@ -1,4 +1,4 @@
-# Parser-based tools: interface (step R3.0 of work/rest_plan.md)
+# Parser-based tools: interface (step R3.0 of docs/PORTING_HISTORY.md)
 
 Tools: `absedt`, `chklab`, `inacc` (usrtools/*.dpr with absact, irlabact, inaccact.pas),
 `refrem`, `renthlab`, `dellink`, `unhereby` (libtools/*.dpr; refrem with rpremact.pas,

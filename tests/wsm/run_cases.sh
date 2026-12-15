@@ -1,6 +1,6 @@
 #!/bin/bash
 # Golden master of the XML processors (wsmparser, msmprocessor,
-# esmprocessor): step R5.0 of work/rest_plan.md. Interface:
+# esmprocessor): step R5.0 of docs/PORTING_HISTORY.md. Interface:
 # tests/wsm/INTERFACE.md.
 # Usage: BIN=<dir with the tools> OUT=<dir> SET=<set> run_cases.sh
 #   SET (tests/wsm/gen_cases.py): golden (chain+mutants+opts+edge),
@@ -23,7 +23,7 @@ R=$REPO/tests/review
 SET=${SET:-golden}
 BIN=$(cd "$BIN" && pwd)
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-export MIZFILES=${MIZFILES-/home/karol/mizar-refactor/work/mizfiles}
+export MIZFILES=${MIZFILES-$REPO/work/mizfiles}
 export TIMEOUT=${TIMEOUT:-600}
 PAR=${PAR:-11}
 [ "$PAR" -le 11 ] || { echo "PAR must be <= 11"; exit 2; }

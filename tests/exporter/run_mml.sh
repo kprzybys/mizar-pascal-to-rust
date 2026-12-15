@@ -1,5 +1,5 @@
 #!/bin/bash
-# Exporter golden master over the whole MML (step 0b of work/driver_plan.md):
+# Exporter golden master over the whole MML (step 0b of docs/PORTING_HISTORY.md):
 # the exporter on every prepared article, with per article the SHA-256 of
 # its output files and exit code (the format of work/ana_golden_expfull) and,
 # separately, of its console.

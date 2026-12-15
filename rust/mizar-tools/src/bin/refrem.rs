@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of mizar-pascal-to-rust, an unofficial Rust port of the Mizar system.
+// Copyright (c) Association of Mizar Users (the original Pascal sources)
+// Copyright (c) 2026 Karol Przybyszewski (the Rust port)
+
 //! refrem: the irrelevant references editor (libtools/refrem.dpr with
 //! rpremact.pas): the errors 602 (irrelevant premise) and 603 (irrelevant
 //! linkage) of MizFileName.$er become the deletions of MizFileName.edt.

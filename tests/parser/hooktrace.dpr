@@ -4,7 +4,7 @@
    License terms: GNU General Public License Version 3 or any later version.
 ******************************************************************************)
 
-// Hook-trace driver for the parser (step R3.0 of work/rest_plan.md): parses
+// Hook-trace driver for the parser (step R3.0 of docs/PORTING_HISTORY.md): parses
 // with plain BlockObj/ItemObj descendants (no parseraddition, as the user
 // tools absedt, chklab, inacc, refrem, renthlab, dellink do) and logs every
 // virtual a ported tool overrides, with the scanner state.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Redundancy / error mutants for the review tools (relprem, chkrprem, relinfer,
-reliters, trivdemo): step R1.0 of work/rest_plan.md.
+reliters, trivdemo): step R1.0 of docs/PORTING_HISTORY.md.
 
 Usage: gen_mutants.py SRC OUT [N]
   SRC  directory with the prepared MML articles (<a>.miz, e.g. work/chk_inputs)

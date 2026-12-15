@@ -588,7 +588,7 @@ see the next section.
   correl's style (in prechecker.rs).
 
 Verified (N only): the .cdx of the Pascal and Rust trace with the E/C/T
-records removed are equal on 168 articles (work/harness/chk_sample_step3.txt
+records removed are equal on 168 articles (tests/harness/chk_sample_step3.txt
 plus every 15th mut_* mutant of work/chk_inputs; work/chk_inputs_s3,
 outputs work/chk_n_pas_s3 and work/chk_n_rs_s3). Not yet compared on the
 whole corpus.
@@ -818,9 +818,9 @@ place and restored after each run. Each .chk record is written at once
 
 Verified (2026-12-06), with tests/mml/run_chktest.sh (RUNNER=pueue,
 PUEUE_WINDOW=8, REFRUN=work/chk_golden) through
-work/harness/verify_chk_sample_rs.sh: .chk and .err byte-identical and
+tests/harness/verify_chk_sample_rs.sh: .chk and .err byte-identical and
 the exit codes equal to work/chk_golden on the 150 articles of
-work/harness/chk_sample_checker.txt and on all 1521 articles of the
+tests/harness/chk_sample_checker.txt and on all 1521 articles of the
 golden (7103640 records; wall time 1 h 48 min, sum of the article times
 13.6 h against 71.8 h of the Pascal golden run).
 
@@ -894,11 +894,11 @@ symbols, so the checker stage cannot see the correl globals (`gSubstTrm`,
 `Kernel::new()`, as `chkdump` and `chktest` did when they were compared
 with the golden masters of the Pascal verifier.
 
-Verified (2026-12-06), build work/newbuild13: `work/harness/regress_2a1.sh`
+Verified (2026-12-06), build work/newbuild13: `tests/harness/regress_2a1.sh`
 (analyzer, exporter, and pattern B: the verifier's .err and exit code on
 the 1862 articles of work/chk_inputs against work/chk_golden_err), and the
 whole MML with tests/mml/run_verifier.sh against work/verifier_golden
-(work/harness/verify_chk3.sh: 1522 articles, 50770 output files, 0
+(tests/harness/verify_chk3.sh: 1522 articles, 50770 output files, 0
 differences, 19 min wall in pueue with 8 jobs). The console output (also without
 -q, the carriage-return progress included, times removed), the options
 -s, -u, -c and the crash path (a broken .xml with -c: MizAssert 7506,
@@ -953,8 +953,8 @@ here). Val reads decimal only (Pascal also takes $hex, %bin, &oct).
 From this sub-step on the .err is compared as a prefix of the Pascal
 .err: `KEEP=err` in run_mml.sh keeps the normalized files, the Pascal
 texts of the 284 inputs with RC != 0 are in work/acc_golden_err
-(work/harness/acc_golden_err.sh), and `ERR_GOLDEN=work/acc_golden_err
-compare.sh ...` checks the prefix (work/harness/acc_rs.sh runs both).
+(tests/harness/acc_golden_err.sh), and `ERR_GOLDEN=work/acc_golden_err
+compare.sh ...` checks the prefix (tests/harness/acc_rs.sh runs both).
 
 ### Sub-step 3: the constructors and the requirements (accconstr)
 
@@ -1163,9 +1163,9 @@ OverflowError/MizAssert/RunTimeError ('Library Corrupted' for 800/804,
 'Connection Fault' 857, 'Mizar parameter overflow: N' for 97, 'Internal
 Error' otherwise; see below for the panic hook); accom/naccom end with
 _Halt_(0), which is 1 when ErrorNbr > 0.
-Test: `work/harness/acc_rs_full.sh` (run_mml.sh with RERUN=1, every line of
+Test: `tests/harness/acc_rs_full.sh` (run_mml.sh with RERUN=1, every line of
 the golden: files, console, RC, .fil, .log, the rerun) gives equal 1828 of
-1828; `work/harness/acc_opts.sh` builds a small extra golden from the
+1828; `tests/harness/acc_opts.sh` builds a small extra golden from the
 Pascal binaries (work/acc_golden_opts: 26 inputs under accom with no
 option, -v -f -P -e -h -l -q -s -ehq, naccom, makeenv -n -a -q -s -l, and
 42 start-up edge cases: no argument, a bad name, a missing article, an
@@ -1189,7 +1189,7 @@ Quirks kept:
 - a phase switched off by -v/-f/-P/-e is not called at all, so its env
   files from an earlier run are neither rewritten nor erased (with -f/-P
   the .frm comes from ProcessFormatsFrom, the .eno/.nol/.ano stay stale).
-Fixed after the Fable reviews (work/accom_fable_review.md; checked side
+Fixed after an AI-assisted code review (checked side
 by side with the Pascal binaries on its cases, not by a golden):
 - D1: in mml.vct, mizar.dct, a private .voc, mml.ini and the .fil a line
   ends at LF, CR LF or a lone CR (FPC ReadLn); a private .voc is read with
@@ -1256,7 +1256,7 @@ file').
 The Makefile builds bin/makeenv, bin/accom and bin/naccom from Rust
 (`RUST_EXE`, target `rust_bin` copies them from rust/target/release); the
 kernel/{makeenv,accom,naccom}.dpr are no longer compiled but stay as the
-reference for the accommodator golden (work/harness/acc_golden.sh).
+reference for the accommodator golden (tests/harness/acc_golden.sh).
 Check: a build with them (work/newbuild15) on the full MML (makeenv +
 verifier, tests/mml/run_verifier.sh) against work/verifier_golden (all
 Pascal makeenv): 1522 articles, 50770 files, 0 differences; test.sh passes.
@@ -1295,7 +1295,7 @@ StopOnError); before InitExitProc FPC's "Runtime error 99 at $..."
 mml.ini read) the signal kills the process (exit 128+n), as in Pascal.
 What a lock held by the interrupted code guards (the log being appended
 to, the phase file being switched) is not written then. Checked with
-work/harness/acc_sig.sh (FIFOs block the programs at mml.ini, mml.vct, a
+tests/harness/acc_sig.sh (FIFOs block the programs at mml.ini, mml.vct, a
 private .voc, a prel .dno, the article; SIGINT/QUIT/TERM, -s, -q) against
 the Pascal binaries (work/acc_sig_pascal.txt): equal except the FPC
 address and backtrace of the article case.
@@ -1377,7 +1377,7 @@ crashes are imitated: an empty argument before the name prints FPC's
 EAccessViolation dump (RC 217), an output file that cannot be written
 "Segmentation fault" and the EInOutError dump (RC 217).
 
-Check: work/harness/transfer_golden.sh against work/transfer_golden:
+Check: tests/harness/transfer_golden.sh against work/transfer_golden:
 PART=edge 52 cases identical (the no_mizfiles case prints the program
 directory, so BIN must be as long as work/newbuild16/bin: the console
 dump is laid out by the message length); PART=chain (1525 articles,
@@ -1411,15 +1411,15 @@ gScheme, SchTypes, SchProps). `e_prep::save_theorems_and_schemes` writes
 .the/.sch: OutSgn with Constr of the preparator's kernel against the
 analyzer's ConstrBase, Transf the identity, FixedVar idents 0.
 
-Check: the exporter on 148 articles (work/harness/chk_sample_step3.txt
+Check: the exporter on 148 articles (tests/harness/chk_sample_step3.txt
 from work/ana_inputs, tests/exporter/run_mml.sh) identical to
-work/exp_golden_full (files, console, counts); work/harness/exp_opts.sh
+work/exp_golden_full (files, console, counts); tests/harness/exp_opts.sh
 diff -r against work/exp_golden_opts empty. The RC 98 mutants' truncated
 .xml and the mf_* message boxes depend on the length of MIZFILES, so run
 exp_opts.sh as it is (MIZFILES under mizar-pascal-to-rust), not via the
 mizar-refactor symlink.
 
-## The review tools' preparator (step R1.1 of work/rest_plan.md)
+## The review tools' preparator (step R1.1 of docs/PORTING_HISTORY.md)
 
 The review tools (relprem, chkrprem: libtools/relpprep.pas; relinfer:
 inf_prep.pas; reliters: itr_prep.pas; trivdemo: td_prep.pas) are
@@ -1475,7 +1475,7 @@ diffs; vrf/exp option matrices empty diffs; exporter sample 150 articles
 equal; 1862 chk_golden_err inputs equal (.err and RC); peak RSS on the 5
 largest sample articles within -2.7%..+1.0% of newbuild17.
 
-## relprem and chkrprem (step R1.2 of work/rest_plan.md)
+## relprem and chkrprem (step R1.2 of docs/PORTING_HISTORY.md)
 
 `src/relpprep.rs` is relpprep.pas: `RelPrem` (PrepHooks) with the mode
 RelevantPremises (relprem) or FindRelPrem (chkrprem), and the global
@@ -1499,7 +1499,7 @@ LIB_EXE/USR_EXE).
   before each call; the first call of RelevantPremises follows the
   ChErrNr.Init of ChInferObj.Justify).
 
-## relinfer and reliters (step R1.3 of work/rest_plan.md)
+## relinfer and reliters (step R1.3 of docs/PORTING_HISTORY.md)
 
 `src/inf_prep.rs` is inf_prep.pas (relinfer), `src/itr_prep.rs` is
 itr_prep.pas (reliters); the programs are `src/bin/relinfer.rs` and
@@ -1538,7 +1538,7 @@ itr_prep.pas (reliters); the programs are `src/bin/relinfer.rs` and
   MizPItemObj.FinishIterEquality. One step only would read uninitialized
   locals in Pascal (an assert in Rust; the parser always gives >= 2).
 
-## trivdemo (step R1.4 of work/rest_plan.md)
+## trivdemo (step R1.4 of docs/PORTING_HISTORY.md)
 
 `src/td_prep.rs` is td_prep.pas, the program `src/bin/trivdemo.rs`
 (trivdemo.dpr), in RUST_REVIEW of the Makefile. Built, as the Pascal,

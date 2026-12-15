@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Case list of the XML-processor goldens (wsmparser, msmprocessor,
-esmprocessor): step R5.0 of work/rest_plan.md; interface tests/wsm/INTERFACE.md.
+esmprocessor): step R5.0 of docs/PORTING_HISTORY.md; interface tests/wsm/INTERFACE.md.
 Runner: tests/review/runner.py (src "parse" = work/parse_inputs: the MML
 articles and the mut_* parse_golden error mutants of tests/parser/run_mml.sh).
 

@@ -1,12 +1,12 @@
 #!/bin/bash
 # Characterization test of the XML processors (wsmparser, msmprocessor,
 # esmprocessor) against the Pascal golden master (step R5.0 of
-# work/rest_plan.md; interface: tests/wsm/INTERFACE.md).
+# docs/PORTING_HISTORY.md; interface: tests/wsm/INTERFACE.md).
 # Usage:
 #   check.sh [fast] [--update]   the quick subset (gen_cases.py fast, a few
 #       seconds) against tests/wsm/expected/ (tracked). Needs
 #       work/parse_inputs (tests/parser/run_mml.sh prepare + mutate) and
-#       MIZFILES (default /home/karol/mizar-refactor/work/mizfiles); skipped
+#       MIZFILES (default <repo>/work/mizfiles); skipped
 #       when missing. BIN default: <repo>/bin (skipped if it has no
 #       wsmparser). --update rewrites expected/ (only from the Pascal tools,
 #       BIN=work/oracle/newbuild17/bin).
@@ -26,7 +26,7 @@ for a in "$@"; do
     *) echo "usage: check.sh [fast|golden] [--update]"; exit 2 ;;
   esac
 done
-export MIZFILES=${MIZFILES:-/home/karol/mizar-refactor/work/mizfiles}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 
 if [ "$MODE" != fast ]; then
   : "${BIN:?BIN=<dir with the tools> is required for check.sh $MODE}"

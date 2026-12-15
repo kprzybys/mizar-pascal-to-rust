@@ -1,7 +1,7 @@
 #!/bin/bash
 # Golden master of the environment and vocabulary tools (envget, irrvoc,
 # irrths, tokenizer, findvoc, listvoc, checkvoc): step R4.0 of
-# work/rest_plan.md. Interface: tests/envtools/INTERFACE.md.
+# docs/PORTING_HISTORY.md. Interface: tests/envtools/INTERFACE.md.
 # Usage: BIN=<dir with the tools> OUT=<dir> SET=<set> run_cases.sh
 #   SET (tests/envtools/gen_cases.py): golden (mml+opts+edge+vocab+vopts),
 #   fast (tracked subset), or one of mml opts edge vocab vopts.
@@ -25,7 +25,7 @@ R=$REPO/tests/review
 SET=${SET:-golden}
 BIN=$(cd "$BIN" && pwd)
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-export MIZFILES=${MIZFILES-/home/karol/mizar-refactor/work/mizfiles}
+export MIZFILES=${MIZFILES-$REPO/work/mizfiles}
 export ENV_INPUTS=${ENV_INPUTS:-$REPO/work/env_inputs}
 export TIMEOUT=${TIMEOUT:-600}
 PAR=${PAR:-11}

@@ -1,14 +1,13 @@
 #!/bin/bash
 # Checker stage, pattern C: chktest built from HEAD (work/chkbuild_head) on a
-# random sample (harness/chk_sample_checker.txt), compared with chk_golden.
-# REPO: the repository root. Default: the /home/karol/mizar-refactor symlink,
-# kept because the existing golden sums were made with MIZFILES spelled
-# $REPO/work/mizfiles.
+# random sample (tests/harness/chk_sample_checker.txt), compared with chk_golden.
+# REPO: the repository root (default: the one this script is in). The sums of
+# some goldens contain the MIZFILES path, so compare runs made with the same one.
 set -u
-REPO=${REPO:-/home/karol/mizar-refactor}
+REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
 cd "$REPO/work"
 export LC_ALL=C MIZFILES=$PWD/mizfiles RUNNER=pueue PUEUE_WINDOW=8 BIN=$PWD/${BUILD:-newbuild8}/bin
-S=harness/chk_sample_checker.txt
+S=$REPO/tests/harness/chk_sample_checker.txt
 rm -rf c_head c_head_base
 echo "chktest sample start $(date +%T)"
 ARTICLES=$PWD/$S CHKTEST=$PWD/chkbuild_head/chktest REFRUN=$PWD/chk_golden \

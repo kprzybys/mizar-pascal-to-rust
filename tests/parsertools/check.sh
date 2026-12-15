@@ -1,13 +1,13 @@
 #!/bin/bash
 # Characterization test of the parser-based tools (absedt, chklab, inacc,
 # refrem, renthlab, dellink, unhereby) against the Pascal golden master (step
-# R3.0 of work/rest_plan.md; interface: tests/parsertools/INTERFACE.md).
+# R3.0 of docs/PORTING_HISTORY.md; interface: tests/parsertools/INTERFACE.md).
 # Usage:
 #   check.sh [fast] [--update]   the quick subset (gen_cases.py fast, 268
 #       cases, a few seconds) against tests/parsertools/expected/ (tracked).
 #       Needs work/pt_inputs (tests/parsertools/prepare_inputs.sh),
 #       work/chk_inputs and MIZFILES (default
-#       /home/karol/mizar-refactor/work/mizfiles); skipped when missing. BIN
+#       <repo>/work/mizfiles); skipped when missing. BIN
 #       default: <repo>/bin (skipped if it has no absedt). --update rewrites
 #       expected/ (only from the Pascal tools, BIN=work/oracle/newbuild17/bin).
 #   check.sh golden              option matrix + mutants + edge + the 150
@@ -26,7 +26,7 @@ for a in "$@"; do
     *) echo "usage: check.sh [fast|golden] [--update]"; exit 2 ;;
   esac
 done
-export MIZFILES=${MIZFILES:-/home/karol/mizar-refactor/work/mizfiles}
+export MIZFILES=${MIZFILES:-$ROOT/work/mizfiles}
 
 if [ "$MODE" != fast ]; then
   : "${BIN:?BIN=<dir with the tools> is required for check.sh $MODE}"

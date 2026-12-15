@@ -13,6 +13,7 @@ TEST_TIMEOUT=${TEST_TIMEOUT:-60}
 (cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)
 
 failed=""
+skipped=""
 for t in mizar-numbers:test_numbers_soundness \
          mizar-kernel:test_schemes_soundness \
          mizar-kernel:test_equalizer_div_soundness; do
@@ -33,7 +34,9 @@ done
 for check in "$ROOT"/tests/*/check.sh; do
   name=$(basename "$(dirname "$check")")
   rc=0
-  timeout "$TEST_TIMEOUT" "$check" || rc=$?
+  out=$(timeout "$TEST_TIMEOUT" "$check" 2>&1) || rc=$?
+  printf '%s\n' "$out"
+  case $out in *SKIPPED*) skipped="$skipped $name" ;; esac
   if [ "$rc" -eq 124 ]; then
     echo "TIMEOUT after ${TEST_TIMEOUT}s: $name"
     failed="$failed $name"
@@ -47,4 +50,9 @@ if [ -n "$failed" ]; then
   echo "FAILED TESTS:$failed"
   exit 1
 fi
-echo "ALL TESTS PASSED"
+if [ -n "$skipped" ]; then
+  echo "NOT RUN (inputs missing, see tests/README.md):$skipped"
+  echo "ALL OTHER TESTS PASSED"
+else
+  echo "ALL TESTS PASSED"
+fi
