@@ -1828,6 +1828,10 @@ impl Kernel {
         let mut r = ANInst::bottom();
         let mut f = false;
         for x in &self.eq.sc(enr).items {
+            // Short circuit (as mizar-rs): a Top union stays Top
+            if r.top {
+                return r;
+            }
             let (t, el) = tabs.adjust_attr(x);
             let (u, al) = tabs.adjust_attr(aa);
             if t == u && x.neg == aa.neg {
@@ -1838,6 +1842,9 @@ impl Kernel {
                 let mut v = ANInst::top();
                 for (e, a) in el.iter().zip(al) {
                     v.join_with(self.instantiate_term(prims, e, a));
+                    if v.count() == 0 {
+                        break;
+                    }
                 }
                 r.union_with(v);
             }
@@ -1853,6 +1860,9 @@ impl Kernel {
         let mut r = ANInst::top();
         for a in &alc.items {
             r.join_with(self.instantiate_attr(prims, enr, a));
+            if r.count() == 0 {
+                break;
+            }
         }
         r
     }
@@ -1887,6 +1897,9 @@ impl Kernel {
                 let mut r = ANInst::top();
                 for (e, a) in el.iter().zip(al) {
                     r.join_with(self.instantiate_term(prims, e, a));
+                    if r.count() == 0 {
+                        break;
+                    }
                 }
                 return r;
             }
@@ -1929,6 +1942,9 @@ impl Kernel {
         let mut r = ANInst::bottom();
         let mut l = self.eq.trm_s[enr].eq_class;
         while let Some(o) = l {
+            if r.top {
+                break;
+            }
             let ot = &self.eq.occs[o].trm;
             if ot.sort == atrm.sort {
                 let (t, el) = if ot.sort == IK_TRM_FUNCTOR {
@@ -1941,6 +1957,9 @@ impl Kernel {
                     let mut z = ANInst::top();
                     for (e, a) in el.iter().zip(atl) {
                         z.join_with(self.instantiate_term(prims, e, a));
+                        if z.count() == 0 {
+                            break;
+                        }
                     }
                     r.union_with(z);
                 }
@@ -1957,6 +1976,9 @@ impl Kernel {
         let (t, atl) = tabs.adjust_typ(atyp);
         let mut r = ANInst::bottom();
         for x in &self.eq.trm_s[enr].x_typ_class {
+            if r.top {
+                break;
+            }
             let (u, atm) = tabs.adjust_typ(x);
             if x.sort == atyp.sort && u == t {
                 if atl.is_empty() {
@@ -1965,6 +1987,9 @@ impl Kernel {
                 let mut z = ANInst::top();
                 for (e, a) in atm.iter().zip(atl) {
                     z.join_with(self.instantiate_term(prims, e, a));
+                    if z.count() == 0 {
+                        break;
+                    }
                 }
                 r.union_with(z);
             }
@@ -1975,7 +2000,9 @@ impl Kernel {
     /// InstantiateType
     fn instantiate_type(&self, prims: &[Typ], enr: usize, atyp: &Typ) -> ANInst {
         let mut r = self.instantiate_radix_type(prims, enr, atyp);
-        r.join_with(self.instantiate_attrs(prims, enr, &atyp.lower));
+        if r.count() != 0 {
+            r.join_with(self.instantiate_attrs(prims, enr, &atyp.lower));
+        }
         r
     }
 
@@ -2088,7 +2115,9 @@ impl Kernel {
                 let (n_ind, n_cluster) = self.eq.allowed_ccluster[i].clone();
                 let cc = self.conditional_cluster.items[n_ind].clone();
                 let mut inst = self.instantiate_type(&cc.primaries, enr, &cc.cluster_type);
-                inst.join_with(self.instantiate_attrs(&cc.primaries, enr, &cc.antecedent));
+                if inst.count() != 0 {
+                    inst.join_with(self.instantiate_attrs(&cc.primaries, enr, &cc.antecedent));
+                }
                 if inst.top {
                     let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
                     if grew {
@@ -2119,7 +2148,9 @@ impl Kernel {
                 let fc = self.functor_cluster.items[n_ind].clone();
                 let mut inst = self.instantiate_term(&fc.primaries, &self.eq.trm_s[enr].term, &fc.cluster_term);
                 if let Some(ty) = &fc.cluster_type {
-                    inst.join_with(self.instantiate_type(&fc.primaries, enr, ty));
+                    if inst.count() != 0 {
+                        inst.join_with(self.instantiate_type(&fc.primaries, enr, ty));
+                    }
                 }
                 if inst.top {
                     let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
