@@ -1,0 +1,43 @@
+:: A proof of `contradiction` that Mizar 8.2.1 (commit ed8e3ea) accepts.
+:: It uses the error that pull request #11 of MizarProject/system corrects;
+:: see "Known errors shared with Pascal" in VERIFICATION.md.
+environ
+ vocabularies STRUCT_0, SUBSET_1, TARSKI, XBOOLE_0;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+ theorems TARSKI;
+begin
+
+definition let x be non empty set;
+ struct 1-sorted over x (# carrier -> Element of x #);
+end;
+
+definition let x be non empty set;
+ struct (1-sorted over x) ZeroStr over x
+   (# carrier -> Element of x, ZeroF -> set #);
+end;
+
+scheme Sch{A() -> non empty set, X() -> 1-sorted over A(), P[set,set]}:
+ P[A(),X()]
+provided
+A1: for y being 1-sorted over A() holds P[A(),y]
+proof
+ thus thesis by A1;
+end;
+
+theorem
+ contradiction
+proof
+ set C = {{}}, B = {{{}}};
+ reconsider e = {{}} as Element of B by TARSKI:def 1;
+ set q = ZeroStr(# e, {} #);
+ defpred Q[non empty set,set] means $2 is 1-sorted over $1;
+A1: for y being 1-sorted over C holds Q[C,y];
+A2: Q[C,q] from Sch(A1);
+ then reconsider z = q as 1-sorted over C;
+A3: the carrier of z in C;
+ the carrier of z = e;
+ hence contradiction by A3,TARSKI:def 1;
+end;
