@@ -1753,6 +1753,28 @@ impl Kernel {
 
     /// AllowedAttributeInCluster
     fn allowed_attribute_in_cluster(&self, c: &AttrCollection) -> AttrCollection {
+        if !c.consistent {
+            return self.allowed_attribute_in_cluster_slow(c);
+        }
+        // `c` is sorted (CompAbsAttr) without duplicates, so inserting its
+        // kept attributes one by one only appends them: filter in order.
+        let mut r = AttrCollection::new();
+        r.items = c.items.iter().filter(|a| !self.check_for_d_consts(a)).cloned().collect();
+        #[cfg(feature = "verify-fast-paths")]
+        {
+            let slow = self.allowed_attribute_in_cluster_slow(c);
+            assert!(
+                slow.consistent == r.consistent
+                    && slow.items.len() == r.items.len()
+                    && slow.items.iter().zip(&r.items).all(|(x, y)| crate::correl::attr_equals(&self.tabs, x, y) && x.neg == y.neg),
+                "allowed_attribute_in_cluster fast path differs"
+            );
+        }
+        r
+    }
+
+    /// AllowedAttributeInCluster as in Pascal (Insert of each kept attribute)
+    fn allowed_attribute_in_cluster_slow(&self, c: &AttrCollection) -> AttrCollection {
         let mut r = AttrCollection::new();
         for a in &c.items {
             if !self.check_for_d_consts(a) {
