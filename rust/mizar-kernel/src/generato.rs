@@ -691,7 +691,7 @@ impl Kernel {
             if r.sort == IK_ERROR {
                 self.err_imm(135);
             }
-            self.subst = empty_subst();
+            reset_subst(&mut self.subst);
             return r;
         }
         self.exp_error(pos, 126);
@@ -941,7 +941,7 @@ impl Kernel {
             self.typ_round_up(&mut l_typ);
         }
         for l in (0..self.registered_cluster.len()).rev() {
-            self.subst = empty_subst();
+            reset_subst(&mut self.subst);
             let ok = {
                 let cl = &self.registered_cluster[l];
                 l_typ
@@ -954,7 +954,7 @@ impl Kernel {
                 if self.check_loci_types(&prims) {
                     let mut clu = l_typ.lower.clone();
                     clu.enlarge_by(&self.tabs, &typ.upper, &mut CopyCtx::plain(self.bound_var_nbr));
-                    self.subst = empty_subst();
+                    reset_subst(&mut self.subst);
                     let clu = self.round_up_with(clu, typ);
                     if !clu.consistent {
                         self.error(pos, 95);
@@ -966,7 +966,7 @@ impl Kernel {
                     return;
                 }
             }
-            self.subst = empty_subst();
+            reset_subst(&mut self.subst);
         }
         self.error(pos, 136);
         typ.sort = IK_ERROR;
@@ -1269,7 +1269,7 @@ impl Kernel {
             if p.property_kind != PropertyKind::Sethood as i32 || !self.tabs.typ_reachable(&p.object, t) {
                 continue;
             }
-            self.subst = empty_subst();
+            reset_subst(&mut self.subst);
             let obj = p.object.clone();
             let prims = p.primary_list.clone();
             let Some(l) = self.tabs.widening_of_ref(&obj, &t, self.bound_var_nbr) else {

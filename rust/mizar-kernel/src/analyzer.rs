@@ -574,7 +574,7 @@ impl Analyzer {
 
     /// Matches (identify)
     fn matches(&mut self, kind: u8, nr: i32, args: &[Trm], d: usize) -> bool {
-        self.k.subst = empty_subst();
+        reset_subst(&mut self.k.subst);
         let def = &self.k.definientia[d];
         if kind != def.constr_kind || nr != def.constr_nr {
             return false;

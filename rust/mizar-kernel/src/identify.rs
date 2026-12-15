@@ -169,7 +169,7 @@ impl Kernel {
             Some(self.inst_subst_trm(&d.expansion))
         } else {
             // DisposeSubstTrm
-            self.subst = empty_subst();
+            reset_subst(&mut self.subst);
             None
         }
     }
@@ -341,7 +341,7 @@ impl Kernel {
             let ids = l.clone();
             for i in ids {
                 let id = std::rc::Rc::clone(&self.identifications[i]);
-                self.subst = empty_subst();
+                reset_subst(&mut self.subst);
                 let IdPattern::Trm(p0) = &id.pattern[0] else {
                     panic!("a functor identification with a formula pattern")
                 };

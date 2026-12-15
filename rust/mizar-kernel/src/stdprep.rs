@@ -1012,7 +1012,7 @@ impl<C: PrepHooks> Prep<'_, C> {
             if self.k.tabs.infer_const_def.items[i].def.sort != IK_TRM_FUNCTOR {
                 continue;
             }
-            self.k.subst = empty_subst();
+            reset_subst(&mut self.k.subst);
             let def = self.k.tabs.infer_const_def.items[i].def.clone();
             if es_trm(&self.k.tabs, &mut self.k.subst, p0, &def) && self.k.check_loci_types(&id.primary_list) {
                 let mut widening = true;
@@ -1043,7 +1043,7 @@ impl<C: PrepHooks> Prep<'_, C> {
                     self.k.tabs.infer_const_def.items[i].eq_const.insert_elem(t.var_nr());
                 }
             }
-            self.k.subst = empty_subst();
+            reset_subst(&mut self.k.subst);
         }
         let nr = self.k.tabs.adjusted_nr(ConstructorsKind::Functor, p0.func().0);
         let idx = self.k.identifications.len() - 1;
@@ -1078,7 +1078,7 @@ impl<C: PrepHooks> Prep<'_, C> {
             if !k.tabs.typ_reachable(&cl.cluster_type, &typ) {
                 continue;
             }
-            k.subst = empty_subst();
+            reset_subst(&mut k.subst);
             if cl.antecedent.is_subset_of_es(&k.tabs, &mut k.subst, &typ.upper, true)
                 && !cl
                     .consequent
@@ -1107,7 +1107,7 @@ impl<C: PrepHooks> Prep<'_, C> {
                     }
                 }
             }
-            k.subst = empty_subst();
+            reset_subst(&mut k.subst);
         }
         if let Some(first) = first {
             k.round_up_further(first, &rounded_up);

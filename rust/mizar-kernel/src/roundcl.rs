@@ -2,7 +2,7 @@
 //! indexed by the attributes of their antecedents, and the rounding up of
 //! a cluster (RoundUpCluster) by graph chasing.
 
-use crate::correl::{attr_equals, comp_es_typ, empty_subst, inst_of_subst, AttrCollection, CCluster, CopyCtx, Tables, Typ};
+use crate::correl::{attr_equals, comp_es_typ, reset_subst, inst_of_subst, AttrCollection, CCluster, CopyCtx, Tables, Typ};
 use crate::limits::MAX_ATTR_NBR;
 use crate::Kernel;
 use std::cell::RefCell;
@@ -80,7 +80,7 @@ impl Kernel {
         if !self.tabs.typ_reachable(&cond.cluster_type, typ) {
             return false;
         }
-        self.subst = empty_subst();
+        reset_subst(&mut self.subst);
         let applies = cond
             .antecedent
             .is_subset_of_es(&self.tabs, &mut self.subst, &cl.borrow(), true)
@@ -112,7 +112,7 @@ impl Kernel {
                 }
             }
         }
-        self.subst = empty_subst();
+        reset_subst(&mut self.subst);
         result
     }
 

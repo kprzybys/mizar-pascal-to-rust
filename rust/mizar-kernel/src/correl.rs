@@ -388,6 +388,15 @@ pub fn empty_subst() -> Subst {
     vec![None; 2 * MAX_ARG_NBR + 1]
 }
 
+/// `*s = empty_subst()` without a new allocation
+pub fn reset_subst(s: &mut Subst) {
+    if s.len() == 2 * MAX_ARG_NBR + 1 {
+        s.fill(None);
+    } else {
+        *s = empty_subst();
+    }
+}
+
 /// TTPairObj of gTermCollection. nTyp is changed while the pair is in
 /// the collection (see InsertTermInTTColl), hence the RefCell.
 #[derive(Debug)]
@@ -2810,7 +2819,7 @@ impl Kernel {
     #[allow(clippy::needless_range_loop)] // parallel arrays indexed as in Pascal
     pub fn round_up_with_fcluster(&mut self, fc: &FCluster, t: &Trm, typ: &Typ, clu: &RefCell<AttrCollection>) -> bool {
         let mut result = false;
-        self.subst = empty_subst();
+        reset_subst(&mut self.subst);
         let l_subst = self.subst.clone();
         let mut eq = es_trm(&self.tabs, &mut self.subst, &fc.cluster_term, t)
             && self.check_loci_types(&fc.primaries);
@@ -2851,7 +2860,7 @@ impl Kernel {
                 result = true;
             }
         }
-        self.subst = empty_subst();
+        reset_subst(&mut self.subst);
         result
     }
 
@@ -2927,7 +2936,7 @@ impl Kernel {
                                 }
                             }
                             if ll >= count {
-                                self.subst = empty_subst();
+                                reset_subst(&mut self.subst);
                                 return false;
                             }
                             locus = ll - 1;
@@ -3510,7 +3519,7 @@ impl Kernel {
     /// CheckTypes: whether the arguments `list` fit the pattern; fills
     /// gSubstTrm
     pub fn check_types(&mut self, prim_types: &[Typ], visible: &[i32], list: &[Trm]) -> bool {
-        self.subst = empty_subst();
+        reset_subst(&mut self.subst);
         self.exactly = vec![false; 2 * MAX_ARG_NBR + 1];
         let mut res = list.is_empty();
         if !prim_types.is_empty() {
@@ -3522,7 +3531,7 @@ impl Kernel {
 
     /// Agree: whether the arguments have the types `typs`
     pub fn agree(&mut self, list: &[Trm], typs: &[Typ]) -> bool {
-        self.subst = empty_subst();
+        reset_subst(&mut self.subst);
         self.exactly = vec![false; 2 * MAX_ARG_NBR + 1];
         let mut res = list.is_empty();
         if !typs.is_empty() {
@@ -3662,7 +3671,7 @@ impl Kernel {
                             l_subst_typ[locus] = None;
                             locus += 1;
                             if locus == count {
-                                self.subst = empty_subst();
+                                reset_subst(&mut self.subst);
                                 return false;
                             }
                             let st = l_subst_typ[locus]
