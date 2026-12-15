@@ -67,3 +67,119 @@ ok   instance-modulo-equality : for x holds P[f(x)]; b = f(a) |- P[b]
 fail instance-not-in-range : for x holds P[f(x)] |- P[a]
 ok   function-in-unifier : for x holds f(x) = x |- f(a) = a
 fail fixpoint-of-other : f(a) = a |- f(b) = b
+
+# --- types and attributes
+const a M1
+const b M2
+ok   type-instance : for x being M1 holds P[x] |- P[a]
+ok   attr-contradiction : a is A; not (a is A) |- P[a]
+ok   attr-identity : a is A |- a is A
+fail attr-witness-not : ex x st x is A |- a is A
+
+# --- properties of predicates and functors
+prop Sym symmetry
+prop Ref reflexivity
+prop Irr irreflexivity
+prop Asy asymmetry
+prop Con connectedness
+prop Com commutativity
+prop Idm idempotence
+prop Inv involutiveness
+prop Prj projectivity
+ok   symmetry-use : Sym[a,b] |- Sym[b,a]
+ok   reflexivity-use : |- Ref[a,a]
+ok   irreflexivity-use : Irr[a,a] |- P[a]
+ok   asymmetry-use : Asy[a,b] |- not Asy[b,a]
+ok   connectedness-use : not Con[a,b] |- Con[b,a]
+ok   commutativity-use : |- Com(a,b) = Com(b,a)
+ok   idempotence-use : |- Idm(a,a) = a
+ok   involutiveness-use : |- Inv(Inv(a)) = a
+ok   projectivity-use : |- Prj(Prj(a)) = Prj(a)
+
+# --- numbers (prechecker: numeric values; unifier and equalizer: <=)
+ok   numeral-add : |- 1 + 1 = 2
+fail numeral-add-wrong : |- 1 + 1 = 3
+ok   numeral-mult : |- 2 * 3 = 6
+ok   numeral-diff : |- 5 - 2 = 3
+ok   arithmetic-precedence : |- 2 + 3 * 4 = 14
+ok   leq-true : |- 1 <= 2
+fail leq-false : |- 2 <= 1
+ok   leq-reflexive : |- 3 <= 3
+ok   leq-contradiction : 3 <= 2 |- contradiction
+ok   leq-antisymmetry : 1 <= 2; 2 <= 1 |- 1 = 2
+ok   numeral-equality : 1 + 1 = 2; 2 + 1 = 3 |- 1 + 1 + 1 = 3
+
+# --- targeted at the unifier and the equalizer
+ok   eq-subst-attr : a = b; a is A |- b is A
+fail eq-subst-attr-wrong : a = b; a is A |- b is non A
+ok   attr-positive : a is A |- not (a is non A)
+ok   attr-negative : not (a is A) |- a is non A
+ok   eq-subst-attr-reverse : a = b; b is A |- a is A
+fail eq-subst-attr-negative : a = b; a is non A |- b is A
+ok   eq-attr-contradiction : a = b; a is A; b is non A |- P[c]
+
+# --- round 3 candidates
+ok   irreflexivity-inequality : Irr[a,b]; a = b |- P[c]
+ok   reflexivity-negative : not Ref[a,b]; a = b |- P[c]
+ok   attr-inequality : a is A; b is non A |- not (a = b)
+ok   numeral-zero-mult : |- 0 * 5 = 0
+ok   leq-sum : 1 <= 2; 2 <= 3 |- 1 <= 3
+fail leq-sum-wrong : 1 <= 2; 2 <= 3 |- 3 <= 1
+ok   polynomial : 1 + 1 = 2 |- 2 * 1 + 1 = 3
+cluster Ca -> Cb
+ok   cluster-conditional : a is Ca |- a is Cb
+ok   cluster-conditional-contradiction : a is Ca; not (a is Cb) |- P[c]
+
+# --- round 4 candidates
+cluster Cb -> Cc
+const d1 Ca object
+const d2 Cb object
+ok   cluster-chain : d1 is Ca |- d1 is Cc
+ok   cluster-type-instance : for x being Cb object holds P[x] |- P[d1]
+ok   cluster-type-instance-same : for x being Cb object holds P[x] |- P[d2]
+ok   attr-type-instance : for x being Ca object holds P[x] |- P[d1]
+ok   conjunction-instance : for x holds P[x] & Q[x] |- P[a] & Q[a]
+fail conjunction-instance-wrong : for x holds P[x] implies Q[x]; P[a] |- P[a] & Q[b]
+ok   reflexive-functor-inequality : not Ref[f(a), f(b)]; a = b |- P[c]
+ok   diff-mult : 2 * 2 = 4 |- 2 * 2 + 1 = 5
+ok   leq-add : 1 <= 2 |- 1 + 1 <= 2 + 1
+fail leq-add-wrong : 1 <= 2 |- 2 + 1 <= 1 + 1
+ok   leq-mult : 1 <= 2 |- 2 * 1 <= 2 * 2
+
+# --- choice terms `the T`
+ok   the-forall : for x holds P[x] |- P[the M1]
+fail the-forall-wrong : P[the M1] |- for x holds P[x]
+ok   the-subst : the M1 = a; P[a] |- P[the M1]
+fail the-subst-wrong : the M1 = a; P[a] |- P[the M2]
+ok   the-exists : P[the M1] |- ex x st P[x]
+
+# --- sets (in, c=, Element of)
+const s set
+const t set
+ok   element-instance : for x being Element of s holds P[x]; a in s |- P[a]
+fail element-instance-wrong : for x being Element of s holds P[x] |- P[a]
+ok   subset-in : s c= t; a in s |- a in t
+fail subset-in-wrong : s c= t; a in t |- a in s
+
+# --- round 7 candidates
+const u set
+ok   in-congruence : s = t; a in s |- a in t
+fail in-congruence-wrong : a in s |- a in t
+ok   element-subset : for x being Element of t holds P[x]; s c= t; a in s |- P[a]
+fail subset-transitive-wrong : s c= t; t c= u; a in u |- a in s
+fail set-instance : for x being set holds P[x] |- P[a]  # a is M1, M1 is not known to be a set
+
+# --- round 9 candidates
+# A resolvent of two universal formulas whose remaining atom `a = x` is
+# refuted by reflexivity of `=`: reaches unify_reflexive (unifier).
+ok   eq-resolvent : for x holds not (a = x) or P[x]; for x holds not P[f(x)]; a = f(c) |- Q[b]
+
+# --- Fraenkel terms `{ f(x1) where x1 is T : P[x1] }`
+ok   fraenkel-id : { x1 where x1 is Element of s : P[x1] } = c |- { x1 where x1 is Element of s : P[x1] } = c
+ok   fraenkel-open : for z holds { x1 where x1 is Element of s : z = z } = c |- { x1 where x1 is Element of s : a = a } = c
+fail fraenkel-attr : { x1 where x1 is Element of s : for y being Ca object holds P[y] } = c; for x holds Q[x] implies R[x]; R[{ x1 where x1 is Element of s : for y being Ca object holds P[y] }] |- Q[{ x1 where x1 is Element of s : for y being Cb object holds P[y] }]
+
+# --- round 12 candidates
+# The comprehension of the two Fraenkel terms is unified: reaches the
+# IK_FRM_ATTR arm of uni_frm (unifier).
+ok   fraenkel-attr-open : for z holds { x1 where x1 is Element of s : z is A } = c |- { x1 where x1 is Element of s : a is A } = c
