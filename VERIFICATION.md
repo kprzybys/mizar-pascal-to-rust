@@ -50,6 +50,7 @@ repeated on 2026-12-15 with the optimized code that is now `main`, with the same
 | Full golden sets of addtools, envtools, parsertools, review | 0 differences |
 | Full golden set of wsm | only elapsed times differ, in 5 cases |
 | Full golden set of r6tools | 2 of 9928 cases differ: deviations 5 and 6 |
+| `tests/minimml` (recorded with pure Pascal): chain of `makeenv`, `verifier`, `exporter`, `transfer` on 56 articles, and 164 damaged articles | 0 differences; the 310 rebuilt library files equal the official ones |
 | Clean clone, inputs made by `tests/prepare_all.sh`, `./test.sh` | all tests pass, none skipped |
 
 **What the hybrid-recorded goldens prove.** Each module was first checked against

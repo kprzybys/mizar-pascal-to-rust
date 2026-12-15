@@ -106,7 +106,7 @@ comparison.
 ## Testing
 
 ```sh
-./test.sh                       # quick tests that need no library
+./test.sh                       # quick tests, with 56 included MML articles
 tests/prepare_all.sh SHARE      # once: prepare the inputs of the other tests
 ./test.sh                       # now all quick tests run
 ```
@@ -136,4 +136,4 @@ License, or (at your option) any later version. It is distributed in the hope th
 useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
 FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for details.
 
-Some test data is derived from MML articles; see [tests/README.md](tests/README.md#test-data-from-the-mml).
+The tests contain MML articles and data derived from them; see [tests/README.md](tests/README.md#test-data-from-the-mml).

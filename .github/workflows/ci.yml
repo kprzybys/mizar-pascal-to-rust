@@ -10,13 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Rust version
         run: rustup toolchain install stable --profile minimal && rustup default stable && rustc --version
       - name: Build
         run: make
       - name: Unit tests
         run: cd rust && cargo test --release --locked
-      # The subsets that need the Mizar library are reported as SKIPPED here.
+      # Includes tests/minimml (verifier, exporter and transfer on 56 articles). The
+      # subsets that need the full Mizar library are reported as SKIPPED here.
       - name: Characterization tests
-        run: ./test.sh
+        run: TEST_TIMEOUT=600 ./test.sh

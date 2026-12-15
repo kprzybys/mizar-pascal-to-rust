@@ -9,15 +9,16 @@ There are three levels.
 
 | Level | Command | Time | Needs |
 |---|---|---|---|
-| 1. Quick, no library | `./test.sh` | about a minute | `make` |
+| 1. Quick, no library | `./test.sh` | about a minute | `make`, Python 3 |
 | 2. Quick, all tools | `tests/prepare_all.sh SHARE`, then `./test.sh` | 2 minutes to prepare, then about a minute | a Mizar package with MML 5.106, Python 3, 4 GB of disk |
 | 3. Full MML | `tests/mml/run_verifier.sh`, `tests/mml/run_chktest.sh` | 4 and 26 minutes on a 16-core computer | the same package and, for the second script, a reference recording |
 
 ## Level 1: quick tests
 
 `./test.sh` needs only the built programs. It runs the soundness tests of the checker, the
-scanner and arithmetic tests, and 449 cases of the small text tools. Tests whose inputs are
-missing are listed at the end under `NOT RUN`.
+scanner and arithmetic tests, 449 cases of the small text tools, and
+[minimml](minimml/README.md): the main programs on 56 MML articles that are included here.
+Tests whose inputs are missing are listed at the end under `NOT RUN`.
 
 `cargo test` in `rust/` runs the unit tests.
 
@@ -39,6 +40,7 @@ A complete run ends with `ALL TESTS PASSED` and covers these sets:
 
 | Directory | What is tested | Cases |
 |---|---|---:|
+| `minimml` | `makeenv`, `verifier`, `exporter`, `transfer` and the checker | 56 articles, 164 mutants |
 | `addtools` | `errflag`, `addfmsg`, `remflags`, `chkerr`, `edtfile`, `prune` | 449 |
 | `envtools` | `envget`, `irrvoc`, `irrths`, `tokenizer`, `findvoc`, `listvoc`, `checkvoc` | 190 |
 | `parsertools` | `absedt`, `chklab`, `inacc`, `refrem`, `renthlab`, `dellink`, `unhereby` | 268 |
@@ -94,7 +96,14 @@ tests/pascal/bench.sh pascal=/path/to/pascal/bin rust=bin
 3. For changes in `rust/mizar-kernel`, `rust/mizar-parser`, `rust/mizar-scanner` or
    `rust/mizar-numbers`: both full MML tests, with no difference.
 
-The CI on GitHub runs level 1 only, because it has no library.
+The CI on GitHub runs level 1 only, because it has no full library.
+
+## Code coverage
+
+Measured on 2026-12-15, before `minimml` was added: the unit tests (`cargo test`) alone cover 9% of
+the lines, and together with the level 2 tests of the tools and the verifier on 6 articles 81%. This is
+on purpose. The reference is the Pascal system, so most tests compare whole programs and not
+single functions.
 
 ## Other directories
 
@@ -108,6 +117,7 @@ The CI on GitHub runs level 1 only, because it has no library.
 
 ## Test data from the MML
 
+`tests/minimml/` contains 56 unchanged MML articles and a few library files.
 Some files under `tests/*/expected/` (mostly `wsm`, `parsertools`, `r6tools` and `review`)
 contain text derived from articles of the [Mizar Mathematical Library](https://mizar.uwb.edu.pl),
 version 5.106, copyright (c) Association of Mizar Users. The programs under test transformed
