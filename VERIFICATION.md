@@ -176,8 +176,11 @@ project. The port will follow when the corrections are merged there.
    `contradiction`, and both the Pascal and the Rust verifier accept it.
 2. **Formulas with `& ... &`**
    ([pull request #10](https://github.com/MizarProject/system/pull/10)). `SchEqFrm` compares
-   only the first and the last part of such formulas, not what they stand for. We know this
-   from reading the code. We have no article that proves something false with it.
+   only the first and the last part of such formulas, not what they stand for. So
+   `2*0 <> 1 & ... & 2*1 <> 1`, which speaks of 0 and 2, passes for a statement about all
+   numbers from 0 to 2. This is a soundness error too:
+   [`tests/known_errors/flex10.miz`](tests/known_errors/flex10.miz) proves `contradiction`,
+   and both verifiers accept it.
 
 ## What is not checked yet
 

@@ -1,0 +1,29 @@
+:: A proof of `contradiction` that Mizar 8.2.1 (commit ed8e3ea) accepts.
+:: It uses the error that pull request #10 of MizarProject/system corrects;
+:: see "Known errors shared with Pascal" in VERIFICATION.md.
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1;
+ notations TARSKI, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0, XXREAL_0, XREAL_0,
+      INT_1, NAT_1;
+ constructors XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+
+begin
+
+scheme Sch{A() -> Nat, B() -> Nat}:
+ for i being Nat st A() <= i & i <= B() holds i <> 1
+provided
+A1: A() <> 1 & ... & B() <> 1
+proof
+ thus thesis by A1;
+end;
+
+theorem
+ contradiction
+proof
+A1: 2*0 <> 1 & ... & 2*1 <> 1;
+A2: for i being Nat st 2*0 <= i & i <= 2*1 holds i <> 1 from Sch(A1);
+ thus contradiction by A2;
+end;
