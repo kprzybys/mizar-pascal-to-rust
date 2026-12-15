@@ -277,34 +277,9 @@ def apply(lines, new):
 
 def main():
     src, out = sys.argv[1:3]
-    nbase = int(sys.argv[3]) if len(sys.argv) > 3 else 30
-    repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    vt = os.environ.get("VTIMES", os.path.join(repo, "work/verifier_golden/results.tsv"))
-    mml = [l.strip().lower() for l in open(os.path.join(os.environ["MIZFILES"], "mml.lar")) if l.strip()]
-    times = {}
-    for l in open(vt):
-        f = l.split("\t")
-        times[f[0]] = float(f[4])
-    # small articles with enough `by` steps, smallest verifier time first
-    bases = []
-    for a in sorted((a for a in mml if a in times), key=lambda a: (times[a], a)):
-        if times[a] < 0.2:
-            continue
-        p = os.path.join(src, a + ".miz")
-        if not os.path.exists(p):
-            continue
-        text = open(p, encoding="latin-1").read()
-        t = truncate(text)
-        if not t:
-            continue
-        tt, b = t
-        lines = tt.split("\n")
-        nby = sum(1 for l in lines[b:] if BYLINE.match(l))
-        if nby < 25 or len(lines) - b > 600:
-            continue
-        bases.append(a)
-        if len(bases) >= nbase:
-            break
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "base_articles.txt")) as fh:
+        bases = [l.strip() for l in fh if l.strip() and not l.startswith("#")]
     os.makedirs(out, exist_ok=True)
     for k, a in enumerate(bases):
         text = open(os.path.join(src, a + ".miz"), encoding="latin-1").read()

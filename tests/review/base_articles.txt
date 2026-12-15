@@ -1,0 +1,33 @@
+# The small MML articles gen_mutants.py truncates and mutates, in this order.
+# Chosen once: the fastest articles for the verifier (at least 0.2 s) with 25 or
+# more `by` steps. The goldens depend on this list.
+procal_1
+complsp1
+axioms
+domain_1
+normsp_0
+subset_1
+relset_1
+xboole_1
+grfunc_1
+hessenbe
+relat_2
+setfam_1
+xxreal_0
+metric_2
+sysrel
+aff_1
+robbins2
+gate_4
+lukasi_1
+toler_1
+afvect01
+projpl_1
+dirort
+yellow_5
+robbins5
+conaffm
+tdgroup
+tsep_2
+bciideal
+connsp_3
