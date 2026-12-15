@@ -16,6 +16,12 @@ output files as the Pascal originals, so they can replace them in existing scrip
 
 The few known differences from Pascal are listed in [VERIFICATION.md](VERIFICATION.md).
 
+**Known errors.** Because the port behaves like the original, it also shares two errors of the
+official checker: in rare cases the matching of schemes accepts a false proof. Corrections are
+proposed upstream ([#10](https://github.com/MizarProject/system/pull/10),
+[#11](https://github.com/MizarProject/system/pull/11)), and the port will follow when they are
+accepted. See [Known errors shared with Pascal](VERIFICATION.md#known-errors-shared-with-pascal).
+
 ## Quick start
 
 You need Linux, a recent stable Rust toolchain (tested with 1.97) and the Mizar library.
