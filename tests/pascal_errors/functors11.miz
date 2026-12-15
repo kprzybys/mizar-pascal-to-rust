@@ -1,0 +1,11 @@
+:: A correct article that crashes Mizar 8.2.1 (commit ed8e3ea); see error 4 in
+:: PASCAL_ERRORS.md. Only the last theorem is wrong: the checker must reject it.
+environ
+begin
+scheme S{F1() -> set, F2() -> set, F3() -> set, F4() -> set,
+ F5() -> set, F6() -> set, F7() -> set, F8() -> set,
+ F9() -> set, F10() -> set, F11() -> set}:
+ F11() = F11()
+proof thus thesis; end;
+theorem 1 = 1 from S;
+theorem 1 = 2 from S;

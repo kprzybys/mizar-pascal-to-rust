@@ -5,6 +5,9 @@ Purpose: to fix them later in the Pascal and the Rust implementations together. 
 so fix it in both and regenerate the goldens. Every new Pascal quirk found during porting gets an entry here,
 with the details in the PORTING_NOTES section named under each stage. "(crash)" = Pascal crashes/asserts/panics, "(silent wrong output)" = wrong data without any error.
 
+Real errors that are corrected in Rust since 15 December 2026 are in [PASCAL_ERRORS.md](PASCAL_ERRORS.md);
+the entries below about them (`SchWidennings`, `EqClassNr`) describe Pascal and the tag `rust-faithful-1.0`.
+
 ## Parser
 
 Details: rust/mizar-parser/PORTING_NOTES.md, section "Quirks preserved (do not "fix")" (under "# Parser-stage port: notes"; "Not ported" for the rest).

@@ -1,6 +1,6 @@
 :: A proof of `contradiction` that Mizar 8.2.1 (commit ed8e3ea) accepts.
 :: It uses the error that pull request #10 of MizarProject/system corrects;
-:: see "Known errors shared with Pascal" in VERIFICATION.md.
+:: see PASCAL_ERRORS.md. The Rust verifier rejects it.
 environ
  vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
       SUBSET_1, ARYTM_1, ORDINAL1;

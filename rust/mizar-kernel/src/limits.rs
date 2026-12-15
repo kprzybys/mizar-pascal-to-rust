@@ -17,5 +17,6 @@ pub const MAX_RES_NBR: usize = 50;
 pub const MAX_LAB_NBR: usize = 3000;
 pub const MAX_REF_NBR: usize = 100;
 pub const MAX_PREM_NBR: usize = MAX_REF_NBR + 2;
-pub const MAX_SCH_FUNC_NBR: usize = 10;
+// PASCAL-ERROR 4 (PASCAL_ERRORS.md): 10 in Pascal, less than the analyzer allows
+pub const MAX_SCH_FUNC_NBR: usize = 50;
 pub const MAX_SCH_PRED_NBR: usize = 10;

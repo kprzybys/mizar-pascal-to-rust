@@ -266,14 +266,20 @@ impl Sch<'_> {
                     FrmKind::Flex {
                         left_orig: l1,
                         right_orig: r1,
+                        expansion: e1,
                         ..
                     },
                     FrmKind::Flex {
                         left_orig: l2,
                         right_orig: r2,
+                        expansion: e2,
                         ..
                     },
-                ) => self.eq_frm(l1, l2) && self.eq_frm(r1, r2),
+                ) => {
+                    // PASCAL-ERROR 1 (PASCAL_ERRORS.md): Pascal does not
+                    // compare the expansions
+                    self.eq_frm(l1, l2) && self.eq_frm(r1, r2) && self.eq_frm(e1, e2)
+                }
                 _ if f1.sort == IK_ERROR => true,
                 _ => panic!("RunTimeError 2449: SchEqFrm of sort {}", f1.sort),
             };
@@ -364,8 +370,8 @@ impl Sch<'_> {
                 let (f, g) = (fields(target.mod_nr), fields(l.mod_nr));
                 let mut res = false;
                 if !f.is_empty() && nat_set_is_subset(f, g) {
-                    // true even if no widening path leads to the target
-                    res = true;
+                    // PASCAL-ERROR 2 (PASCAL_ERRORS.md): Pascal sets the
+                    // result to true here, whatever the path below gives
                     let tabs = &self.k.tabs;
                     let mut path = Vec::new();
                     if tabs.widenning_path(l.mod_nr, target.mod_nr, &mut path) {

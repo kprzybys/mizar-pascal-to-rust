@@ -6,6 +6,8 @@
 #               earlier ones have just produced
 #   2. mutants  makeenv and verifier on damaged articles (mutants.py)
 #   3. chktest  the checker on changed inferences of some articles
+#   4. errors   tests/pascal_errors: errors of Pascal corrected in Rust (not
+#               compared with Pascal; see PASCAL_ERRORS.md)
 # A program that fails or crashes shows up as a difference.
 # Usage: check.sh [--update]
 #   --update  records expected/ (only with the pure Pascal programs in BIN;
@@ -92,6 +94,15 @@ else
   c="chktest NOT RUN: no $CHKTEST"
 fi
 bad=0
+mkdir -p "$T/errors"; cd "$T/errors"
+for f in "$ROOT"/tests/pascal_errors/*.miz; do
+  a=$(basename "$f" .miz); cp "$f" .
+  { run makeenv "$a"; run verifier -q "$a"; cat "$a.err"; } > "$a.txt"
+  grep -H . "$a.txt" | sed 's|\.txt:| |'
+done > "$T/errors.txt"
+diff "$ROOT/tests/pascal_errors/expected.txt" "$T/errors.txt" || {
+  bad=1; echo "minimml: errors differs (< expected, > actual)"; }
+cd "$T"
 for p in $parts; do
   (cd "$T/out/$p" && grep -H . ./*.txt | sed 's|^\./||; s|\.txt:| |') > "$T/$p.txt"
   diff "$DIR/expected/$p.txt" "$T/$p.txt" > "$T/$p.diff" || {

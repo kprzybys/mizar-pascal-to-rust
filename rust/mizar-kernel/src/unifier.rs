@@ -477,24 +477,10 @@ impl<'a> Uni<'a> {
                     IK_TRM_AGGREG => self.find_class_by_args(EXP_AGGREG, nr, &lta),
                     IK_TRM_SCH_FUNC => self.find_class_by_args(EXP_SCH_FUNC, nr, &lta),
                     IK_TRM_SELECTOR => self.find_class_by_args(EXP_SELECTOR, nr, &lta),
-                    _ => {
-                        // ikTrmPrivFunc: a mismatch jumps with `goto 3`
-                        // to the end of the SchFunc case's inner loop
-                        // (undefined: the loop bound of that loop is not
-                        // set); only a match is ported
-                        for j in 1..=self.ecn() {
-                            for it in self.eq_list(EXP_PRIV_FUNC, j) {
-                                let (inr, iargs) = it.func();
-                                let ok = inr == nr
-                                    && iargs.iter().enumerate().all(|(i, a)| {
-                                        a.var_nr() == *lta.get(i).expect("EqClassNr: LTA read past the arguments")
-                                    });
-                                assert!(ok, "EqClassNr: goto 3 from the PrivFunc case (undefined in Pascal)");
-                                return j as i32;
-                            }
-                        }
-                        0
-                    }
+                    // PASCAL-ERROR 3 (PASCAL_ERRORS.md): ikTrmPrivFunc. In
+                    // Pascal a mismatch jumps into the loop of the SchFunc
+                    // case (`goto 3` instead of `goto 5`)
+                    _ => self.find_class_by_args(EXP_PRIV_FUNC, nr, &lta),
                 }
             }
             IK_TRM_FRAENKEL => self.find_class_eq(EXP_FRAENKEL, t),

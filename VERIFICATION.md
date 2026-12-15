@@ -162,25 +162,13 @@ Found by the comparison with pure Pascal, not reproduced:
 
 Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 
-## Known errors shared with Pascal
+## Errors of Pascal corrected in Rust
 
-The port does what Pascal does, also where Pascal is wrong. Two errors in the matching of
-schemes (`kernel/schemes.pas`, `schemes.rs`) have a correction that waits in the original
-project. The port will follow when the corrections are merged there.
-
-1. **Structures with the wrong parameters**
-   ([pull request #11](https://github.com/MizarProject/system/pull/11)). When a scheme
-   expects a structure, `SchWidennings` accepts any structure that has the needed fields. It
-   ignores the result of the check that the parameters agree. This is a soundness error:
-   [`tests/known_errors/struct11.miz`](tests/known_errors/struct11.miz) proves
-   `contradiction`, and both the Pascal and the Rust verifier accept it.
-2. **Formulas with `& ... &`**
-   ([pull request #10](https://github.com/MizarProject/system/pull/10)). `SchEqFrm` compares
-   only the first and the last part of such formulas, not what they stand for. So
-   `2*0 <> 1 & ... & 2*1 <> 1`, which speaks of 0 and 2, passes for a statement about all
-   numbers from 0 to 2. This is a soundness error too:
-   [`tests/known_errors/flex10.miz`](tests/known_errors/flex10.miz) proves `contradiction`,
-   and both verifiers accept it.
+Since 15 December 2026 the port no longer follows Pascal where Pascal is known to be wrong.
+Four errors are corrected; two of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
+describes them, with the corrections for the Pascal sources. In the code they have the comment
+`PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
+results for the MML stay the same.
 
 ## What is not checked yet
 

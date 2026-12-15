@@ -16,11 +16,9 @@ output files as the Pascal originals, so they can replace them in existing scrip
 
 The few known differences from Pascal are listed in [VERIFICATION.md](VERIFICATION.md).
 
-**Known errors.** Because the port behaves like the original, it also shares two errors of the
-official checker: in rare cases the matching of schemes accepts a false proof. Corrections are
-proposed upstream ([#10](https://github.com/MizarProject/system/pull/10),
-[#11](https://github.com/MizarProject/system/pull/11)), and the port will follow when they are
-accepted. See [Known errors shared with Pascal](VERIFICATION.md#known-errors-shared-with-pascal).
+**Errors of the original.** The port follows the Pascal system except where that is known to be
+wrong. Four errors are corrected here; two of them let the official checker accept a false proof.
+They are listed for the authors of Mizar in [PASCAL_ERRORS.md](PASCAL_ERRORS.md).
 
 ## Quick start
 
@@ -94,6 +92,7 @@ A program that is started without arguments usually prints its syntax. The heade
 More documentation:
 
 - [VERIFICATION.md](VERIFICATION.md): how the port was checked, what differs, what was not checked.
+- [PASCAL_ERRORS.md](PASCAL_ERRORS.md): errors of the Pascal programs and how to correct them.
 - [PASCAL_QUIRKS.md](PASCAL_QUIRKS.md): odd behaviour of the Pascal programs and what Rust does with it.
 - [docs/PORTING_HISTORY.md](docs/PORTING_HISTORY.md): how the port was made, stage by stage, and the important tags.
 - `rust/*/PORTING_NOTES.md`: detailed notes for people who read the Rust and Pascal code side by side.
