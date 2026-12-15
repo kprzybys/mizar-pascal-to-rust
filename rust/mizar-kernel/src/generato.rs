@@ -1272,7 +1272,7 @@ impl Kernel {
             self.subst = empty_subst();
             let obj = p.object.clone();
             let prims = p.primary_list.clone();
-            let Some(l) = self.tabs.widening_of(&obj, t.clone(), self.bound_var_nbr) else {
+            let Some(l) = self.tabs.widening_of_ref(&obj, &t, self.bound_var_nbr) else {
                 continue;
             };
             if comp_es_typ(&self.tabs, &mut self.subst, &obj, &l, false)

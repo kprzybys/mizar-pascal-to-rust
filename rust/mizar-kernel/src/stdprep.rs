@@ -1086,7 +1086,7 @@ impl<C: PrepHooks> Prep<'_, C> {
                     .borrow()
                     .is_subset_of(&typ.upper, |a, b| attr_equals(&k.tabs, a, b))
             {
-                if let Some(l_typ) = k.tabs.widening_of(&cl.cluster_type, typ.clone(), k.bound_var_nbr) {
+                if let Some(l_typ) = k.tabs.widening_of_ref(&cl.cluster_type, &typ, k.bound_var_nbr) {
                     if comp_es_typ(&k.tabs, &mut k.subst, &cl.cluster_type, &l_typ, false)
                         && cl.cluster_type.lower.is_subset_of_es(&k.tabs, &mut k.subst, &l_typ.upper, true)
                         && k.check_loci_types(&cl.primaries)

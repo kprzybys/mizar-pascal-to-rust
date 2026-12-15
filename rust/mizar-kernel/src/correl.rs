@@ -14,6 +14,7 @@
 //! (RunTimeError, MizAssert, nil dereferences) are panics.
 //! See PORTING_NOTES.md for what is ported and for the aliasing.
 
+use std::borrow::Cow;
 use crate::builtin::{REQUIREMENT_COUNT, RQ_ANY, RQ_SET_MODE};
 use crate::enums::{
     constructor_kind, prop_bit, ConstructorsKind, PropertyKind, PropertySet,
@@ -2418,17 +2419,27 @@ impl Tables {
     /// TypObj.WideningOf(SourceTyp): `source` widened to the radix type
     /// of `t` (attributes not considered), or None
     pub fn widening_of(&self, t: &Typ, source: Typ, bound_var_nbr: i32) -> Option<Typ> {
+        match self.widening_of_ref(t, &source, bound_var_nbr)? {
+            Cow::Borrowed(_) => Some(source),
+            Cow::Owned(w) => Some(w),
+        }
+    }
+
+    /// TypObj.WideningOf without copying `source`: Borrowed means `source`
+    /// itself is the result
+    pub fn widening_of_ref<'s>(&self, t: &Typ, source: &'s Typ, bound_var_nbr: i32) -> Option<Cow<'s, Typ>> {
         match t.sort {
             IK_TYP_MODE => {
                 let (mod_nr, _) = self.adjust_typ(t);
-                let mut t1 = source;
+                let mut t1: Cow<'s, Typ> = Cow::Borrowed(source);
                 while t1.sort == IK_TYP_MODE && t1.mod_nr >= mod_nr {
                     if t1.mod_nr == mod_nr || self.original_nr(ConstructorsKind::Mode, t1.mod_nr) == mod_nr {
                         return Some(t1);
                     }
-                    t1 = self
-                        .widening(&t1, bound_var_nbr)
-                        .expect("WideningOf: nil dereference");
+                    t1 = Cow::Owned(
+                        self.widening(&t1, bound_var_nbr)
+                            .expect("WideningOf: nil dereference"),
+                    );
                 }
                 let mut res = None;
                 if t1.sort == IK_TYP_STRUCT && mod_nr == self.rq(RQ_SET_MODE) {
@@ -2449,13 +2460,17 @@ impl Tables {
                         Vec::new(),
                     ));
                 }
-                res
+                res.map(Cow::Owned)
             }
             IK_TYP_STRUCT => {
-                let mut t1 = self.widen_to_struct(&source, bound_var_nbr)?;
+                let mut t1: Cow<'s, Typ> = Cow::Borrowed(source);
+                while t1.sort == IK_TYP_MODE {
+                    t1 = Cow::Owned(self.widening(&t1, bound_var_nbr)?);
+                }
                 if t.mod_nr == t1.mod_nr {
                     return Some(t1);
                 }
+                let mut t1 = t1.into_owned();
                 let fields = |nr: i32| {
                     &self
                         .at(ConstructorsKind::StructMode, nr)
@@ -2474,7 +2489,7 @@ impl Tables {
                         let p = p.expect("gWidStruct: nil item");
                         t1 = inst_typ(p, &t1.args, bound_var_nbr);
                     }
-                    return Some(t1);
+                    return Some(Cow::Owned(t1));
                 }
                 None
             }
@@ -2816,7 +2831,7 @@ impl Kernel {
         'one: {
             if eq {
                 if let Some(ct) = &fc.cluster_type {
-                    let Some(l_typ) = self.tabs.widening_of(ct, typ.clone(), self.bound_var_nbr) else {
+                    let Some(l_typ) = self.tabs.widening_of_ref(ct, &typ, self.bound_var_nbr) else {
                         break 'one;
                     };
                     if !comp_es_typ(&self.tabs, &mut self.subst, ct, &l_typ, false)
@@ -3707,8 +3722,8 @@ impl Kernel {
             return None;
         }
         let ms = new_standard_typ(IK_TYP_STRUCT, AttrCollection::new(), AttrCollection::new(), m, Vec::new());
-        let t = self.tabs.widening_of(&ms, typ.clone(), self.bound_var_nbr)?;
-        let mut args = t.args;
+        let t = self.tabs.widening_of_ref(&ms, &typ, self.bound_var_nbr)?;
+        let mut args = t.into_owned().args;
         args.push(last_arg);
         Some(new_loc_func_trm(IK_TRM_SELECTOR, selector, args))
     }

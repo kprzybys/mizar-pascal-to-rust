@@ -1376,7 +1376,7 @@ impl<'a> Uni<'a> {
                             }
                         }
                         IK_TYP_STRUCT => {
-                            if let Some(t1) = tabs.widening_of(q_typ, f_typ.clone(), self.bound_var_nbr) {
+                            if let Some(t1) = tabs.widening_of_ref(q_typ, &f_typ, self.bound_var_nbr) {
                                 l1 = self.uni_radices(&t1, q_typ);
                             }
                         }
