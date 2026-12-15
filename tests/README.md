@@ -11,7 +11,7 @@ There are three levels.
 |---|---|---|---|
 | 1. Quick, no library | `./test.sh` | about a minute | `make` |
 | 2. Quick, all tools | `tests/prepare_all.sh SHARE`, then `./test.sh` | 2 minutes to prepare, then about a minute | a Mizar package with MML 5.106, Python 3, 4 GB of disk |
-| 3. Full MML | `tests/mml/run_verifier.sh`, `tests/mml/run_chktest.sh` | @@FULLTIME@@ | the same package and, for the second script, a reference recording |
+| 3. Full MML | `tests/mml/run_verifier.sh`, `tests/mml/run_chktest.sh` | 4 and 26 minutes on a 16-core computer | the same package and, for the second script, a reference recording |
 
 ## Level 1: quick tests
 

@@ -1,6 +1,6 @@
 # Verification of the Rust port
 
-Status (2026-12-14): every program of the Mizar 8.2.1 system that this fork builds
+Status (2026-12-15): every program of the Mizar 8.2.1 system that this fork builds
 is in Rust. The default build (`make`) needs only `cargo` and `make`.
 
 Rule of the port: the Rust binaries must leave **the same bytes** as the Pascal
@@ -39,8 +39,18 @@ Test: `strings <binary> | grep -c library/core/src` is 0 for pure Pascal.
 | Fast subsets in `./test.sh` | addtools 449, envtools 190, parsertools 268, r6tools 213, review 285, wsm 147 cases; numbers 15 641 calls; scanner 17 | all pass | hybrids, except numbers and scanner (pure Pascal drivers) |
 | Clean clone in an image without `fpc` | `make`, `./test.sh` | builds, tests pass | |
 
-The full MML runs were made on 54bb49b. `main` differs from it only in `test.sh`,
-documentation and one file that was not compiled.
+All these checks were first passed by the direct port (tag `rust-faithful-1.0`). They were
+repeated on 2026-12-15 with the optimized code that is now `main`, with the same results:
+
+| Check on the optimized code | Result |
+|---|---|
+| Verifier, full MML: 1522 articles, 50 770 files | 0 differences |
+| chktest, full MML: 1521 articles, 7 103 640 records | 0 differences |
+| Articles with errors: 1862 inputs | 0 differences |
+| Full golden sets of addtools, envtools, parsertools, review | 0 differences |
+| Full golden set of wsm | only elapsed times differ, in 5 cases |
+| Full golden set of r6tools | 2 of 9928 cases differ: deviations 5 and 6 |
+| Clean clone, inputs made by `tests/prepare_all.sh`, `./test.sh` | all tests pass, none skipped |
 
 **What the hybrid-recorded goldens prove.** Each module was first checked against
 pure Pascal goldens and only then linked in. The goldens recorded later with hybrid
@@ -74,19 +84,22 @@ Result: all output files (32–34 per article, `.err` included) and all exit cod
 identical. The console text is identical except for the progress lines of Parser,
 MSM and Analyzer and the elapsed times.
 
-### Speed and memory (pure Pascal vs Rust, 2026-12-14)
+### Speed and memory (2026-12-15)
 
-Same `MIZFILES`, one process per physical core, best of two runs, 13 MML articles:
+Measured with `tests/pascal/bench.sh`: 16 MML articles, one process per physical core, best of
+two runs, the same `MIZFILES`. The `.err` files and exit codes of all builds were equal.
 
-| | Pascal (official build, no `-O`) | Pascal with `-O3` | Rust |
+| | Pascal (official build, no `-O`) | `rust-faithful-1.0` | `main` |
 |---|---:|---:|---:|
-| `verifier`, sum | 140.6 s | 119.5 s | 54.4 s |
-| Rust faster by | 2.6× (2.2–3.4×) | 2.2× (1.8–2.9×) | |
-| `makeenv`, sum | 2.75 s | | 0.82 s (3.3×) |
-| Peak memory | 70–229 MB | 70–229 MB | 12–24 MB |
+| `verifier`, sum of 16 articles | 142.8 s | 54.4 s | 25.2 s |
+| Faster than Pascal (range over the articles) | | 2.6x (2.2-3.5x) | 5.7x (3.2-7.8x) |
+| Highest peak memory | 229 MB | 24 MB | 24 MB |
 
-The full chktest takes about 65 000 s of CPU in Rust (about 70 min on 16 jobs),
-against about 258 000 s in Pascal (3.8×, measured against the pure Pascal chktest).
+Pascal compiled with `-O3` was measured once, on 13 articles: it was about 1.2 times faster
+than the official build.
+
+The full chktest takes about 30 000 s of CPU with `main` (26 minutes in 24 processes on 16
+cores), against about 258 000 s in Pascal.
 
 Comparisons with `newbuild14` or `newbuild17` show no speed-up, because those
 binaries already run the Rust modules.
@@ -133,11 +146,18 @@ Found by the comparison with pure Pascal, not reproduced:
      Pascal gives 54 and Rust 63. Rust takes every value past the end as 0, while
      Pascal reads whatever memory follows.
    - How the tests treat it: the case stays in the golden master. A full
-     `tests/r6tools/check.sh golden` therefore reports exactly one difference, this
-     case, and that result is expected. The fast subset (`./test.sh`) does not
+     `tests/r6tools/check.sh golden` therefore reports this case as different, and
+     that result is expected. The fast subset (`./test.sh`) does not
      contain it.
    - To fix it: make Pascal deterministic (a bounds check, or arrays as large as the
      maximum), then record the golden case again.
+
+6. **`msplit` with a damaged `mizar.dct`.** If the dictionary of the installation contains
+   garbage, Pascal `msplit` ends with an unhandled exception (exit code 217). Rust prints
+   `2 error(s) detected` and ends with exit code 1. Neither writes output files. The golden
+   case `msplit/garb_mizar_dct` was recorded with a read-only library, so its setup failed
+   and it tested a good dictionary. A full r6tools run on a writable library therefore
+   reports this case as different.
 
 Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 
@@ -164,12 +184,12 @@ Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 
 ```
 make                                   # Rust binaries into bin/
-./test.sh                              # fast checks; look for SKIPPED lines
+./test.sh                              # fast checks; look for NOT RUN
 PAS=<pure Pascal bin> MIZFILES=<mizfiles> tests/pascal/compare.sh xboole_1 funct_1
 tests/mml/run_verifier.sh              # full MML, file-level golden
-tests/mml/run_chktest.sh               # full MML, record-level golden (about 70 min on 16 jobs)
+tests/mml/run_chktest.sh               # full MML, record-level golden (about 26 min on 16 cores)
 BIN=bin tests/envtools/check.sh golden
-BIN=bin tests/r6tools/check.sh golden  # expect 1 difference: lisppars/edge.empty_prf
+BIN=bin tests/r6tools/check.sh golden  # expect 2 differences: deviations 5 and 6
 ```
 
 A pure Pascal build: check out ed8e3ea into a separate directory and run `make`

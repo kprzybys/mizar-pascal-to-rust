@@ -4,7 +4,7 @@
 Usage: compare.py EXPECTED ACTUAL
 Every file is compared byte for byte (log, files.txt, files/*, summary.tsv),
 except that in `log` files the code addresses of FPC run-time error reports
-("$" + 16 hex digits) become $ADDR on both sides, and in a log with a
+("$" + 16 hex digits) become $ADDR and elapsed times become T on both sides, and in a log with a
 "**** ... ****" message box the box padding and the byte counts are masked
 (they depend on the length of paths). cases.jsonl, times.tsv and work
 directories are ignored. A case whose run timed out on either side (rc
@@ -18,6 +18,8 @@ import sys
 
 ADDR = re.compile(rb"\$[0-9A-F]{16}")
 PAD = re.compile(rb" +\*\*\*\*$", re.M)
+# elapsed times printed by the programs: "Checker  [ 120]   0:01", "Time of mizaring: 0:01"
+TIME = re.compile(rb"^((?:Time of mizaring:|\w+ +\[ *\d+\]) +)\d+:\d\d\r?$", re.M)
 IGNORE = {"cases.jsonl", "times.tsv"}
 
 
@@ -47,6 +49,7 @@ def read(root, rel):
         b = fh.read()
     if os.path.basename(rel) == "log":
         b = ADDR.sub(b"$ADDR", b)
+        b = TIME.sub(rb"\1T", b)
         if PAD.search(b):
             b = PAD.sub(b" ****", b)
             b = re.sub(rb"^(-- std(?:out|err)) \(\d+ bytes\)$", rb"\1 (N bytes)", b, flags=re.M)

@@ -9,7 +9,8 @@ output files as the Pascal originals, so they can replace them in existing scrip
 
 - **Same results.** On the whole Mizar Mathematical Library (MML 5.106, 1522 articles) all
   50,770 output files are byte-identical to those of the Pascal system.
-- **Faster.** @@SPEED@@
+- **Faster.** On 16 demanding MML articles the verifier needs 25 seconds where the official
+  Pascal build needs 143 (5.7 times faster), and at most 24 MB of memory instead of 229 MB.
 - **Simple to build.** You need `cargo` and `make`. There is no Pascal compiler and there are
   no third-party crates.
 
