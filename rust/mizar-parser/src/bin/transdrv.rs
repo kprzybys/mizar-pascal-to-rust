@@ -7,7 +7,7 @@
 //! verifier does up to Transfer2Analyzer (kernel/verfinit.pas) and stops;
 //! with TRANSDRV_EXPORTER=1 in the environment, Transfer2Exporter instead,
 //! as the exporter does (kernel/extunit.pas).
-//!   transdrv [-options] article [environ]   (with article.dct, .prf, .frm)
+//!   transdrv \[-options] article \[environ]   (with article.dct, .prf, .frm)
 //! Writes article.wsx, .frx, .idx, .msx, .par, .ref, .err and article.prg
 //! (ProofPragma and the pragma tables of pragmas.pas) and article.ufr (the
 //! formats collection after the stage, stored like a .frx file). Options

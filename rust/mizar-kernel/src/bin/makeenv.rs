@@ -4,7 +4,7 @@
 // Copyright (c) 2026 Karol Przybyszewski (the Rust port)
 
 //! The Rust makeenv (kernel/makeenv.dpr): see accom::accdriver.
-//!   makeenv [-n -a -l -q -s] article [environ]
+//!   makeenv \[-n -a -l -q -s] article \[environ]
 
 fn main() {
     mizar_kernel::accom::accdriver::makeenv()

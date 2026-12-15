@@ -5,7 +5,7 @@
 
 //! renthlab: the theorems label editor (libtools/renthlab.dpr with
 //! labelact.pas): the labels of theorems, definitions, lemmas and local
-//! statements are renamed (Th<n>, Def<n>, Lm<n>, A<n>) with their
+//! statements are renamed (Th\<n>, Def\<n>, Lm\<n>, A\<n>) with their
 //! references, as edit commands in MizFileName.edt.
 
 use mizar_kernel::runtime::console::{display_line, draw_errors_msg, finish_drawing, init_display_line};

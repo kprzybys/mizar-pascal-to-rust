@@ -24,7 +24,7 @@ use crate::propcoll::PropositionKind;
 use crate::schemhan::{SchRef, SchemeState};
 use crate::Kernel;
 
-/// gTheorem[i]
+/// gTheorem\[i]
 pub struct ExtTheorem {
     pub definitional: bool,
     /// nDefConstr (Kind, Nr): Kind is ikError when there is none
@@ -32,7 +32,7 @@ pub struct ExtTheorem {
     pub theo: Frm,
 }
 
-/// gScheme[i]: a canceled scheme, or the label of its SchRef in Ord_Scheme
+/// gScheme\[i]: a canceled scheme, or the label of its SchRef in Ord_Scheme
 /// (nSchemeDef)
 pub enum ExtScheme {
     Canceled,
@@ -182,7 +182,7 @@ impl<C: PrepHooks> Prep<'_, C> {
 /// has theorems, MizFileName.sch when it has schemes. `k` is the kernel of
 /// the preparator (Constr, Ord_Scheme, gImpSgnNames), `constr_base` the
 /// analyzer's ConstrBase. Transf is the identity (DoCtrans is false) and
-/// FixedVar[i].nIdent are 0 (the analyzer's live in its own kernel).
+/// FixedVar\[i].nIdent are 0 (the analyzer's live in its own kernel).
 pub fn save_theorems_and_schemes(
     k: &Kernel,
     ext: &ExtPrep,

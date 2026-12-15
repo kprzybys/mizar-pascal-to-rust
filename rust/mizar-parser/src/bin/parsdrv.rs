@@ -5,7 +5,7 @@
 
 //! The Rust counterpart of tests/parser/parsdrv.dpr: does what the
 //! verifier's parsing phase does (kernel/verfinit.pas) and stops.
-//!   parsdrv [-options] article [environ]   (with article.dct, .prf, .frm)
+//!   parsdrv \[-options] article \[environ]   (with article.dct, .prf, .frm)
 //! Writes article.wsx, .frx, .idx and .err. Options as mconsole.GetOptions;
 //! only -l (long lines) and -x (axioms allowed) matter here.
 

@@ -11,11 +11,11 @@
 //! AddPolynomialValues are not called.
 //!
 //! The representation (see PORTING_NOTES.md, "Checker: the equalizer"):
-//! - TrmS[k].Term is a shared EqConst term (TrmKind::EqConst): its VarNr
+//! - TrmS\[k].Term is a shared EqConst term (TrmKind::EqConst): its VarNr
 //!   and TrmInfo change in place (UnionTrms, RenumEqClasses) for every
 //!   holder, as the Pascal pointer does;
 //! - the members of the classes (the occurrence terms) live in the arena
-//!   `occs`, with their TrmInfo and the link to the next member: TrmS[k].
+//!   `occs`, with their TrmInfo and the link to the next member: TrmS\[k].
 //!   EqClass is the head of a linked list, as in Pascal (the lists are
 //!   concatenated by UnionTrms while other code walks them);
 //! - FuncTrmList, FrOper and ChoiceTerm hold arena indices.
@@ -88,7 +88,7 @@ impl ValRec {
     }
 }
 
-/// TrmS[k]
+/// TrmS\[k]
 #[derive(Debug)]
 pub struct TrmSlot {
     /// Term (an EqConst)
@@ -252,7 +252,7 @@ pub struct EqState {
     pub occs: Vec<Occ>,
     /// DTrm (MList: AtInsert sets, filling with nil)
     pub d_trm: Vec<Option<Trm>>,
-    /// FuncTrmList[FuncTrmExprKind] (TIntKeyCollection: sorted by key)
+    /// FuncTrmList\[FuncTrmExprKind] (TIntKeyCollection: sorted by key)
     pub func_trm_list: [Vec<ConItem>; 5],
     pub fr_oper: SortedOccs,
     pub choice_term: SortedOccs,
@@ -1837,9 +1837,7 @@ impl Kernel {
 
     /// DependentClasses
     fn dependent_classes(&self, enr: usize) -> Option<NatSet> {
-        if self.eq.trm_s[enr].eq_class.is_none() {
-            return None;
-        }
+        self.eq.trm_s[enr].eq_class?;
         let mut r = NatSet::default();
         for i in 1..=self.eq.trm_nbr as usize {
             if self.depends_on(i, enr) {

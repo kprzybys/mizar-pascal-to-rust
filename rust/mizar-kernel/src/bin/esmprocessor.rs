@@ -4,7 +4,7 @@
 // Copyright (c) 2026 Karol Przybyszewski (the Rust port)
 
 //! The Rust esmprocessor (base/esmprocessor.dpr): see wsmproc.
-//!   esmprocessor [-options] article [environ]
+//!   esmprocessor \[-options] article \[environ]
 
 fn main() {
     mizar_kernel::wsmproc::msmprocessor(true)

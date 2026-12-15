@@ -7,7 +7,7 @@
 //! impobjs.pas and inoutmml.pas it uses): the exported files of an
 //! article (.dfr .dco .dno .dcl .did .drd .dpr .def .the .sch) are
 //! renumbered against its .aco and written to the local library prel/
-//! (prel/<first letter>/ with -p).
+//! (prel/\<first letter>/ with -p).
 //!   transfer article [-p]
 //!
 //! Each file is read whole, its constructors (ConstrCounterObj) and

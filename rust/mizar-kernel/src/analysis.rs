@@ -62,7 +62,7 @@ impl Analysis {
         (pos.line, pos.col, e)
     }
 
-    /// ConstrBase[c] (correl) as Analyze set it, c in the order of
+    /// ConstrBase\[c] (correl) as Analyze set it, c in the order of
     /// ConstructorsKind.
     pub fn constr_base(&self, c: i32) -> i32 {
         self.a.d.constr_base[c as usize]

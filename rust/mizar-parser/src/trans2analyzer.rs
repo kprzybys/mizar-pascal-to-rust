@@ -39,7 +39,7 @@ use mizar_scanner::Position;
 use std::io;
 
 /// InfFirstLetter: the letter of each InferenceKind.
-const INF_FIRST_LETTER: [u8; 5] = [b'?', b'\'', b'"', b'/', b'i'];
+const INF_FIRST_LETTER: [u8; 5] = *b"?'\"/i";
 
 /// MSLabelPtr(aLab)^: the MS fields of a label (a LabelObj panics).
 fn ms_label(lab: &Label) -> MsLabel {

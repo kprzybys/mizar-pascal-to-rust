@@ -83,7 +83,7 @@ impl Tokens {
         self.index.contains(s)
     }
 
-    /// SaveDct: the contents of <name>.dct
+    /// SaveDct: the contents of \<name>.dct
     pub fn save_dct(&self) -> Vec<u8> {
         let mut o = Vec::new();
         for (k, nr, s) in &self.items {
@@ -96,7 +96,7 @@ impl Tokens {
         o
     }
 
-    /// SaveXDct: the contents of <name>.dcx
+    /// SaveXDct: the contents of \<name>.dcx
     pub fn save_xdct(&self, article_id: &[u8], mizfiles: &[u8]) -> Vec<u8> {
         let mut o = XmlOutStream::open();
         o.out_x_el_start(E::ElSymbols.name());
@@ -134,7 +134,7 @@ pub struct DictFiles<'a> {
     pub mizar_dct: &'a [u8],
     /// mml.vct
     pub mml_vct: &'a [u8],
-    /// dict/<name>.voc of the article directory, if it exists
+    /// dict/\<name>.voc of the article directory, if it exists
     pub private_voc: &'a dyn Fn(&[u8]) -> Option<Vec<u8>>,
 }
 

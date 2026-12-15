@@ -101,7 +101,7 @@ pub fn file_exists(name: &str) -> bool {
     std::fs::metadata(name).is_ok_and(|m| !m.is_dir())
 }
 
-/// EnvFileExam: DrawMessage('Can''t open '' <env><ext> ''') and Halt(1)
+/// EnvFileExam: DrawMessage('Can''t open '' \<env>\<ext> ''') and Halt(1)
 /// when the file does not exist
 pub fn env_file_exam(env_file_name: &str, ext: &str, err: Option<&Errors>) {
     let name = format!("{env_file_name}{ext}");

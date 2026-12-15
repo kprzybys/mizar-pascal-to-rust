@@ -6,7 +6,7 @@
 //! The Rust findvoc (usrtools/findvoc.dpr): searches the symbols of mml.vct
 //! for a string and prints the vocabulary, kind, representation (and the
 //! priority of a functor) of each match.
-//!   findvoc [-iswGKLMORUV] searchstring [vocabularyfile]
+//!   findvoc \[-iswGKLMORUV] searchstring \[vocabularyfile]
 
 use mizar_kernel::accom::dicthan::{Symbol, AVAILABLE_SYMBOLS, STANDARD_PRIORITY};
 use mizar_kernel::runtime::console::{draw_mizar_screen, finish_drawing, out, out_bytes};

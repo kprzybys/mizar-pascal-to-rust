@@ -68,7 +68,7 @@ impl<S> ProcessingArticleObj<S> {
         self.stack.len() - 1
     }
 
-    /// nStackArr[nStackCnt]
+    /// nStackArr\[nStackCnt]
     pub fn top(&mut self) -> &mut S {
         self.stack.last_mut().expect("empty stack")
     }
@@ -1201,7 +1201,7 @@ impl<S> BlockAndItemObj<S> {
         self.stack.len() - 1
     }
 
-    /// nStackArr[nStackCnt]
+    /// nStackArr\[nStackCnt]
     pub fn top(&mut self) -> &mut S {
         self.stack.last_mut().expect("empty stack")
     }

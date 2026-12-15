@@ -110,7 +110,7 @@ impl ItemKind {
 /// its inference constants in place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Defined {
-    /// Constr[kind].Items^[nr]
+    /// Constr\[kind].Items^\[nr]
     Constr(crate::enums::ConstructorsKind, usize),
     RCluster(usize),
     CCluster(usize),

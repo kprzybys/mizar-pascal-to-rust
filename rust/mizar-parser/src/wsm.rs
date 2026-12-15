@@ -98,7 +98,7 @@ pub struct WsTextProper {
     pub article_id: Vec<u8>,
     /// nArticleExt
     pub article_ext: Vec<u8>,
-    /// All blocks; blocks[0] is the text proper's own block (MAIN).
+    /// All blocks; blocks\[0] is the text proper's own block (MAIN).
     pub blocks: Vec<WsBlock>,
     /// All items.
     pub items: Vec<WsItem>,
@@ -165,61 +165,61 @@ impl WsTextProper {
 /// The item kinds that use each variant are given in brackets.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ItemContent {
-    /// PragmaObj [itPragma]
+    /// PragmaObj \[itPragma]
     Pragma(Pragma),
-    /// SchemeObj [itSchemeHead]
+    /// SchemeObj \[itSchemeHead]
     Scheme(Box<Scheme>),
     /// RegularStatementObj descendants [itRegularStatement, itConclusion;
     /// itTheorem stores a CompactStatementObj, i.e. the Compact variant]
     RegularStatement(Box<RegularStatement>),
-    /// ReservationSegmentObj [itReservation]
+    /// ReservationSegmentObj \[itReservation]
     ReservationSegment(Box<ReservationSegment>),
-    /// ChoiceStatementObj [itChoice]
+    /// ChoiceStatementObj \[itChoice]
     ChoiceStatement(Box<ChoiceStatement>),
-    /// TypeChangingStatementObj [itReconsider]
+    /// TypeChangingStatementObj \[itReconsider]
     TypeChangingStatement(Box<TypeChangingStatement>),
-    /// PrivateFunctorDefinitionObj [itPrivFuncDefinition]
+    /// PrivateFunctorDefinitionObj \[itPrivFuncDefinition]
     PrivateFunctorDefinition(Box<PrivateFunctorDefinition>),
-    /// PrivatePredicateDefinitionObj [itPrivPredDefinition]
+    /// PrivatePredicateDefinitionObj \[itPrivPredDefinition]
     PrivatePredicateDefinition(Box<PrivatePredicateDefinition>),
-    /// ConstantDefinitionObj [itConstantDefinition]
+    /// ConstantDefinitionObj \[itConstantDefinition]
     ConstantDefinition(Box<ConstantDefinition>),
     /// QualifiedSegmentObj descendants [itGeneralization, itLociDeclaration]
     QualifiedSegment(Box<QualifiedSegment>),
     /// AssumptionObj descendants [itAssumption, itCaseHead, itSupposeHead,
     /// itExistentialAssumption]
     Assumption(Box<Assumption>),
-    /// ExampleObj [itExemplification]
+    /// ExampleObj \[itExemplification]
     Example(Box<Example>),
-    /// JustificationObj descendants [itPerCases]
+    /// JustificationObj descendants \[itPerCases]
     Justification(Box<Justification>),
-    /// CorrectnessConditionObj [itCorrCond]
+    /// CorrectnessConditionObj \[itCorrCond]
     CorrectnessCondition(Box<CorrectnessCondition>),
-    /// CorrectnessConditionsObj [itCorrectness]
+    /// CorrectnessConditionsObj \[itCorrectness]
     CorrectnessConditions(Box<CorrectnessConditions>),
-    /// PropertyObj [itProperty]
+    /// PropertyObj \[itProperty]
     Property(Box<Property>),
-    /// ModeDefinitionObj descendants [itDefMode]
+    /// ModeDefinitionObj descendants \[itDefMode]
     ModeDefinition(Box<ModeDefinition>),
-    /// AttributeDefinitionObj [itDefAttr]
+    /// AttributeDefinitionObj \[itDefAttr]
     AttributeDefinition(Box<AttributeDefinition>),
-    /// PredicateDefinitionObj [itDefPred]
+    /// PredicateDefinitionObj \[itDefPred]
     PredicateDefinition(Box<PredicateDefinition>),
-    /// FunctorDefinitionObj [itDefFunc]
+    /// FunctorDefinitionObj \[itDefFunc]
     FunctorDefinition(Box<FunctorDefinition>),
-    /// StructureDefinitionObj [itDefStruct]
+    /// StructureDefinitionObj \[itDefStruct]
     StructureDefinition(Box<StructureDefinition>),
     /// NotationDeclarationObj [itPredSynonym, itPredAntonym, itFuncNotation,
     /// itModeNotation, itAttrSynonym, itAttrAntonym]
     NotationDeclaration(Box<NotationDeclaration>),
-    /// ClusterObj descendants [itCluster]
+    /// ClusterObj descendants \[itCluster]
     Cluster(Box<Cluster>),
-    /// IdentifyRegistrationObj [itIdentify]
+    /// IdentifyRegistrationObj \[itIdentify]
     IdentifyRegistration(Box<IdentifyRegistration>),
     /// PropertyRegistrationObj, SethoodRegistrationObj
-    /// [itPropertyRegistration]
+    /// \[itPropertyRegistration]
     PropertyRegistration(Box<PropertyRegistration>),
-    /// ReduceRegistrationObj [itReduction]
+    /// ReduceRegistrationObj \[itReduction]
     ReduceRegistration(Box<ReduceRegistration>),
 }
 
@@ -2033,7 +2033,7 @@ pub const DEF_PATTERN_NAME: [&[u8]; 5] = [
     b"Structure-Pattern",
 ];
 
-/// DefPatternName[k] for k in itDefPred..itDefStruct.
+/// DefPatternName\[k] for k in itDefPred..itDefStruct.
 pub fn def_pattern_name(k: ItemKind) -> &'static [u8] {
     DEF_PATTERN_NAME[k as usize - ItemKind::ItDefPred as usize]
 }

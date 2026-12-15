@@ -109,7 +109,7 @@ pub fn is_mml_identifier(s: &[u8]) -> bool {
 }
 
 /// GetMizFileName(ext): the first parameter whose first char is not '-'
-/// (an empty parameter: ParamStr(i)[1] of an empty AnsiString, an access
+/// (an empty parameter: ParamStr(i)\[1] of an empty AnsiString, an access
 /// violation reported from `av_frames` frames); without one all names are
 /// empty. A name that is not an MML identifier: DrawMessage('Only letters,
 /// numbers and _ allowed in Mizar file names') and Halt(1).
@@ -134,7 +134,7 @@ pub fn get_miz_file_name(default_ext: &[u8], av_frames: usize) -> MizName {
 
 /// GetEnvironName: EnvFileName, the second parameter whose first char is
 /// not '-' (the raw parameter, no extension handling), else MizFileName
-/// (GetArticleName first when that is empty). ParamStr(i)[1] of an empty
+/// (GetArticleName first when that is empty). ParamStr(i)\[1] of an empty
 /// parameter is an access violation reported from `av_frames` frames.
 pub fn get_environ_name(miz_file_name: &[u8], av_frames: usize) -> Vec<u8> {
     let miz_file_name = if miz_file_name.is_empty() {

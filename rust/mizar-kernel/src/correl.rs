@@ -67,7 +67,7 @@ pub enum TrmKind {
     /// TrmObj (it, error)
     Uniq,
     /// VarTrmObj of sort ikTrmEqConst, the term of an equality class of
-    /// the equalizer (TrmS[k].Term): shared, since Pascal's CopyTerm
+    /// the equalizer (TrmS\[k].Term): shared, since Pascal's CopyTerm
     /// returns the same pointer for it, and its VarNr and TrmInfo are
     /// changed in place (UnionTrms, RenumEqClasses) for all holders
     EqConst(Rc<EqConstCell>),
@@ -371,7 +371,7 @@ pub struct Tables {
 }
 
 impl Tables {
-    /// Constr[c].At(nr) (also used for Constr[c].Items^[nr], which has no
+    /// Constr\[c].At(nr) (also used for Constr\[c].Items^\[nr], which has no
     /// range check in Pascal)
     pub fn at(&self, c: ConstructorsKind, nr: i32) -> &Constr {
         usize::try_from(nr)
@@ -687,7 +687,7 @@ impl<'a> CopyCtx<'a> {
 }
 
 /// The Instantiation that InstTyp, InstCluster set from a term list:
-/// Instantiation[k] is the k-th term. (The entries after the list keep
+/// Instantiation\[k] is the k-th term. (The entries after the list keep
 /// older values in Pascal; here they are nil: see PORTING_NOTES.md.)
 pub fn inst_of_list(list: &TrmList) -> Vec<Option<&Trm>> {
     assert!(
@@ -1845,7 +1845,7 @@ impl AttrCollection {
 
     /// IsSubsetOf with an equality that does not use gSubstTrm (the
     /// saving and restoring of gSubstTrm is then void). `eq` gets
-    /// (aClu^.Items^[j], Items^[i]).
+    /// (aClu^.Items^\[j], Items^\[i]).
     pub fn is_subset_of(&self, other: &AttrCollection, mut eq: impl FnMut(&Attr, &Attr) -> bool) -> bool {
         if other.items.len() < self.items.len() {
             return false;
@@ -2845,7 +2845,7 @@ impl Kernel {
         'one: {
             if eq {
                 if let Some(ct) = &fc.cluster_type {
-                    let Some(l_typ) = self.tabs.widening_of_ref(ct, &typ, self.bound_var_nbr) else {
+                    let Some(l_typ) = self.tabs.widening_of_ref(ct, typ, self.bound_var_nbr) else {
                         break 'one;
                     };
                     if !comp_es_typ(&self.tabs, &mut self.subst, ct, &l_typ, false)
@@ -3014,7 +3014,7 @@ impl Kernel {
             .upper = clu;
     }
 
-    /// move(aList.Items^, LocArgTyp[1], aList.Count*sizeof(pointer))
+    /// move(aList.Items^, LocArgTyp\[1], aList.Count*sizeof(pointer))
     pub fn set_loc_arg_typ(&mut self, list: &[Typ]) {
         assert!(
             list.len() < self.loc_arg_typ.len(),
@@ -3039,7 +3039,7 @@ pub fn cp_frm(f: &Frm) -> Frm {
     copy_frm(f, &mut CopyCtx::plain(0))
 }
 
-/// FixedVar[i] (the identifier nIdent is kept by the XML writer, see
+/// FixedVar\[i] (the identifier nIdent is kept by the XML writer, see
 /// `OutVrfFile::fixed_var_ident`)
 #[derive(Clone, Debug, Default)]
 pub struct FixedVarRec {
@@ -3741,7 +3741,7 @@ impl Kernel {
             return None;
         }
         let ms = new_standard_typ(IK_TYP_STRUCT, AttrCollection::new(), AttrCollection::new(), m, Vec::new());
-        let t = self.tabs.widening_of_ref(&ms, &typ, self.bound_var_nbr)?;
+        let t = self.tabs.widening_of_ref(&ms, typ, self.bound_var_nbr)?;
         let mut args = t.into_owned().args;
         args.push(last_arg);
         Some(new_loc_func_trm(IK_TRM_SELECTOR, selector, args))
@@ -4407,7 +4407,7 @@ impl InferConstDefList {
 }
 
 impl Tables {
-    /// InferConstDef.Items^[nr]
+    /// InferConstDef.Items^\[nr]
     pub fn infer_const(&self, nr: i32) -> &ConstDef {
         usize::try_from(nr)
             .ok()
@@ -4417,7 +4417,7 @@ impl Tables {
 
     /// InferConstDef.Find: whether a constant with the definition `key`
     /// exists, and the leftmost position (in the sorted order) not below
-    /// it; the constant is Items^[fIndex^[position]].
+    /// it; the constant is Items^\[fIndex^\[position]].
     pub fn infer_const_find(&self, key: &Trm) -> (bool, usize) {
         let l = &self.infer_const_def;
         let mut found = false;
@@ -4509,7 +4509,7 @@ impl<T> LexemAndListList<T> {
 }
 
 impl Kernel {
-    /// InstSubstTrm: Instantiation[k] is gSubstTrm[k] up to the first nil
+    /// InstSubstTrm: Instantiation\[k] is gSubstTrm\[k] up to the first nil
     pub fn inst_subst_trm(&self, t: &Trm) -> Trm {
         let mut inst: Vec<Option<&Trm>> = vec![None; MAX_INST_TRM_NBR + 1];
         for k in 1..=2 * MAX_ARG_NBR {

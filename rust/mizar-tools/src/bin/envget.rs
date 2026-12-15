@@ -5,7 +5,7 @@
 
 //! The Rust envget (libtools/envget.dpr): reads the environment of an
 //! article (the part before `begin`) and stores it as name.evl.
-//!   envget article [environ]
+//!   envget article \[environ]
 //! It is makeenv's phase 1 (ReadEnvironment) without options: no -h, so
 //! InsertHiddenFiles is false, no -l (LongLines false). Errors go to
 //! name.err; the .evl is written even when the environment has errors and

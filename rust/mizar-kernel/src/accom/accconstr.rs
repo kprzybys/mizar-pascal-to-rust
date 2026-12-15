@@ -36,7 +36,7 @@ pub struct RunTimeError {
 
 /// LibraryPath(fName, fExt): prel/fName.fExt in the current directory
 /// (then also inserted into LocFilesCollection), else
-/// MizFiles/prel/<first letter>/fName.fExt, else None (MFileExists)
+/// MizFiles/prel/\<first letter>/fName.fExt, else None (MFileExists)
 pub fn library_path(mizfiles: &str, name: &str, ext: &str, loc_files: &mut Vec<String>) -> Option<String> {
     let local = format!("prel/{name}{ext}");
     if file_exists(&local) {
@@ -146,14 +146,14 @@ fn read_dre(path: Option<&str>) -> (Vec<Vec<u8>>, Vec<(u8, i32, i32)>) {
 /// The state of the constructors part of the accommodator
 pub struct ConstrState {
     mizfiles: String,
-    /// ImpConstr[0..]: [0] unused, 1..=imp_nbr the imported signatures,
+    /// ImpConstr\[0..]: \[0] unused, 1..=imp_nbr the imported signatures,
     /// imp_nbr+1 the sentinel (nBase = gConstrNbr)
     pub imp: Vec<ImpConstr>,
     /// ImpConstrNbr
     pub imp_nbr: usize,
     /// gConstrNbr
     pub constr_nbr: [i32; 7],
-    /// Constr[c] (index 0 a dummy)
+    /// Constr\[c] (index 0 a dummy)
     pub constrs: [Vec<Constr>; 7],
     /// gChosen, gRefused (sorted)
     pub chosen: [Vec<i32>; 7],

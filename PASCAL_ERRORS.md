@@ -23,7 +23,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 
 ### 2. Schemes: a structure with the wrong parameters is accepted (accepts false proofs)
 
-- Where: `kernel/schemes.pas`, `SchWidennings`, case of structures.
+- Where: `kernel/schemes.pas`, `SchWidennings`, case of structures (line 407).
 - Error: the result is set to `true` as soon as the structure has the needed fields. The
   comparison of the parameters that follows cannot set it back to `false`.
 - Example: `struct11.miz` proves `contradiction`. Pascal accepts it, Rust gives error 23.
@@ -61,7 +61,7 @@ details are in `PASCAL_QUIRKS.md` under the given heading.
 | `unifier.pas`, `UniEqClassAndFreeVar` (line 988) | The place in the sorted cache `FreeVarUnifs` is found before recursive calls that may insert other items. The cache can become unsorted, and later searches miss. | Unifier |
 | `equalizer.pas`, `YEqClass` | After 4000 terms the slot 4000 is overwritten and the inference is given up without a special message. | Equalizer |
 | `equalizer.pas`, `gANInstantiation` | A global pointer is read after it was disposed. | Equalizer |
-| `prephan`/`prepobj`, `FreeConstDef` | Some kept constants hold numbers that were not renumbered. | Checker preparator |
+| `stdprep.pas`, `FreeConstDef` | Some kept constants hold numbers that were not renumbered. | Checker preparator |
 | `ProcessNegative` (parser) | `does not P` with several predicates: the list keeps the formula without the negation. | Parser |
 | `Out_Link` (MSM) | Reads a field of an object that was never created: `.msx` always has `labelnr="0"`. | MSM |
 | `StoreAdjective` (transfer stage) | `non non A` is written as a negative adjective. | trans2analyzer |

@@ -6,7 +6,7 @@
 //! The Rust irrths (usrtools/irrths.dpr): reports the `theorems` and
 //! `schemes` directives of the environment that the article text does not
 //! use (errors 706 and 707) and drops them from name.$ev.
-//!   irrths [-q -l -s ...] article [environ] [-a]
+//!   irrths \[-q -l -s ...] article \[environ] \[-a]
 //! The text is scanned from `begin` on: an MML identifier (token kind 'A')
 //! marks its number in ImpTheorems, an identifier after `from` (kind 'I')
 //! marks it in ImpSchemes. With -a (ParamStr(2) or ParamStr(3)) the

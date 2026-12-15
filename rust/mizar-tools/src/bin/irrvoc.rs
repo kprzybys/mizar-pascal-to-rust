@@ -6,7 +6,7 @@
 //! The Rust irrvoc (usrtools/irrvoc.dpr): reports the vocabularies of the
 //! environment that the article text does not use (error 709) and writes
 //! name.irv, the symbols used per vocabulary.
-//!   irrvoc [-q -l -s ...] article [environ]
+//!   irrvoc \[-q -l -s ...] article \[environ]
 //! ReadVCL builds the cumulative symbol ranges of the vocabularies of
 //! name.vcl, ProcessText scans the article (with name.dct and name.prf) and
 //! counts each identifier under the vocabulary whose range holds its

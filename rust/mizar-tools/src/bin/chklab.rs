@@ -100,11 +100,10 @@ impl Hooks for IrrLab {
                     h.labs.push(l);
                 }
             }
-            BlockKind::BlMain => {
-                if h.irr > 0 {
+            BlockKind::BlMain
+                if h.irr > 0 => {
                     h.edt.store_edt(&h.miz_file_name);
                 }
-            }
             _ => {}
         }
     }

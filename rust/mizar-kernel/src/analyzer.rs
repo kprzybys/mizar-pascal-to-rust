@@ -1589,8 +1589,8 @@ impl Analyzer {
         self.k.in_word();
         let mut per_cases = new_neg(new_verum());
         let mut c = self.save_level();
-        let result;
-        match self.k.cur_kind() {
+        
+        let result = match self.k.cur_kind() {
             IK_BLC_CASE => {
                 let mut l_result = new_neg(new_verum());
                 self.k.mark_terms_in_tt_coll();
@@ -1640,7 +1640,7 @@ impl Analyzer {
                         break;
                     }
                 }
-                result = Some(l_result);
+                Some(l_result)
             }
             IK_BLC_SUPPOSE => {
                 let mut l_result: Option<Frm> = None;
@@ -1697,10 +1697,10 @@ impl Analyzer {
                         break;
                     }
                 }
-                result = l_result;
+                l_result
             }
             k => panic!("RunTimeError 2493: DiffPerCasesReasoning of kind {k}"),
-        }
+        };
         self.rep.o.el_start0(EL_PER_CASES);
         self.rep.out_propos(0, 0, self.k.cur_pos, &per_cases);
         self.rep.out_inference(&inference);

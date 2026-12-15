@@ -7,7 +7,7 @@
 //! vocabularies named on the command line (or all of mml.vct with -a, or of
 //! another vocabulary file with -f).
 //!   listvoc vocabularynames ...
-//!   listvoc -f<vocabularyfile> [vocabularynames ...]
+//!   listvoc -f\<vocabularyfile> [vocabularynames ...]
 //!   listvoc -a
 
 use mizar_kernel::runtime::console::{draw_mizar_screen, finish_drawing, out, out_bytes, NOISE};

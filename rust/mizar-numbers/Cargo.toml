@@ -8,3 +8,6 @@ publish = false
 description = "Port of base/numbers.pas: arbitrary-precision integers, rationals and rational complex numbers as decimal strings"
 
 [dependencies]
+
+[lints]
+workspace = true

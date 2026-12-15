@@ -11,3 +11,6 @@ description = "Port of the addtools (errflag, addfmsg, remflags, chkerr, edtfile
 mizar-kernel = { path = "../mizar-kernel" }
 mizar-parser = { path = "../mizar-parser" }
 mizar-scanner = { path = "../mizar-scanner" }
+
+[lints]
+workspace = true

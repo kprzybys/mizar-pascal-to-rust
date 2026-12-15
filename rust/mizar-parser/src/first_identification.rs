@@ -53,7 +53,7 @@ pub const MAX_ARG_NBR: i32 = 13;
 pub struct DynArray<T>(pub Vec<T>);
 
 impl<T: Default + Clone> DynArray<T> {
-    /// a[i] (read)
+    /// a\[i] (read)
     pub fn at(&self, i: i32) -> T {
         usize::try_from(i)
             .ok()
@@ -62,7 +62,7 @@ impl<T: Default + Clone> DynArray<T> {
             .unwrap_or_default()
     }
 
-    /// a[i] (write), growing the array if needed
+    /// a\[i] (write), growing the array if needed
     pub fn at_mut(&mut self, i: i32) -> &mut T {
         let i = usize::try_from(i).expect("negative index of a dynamic array");
         if i >= self.0.len() {

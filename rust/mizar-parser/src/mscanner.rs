@@ -143,7 +143,7 @@ pub const CURLY_BRACKET: i32 = 2;
 /// Homonymic circumfix symbols '(' ')' (RoundedBracket).
 pub const ROUNDED_BRACKET: i32 = 3;
 
-/// PlaceHolderName: array[1..10]; index 0 here is PlaceHolderName[1].
+/// PlaceHolderName: array\[1..10]; index 0 here is PlaceHolderName\[1].
 pub const PLACE_HOLDER_NAME: [&[u8]; 10] = [
     b"$1", b"$2", b"$3", b"$4", b"$5", b"$6", b"$7", b"$8", b"$9", b"$10",
 ];

@@ -4,7 +4,7 @@
 // Copyright (c) 2026 Karol Przybyszewski (the Rust port)
 
 //! Port of the part of base/dicthan.pas that the accommodator uses: the
-//! symbols of a vocabulary (TSymbol), a private vocabulary dict/<name>.voc
+//! symbols of a vocabulary (TSymbol), a private vocabulary dict/\<name>.voc
 //! (GetPrivateVoc) and a vocabulary of the library file mml.vct
 //! (GetPublicVoc).
 //!
@@ -15,7 +15,7 @@
 /// StandardPriority
 pub const STANDARD_PRIORITY: u8 = 64;
 /// AvailableSymbols, in the order of 'A'..'Z'
-pub const AVAILABLE_SYMBOLS: [u8; 8] = [b'G', b'K', b'L', b'M', b'O', b'R', b'U', b'V'];
+pub const AVAILABLE_SYMBOLS: [u8; 8] = *b"GKLMORUV";
 
 /// SymbolCounters: array['A'..'Z'] of word
 pub type SymbolCounters = [u16; 26];
@@ -269,7 +269,7 @@ pub fn read_private_voc(text: &[u8]) -> Vec<Symbol> {
 }
 
 /// GetPublicVoc: the vocabulary `name` of mml.vct (the first line
-/// "#<name>"), None when there is none. TVocabulary.LoadVoc reads the
+/// "#\<name>"), None when there is none. TVocabulary.LoadVoc reads the
 /// counts line and then as many symbol lines as the counts add up to;
 /// TSymbol.Load trims each, and leaves an empty or invalid line without
 /// a symbol (here: kind 0).

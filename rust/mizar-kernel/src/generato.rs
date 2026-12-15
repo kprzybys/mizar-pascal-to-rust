@@ -193,7 +193,7 @@ impl Kernel {
         self.error(pos, nr);
     }
 
-    /// BoundVar[nr] (a nil pointer is a nil dereference)
+    /// BoundVar\[nr] (a nil pointer is a nil dereference)
     pub fn bound_var_at(&self, nr: i32) -> &Typ {
         self.bound_var[nr as usize]
             .as_ref()
@@ -1277,7 +1277,7 @@ impl Kernel {
             reset_subst(&mut self.subst);
             let obj = p.object.clone();
             let prims = p.primary_list.clone();
-            let Some(l) = self.tabs.widening_of_ref(&obj, &t, self.bound_var_nbr) else {
+            let Some(l) = self.tabs.widening_of_ref(&obj, t, self.bound_var_nbr) else {
                 continue;
             };
             if comp_es_typ(&self.tabs, &mut self.subst, &obj, &l, false)

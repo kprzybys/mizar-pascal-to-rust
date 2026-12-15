@@ -5,7 +5,7 @@
 
 //! relprem (usrtools/relprem.dpr): Irrelevant Premises Detector, each
 //! reference of a `by` inference left out alone (relpprep::RelevantPremises).
-//!   relprem [-options] article [environ]
+//!   relprem \[-options] article \[environ]
 
 use mizar_kernel::relpprep::{RelPrem, RelPremMode};
 use mizar_kernel::verfinit::review_article;

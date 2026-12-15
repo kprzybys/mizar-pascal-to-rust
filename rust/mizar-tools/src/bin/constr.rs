@@ -5,8 +5,8 @@
 
 //! The Rust constr (usrtools/constr.dpr): lists the constructors that an
 //! item of the MML library uses.
-//!   constr [-f CheckingArticleFileName] <LibrRef>
-//! where <LibrRef> is ArticleName[:[th|def|sch|exreg|funcreg|condreg] number].
+//!   constr [-f CheckingArticleFileName] \<LibrRef>
+//! where \<LibrRef> is ArticleName[:[th|def|sch|exreg|funcreg|condreg] number].
 //! The signature of the article's .dco (and of each article in it) gives the
 //! constructor ranges; the marked constructors of a theorem/scheme/cluster
 //! registration (ConstrCounterObj over its formula, types or cluster) mark
@@ -32,8 +32,8 @@ use std::collections::BTreeSet;
 // The library file names
 
 /// LibraryPath (librenv): prel/name.ext in the current directory, else
-/// MizFiles/prel/<first letter of name>/name.ext. `name` is not empty: the
-/// Pascal indexes name[1] (an empty one is an access violation).
+/// MizFiles/prel/\<first letter of name>/name.ext. `name` is not empty: the
+/// Pascal indexes name\[1] (an empty one is an access violation).
 fn library_path(mizfiles: &str, name: &[u8], ext: &str) -> Option<String> {
     let name_str = String::from_utf8_lossy(name);
     let local = format!("prel/{name_str}{ext}");

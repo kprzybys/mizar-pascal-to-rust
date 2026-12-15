@@ -165,7 +165,7 @@ pub struct Kernel {
     pub functor_cluster_ext: Vec<Rc<FCluster>>,
 
     // The globals the exporter adds (extunit).
-    /// gTrans[c] (iocorrel): the renumbering of the constructors
+    /// gTrans\[c] (iocorrel): the renumbering of the constructors
     pub trans: [Vec<i32>; 7],
     /// gConstrNbr (inoutmml)
     pub constr_nbr: [i32; 7],

@@ -8,7 +8,7 @@
 //! GetTransfOptions (transfer). The accommodator's own options
 //! (InitAccOptions, GetAccOptions, GetMEOptions) are in accom::accdriver.
 
-/// The arguments starting with '-' (ParamStr(j)[1]='-'), each without its
+/// The arguments starting with '-' (ParamStr(j)\[1]='-'), each without its
 /// first character
 pub fn option_args() -> Vec<String> {
     std::env::args()

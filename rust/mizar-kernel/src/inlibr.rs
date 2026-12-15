@@ -12,9 +12,9 @@ use crate::Kernel;
 
 impl Kernel {
     /// InConstrNum: for each kind (coMode..coAggregate, the order of the
-    /// file) gTrans[c] is 0 followed by the Current.Nr numbers after the
-    /// kind letter, and gConstrNbr[c] the number after them. (gTrans[c]
-    /// is initialized with the capacity gMaxConstrNbr[c]+1 and grows.)
+    /// file) gTrans\[c] is 0 followed by the Current.Nr numbers after the
+    /// kind letter, and gConstrNbr\[c] the number after them. (gTrans\[c]
+    /// is initialized with the capacity gMaxConstrNbr\[c]+1 and grows.)
     pub fn in_constr_num(&mut self, env_file_name: &str) {
         let name = format!("{env_file_name}.cho");
         let buf = std::fs::read(&name).unwrap_or_else(|e| panic!("Can't open {name}: {e}"));

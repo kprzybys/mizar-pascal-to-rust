@@ -97,7 +97,7 @@ impl Kernel {
         if applies {
             if let Some(l_typ) = self
                 .tabs
-                .widening_of_ref(&cond.cluster_type, &typ, self.bound_var_nbr)
+                .widening_of_ref(&cond.cluster_type, typ, self.bound_var_nbr)
             {
                 if comp_es_typ(&self.tabs, &mut self.subst, &cond.cluster_type, &l_typ, false)
                     && cond.cluster_type.lower.is_subset_of_es(

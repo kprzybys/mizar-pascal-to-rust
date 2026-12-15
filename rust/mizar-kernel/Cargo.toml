@@ -14,3 +14,6 @@ mizar-numbers = { path = "../mizar-numbers" }
 [features]
 # Run the Pascal-faithful slow path next to each fast path and assert equal results (testing only)
 verify-fast-paths = []
+
+[lints]
+workspace = true

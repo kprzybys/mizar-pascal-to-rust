@@ -7,7 +7,7 @@
 //! article (the scanner's tokens after the first, EOT included) with its
 //! spelling and position to EnvFileName.tok, and the identifier dictionary
 //! to EnvFileName.idx.
-//!   tokenizer [-q -l -s ...] article [environ]
+//!   tokenizer \[-q -l -s ...] article \[environ]
 //! No Mizar screen, no .err file: the errors of the scanner only count.
 
 use mizar_kernel::runtime::console::{out, set_quiet};

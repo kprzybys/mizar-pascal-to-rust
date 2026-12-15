@@ -96,7 +96,7 @@ pub fn msmprocessor(esm: bool) -> ! {
     let mut formats = load_formats(&frx);
     let mut tree = read_wsx(&format!("{miz}.wsx"), if esm { 7 } else { 5 });
     init_pass("First Identyfication ");
-    mizar_parser::errhan::set_progress(|line, nbr| crate::runtime::console::display_line(line, nbr));
+    mizar_parser::errhan::set_progress(crate::runtime::console::display_line);
     {
         let mut err = forwarding_errors();
         let mut fi = FirstIdentArticle::new(&mut tree, &mut err, &mut formats);

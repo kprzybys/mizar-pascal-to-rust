@@ -4,7 +4,7 @@
 // Copyright (c) 2026 Karol Przybyszewski (the Rust port)
 
 //! dellink: the delinker (libtools/dellink.dpr): every statement gets a
-//! label R<n>, the linkages (then, hence) become references to them; the
+//! label R\<n>, the linkages (then, hence) become references to them; the
 //! edit commands go to MizFileName.edt.
 
 use mizar_kernel::runtime::console::{finish_drawing, init_display_line};
@@ -19,7 +19,7 @@ use mizar_tools::ptools;
 /// arrLab: Array[1..10000] of LabLevel (no range checks)
 const MAX_LAB: usize = 10000;
 
-/// arrLab[indexLab].Lab:=... past the array: the AnsiString assignment
+/// arrLab\[indexLab].Lab:=... past the array: the AnsiString assignment
 /// releases the garbage that follows arrLab (quirk: an access violation,
 /// the unflushed part of the .edt is lost)
 fn check_lab(idx: usize) {
@@ -65,7 +65,7 @@ impl DelLink {
         }
         self.cur_level += 1;
     }
-    /// for i:=indexLab downto 1 do if curLevel>=arrLab[i].Lev then indexThen:=i
+    /// for i:=indexLab downto 1 do if curLevel>=arrLab\[i].Lev then indexThen:=i
     fn find_then(&mut self) {
         if let Some(i) = self.labs.iter().rposition(|l| self.cur_level >= l.lev) {
             self.index_then = i as i32 + 1;

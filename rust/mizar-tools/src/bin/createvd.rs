@@ -6,7 +6,7 @@
 //! The Rust createvd (libtools/createvd.dpr): the environment description
 //! (.evd) of an article from its environment (.evl), preceded by the
 //! comments of article.cmm.
-//!   createvd article [environ]
+//!   createvd article \[environ]
 
 use mizar_kernel::accom::envhan::{DirectiveKind, EnvironmentDescr};
 use mizar_kernel::runtime::console::{draw_article_name, draw_mizar_screen, finish_drawing};

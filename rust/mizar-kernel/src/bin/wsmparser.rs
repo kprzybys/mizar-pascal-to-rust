@@ -4,7 +4,7 @@
 // Copyright (c) 2026 Karol Przybyszewski (the Rust port)
 
 //! The Rust wsmparser (base/wsmparser.dpr): see wsmproc.
-//!   wsmparser [-options] article [environ]
+//!   wsmparser \[-options] article \[environ]
 
 fn main() {
     mizar_kernel::wsmproc::wsmparser()

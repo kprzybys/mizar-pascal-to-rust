@@ -102,7 +102,7 @@ impl ScannerNames {
 
     /// InitScannerNames on the contents of the .dct and .idx files.
     ///
-    /// The .dct lines are "<kind><nr><one character><spelling>" (read with
+    /// The .dct lines are "\<kind>\<nr>\<one character>\<spelling>" (read with
     /// readln(lDct,lKind,lNr,lDummy,lString)). Every array has as many
     /// entries as the file has lines; the arrays are grown if a number
     /// (or a built-in symbol below) falls outside, where Pascal would write

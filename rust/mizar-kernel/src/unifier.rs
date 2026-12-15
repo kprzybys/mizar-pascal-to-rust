@@ -66,13 +66,13 @@ pub struct UniTables {
     pub e_trm: Vec<Trm>,
     /// EqClassVal
     pub eq_class_val: Vec<Option<ValRec>>,
-    /// EqClassType (moved out of TrmS[k].XTypClass)
+    /// EqClassType (moved out of TrmS\[k].XTypClass)
     pub eq_class_type: Vec<Option<Vec<Typ>>>,
     /// EqClassSuperCluster: the slot k of TrmS whose SuperCluster it is
     pub eq_class_sc: Vec<Option<usize>>,
     /// DConstEqClass: the class of each inference constant (a NatFunc)
     pub d_const_eq_class: Eval,
-    /// EqList[ComplexTrmExprKind][0..EqClassNbr]: the members of the
+    /// EqList\[ComplexTrmExprKind]\[0..EqClassNbr]: the members of the
     /// classes (indices into EqState::occs), in the order of the class
     /// lists
     pub eq_list: [Vec<Vec<usize>>; 7],
@@ -1367,7 +1367,7 @@ impl<'a> Uni<'a> {
                             }
                         }
                         IK_TYP_STRUCT => {
-                            if let Some(t1) = tabs.widening_of_ref(q_typ, &f_typ, self.bound_var_nbr) {
+                            if let Some(t1) = tabs.widening_of_ref(q_typ, f_typ, self.bound_var_nbr) {
                                 l1 = self.uni_radices(&t1, q_typ);
                             }
                         }

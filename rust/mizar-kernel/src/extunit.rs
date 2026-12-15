@@ -75,7 +75,7 @@ impl Analyzer {
         OutVrfFile::open_mml(self.rep.fixed_var_ident.clone())
     }
 
-    /// AddArticleConstr: gTrans[c] gets gConstrNbr[c]+i for each
+    /// AddArticleConstr: gTrans\[c] gets gConstrNbr\[c]+i for each
     /// constructor i of the article
     pub fn add_article_constr(&mut self) {
         for c in ALL_CONSTRUCTORS_KINDS {

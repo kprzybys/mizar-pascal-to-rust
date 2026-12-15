@@ -43,12 +43,11 @@ pub fn symbol_str(s: &Symbol) -> Vec<u8> {
                 r.extend_from_slice(s.prior.to_string().as_bytes());
             }
         }
-        b'R' => {
-            if !s.infinitive.is_empty() {
+        b'R'
+            if !s.infinitive.is_empty() => {
                 r.push(b' ');
                 r.extend_from_slice(&s.infinitive);
             }
-        }
         _ => {}
     }
     r

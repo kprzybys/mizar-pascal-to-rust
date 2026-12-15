@@ -29,7 +29,7 @@ use crate::abstract_syntax::{Adjective, Formula, QualifiedSegment, Term, Type, V
 pub trait WithinExpr {
     /// new(CreateExpressionsVariableLevel) pushed on the stack
     fn create_expressions_variable_level(&mut self) {}
-    /// dispose(nStackArr[nStackCnt],Done)
+    /// dispose(nStackArr\[nStackCnt],Done)
     fn dispose_expressions_variable_level(&mut self) {}
 
     fn process_adjective(&mut self, attr: &mut Adjective) {

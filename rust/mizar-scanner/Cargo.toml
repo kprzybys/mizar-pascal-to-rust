@@ -8,3 +8,6 @@ repository = "https://github.com/kprzybys/mizar-pascal-to-rust"
 publish = false
 
 [dependencies]
+
+[lints]
+workspace = true

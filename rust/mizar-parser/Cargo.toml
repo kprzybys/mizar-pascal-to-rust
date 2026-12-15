@@ -9,3 +9,6 @@ publish = false
 
 [dependencies]
 mizar-scanner = { path = "../mizar-scanner" }
+
+[lints]
+workspace = true

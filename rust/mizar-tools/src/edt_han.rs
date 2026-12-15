@@ -10,7 +10,7 @@
 //!   s L C   skip up to line L, column C        D n   skip n lines
 //!   i text  insert text                        l text  insert text, end the line
 //!   L n     end the line (and n-1 empty lines on stdout, a Pascal bug)
-//!   d L1 C1 L2 C2 [name]  delete up to L2 C2 inclusive (into buffer name)
+//!   d L1 C1 L2 C2 \[name]  delete up to L2 C2 inclusive (into buffer name)
 //!   b L1 C1 L2 C2 name    copy into buffer name    x name  insert buffer
 //! A bad instruction is DrawMessage('Bug Instruction: N') and Halt(1),
 //! with the target left as its buffer leaves it (the .ptr file empty).

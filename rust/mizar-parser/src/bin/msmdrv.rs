@@ -5,7 +5,7 @@
 
 //! The Rust counterpart of tests/msm/msmdrv.dpr: does what the verifier's
 //! parsing and MSM phases do (kernel/verfinit.pas) and stops.
-//!   msmdrv [-options] article [environ]   (with article.dct, .prf, .frm)
+//!   msmdrv \[-options] article \[environ]   (with article.dct, .prf, .frm)
 //! Writes article.wsx, .frx, .idx, .msx, .err, article.rwx (the .wsx file
 //! read back and written again, as MSMAnalyzer reads it) and article.ufr
 //! (the formats collection the MSM stage leaves to the next one, stored

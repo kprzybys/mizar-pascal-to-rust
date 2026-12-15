@@ -4,9 +4,9 @@
 // Copyright (c) 2026 Karol Przybyszewski (the Rust port)
 
 //! The Rust checkvoc (libtools/checkvoc.dpr): checks a private vocabulary
-//! (dict/<name>.voc) against the symbols of mml.vct and of mizar.dct, and
+//! (dict/\<name>.voc) against the symbols of mml.vct and of mizar.dct, and
 //! reports the symbols that are malformed.
-//!   checkvoc vocabularyname [vocabularyfile]
+//!   checkvoc vocabularyname \[vocabularyfile]
 
 use std::collections::HashMap;
 

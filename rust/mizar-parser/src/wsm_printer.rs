@@ -21,7 +21,7 @@
 //! position; the printer returns the last value (None if no item was
 //! printed). The display on screen (nDisplayInformationOnScreen) is always
 //! off and is not ported. Where Pascal dereferences a nil pointer or reads
-//! Items^[0] of an empty list, the Rust printer panics.
+//! Items^\[0] of an empty list, the Rust printer panics.
 
 use crate::abstract_syntax::{Adjective, Formula, QualifiedSegment, Term, Type, Variable, VariableKind};
 use crate::mscanner::PropertyKind;

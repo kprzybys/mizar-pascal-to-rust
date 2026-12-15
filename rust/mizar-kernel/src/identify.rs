@@ -160,7 +160,7 @@ pub fn equals_expansion(d: &Definiens) -> Option<EqualsDef> {
 }
 
 impl Kernel {
-    /// InitEssentialsArgs: gSubstTrm[aEssentials[k]] is the k-th
+    /// InitEssentialsArgs: gSubstTrm\[aEssentials\[k]] is the k-th
     /// argument (gSubstTrm is not cleared before)
     pub fn init_essentials_args(&mut self, args: &[Trm], essentials: &[i32]) {
         self.insert_arguments(args, essentials.iter().map(|&e| e as usize), 2553);

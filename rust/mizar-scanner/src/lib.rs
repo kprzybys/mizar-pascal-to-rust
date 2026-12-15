@@ -123,7 +123,7 @@ impl TextFile {
     }
 }
 
-/// The dictionary (TokensCollection.LoadDct): lines "<kind><nr> <spelling>".
+/// The dictionary (TokensCollection.LoadDct): lines "\<kind>\<nr> \<spelling>".
 pub struct Dictionary {
     pub tokens: Tokens,
     first_char: [i32; 256],

@@ -119,7 +119,7 @@ pub fn display(line: i32, error_nbr: i32) {
 /// The front end's DisplayLine (the parser's KillItem, KillBlock) is the
 /// console's
 pub fn set_progress() {
-    mizar_parser::errhan::set_progress(|l, n| display_line(l, n));
+    mizar_parser::errhan::set_progress(display_line);
 }
 
 /// InitScanning(MizFileName+ArticleExt, EnvFileName) with the parser on

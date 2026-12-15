@@ -2,6 +2,16 @@
 members = ["mizar-kernel", "mizar-numbers", "mizar-parser", "mizar-scanner", "mizar-tools"]
 resolver = "2"
 
+# Checked by CI: cargo clippy --workspace --all-targets -- -D warnings
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+# parallel arrays are indexed as in Pascal
+needless_range_loop = "allow"
+type_complexity = "allow"
+
 # Pascal links the static libraries of rust/target/release; a panic must not
 # unwind into Pascal frames.
 [profile.release]

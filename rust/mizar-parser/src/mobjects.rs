@@ -20,7 +20,7 @@
 /// NatSet (Duplicates false): the elements in ascending order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct NatSet {
-    /// Items^[i].X
+    /// Items^\[i].X
     pub items: Vec<i32>,
 }
 
@@ -110,7 +110,7 @@ impl IntSet {
 /// NatSeq: InsertElem appends, IndexOf searches from the end.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct NatSeq {
-    /// Items^[i].Y (Items^[i].X = i)
+    /// Items^\[i].Y (Items^\[i].X = i)
     pub items: Vec<i32>,
 }
 
@@ -176,7 +176,7 @@ impl Int2PairOfIntFunc {
 /// NatFunc (InitNatFunc): pairs (X, Y) sorted by X, X unique.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NatFunc {
-    /// Items^[i] (X, Y)
+    /// Items^\[i] (X, Y)
     pub items: Vec<(i32, i32)>,
     /// nConsistent
     pub consistent: bool,

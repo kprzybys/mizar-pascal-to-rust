@@ -185,7 +185,7 @@ fn trim_string(s: &[u8]) -> Vec<u8> {
     s[a..b].to_vec()
 }
 
-/// fLine[l] (1-based): #0 past the end (the string terminator)
+/// fLine\[l] (1-based): #0 past the end (the string terminator)
 fn at(s: &[u8], i: i64) -> u8 {
     if i >= 1 && (i as usize) <= s.len() {
         s[(i - 1) as usize]

@@ -1017,7 +1017,7 @@ impl Kernel {
 /// so there too it is the identity.
 pub struct OutVrfFile {
     pub o: MizXOutStream,
-    /// FixedVar[i].nIdent (correl), which Out_VarTerm writes for the
+    /// FixedVar\[i].nIdent (correl), which Out_VarTerm writes for the
     /// constants (1-based)
     pub fixed_var_ident: Vec<i32>,
     /// OutMMLFileObj: Out_Type(WithId) writes no upper cluster, the
@@ -1026,9 +1026,9 @@ pub struct OutVrfFile {
     /// nExpandInferConsts (true by default): Out_Term writes an InfConst
     /// as its definition (fDef), otherwise as the variable (Out_VarTerm)
     pub expand_infer_consts: bool,
-    /// InferConstDef.Items^[i]^.fDef (correl), which Out_Term writes
+    /// InferConstDef.Items^\[i]^.fDef (correl), which Out_Term writes
     /// for an InfConst when expand_infer_consts is set; the caller keeps
-    /// it up to date (a global in Pascal, as FixedVar[i].nIdent)
+    /// it up to date (a global in Pascal, as FixedVar\[i].nIdent)
     pub infer_const_def: Vec<Trm>,
     /// OutEnvFileObj.Transf (the accommodator's .aco/.atr writer): per
     /// constructor kind (index) the sorted gChosen set; a number is
@@ -1054,7 +1054,7 @@ impl OutVrfFile {
         }
     }
 
-    /// OutMMLFileObj.OpenFile; `fixed_var_ident` is FixedVar[i].nIdent
+    /// OutMMLFileObj.OpenFile; `fixed_var_ident` is FixedVar\[i].nIdent
     /// (a global in Pascal)
     pub fn open_mml(fixed_var_ident: Vec<i32>) -> OutVrfFile {
         OutVrfFile {
@@ -1997,7 +1997,7 @@ impl OutVrfFile {
     }
 
     /// OutMMLFileObj.OutSgn: `cur_article` is UpperCase(ArticleName) when
-    /// WriteCurArticle is set and some Constr[c].Count > ConstrBase[c].
+    /// WriteCurArticle is set and some Constr\[c].Count > ConstrBase\[c].
     /// With no imported signature the element is empty, and the current
     /// article is not written either.
     pub fn out_sgn(&mut self, imp_sgn: &[Vec<u8>], cur_article: Option<&[u8]>) {
@@ -2250,7 +2250,7 @@ impl Kernel {
         self.in_constructor1(s)
     }
 
-    /// InVRFFileObj.In_Pattern (LocArgTyp[k] is the k-th type; in Pascal
+    /// InVRFFileObj.In_Pattern (LocArgTyp\[k] is the k-th type; in Pascal
     /// a pointer into the pattern, which the preparator disposes)
     pub fn in_vrf_pattern(&mut self, s: &mut MizXInStream) -> Pattern {
         self.in_pattern(s)
