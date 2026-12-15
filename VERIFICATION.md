@@ -46,12 +46,16 @@ repeated on 2026-12-15 with the optimized code that is now `main`, with the same
 |---|---|
 | Verifier, full MML: 1522 articles, 50 770 files | 0 differences |
 | chktest, full MML: 1521 articles, 7 103 640 records | 0 differences |
+| chktest on commit `77118a1`, after the four corrections: 1521 articles, 7 103 640 records | 0 differences: fail→ok 0, ok→fail 0, other error codes 0, missing records 0 |
 | Articles with errors: 1862 inputs | 0 differences |
 | Full golden sets of addtools, envtools, parsertools, review | 0 differences |
 | Full golden set of wsm | only elapsed times differ, in 5 cases |
 | Full golden set of r6tools | 2 of 9928 cases differ: deviations 5 and 6 |
 | `tests/minimml` (recorded with pure Pascal): chain of `makeenv`, `verifier`, `exporter`, `transfer` on 56 articles, and 164 damaged articles | 0 differences; the 310 rebuilt library files equal the official ones |
 | Clean clone, inputs made by `tests/prepare_all.sh`, `./test.sh` | all tests pass, none skipped |
+
+The recording has no differences to be explained: the chktest of `77118a1` compared 1521
+articles and 7 103 640 records with the Pascal golden master, and every difference class is 0.
 
 **What the hybrid-recorded goldens prove.** Each module was first checked against
 pure Pascal goldens and only then linked in. The goldens recorded later with hybrid

@@ -13,7 +13,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 
 ### 1. Schemes: formulas with `& ... &` are not compared completely (accepts false proofs)
 
-- Where: `kernel/schemes.pas`, `SchEqFrm`, case of the flexary conjunction (line 306).
+- Where: `kernel/schemes.pas`, `SchEqFrm`, case of the flexary conjunction (lines 304-306).
 - Error: only the first and the last formula are compared, not the expansion. So
   `2*0 <> 1 & ... & 2*1 <> 1`, which speaks of 0 and 2, passes for a statement about 0, 1 and 2.
 - Example: `flex10.miz` proves `contradiction`. Pascal accepts it, Rust gives error 25.
