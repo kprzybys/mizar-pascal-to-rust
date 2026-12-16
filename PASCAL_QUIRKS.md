@@ -1,8 +1,9 @@
 # Pascal quirks register
 
 Register of the Pascal bugs and quirks that the Rust port deliberately reproduces ("Reproduced") or deliberately does not ("Not reproduced").
-Purpose: to fix them later in the Pascal and the Rust implementations together. Fixing one changes the golden masters,
-so fix it in both and regenerate the goldens. Every new Pascal quirk found during porting gets an entry here,
+Purpose: to know which odd behaviour is intended. A quirk stays as it is in Rust unless it is a real error. Then Rust is
+corrected, also when Pascal is not, and the error is described in [PASCAL_ERRORS.md](PASCAL_ERRORS.md). If a correction
+changes a golden master, record in VERIFICATION.md which cases differ and why. Every new Pascal quirk found during porting gets an entry here,
 with the details in the PORTING_NOTES section named under each stage. "(crash)" = Pascal crashes/asserts/panics, "(silent wrong output)" = wrong data without any error.
 
 Real errors that are corrected in Rust since 15 December 2026 are in [PASCAL_ERRORS.md](PASCAL_ERRORS.md);

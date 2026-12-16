@@ -8,6 +8,9 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 TEST_TIMEOUT=${TEST_TIMEOUT:-60}
+# The tests use the library in work/mizfiles. The path of the library is written
+# into some compared files, so a MIZFILES of the user would give differences.
+unset MIZFILES
 
 # The Rust libraries and the soundness tests of the kernel.
 (cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)

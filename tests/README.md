@@ -1,6 +1,7 @@
 # Tests
 
-The port has one rule: **the Rust programs must do what the Pascal programs do.** So most
+The port has one rule: **the Rust programs must do what the Pascal programs do**, except for
+the known errors of Pascal in [PASCAL_ERRORS.md](../PASCAL_ERRORS.md). So most
 tests run a program, record every file it writes, its exit code and its console text, and
 compare them with a recording made earlier. Such a recording is called a *golden master*, or
 just a *golden*.
@@ -10,7 +11,7 @@ There are three levels.
 | Level | Command | Time | Needs |
 |---|---|---|---|
 | 1. Quick, no library | `./test.sh` | about a minute | `make`, Python 3 |
-| 2. Quick, all tools | `tests/prepare_all.sh SHARE`, then `./test.sh` | 2 minutes to prepare, then about a minute | a Mizar package with MML 5.106, Python 3, 4 GB of disk |
+| 2. Quick, all tools | `tests/prepare_all.sh SHARE`, then `./test.sh` | 2 to 5 minutes to prepare, then 1 to 3 minutes | a Mizar package with MML 5.106, Python 3, 4 GB of disk |
 | 3. Full MML | `tests/mml/run_verifier.sh`, `tests/mml/run_chktest.sh` | 4 and 26 minutes on a 16-core computer | the same package and, for the second script, a reference recording |
 
 ## Level 1: quick tests
@@ -64,6 +65,10 @@ A complete run ends with `ALL TESTS PASSED` and covers these sets:
 | `wsm` | `wsmparser`, `msmprocessor`, `esmprocessor` | 147 |
 | `scanner` | the scanner | 17 |
 | `numbers` | arithmetic: 15,641 calls with known results | |
+
+`./test.sh` ignores your `MIZFILES` and uses the library in `work/mizfiles`. If you start a
+single `tests/*/check.sh` yourself, run `unset MIZFILES` first: the path of the library is written
+into some of the compared files.
 
 On a slow or busy computer raise the limit per set (60 seconds): `TEST_TIMEOUT=300 ./test.sh`.
 

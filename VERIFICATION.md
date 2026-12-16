@@ -1,11 +1,11 @@
 # Verification of the Rust port
 
-Status (2026-12-15): every program of the Mizar 8.2.1 system that this fork builds
+Status (2026-12-16): every program of the Mizar 8.2.1 system that this fork builds
 is in Rust. The default build (`make`) needs only `cargo` and `make`.
 
 Rule of the port: the Rust binaries must leave **the same bytes** as the Pascal
 binaries: exit code, `.err`, every output file and the console text. Where this does
-not hold, the case is listed below under "Deviations".
+not hold, the case is listed below under "Deviations" or "Errors of Pascal corrected in Rust".
 
 ## The Pascal reference
 
@@ -115,7 +115,7 @@ The golden masters are not in the repository (several GB). The SHA-256 manifests
 
 1. **Reproduced** (about 270 entries). Pascal behaviour that looks wrong but is
    observable on real input, e.g. lost messages, off-by-one indices or FPC output
-   buffering. Rust does the same. Fixing one must be done in both implementations.
+   buffering. Rust does the same, unless it is a real error (see the next section).
 2. **Not reproduced, unreachable on MML** (about 60 entries). Run-time errors,
    assertion failures, nil dereferences and missing range checks. In Pascal these end
    in `RunError`, a crash or silent garbage. In Rust they end in a panic, or the
@@ -171,6 +171,26 @@ describes them, with the corrections for the Pascal sources. In the code they ha
 `PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
 results for the MML stay the same: after the corrections the verifier was run again on all 1522
 articles, and all 50 770 files were identical to those of Pascal (2026-12-15).
+
+## Tests of the checker on bare formulas (2026-12-16)
+
+`rust/mizar-kernel/tests/inference/` has 151 small inferences, correct and incorrect. The checker,
+pure Pascal and a search for countermodels (which shares no code with the checker) agree on the
+verdicts; a correct inference that Mizar is too weak to accept is marked `gap`. The search also finds
+no countermodel to the inferences that the checker accepts among 4000 random ones.
+
+To see how much these tests notice, errors were put into the code on purpose with
+[cargo-mutants](https://mutants.rs), in a sample of places, and only these tests were run:
+
+| Module | Errors noticed |
+|---|---:|
+| `prechecker` | 23 of 31 |
+| `checker` | 19 of 33 |
+| `equalizer` | 14 of 33 |
+| `unifier` | 8 of 31 |
+
+So these tests alone miss many errors, above all in the unifier. Some of the changes make no
+difference to any result. The main evidence for the checker is the comparison on the full MML.
 
 ## Code checkers (2026-12-15)
 

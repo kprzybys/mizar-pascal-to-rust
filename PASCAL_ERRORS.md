@@ -19,6 +19,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Example: `flex10.miz` proves `contradiction`. Pascal accepts it, Rust gives error 25.
 - Correction: compare `nExpansion` too, as in
   [pull request #10](https://github.com/MizarProject/system/pull/10).
+- Official system: corrected on 16 December 2026, when the pull request was merged (commit
+  47d10d0). It is the same correction as in Rust.
 - Rust: `rust/mizar-kernel/src/schemes.rs`, `eq_frm`.
 
 ### 2. Schemes: a structure with the wrong parameters is accepted (accepts false proofs)
@@ -28,7 +30,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   comparison of the parameters that follows cannot set it back to `false`.
 - Example: `struct11.miz` proves `contradiction`. Pascal accepts it, Rust gives error 23.
 - Correction: remove that assignment, as in
-  [pull request #11](https://github.com/MizarProject/system/pull/11).
+  [pull request #11](https://github.com/MizarProject/system/pull/11)
+  (still open on 16 December 2026).
 - Rust: `rust/mizar-kernel/src/schemes.rs`, `widennings`.
 
 ### 3. Unifier: a jump into another loop (undefined behaviour)
