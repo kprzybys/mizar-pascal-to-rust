@@ -30,8 +30,10 @@ RUST_ENVTOOLS = envget irrvoc irrths tokenizer
 RUST_VOCTOOLS = findvoc listvoc checkvoc
 RUST_USRTOOLS = constr
 RUST_R6TOOLS = replthls lisppars mglue commextr createvd msplit
+PROGRAMS = $(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) \
+	$(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS) $(RUST_WSM)
 
-.PHONY: all rust rust_bin pascal-ref clean dirs
+.PHONY: all rust rust_bin pascal-ref clean dirs install uninstall
 # The default build is Rust only: it needs no fpc.
 all: dirs rust rust_bin
 
@@ -39,7 +41,7 @@ rust:
 	cd $(RUSTDIR) && $(CARGO)
 
 rust_bin: rust
-	cp $(addprefix $(RUSTLIB)/,$(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) $(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS) $(RUST_WSM)) $(FPCBIN)/
+	cp $(addprefix $(RUSTLIB)/,$(PROGRAMS)) $(FPCBIN)/
 
 clean:
 	rm -rf $(FPCBIN)/*
@@ -60,6 +62,14 @@ pascal-ref:
 	git archive $(PASCAL_REF_TAG) | tar -x -C $(PASCAL_REF_DIR)
 	$(MAKE) -C $(PASCAL_REF_DIR) CARGO_TARGET_DIR=$(abspath $(PASCAL_REF_DIR))/rust/target
 
+# Copies the built programs and the helper scripts; run `make` first. It does
+# not build, so that `sudo make install` does not need cargo.
+SCRIPTS = $(notdir $(wildcard scripts/$(SYS)/*))
 install:
-	cp bin/* $(DESTDIR)/
-	cp scripts/$(SYS)/* $(DESTDIR)/
+	@test -x $(FPCBIN)/verifier || { echo "install: run make first"; exit 1; }
+	mkdir -p "$(DESTDIR)"
+	install -m 755 $(addprefix $(FPCBIN)/,$(PROGRAMS)) $(addprefix scripts/$(SYS)/,$(SCRIPTS)) "$(DESTDIR)/"
+
+# Removes the files with the names that install writes, and nothing else.
+uninstall:
+	cd "$(DESTDIR)" && rm -f $(PROGRAMS) $(SCRIPTS)

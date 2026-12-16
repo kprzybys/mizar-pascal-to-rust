@@ -61,6 +61,42 @@ the article is correct.
 The programs still introduce themselves as `Mizar Ver. 8.2.01 (Linux/FPC)`. This is on purpose:
 their output is kept identical to the Pascal system.
 
+## Install
+
+The quick start runs the programs from the source directory, and its `export` lines last only
+until you close the terminal. To install the programs permanently, run this after `make`:
+
+```sh
+make install DESTDIR="$HOME/.local/bin"
+```
+
+This copies the programs and the helper scripts (`mizf` and others). Without `DESTDIR` they go
+to `/usr/local/bin`, which usually needs `sudo make install`.
+
+**If you already have the official Mizar**, choose a different directory from the one it is in.
+The programs have the same names, so `make install` would overwrite them without asking.
+
+Then add these lines to `~/.bashrc` (or the startup file of your shell) and open a new terminal:
+
+```sh
+export MIZFILES="$HOME/mizfiles"
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+`~/mizfiles` is the directory made by `link_mml.sh` in step 2. It contains links to the
+unpacked Mizar package, so keep that package where it is. The source directory is no longer
+needed, except for updating and uninstalling.
+
+To update, run `git pull`, `make` and the same `make install` command again. To uninstall, use
+the same `DESTDIR` as before:
+
+```sh
+make uninstall DESTDIR="$HOME/.local/bin"
+```
+
+This deletes every file in that directory that has the name of a Mizar program or script, so
+do not run it on a directory with the official Mizar. The library in `~/mizfiles` stays.
+
 ## The programs
 
 | Group | Programs | Purpose |
