@@ -205,3 +205,4 @@ ok   neg-sum : |- 0 - 1 + 1 = 0
 ok   neg-mult : |- 2 * 2 + 2 * 2 = 8
 ok   poly-sum : |- 2 * 1 + 2 * 1 = 4
 ok   poly-diff : |- 3 * 2 - 2 = 4
+ok   fraenkel-alpha-eq : for z holds { x1 where x1 is Element of s : z = z } = c |- { x2 where x2 is Element of s : a = a } = c
