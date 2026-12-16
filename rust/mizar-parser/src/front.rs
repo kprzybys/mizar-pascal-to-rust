@@ -17,6 +17,25 @@ use crate::pragmas::PragmaTables;
 use crate::trans2analyzer::{transfer2, TransferFiles};
 use mizar_scanner::Position;
 use std::ffi::OsStr;
+use std::sync::atomic::{AtomicPtr, Ordering};
+
+/// The errors and CurPos of the parser while `parse` runs, for the panic
+/// hook of the program
+static PARSER_ERRORS: AtomicPtr<Errors> = AtomicPtr::new(std::ptr::null_mut());
+static PARSER_POS: AtomicPtr<Position> = AtomicPtr::new(std::ptr::null_mut());
+
+/// In a panic hook: when the parser of `parse` is the one that panicked,
+/// its errors so far (not yet reported) and its CurPos
+pub fn interrupted_parse() -> Option<(Vec<(Position, i32)>, Position)> {
+    let e = PARSER_ERRORS.swap(std::ptr::null_mut(), Ordering::SeqCst);
+    let p = PARSER_POS.swap(std::ptr::null_mut(), Ordering::SeqCst);
+    if e.is_null() || p.is_null() {
+        return None;
+    }
+    // SAFETY: both point into the parser in the frame of `parse`, which is
+    // alive in the hook; the panicking code does not run again.
+    Some(unsafe { ((*e).list.clone(), std::ptr::read_volatile(p)) })
+}
 
 /// Parses `article` (the .miz file, `article_ext` its extension) with the
 /// environment files `env`.dct, .prf and .frm, like
@@ -41,8 +60,12 @@ pub fn parse(
     };
     let scan = MScanner::init_scanning(text, dct, &prf, long_lines);
     let mut p = Parser::new(scan, Errors::default(), axioms_allowed);
+    PARSER_ERRORS.store(&mut p.err, Ordering::SeqCst);
+    PARSER_POS.store(&mut p.scan.cur_pos, Ordering::SeqCst);
     p.init_ws_mizar_article(article_id, article_ext, &frm);
     p.parse();
+    PARSER_ERRORS.store(std::ptr::null_mut(), Ordering::SeqCst);
+    PARSER_POS.store(std::ptr::null_mut(), Ordering::SeqCst);
     Some(p)
 }
 

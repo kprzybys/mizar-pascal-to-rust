@@ -293,19 +293,35 @@ pub fn crash_code(msg: &str) -> Option<(i32, i32)> {
     crate::driver::run_error(msg)
 }
 
+/// RunError(216): General Protection fault
+const GENERAL_PROTECTION_FAULT: i32 = 216;
+
 /// The run-time errors of errhan and mobjects end with RunError and the
-/// exit procedure (_Halt_) reports them at CurPos; other panics (and all
-/// before `register_errors`) are left to the default hook
+/// exit procedure (_Halt_) reports them at CurPos. Any other panic is
+/// reported in the same way as RunError(216), so that the .err file is never
+/// left empty (mizf looks only at that file); its message and place go to
+/// stderr. Before `register_errors` all panics are left to the default hook.
 pub fn install_panic_hook() {
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        if let Some((code, rt)) = info.payload_as_str().and_then(crash_code) {
-            let e = ERRORS.swap(std::ptr::null_mut(), Ordering::SeqCst);
-            if !e.is_null() {
-                // SAFETY: the errors live in the program's frame until the
-                // process ends here; the panicking code does not run again.
-                run_error(code, rt, cur_pos(), Some(unsafe { &mut *e }));
+        let known = info.payload_as_str().and_then(crash_code);
+        let e = ERRORS.swap(std::ptr::null_mut(), Ordering::SeqCst);
+        if !e.is_null() {
+            if known.is_none() {
+                eprintln!("\nRust panic: {info}");
             }
+            let (code, rt) = known.unwrap_or((GENERAL_PROTECTION_FAULT, 0));
+            // SAFETY: the errors live in the program's frame until the
+            // process ends here; the panicking code does not run again.
+            let e = unsafe { &mut *e };
+            let mut pos = cur_pos();
+            if let Some((list, parser_pos)) = mizar_parser::front::interrupted_parse() {
+                for (p, nr) in list {
+                    e.error(p, nr);
+                }
+                pos = parser_pos;
+            }
+            run_error(code, rt, pos, Some(e));
         }
         flush_out();
         default_hook(info)
@@ -453,5 +469,7 @@ mod tests {
         assert_eq!(crash_code("RunTimeError 804"), Some((99, 804)));
         assert_eq!(crash_code("index: RunError 213 at x"), Some((213, 0)));
         assert_eq!(crash_code("other"), None);
+        assert_eq!(crash_code("Mizassert 3300"), Some((98, 3300)));
+        assert_eq!(crash_code("Mizassert(2546)"), Some((98, 2546)));
     }
 }

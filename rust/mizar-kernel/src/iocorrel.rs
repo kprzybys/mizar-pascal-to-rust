@@ -226,9 +226,12 @@ impl Kernel {
         s.next_element_state();
         let lo = self.in_formula(s);
         let ro = self.in_formula(s);
-        let lt = self.in_term(s);
-        let rt = self.in_term(s);
-        let d = self.in_formula(s);
+        let mut lt = self.in_term(s);
+        let mut rt = self.in_term(s);
+        let mut d = self.in_formula(s);
+        if self.correct_flex_limits {
+            crate::ellipses::correct_limits(&self.tabs, (&lo, &ro), (&mut lt, &mut rt), &mut d);
+        }
         new_flex_frm(lo, ro, d, lt, rt)
     }
 

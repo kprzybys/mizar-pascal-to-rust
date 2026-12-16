@@ -223,6 +223,7 @@ fn main() -> ExitCode {
     // far; CurPos.Line:=1 after AnalyzeArticle, the column is the
     // analyzer's.
     let mut k = Box::new(Kernel::new());
+    k.correct_flex_limits = true;
     k.err = ak.err;
     k.cur_pos = Position {
         line: 1,

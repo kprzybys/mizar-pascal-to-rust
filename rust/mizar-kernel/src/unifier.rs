@@ -19,10 +19,12 @@
 //! RemoveExtQuantifier, NormalizeAsFalse) is done before, by `Kernel`
 //! methods. See PORTING_NOTES.md, "Checker: the unifier".
 
-use crate::builtin::{RQ_BELONGS_TO, RQ_ELEMENT, RQ_EQUALS_TO, RQ_POSITIVE};
+use crate::builtin::{RQ_BELONGS_TO, RQ_ELEMENT, RQ_EQUALS_TO, RQ_POSITIVE, RQ_REAL_ADD};
 use crate::correl::*;
 use crate::enums::{ConstructorsKind, PropertyKind};
-use crate::equalizer::{adjust_trm_list, get_attr, switch_args, EqState, ValRec, MAX_TRM_NBR};
+use crate::equalizer::{
+    adjust_trm_list, get_attr, switch_args, visit_trm, EqState, ValRec, MAX_TRM_NBR,
+};
 use crate::lexicon::*;
 use crate::prechecker::{ul_insert, Eval, LatStatus, PreInst};
 use crate::Kernel;
@@ -167,6 +169,108 @@ fn flex_parts(f: &Frm) -> (&Frm, &Frm) {
     }
 }
 
+/// The expansion `for i st L <= i & i <= R holds F` of a flex-conjunction
+/// (stored as for i holds not (L <= i & i <= R & not F)): L, R and the
+/// conjuncts of `not F`
+fn flex_expansion_parts(f: &Frm) -> Option<(&Trm, &Trm, &[Frm])> {
+    let FrmKind::Flex { expansion, .. } = &f.kind else {
+        return None;
+    };
+    let FrmKind::Univ { scope, .. } = &expansion.kind else {
+        return None;
+    };
+    if scope.sort != IK_FRM_NEG || scope.neg_arg().sort != IK_FRM_CONJ {
+        return None;
+    }
+    let c = conjuncts(scope.neg_arg());
+    if c.len() < 3 || c[0].sort != IK_FRM_PRED || c[1].sort != IK_FRM_PRED {
+        return None;
+    }
+    Some((c[0].pred().1.first()?, c[1].pred().1.get(1)?, &c[2..]))
+}
+
+fn has_bound(t: &Trm, nr: i32) -> bool {
+    let mut found = false;
+    visit_trm(t, &mut |x| {
+        found |= x.sort == IK_TRM_BOUND && x.var_nr() == nr
+    });
+    found
+}
+
+/// Whether `t` has a binder of its own (its variables are numbered from
+/// the depth of the place where it stands)
+fn has_binder(t: &Trm) -> bool {
+    match &t.kind {
+        TrmKind::Fraenkel { .. } | TrmKind::Choice { .. } => true,
+        TrmKind::Func { args, .. } | TrmKind::PrivFunc { args, .. } => args.iter().any(has_binder),
+        _ => false,
+    }
+}
+
+/// `t` with its one occurrence of the bound variable `nr` replaced by
+/// `by`, when `t` is the variable plus something without it (the variable
+/// alone, `a + i`, `i + a`, `(i + a) + b`...); None for any other term
+fn shifted(tabs: &Tables, t: &Trm, nr: i32, by: &Trm) -> Option<Trm> {
+    match t.sort {
+        IK_TRM_BOUND => (t.var_nr() == nr).then(|| by.clone()),
+        IK_TRM_FUNCTOR => {
+            let add = tabs.rq(RQ_REAL_ADD);
+            let (n, a) = tabs.adjust_trm(t);
+            if add == 0 || n != add || a.len() != 2 {
+                return None;
+            }
+            let args = t.func().1;
+            let with: Vec<usize> = (0..args.len())
+                .filter(|&k| has_bound(&args[k], nr))
+                .collect();
+            let &[k] = &with[..] else {
+                return None;
+            };
+            if k + 2 < args.len() {
+                return None;
+            }
+            let new = shifted(tabs, &args[k], nr, by)?;
+            let mut r = t.clone();
+            let TrmKind::Func { args, .. } = &mut r.kind else {
+                return None;
+            };
+            args[k] = new;
+            Some(r)
+        }
+        _ => None,
+    }
+}
+
+/// ReplacePlaceHolderByConjunctNumber: the body of an expansion for the
+/// value `by` of its bound variable `nr`
+fn flex_instance(f: &Frm, nr: i32, by: &Trm) -> Frm {
+    let mut f = f.clone();
+    within_frm(&mut f, &mut |t| {
+        if t.sort == IK_TRM_BOUND {
+            if t.var_nr() == nr {
+                *t = by.clone();
+            } else if t.var_nr() > nr {
+                *t.var_nr_mut() -= 1;
+            }
+        }
+    });
+    f
+}
+
+/// The bound variables of two expansions being unified: the variable of
+/// the first (with free variables) is `v1` in [l1, r1], that of the
+/// second `v2` in [l2, r2]
+struct FlexVars {
+    v1: i32,
+    v2: i32,
+    /// BoundVarNbr inside the expansion
+    depth: i32,
+    l1: Trm,
+    r1: Trm,
+    l2: Trm,
+    r2: Trm,
+}
+
 /// The arguments of a predicate formula with the arguments at fFirstArg
 /// and fSecondArg of its constructor switched, adjusted
 /// (AdjustTrmList(ikFrmPred, PredNr, SwitchArgs(..)))
@@ -263,6 +367,8 @@ struct Uni<'a> {
     /// The assignments BoundVar[BoundVarNbr]:=Quantified of UNIFrm (in
     /// order), done on the kernel's BoundVar when the unifier is left
     bound_var_writes: Vec<(usize, Typ)>,
+    /// The variables of the expansions around the expressions
+    flex_vars: Vec<FlexVars>,
 }
 
 impl<'a> Uni<'a> {
@@ -277,6 +383,7 @@ impl<'a> Uni<'a> {
             bound_var_nbr: k.bound_var_nbr,
             lat_ovfl: k.pre.lat_ovfl,
             bound_var_writes: Vec::new(),
+            flex_vars: Vec::new(),
         }
     }
 
@@ -777,9 +884,208 @@ impl<'a> Uni<'a> {
                     let l = self.uni_frm(r1, r2);
                     res.join_with(l, &mut self.lat_ovfl);
                 }
+                // PASCAL-ERROR 5 (PASCAL_ERRORS.md): Pascal compares only
+                // the first and the last formula
+                if res.count() != 0 {
+                    let l = self.uni_flex_expansion(f1, f2);
+                    res.join_with(l, &mut self.lat_ovfl);
+                }
             }
             s => panic!("RunTimeError 2034: UNIFrm of sort {s}"),
         }
+        res
+    }
+
+    /// The substitutions that make the expansions of two flex-conjunctions
+    /// equivalent (PASCAL-ERROR 5): `F1(i) for i = L1..R1` and
+    /// `F2(j) for j = L2..R2`. See `uni_shifted` for the variables.
+    fn uni_flex_expansion(&mut self, f1: &Frm, f2: &Frm) -> PreInst {
+        let (Some((l1, r1, b1)), Some((l2, r2, b2))) =
+            (flex_expansion_parts(f1), flex_expansion_parts(f2))
+        else {
+            return PreInst::init_bottom();
+        };
+        if b1.len() != b2.len() {
+            return PreInst::init_bottom();
+        }
+        self.bound_var_nbr += 1;
+        let v1 = self.bound_var_nbr;
+        let v2 = v1 - self.unif_base;
+        let mut res = PreInst::init_top();
+        if !b1.iter().any(|f| self.compares_bound(f, v1)) {
+            // Nothing below ties the two variables together
+            res = self.uni_trm(l1, l2);
+            let l = self.uni_trm(r1, r2);
+            res.join_with(l, &mut self.lat_ovfl);
+        }
+        self.flex_vars.push(FlexVars {
+            v1,
+            v2,
+            depth: v1,
+            l1: l1.clone(),
+            r1: r1.clone(),
+            l2: l2.clone(),
+            r2: r2.clone(),
+        });
+        for (a, b) in b1.iter().zip(b2) {
+            if res.count() == 0 {
+                break;
+            }
+            let l = self.uni_frm(a, b);
+            res.join_with(l, &mut self.lat_ovfl);
+        }
+        self.flex_vars.pop();
+        self.bound_var_nbr -= 1;
+        if res.count() == 0 {
+            res = self.uni_flex_instances((l1, r1, b1, v1), (l2, r2, b2, v2));
+        }
+        res
+    }
+
+    /// The same for expansions with numbers as limits, one instance after
+    /// the other, so that what is known about the classes of the instances
+    /// is used (ExpandFlex makes these instances too, also at most 101)
+    fn uni_flex_instances(
+        &mut self,
+        (l1, r1, b1, v1): (&Trm, &Trm, &[Frm], i32),
+        (l2, r2, b2, v2): (&Trm, &Trm, &[Frm], i32),
+    ) -> PreInst {
+        let none = PreInst::init_bottom();
+        let (Some(l1), Some(r1), Some(l2), Some(r2)) = (
+            self.natural_value(l1),
+            self.natural_value(r1),
+            self.natural_value(l2),
+            self.natural_value(r2),
+        ) else {
+            return none;
+        };
+        let n = r1 - l1;
+        if !(0..=100).contains(&n) || r2 - l2 != n {
+            return none;
+        }
+        let mut res = PreInst::init_top();
+        for k in 0..=n {
+            // without a class of the number nothing is known about it
+            let (Some(c1), Some(c2)) = (self.class_of_number(l1 + k), self.class_of_number(l2 + k))
+            else {
+                return none;
+            };
+            let (t1, t2) = (self.e_trm(c1), self.e_trm(c2));
+            for (a, b) in b1.iter().zip(b2) {
+                let (a, b) = (flex_instance(a, v1, t1), flex_instance(b, v2, t2));
+                let l = self.uni_frm(&a, &b);
+                res.join_with(l, &mut self.lat_ovfl);
+                if res.count() == 0 {
+                    return res;
+                }
+            }
+        }
+        res
+    }
+
+    /// The value of a term whose class is that of a natural number
+    fn natural_value(&self, t: &Trm) -> Option<i32> {
+        if t.sort != IK_TRM_EQ_CONST {
+            return None;
+        }
+        let v = self.val(t.var_nr() as usize);
+        if !v.determined || !is_integer_number(&v.numeric_value) {
+            return None;
+        }
+        let n: i32 = v.numeric_value.re.num.parse().ok()?;
+        (0..i32::MAX - 200).contains(&n).then_some(n)
+    }
+
+    fn class_of_number(&self, n: i32) -> Option<usize> {
+        (1..=self.ecn()).find(|&k| {
+            let v = self.val(k);
+            v.determined && is_eq_with_int(&v.numeric_value, n)
+        })
+    }
+
+    /// Whether UNIFrm of `f` certainly compares an occurrence of the bound
+    /// variable `nr` (not only one in a superfluous argument, which is
+    /// skipped); false when in doubt
+    fn compares_bound(&self, f: &Frm, nr: i32) -> bool {
+        match f.sort {
+            IK_FRM_NEG => self.compares_bound(f.neg_arg(), nr),
+            IK_FRM_CONJ => conjuncts(f).iter().any(|c| self.compares_bound(c, nr)),
+            IK_FRM_UNIV => self.compares_bound(univ_parts(f).1, nr),
+            IK_FRM_PRED => self.trms_compare_bound(self.tabs.adjust_frm(f).1, nr),
+            IK_FRM_ATTR => self.trms_compare_bound(self.tabs.adjust_attr_frm(f).1, nr),
+            IK_FRM_SCH_PRED | IK_FRM_PRIV_PRED => self.trms_compare_bound(f.pred().1, nr),
+            IK_FRM_QUAL => self.trms_compare_bound(std::slice::from_ref(qual_parts(f).0), nr),
+            _ => false,
+        }
+    }
+
+    fn trms_compare_bound(&self, l: &[Trm], nr: i32) -> bool {
+        l.iter().any(|t| match t.sort {
+            IK_TRM_BOUND => t.var_nr() == nr,
+            IK_TRM_FUNCTOR => self.trms_compare_bound(self.tabs.adjust_trm(t).1, nr),
+            IK_TRM_SCH_FUNC | IK_TRM_AGGREG | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR => {
+                self.trms_compare_bound(t.func().1, nr)
+            }
+            _ => false,
+        })
+    }
+
+    /// UNITrm of terms inside expansions, at least one of them with the
+    /// variable of an expansion: by their structure only (such a term has
+    /// no class), or by `uni_shifted`
+    fn uni_trm_in_expansion(&mut self, t1: &Trm, t2: &Trm) -> PreInst {
+        let mut res = PreInst::init_bottom();
+        for k in (0..self.flex_vars.len()).rev() {
+            let l = self.uni_shifted(k, t1, t2);
+            res.union_with(l, &mut self.lat_ovfl);
+        }
+        if t1.sort != t2.sort {
+            return res;
+        }
+        let l = match t1.sort {
+            IK_TRM_FUNCTOR => self.uni_func(t1, t2),
+            IK_TRM_AGGREG | IK_TRM_SCH_FUNC | IK_TRM_PRIV_FUNC | IK_TRM_SELECTOR
+                if t1.func().0 == t2.func().0 =>
+            {
+                self.uni_trm_list(t1.func().1, t2.func().1)
+            }
+            IK_TRM_FRAENKEL => self.uni_fraenkel_trm(t1, t2),
+            IK_TRM_CHOICE => self.uni_typ(choice_typ(t1), choice_typ(t2)),
+            // a variable of an expansion: only by `uni_shifted`
+            _ => return res,
+        };
+        res.union_with(l, &mut self.lat_ovfl);
+        res
+    }
+
+    /// The terms `i + a` and `j + b` of two expansions, i = L1..R1 and
+    /// j = L2..R2, are equal for the corresponding i and j (the first for
+    /// the first, and so on) when L1 + a = L2 + b and R1 + a = R2 + b;
+    /// then the intervals have the same length too.
+    fn uni_shifted(&mut self, k: usize, t1: &Trm, t2: &Trm) -> PreInst {
+        let x = &self.flex_vars[k];
+        // the limits are put at the place of the variable: bound variables
+        // of their own would need other numbers at another depth
+        if self.bound_var_nbr != x.depth && [&x.l1, &x.r1, &x.l2, &x.r2].into_iter().any(has_binder)
+        {
+            return PreInst::init_bottom();
+        }
+        let tabs = self.tabs;
+        let (Some(a1), Some(b1), Some(a2), Some(b2)) = (
+            shifted(tabs, t1, x.v1, &x.l1),
+            shifted(tabs, t1, x.v1, &x.r1),
+            shifted(tabs, t2, x.v2, &x.l2),
+            shifted(tabs, t2, x.v2, &x.r2),
+        ) else {
+            return PreInst::init_bottom();
+        };
+        let x = self.flex_vars.remove(k);
+        let mut res = self.uni_trm(&a1, &a2);
+        if res.count() != 0 {
+            let l = self.uni_trm(&b1, &b2);
+            res.join_with(l, &mut self.lat_ovfl);
+        }
+        self.flex_vars.insert(k, x);
         res
     }
 
@@ -856,6 +1162,21 @@ impl<'a> Uni<'a> {
     /// UNITrm(FTrm1, FTrm2): FTrm1 with free variables, FTrm2 a term of
     /// the classes
     fn uni_trm(&mut self, t1: &Trm, t2: &Trm) -> PreInst {
+        if !self.flex_vars.is_empty() {
+            if self
+                .flex_vars
+                .iter()
+                .any(|x| has_bound(t1, x.v1) || has_bound(t2, x.v2))
+            {
+                return self.uni_trm_in_expansion(t1, t2);
+            }
+            // The members of the classes have their own numbering of bound
+            // variables: the variables of the expansions are hidden
+            let saved = std::mem::take(&mut self.flex_vars);
+            let res = self.uni_trm(t1, t2);
+            self.flex_vars = saved;
+            return res;
+        }
         let mut res = PreInst::init_bottom();
         match t1.sort {
             IK_TRM_FREE_VAR => {

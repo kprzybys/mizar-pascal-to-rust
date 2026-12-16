@@ -38,13 +38,14 @@ pub fn write(name: &str, data: &[u8]) {
 const IN_OUT_FILE_BUFF_SIZE: usize = 0x4000;
 
 /// The exit code and RTErrorCode of a panic "OverflowError N",
-/// "MizAssert N" or "RunTimeError N" (the errhan procedures)
+/// "MizAssert N" or "RunTimeError N" (the errhan procedures); the names
+/// in any case, the number also in parentheses
 pub(crate) fn run_error(msg: &str) -> Option<(i32, i32)> {
-    let mut w = msg.split([' ', ':']);
-    let code = match w.next()? {
-        "OverflowError" => 97,
-        "MizAssert" => 98,
-        "RunTimeError" => 99,
+    let mut w = msg.split([' ', ':', '(', ')']);
+    let code = match w.next()?.to_ascii_lowercase().as_str() {
+        "overflowerror" => 97,
+        "mizassert" => 98,
+        "runtimeerror" => 99,
         _ => return None,
     };
     Some((code, w.next()?.parse().ok()?))
@@ -203,6 +204,7 @@ fn install_panic_hook(art: &Article) {
 /// (the exporter continues with the analyzer).
 pub fn analyze(art: &Article, err: Errors, verifying: bool, axioms_allowed: bool) -> Box<Analyzer> {
     let mut k = Kernel::new();
+    k.correct_flex_limits = true;
     k.err = err;
     let rep = OutVrfFile::open_with_xsl(art.mizfiles.as_bytes());
     let mut a = Box::new(Analyzer::new(k, rep, verifying, axioms_allowed));

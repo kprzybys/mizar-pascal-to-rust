@@ -618,6 +618,114 @@ impl Kernel {
     }
 }
 
+/// The limits L and R of a flex-conjunction read from the library, taken
+/// again from its original formulas: the terms at the place where the
+/// expansion has its variable. Two files of the library as distributed,
+/// flexary1.the and eulrpart.the, have limits with wrong numbers of bound
+/// variables (written by an older exporter; `PASCAL_ERRORS.md`, "Files of
+/// the library"). A formula of another shape is left as it is.
+pub fn correct_limits(
+    tabs: &Tables,
+    (left_orig, right_orig): (&Frm, &Frm),
+    (left_trm, right_trm): (&mut Trm, &mut Trm),
+    expansion: &mut Frm,
+) {
+    let FrmKind::Univ { scope, .. } = &mut expansion.kind else {
+        return;
+    };
+    let FrmKind::Neg { arg } = &mut scope.kind else {
+        return;
+    };
+    let FrmKind::Conj { conjuncts } = &mut arg.kind else {
+        return;
+    };
+    if conjuncts.len() < 3 {
+        return;
+    }
+    let (guards, body) = conjuncts.split_at_mut(2);
+    let FrmKind::Pred { args: upper, .. } = &guards[1].kind else {
+        return;
+    };
+    let Some(v) = upper
+        .first()
+        .filter(|t| t.sort == IK_TRM_BOUND)
+        .map(|t| t.var_nr())
+    else {
+        return;
+    };
+    for (orig, trm, guard, arg) in [(left_orig, left_trm, 0, 0), (right_orig, right_trm, 1, 1)] {
+        let neg = new_neg(cp_frm(orig));
+        let orig_body = match &neg.kind {
+            FrmKind::Conj { conjuncts } => &conjuncts[..],
+            _ => std::slice::from_ref(&neg),
+        };
+        if orig_body.len() != body.len() {
+            continue;
+        }
+        let Some(limit) = body
+            .iter()
+            .zip(orig_body)
+            .find_map(|(b, o)| place_in_frm(b, o, v))
+        else {
+            continue;
+        };
+        if !strict_eq_trm(tabs, limit, trm) {
+            *trm = limit.clone();
+        }
+        let mut limit = limit.clone();
+        within_trm(&mut limit, &mut |t: &mut Trm| inc_bound_var(t, v));
+        if let FrmKind::Pred { args, .. } = &mut guards[guard].kind {
+            if args.len() == 2 && !strict_eq_trm(tabs, &limit, &args[arg]) {
+                args[arg] = limit;
+            }
+        }
+    }
+}
+
+/// The term of `o` at the first place where `b`, of the same shape, has
+/// the bound variable `v`
+fn place_in_frm<'a>(b: &Frm, o: &'a Frm, v: i32) -> Option<&'a Trm> {
+    if b.sort != o.sort {
+        return None;
+    }
+    match (&b.kind, &o.kind) {
+        (FrmKind::Neg { arg: a }, FrmKind::Neg { arg: c }) => place_in_frm(a, c, v),
+        (FrmKind::Conj { conjuncts: a }, FrmKind::Conj { conjuncts: c }) if a.len() == c.len() => {
+            a.iter().zip(c).find_map(|(x, y)| place_in_frm(x, y, v))
+        }
+        (FrmKind::Pred { args: a, .. }, FrmKind::Pred { args: c, .. })
+        | (FrmKind::LocPred { args: a, .. }, FrmKind::LocPred { args: c, .. }) => {
+            place_in_list(a, c, v)
+        }
+        (FrmKind::Qual { trm: a, .. }, FrmKind::Qual { trm: c, .. }) => place_in_trm(a, c, v),
+        (FrmKind::Univ { scope: a, .. }, FrmKind::Univ { scope: c, .. }) => place_in_frm(a, c, v),
+        _ => None,
+    }
+}
+
+fn place_in_list<'a>(b: &[Trm], o: &'a [Trm], v: i32) -> Option<&'a Trm> {
+    if b.len() != o.len() {
+        return None;
+    }
+    b.iter().zip(o).find_map(|(x, y)| place_in_trm(x, y, v))
+}
+
+fn place_in_trm<'a>(b: &Trm, o: &'a Trm, v: i32) -> Option<&'a Trm> {
+    if b.sort == IK_TRM_BOUND && b.var_nr() == v {
+        return Some(o);
+    }
+    if b.sort != o.sort {
+        return None;
+    }
+    match (&b.kind, &o.kind) {
+        (TrmKind::Func { args: a, .. }, TrmKind::Func { args: c, .. })
+        | (TrmKind::PrivFunc { args: a, .. }, TrmKind::PrivFunc { args: c, .. }) => {
+            place_in_list(a, c, v)
+        }
+        _ => None,
+    }
+}
+
 /// NewExpansion: for x being fTyp holds not (fLeftGuardFrm &
 /// fRightGuardFrm & fFrm)
 fn new_expansion(typ: Typ, left_guard: Frm, right_guard: Frm, f: Frm) -> Frm {

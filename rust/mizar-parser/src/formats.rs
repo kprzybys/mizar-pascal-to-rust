@@ -313,7 +313,9 @@ impl Formats {
     /// elements of a .frm file.
     pub fn load(text: &[u8]) -> Formats {
         let mut fs = Formats::default();
-        for (name, attrs) in elements(text) {
+        let elements = elements(text);
+        assert!(!elements.is_empty(), "MizAssert 7503");
+        for (name, attrs) in elements {
             let attr = |n: &str| -> Option<&Vec<u8>> {
                 attrs
                     .iter()
@@ -429,7 +431,7 @@ fn elements(text: &[u8]) -> Vec<StartTag> {
         let end = i + text[i..]
             .iter()
             .position(|&c| c == b'>')
-            .expect("unterminated tag");
+            .expect("MizAssert 7502");
         let tag = &text[i..end];
         let tag = tag.strip_suffix(b"/").unwrap_or(tag);
         let name_end = tag

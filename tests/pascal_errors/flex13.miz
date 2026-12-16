@@ -1,0 +1,72 @@
+:: PASCAL-ERROR 5 (PASCAL_ERRORS.md): correct uses of a statement with
+:: `& ... &`, which must stay accepted: the same index, a shifted index,
+:: the addition the other way round, numbers as limits.
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1;
+ notations TARSKI, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0, XXREAL_0, XREAL_0,
+      INT_1, NAT_1;
+ constructors XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+begin
+
+theorem Th1:
+ for a,b being Nat st a <> 1 & ... & b <> 1 holds not (a <= 1 & 1 <= b)
+proof
+ let a,b be Nat;
+ assume A1: a <> 1 & ... & b <> 1;
+ assume a <= 1 & 1 <= b;
+ hence contradiction by A1;
+end;
+
+theorem
+ for x,y being Nat st x <> 1 & ... & y <> 1 holds not (x <= 1 & 1 <= y) by Th1;
+
+theorem
+ for x,y being Nat st x+0 <> 1 & ... & x+y <> 1
+  holds not (x+0 <= 1 & 1 <= x+y)
+proof
+ let x,y be Nat;
+ assume A1: x+0 <> 1 & ... & x+y <> 1;
+ thus thesis by A1,Th1;
+end;
+
+theorem Th4:
+ for x,y,k being Nat st 0+k <> 7 & ... & y+k <> 7
+  holds not (0 <= x & x <= y & x+k = 7)
+proof
+ let x,y,k be Nat;
+ assume A1: 0+k <> 7 & ... & y+k <> 7;
+ assume 0 <= x & x <= y & x+k = 7;
+ hence contradiction by A1;
+end;
+
+theorem
+ for x,y,k being Nat st k+0 <> 7 & ... & k+y <> 7
+  holds not (0 <= x & x <= y & x+k = 7)
+proof
+ let x,y,k be Nat;
+ assume A1: k+0 <> 7 & ... & k+y <> 7;
+ thus thesis by A1,Th4;
+end;
+
+theorem Th6:
+ for m,g being Nat st m+1 <> g & ... & m+3 <> g
+  holds not (g = m+1 or g = m+2 or g = m+3)
+proof
+ let m,g be Nat;
+ assume m+1 <> g & ... & m+3 <> g;
+ hence thesis;
+end;
+
+theorem
+ for k,m,g being Nat
+  st k*1 = m+1 & k*2 = m+2 & k*3 = m+3 & (k*1 <> g & ... & k*3 <> g)
+  holds not (g = m+1 or g = m+2 or g = m+3)
+proof
+ let k,m,g be Nat;
+ assume A1: k*1 = m+1 & k*2 = m+2 & k*3 = m+3;
+ assume k*1 <> g & ... & k*3 <> g;
+ hence thesis by A1,Th6;
+end;

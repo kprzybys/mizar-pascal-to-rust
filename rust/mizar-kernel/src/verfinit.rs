@@ -528,6 +528,7 @@ pub fn msm_export_article() -> ! {
     let a = article();
     let env = &a.env_file_name;
     init_display_line("- Parsing  ");
+    exam(&format!("{env}.dct"));
     exam(&format!("{env}.prf"));
     parse_article(&format!("{env}.frx"), &format!("{env}.wsx"));
     init_display_line("- MSM      ");

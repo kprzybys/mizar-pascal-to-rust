@@ -1,0 +1,38 @@
+:: PASCAL-ERROR 5 (PASCAL_ERRORS.md): a proof of a contradiction. A1 speaks of
+:: 2*0 and 2*1, that is of 0 and 2, but Th1 uses it for 0, 1 and 2.
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1;
+ notations TARSKI, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0, XXREAL_0, XREAL_0,
+      INT_1, NAT_1;
+ constructors XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+begin
+
+theorem Th1:
+ for a,b being Nat st a <> 1 & ... & b <> 1 holds not (a <= 1 & 1 <= b)
+proof
+ let a,b be Nat;
+ assume A1: a <> 1 & ... & b <> 1;
+ assume a <= 1 & 1 <= b;
+ hence contradiction by A1;
+end;
+
+theorem
+ contradiction
+proof
+A1: 2*0 <> 1 & ... & 2*1 <> 1;
+A2: not (2*0 <= 1 & 1 <= 2*1) by A1,Th1;
+ thus contradiction by A2;
+end;
+
+:: The same with other functions of the index that agree at both ends
+theorem
+ for x being Nat holds contradiction
+proof
+ let x be Nat;
+A1: 0+0 <> 1 & ... & 1+1 <> 1;
+A2: not (0+0 <= 1 & 1 <= 1+1) by A1,Th1;
+ thus contradiction by A2;
+end;

@@ -167,14 +167,7 @@ fn run_error(msg: &str) -> Option<(i32, i32)> {
             return Some((n, 0));
         }
     }
-    let mut w = msg.split([' ', ':']);
-    let code = match w.next()? {
-        "OverflowError" => 97,
-        "MizAssert" => 98,
-        "RunTimeError" => 99,
-        _ => return None,
-    };
-    Some((code, w.next()?.parse().ok()?))
+    crate::driver::run_error(msg)
 }
 
 /// The analyzer's switches: Verifying, mconsole's AxiomsAllowed and
@@ -206,6 +199,7 @@ pub fn analyze(
     };
     let rep = OutVrfFile::open_with_xsl(miz_files);
     let mut k = Kernel::new();
+    k.correct_flex_limits = true;
     k.stop_on_error = opts.stop_on_error;
     if let Some(pos) = START_POS.lock().unwrap().take() {
         k.cur_pos = pos;

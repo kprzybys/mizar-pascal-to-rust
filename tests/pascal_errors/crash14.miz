@@ -1,0 +1,10 @@
+:: Not a Pascal error but a difference that was corrected: the parser stops
+:: with a run-time error here in both systems. Rust left the .err file empty,
+:: so that mizf showed no error; now the error is in the .err, as in Pascal.
+environ
+begin
+theorem
+ contradiction;
+registration
+ projectivity;
+end;

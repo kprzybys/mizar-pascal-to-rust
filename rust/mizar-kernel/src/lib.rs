@@ -76,6 +76,10 @@ use std::rc::Rc;
 
 /// The global variables of the units, as the loaders leave them.
 pub struct Kernel {
+    /// Whether the limits of the flex-conjunctions read from files are
+    /// corrected (`ellipses::correct_limits`): in the analyzer and the
+    /// checker; the accommodator copies them as they are
+    pub correct_flex_limits: bool,
     /// Constr (correl) and gBuiltIn (builtin)
     pub tabs: Tables,
     /// gRevReq (builtin)
@@ -236,6 +240,7 @@ impl Kernel {
     /// of InitConstructors).
     pub fn new() -> Kernel {
         Kernel {
+            correct_flex_limits: false,
             tabs: Tables {
                 constr: init_constructors(),
                 builtin: builtin::initial_builtin(),

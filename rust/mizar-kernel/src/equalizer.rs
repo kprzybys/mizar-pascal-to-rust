@@ -657,7 +657,7 @@ fn int_lcm(a: &ValRec, b: &ValRec) -> ValRec {
 // Read-only walks with WithinTerm's order and limits (CheckBound,
 // CheckForDConsts, CheckForClass)
 
-fn visit_trm(t: &Trm, p: &mut dyn FnMut(&Trm)) {
+pub(crate) fn visit_trm(t: &Trm, p: &mut dyn FnMut(&Trm)) {
     match t.sort {
         IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_EQ_CONST
         | IK_TRM_FREE_VAR | IK_TRM_LAMBDA_VAR | IK_TRM_IT => p(t),
@@ -1095,12 +1095,17 @@ impl Kernel {
                 FrmKind::Flex {
                     left_orig,
                     right_orig,
+                    expansion,
                     ..
                 },
                 IK_FRM_FLEX_CONJ,
             ) => {
                 self.y_formula(left_orig);
                 self.y_formula(right_orig);
+                // PASCAL-ERROR 5 (PASCAL_ERRORS.md): in Pascal the line for
+                // the expansion is commented out. Its ground terms are
+                // terms of the original formulas, so no class is added.
+                self.y_formula(expansion);
             }
             (_, IK_FRM_VERUM | IK_ERROR) => {}
             (_, s) => panic!("RunTimeError 2023: YFormula of sort {s}"),
@@ -3508,8 +3513,8 @@ impl Kernel {
             }
             if b.sort == IK_FRM_ATTR {
                 let (nr, args) = b.pred();
-                let mut l_list = args[..args.len() - 1].to_vec();
                 let mut l_trm = args.last().expect("MizAssert 2513").clone();
+                let mut l_list = args[..args.len() - 1].to_vec();
                 self.y_term_list(&mut l_list);
                 self.y_term(&mut l_trm);
                 let r = self.eq.root(trm_info(&l_trm));

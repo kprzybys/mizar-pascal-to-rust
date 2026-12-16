@@ -152,6 +152,7 @@ pub fn check<H: PrepHooks>(
     let xml = std::fs::read(format!("{miz_file_name}.xml")).ok()?;
     std::fs::File::open(format!("{miz_file_name}.ref")).ok()?;
     let mut k = Box::new(Kernel::new());
+    k.correct_flex_limits = true;
     k.stop_on_error = opt.stop_on_error;
     k.switch_off_unifier = opt.switch_off_unifier;
     k.cur_pos = pos;

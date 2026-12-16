@@ -87,9 +87,9 @@ fn get_sorted_names(a: &[Vec<u8>], f_param: usize, names: &mut Vec<Vec<u8>>) {
         read_sorted_names(&mut f, names);
         return;
     }
-    add_name(names, file_name.clone());
-    for p in &a[f_param..] {
-        add_name(names, p.clone());
+    // the names are shortstrings
+    for p in &a[f_param - 1..] {
+        add_name(names, p[..p.len().min(255)].to_vec());
     }
 }
 
