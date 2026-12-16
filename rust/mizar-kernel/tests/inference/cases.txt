@@ -214,3 +214,7 @@ ok   attr-inequality-gap : a is A; c = c; b is non A |- not (a = b)
 ok   nested-forall : for x holds for y holds P[x] & Q[y] |- for y holds for x holds Q[y] & P[x]
 
 fail attr-pair-order : a is A; b is B; a = c; b = d |- P[e]
+
+# --- round 5: cases that distinguish unifier.rs:1254
+gap  forall-everything-eq : for y holds y = a |- b = c
+ok   irr-inconsistent : for y holds Irr[y,a] |- Ref[f(f(a)),b]
