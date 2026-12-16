@@ -171,9 +171,9 @@ Five errors are corrected; three of them let false proofs pass. [PASCAL_ERRORS.m
 describes them, with the corrections for the Pascal sources. In the code they have the comment
 `PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
 results for the MML stay the same: after the first four corrections the verifier was run again on all 1522
-articles, and all 50 770 files were identical to those of Pascal (2026-12-15). After the fifth
-(2026-12-16) only the 983 articles that it can concern were verified again, without errors; see
-[CORRECTIONS.md](CORRECTIONS.md), which also lists the corrected errors of the port itself.
+articles, and all 50 770 files were identical to those of Pascal (2026-12-15). The run was
+repeated after the fifth (2026-12-16, commit `e00a9a0`), again with 0 differences in 50 770 files.
+[CORRECTIONS.md](CORRECTIONS.md) lists the corrected errors of the port itself.
 
 ## Tests of the checker on bare formulas (2026-12-16)
 

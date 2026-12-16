@@ -38,7 +38,8 @@ the Pascal system are in [PASCAL_ERRORS.md](PASCAL_ERRORS.md).
   version before: 798 915 altered inferences, none is accepted that was rejected before. Six long
   articles (`aofa_l00`, `number04`, `number05`, `number11`, `polynom9`, `sprect_2`) were left out.
 - `./test.sh`, `cargo test`, `cargo clippy`.
-- The comparison of all output files on the full MML was **not** repeated after these corrections.
+- The verifier on the full MML, commit `e00a9a0`: 1522 articles, all 50 770 output files identical to
+  those of the Pascal system.
 
 ## Known and left as they are
 
