@@ -212,3 +212,5 @@ ok   neg-pred-one-diff : not P[a]; P[b]; a = b |- Q[c]
 ok   eq-neg-self : not (a = a) |- P[c]
 ok   attr-inequality-gap : a is A; c = c; b is non A |- not (a = b)
 ok   nested-forall : for x holds for y holds P[x] & Q[y] |- for y holds for x holds Q[y] & P[x]
+
+fail attr-pair-order : a is A; b is B; a = c; b = d |- P[e]
