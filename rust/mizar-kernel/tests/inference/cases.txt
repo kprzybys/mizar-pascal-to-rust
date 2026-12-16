@@ -206,3 +206,9 @@ ok   neg-mult : |- 2 * 2 + 2 * 2 = 8
 ok   poly-sum : |- 2 * 1 + 2 * 1 = 4
 ok   poly-diff : |- 3 * 2 - 2 = 4
 ok   fraenkel-alpha-eq : for z holds { x1 where x1 is Element of s : z = z } = c |- { x2 where x2 is Element of s : a = a } = c
+
+# --- round 4: mutation survivors
+ok   neg-pred-one-diff : not P[a]; P[b]; a = b |- Q[c]
+ok   eq-neg-self : not (a = a) |- P[c]
+ok   attr-inequality-gap : a is A; c = c; b is non A |- not (a = b)
+ok   nested-forall : for x holds for y holds P[x] & Q[y] |- for y holds for x holds Q[y] & P[x]
