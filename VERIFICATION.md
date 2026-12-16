@@ -54,9 +54,6 @@ repeated on 2026-12-15 with the optimized code that is now `main`, with the same
 | `tests/minimml` (recorded with pure Pascal): chain of `makeenv`, `verifier`, `exporter`, `transfer` on 56 articles, and 164 damaged articles | 0 differences; the 310 rebuilt library files equal the official ones |
 | Clean clone, inputs made by `tests/prepare_all.sh`, `./test.sh` | all tests pass, none skipped |
 
-The recording has no differences to be explained: the chktest of `77118a1` compared 1521
-articles and 7 103 640 records with the Pascal golden master, and every difference class is 0.
-
 **What the hybrid-recorded goldens prove.** Each module was first checked against
 pure Pascal goldens and only then linked in. The goldens recorded later with hybrid
 binaries therefore pin the behaviour that the earlier checks covered, but not the
