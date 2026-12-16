@@ -308,7 +308,8 @@ pub fn install_panic_hook() {
         let e = ERRORS.swap(std::ptr::null_mut(), Ordering::SeqCst);
         if !e.is_null() {
             if known.is_none() {
-                eprintln!("\nRust panic: {info}");
+                // not eprintln!: it panics when stderr cannot be written
+                let _ = writeln!(std::io::stderr(), "\nRust panic: {info}");
             }
             let (code, rt) = known.unwrap_or((GENERAL_PROTECTION_FAULT, 0));
             // SAFETY: the errors live in the program's frame until the

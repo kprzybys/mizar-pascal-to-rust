@@ -1,0 +1,52 @@
+:: Correct steps that Pascal accepts and Rust rejects (error 4): the price of the correction
+:: of error 5, see "Correct steps that are rejected" in PASCAL_ERRORS.md.
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1;
+ notations TARSKI, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0, XXREAL_0, XREAL_0,
+      INT_1, NAT_1;
+ constructors XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+begin
+
+theorem L1:
+ for a,b,g being Nat st a <> g & ... & b <> g holds not (a <= g & g <= b)
+proof
+ let a,b,g be Nat;
+ assume A1: a <> g & ... & b <> g;
+ assume a <= g & g <= b;
+ hence contradiction by A1;
+end;
+
+:: 1. index under a private functor
+theorem
+ for x,y,g being Nat holds not contradiction
+proof
+ deffunc F(Nat) = $1 + 1;
+ let x,y,g be Nat;
+ F(x) <> g & ... & F(y) <> g implies not (F(x) <= g & g <= F(y)) by L1;
+ thus thesis;
+end;
+
+:: 2. nested: the last row of a grid
+theorem
+ for q being Nat st
+  (0+0 <> q & ... & 0+3 <> q) & ... & (5+0 <> q & ... & 5+3 <> q)
+  holds 5+0 <> q & ... & 5+3 <> q
+proof
+ let q be Nat;
+ assume A1: (0+0 <> q & ... & 0+3 <> q) & ... & (5+0 <> q & ... & 5+3 <> q);
+ thus thesis by A1;
+end;
+
+:: 3. nested: the grid from its rows
+theorem
+ for q being Nat st
+  (for a being Nat st a <= 5 holds a+0 <> q & ... & a+3 <> q)
+  holds (0+0 <> q & ... & 0+3 <> q) & ... & (5+0 <> q & ... & 5+3 <> q)
+proof
+ let q be Nat;
+ assume A1: for a being Nat st a <= 5 holds a+0 <> q & ... & a+3 <> q;
+ thus thesis by A1;
+end;

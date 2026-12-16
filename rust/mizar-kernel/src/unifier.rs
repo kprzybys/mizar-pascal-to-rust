@@ -263,8 +263,6 @@ fn flex_instance(f: &Frm, nr: i32, by: &Trm) -> Frm {
 struct FlexVars {
     v1: i32,
     v2: i32,
-    /// BoundVarNbr inside the expansion
-    depth: i32,
     l1: Trm,
     r1: Trm,
     l2: Trm,
@@ -921,7 +919,6 @@ impl<'a> Uni<'a> {
         self.flex_vars.push(FlexVars {
             v1,
             v2,
-            depth: v1,
             l1: l1.clone(),
             r1: r1.clone(),
             l2: l2.clone(),
@@ -1066,8 +1063,7 @@ impl<'a> Uni<'a> {
         let x = &self.flex_vars[k];
         // the limits are put at the place of the variable: bound variables
         // of their own would need other numbers at another depth
-        if self.bound_var_nbr != x.depth && [&x.l1, &x.r1, &x.l2, &x.r2].into_iter().any(has_binder)
-        {
+        if self.bound_var_nbr != x.v1 && [&x.l1, &x.r1, &x.l2, &x.r2].into_iter().any(has_binder) {
             return PreInst::init_bottom();
         }
         let tabs = self.tabs;
@@ -1079,13 +1075,13 @@ impl<'a> Uni<'a> {
         ) else {
             return PreInst::init_bottom();
         };
-        let x = self.flex_vars.remove(k);
+        // the limits may contain the variable of an outer expansion, so all
+        // of `flex_vars` stays in force
         let mut res = self.uni_trm(&a1, &a2);
         if res.count() != 0 {
             let l = self.uni_trm(&b1, &b2);
             res.join_with(l, &mut self.lat_ovfl);
         }
-        self.flex_vars.insert(k, x);
         res
     }
 

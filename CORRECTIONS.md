@@ -41,6 +41,16 @@ the Pascal system are in [PASCAL_ERRORS.md](PASCAL_ERRORS.md).
 - The verifier on the full MML, commit `e00a9a0`: 1522 articles, all 50 770 output files identical to
   those of the Pascal system.
 
+## 17 December 2026
+
+Found by an independent review of the corrections of 16 December and by tests with Miri.
+
+| Error | Correction |
+|---|---|
+| When stderr could not be written (`2>/dev/full`), a crash still left the `.err` file empty. | The error is written in any case (`runtime/monitor.rs`). |
+| Integer overflow was checked only in test builds. | The release build checks it too and stops with an error. Cost: 0.1-0.4% more instructions (10 articles). |
+| In the comparison of two expansions an outer index was not marked as bound for a moment. No article reaches this. | It stays marked (`unifier.rs`, `uni_shifted`). |
+
 ## Known and left as they are
 
 - `remflags -q` without a name: Pascal reads the standard input, Rust says `Can't open`.

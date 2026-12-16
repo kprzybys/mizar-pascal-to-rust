@@ -74,8 +74,14 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   - the limits are numbers, at most 101 of them, and all instances of the bodies are equal one
     after the other.
 - `flex13.miz` has correct uses of all these kinds; both systems accept it.
-- A correct step that fits neither rule is now rejected with error 4; write the needed statement
-  with `for i being Nat st ... holds` instead. The MML has no such step.
+- **Correct steps that are rejected.** A correct step that fits neither rule now gives error 4. Known
+  kinds (`flex15.miz` has the second and the last; Pascal accepts them all):
+  - the index under another operation than `+`: `x-'1 <> g & ... & y-'1 <> g` as `a <> g & ... & b <> g`;
+  - the index under a private functor (`deffunc`);
+  - the index only in a type, and shifted: `g is Element of x+1 & ...`;
+  - one `& ... &` inside another.
+
+  Write such a statement with `for i being Nat st ... holds`. The MML has no such step.
 - Rust: `rust/mizar-kernel/src/unifier.rs`, `uni_flex_expansion`.
 
 ## Files of the library
