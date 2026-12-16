@@ -11,8 +11,8 @@ output files as the Pascal originals, so they can replace them in existing scrip
   50,770 output files are byte-identical to those of the Pascal system.
 - **Faster.** On 16 demanding MML articles the verifier needs 25 seconds where the official
   Pascal build needs 143 (5.7 times faster), and at most 24 MB of memory instead of 229 MB.
-- **Simple to build.** You need `cargo` and `make`. There is no Pascal compiler and there are
-  no third-party crates.
+- **Simple to build.** You need `cargo`, `make` and a C linker (`gcc`). There is no Pascal
+  compiler and there are no third-party crates.
 
 The few known differences from Pascal are listed in [VERIFICATION.md](VERIFICATION.md).
 
@@ -23,7 +23,14 @@ They are listed for the authors of Mizar in [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
 
 ## Quick start
 
-You need Linux, a recent stable Rust toolchain (tested with 1.97) and the Mizar library.
+You need Linux, `git`, `make`, `gcc` (Rust uses it as the linker), a recent stable Rust toolchain
+(tested with 1.97 and 1.100) and the Mizar library. On Debian or Ubuntu:
+
+```sh
+sudo apt install git make gcc curl
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh    # if you have no Rust
+. ~/.cargo/env
+```
 
 **1. Build.** The programs are copied to `bin/`.
 
@@ -33,12 +40,21 @@ cd mizar-pascal-to-rust
 make
 ```
 
-**2. Get the library.** Download a Mizar package with MML 5.106 from
-<https://mizar.uwb.edu.pl>, unpack it, and find the directory that contains `mml.lar`, `mml/`
-and `prel/`. Then run:
+**2. Get the library.** It is part of the official Mizar package, in the inner archive
+`mizshare.tar.gz`. These commands download the package (56 MB) and unpack only the library:
 
 ```sh
-scripts/link_mml.sh /path/to/that/directory ~/mizfiles
+mkdir -p ~/mizar-package/share
+curl -f -o ~/mizar-package/mizar.tar https://mizar.uwb.edu.pl/~softadm/pub/system/i386-linux/mizar-8.1.15_5.106.1517-i386-linux.tar
+tar -xf ~/mizar-package/mizar.tar -C ~/mizar-package mizshare.tar.gz
+tar -xzf ~/mizar-package/mizshare.tar.gz -C ~/mizar-package/share
+```
+
+If you already have Mizar with MML 5.106, use its directory that contains `mml.lar`, `mml/` and
+`prel/` instead of `~/mizar-package/share`. Then run:
+
+```sh
+scripts/link_mml.sh ~/mizar-package/share ~/mizfiles
 export MIZFILES=~/mizfiles
 export PATH=$PWD/bin:$PWD/scripts/POSIX:$PATH
 ```
@@ -47,9 +63,12 @@ export PATH=$PWD/bin:$PWD/scripts/POSIX:$PATH
 Mizar version. The script links the library and writes a matching `mml.ini`. It does not
 change the original package.
 
-**3. Check an article.**
+**3. Check an article.** Use a separate directory, because Mizar writes about 30 working files
+next to the article.
 
 ```sh
+mkdir -p ~/mizar-test
+cd ~/mizar-test
 cp $MIZFILES/mml/xboole_1.miz .
 mizf xboole_1
 ```
@@ -64,7 +83,8 @@ their output is kept identical to the Pascal system.
 ## Install
 
 The quick start runs the programs from the source directory, and its `export` lines last only
-until you close the terminal. To install the programs permanently, run this after `make`:
+until you close the terminal. To install the programs permanently, run this in the source
+directory after `make`:
 
 ```sh
 make install DESTDIR="$HOME/.local/bin"
