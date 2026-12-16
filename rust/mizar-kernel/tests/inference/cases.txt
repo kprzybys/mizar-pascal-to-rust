@@ -218,3 +218,5 @@ fail attr-pair-order : a is A; b is B; a = c; b = d |- P[e]
 # --- round 5: cases that distinguish unifier.rs:1254
 gap  forall-everything-eq : for y holds y = a |- b = c
 ok   irr-inconsistent : for y holds Irr[y,a] |- Ref[f(f(a)),b]
+
+ok   typed-forall-subst : for y being M2 holds y = a; Irr[0,a] |- Irr[0,b]
