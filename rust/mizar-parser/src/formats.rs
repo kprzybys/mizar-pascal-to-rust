@@ -8,6 +8,7 @@
 //! parser and written to .frx, and the functor priorities.
 
 use crate::xml::{XmlAttrKind, XmlElemKind, XmlOutStream};
+use crate::xml_parser::{ElementState, XmlParser};
 use std::cmp::Ordering;
 
 /// MFormatObj and its descendants. The argument counts are bytes in Pascal
@@ -363,6 +364,53 @@ impl Formats {
             }
         }
         fs
+    }
+
+    /// MFormatsList.LoadFormats: the structure of the file is checked as
+    /// the Pascal reader does (XMLASSERT: MizAssert 7503, AcceptEndState:
+    /// 7500, a priority kind not O, L, K: 3300, a format kind unknown:
+    /// RunTimeError 2019); the formats are then those of `load`.
+    pub fn load_checked(text: &[u8]) -> Formats {
+        let mut p = XmlParser::init_parsing(text.to_vec());
+        let xml_assert = |c: bool| assert!(c, "MizAssert 7503 (errWrongXMLElement)");
+        let accept_end = |p: &mut XmlParser| {
+            p.next_element_state();
+            assert!(
+                p.state == ElementState::EEnd,
+                "MizAssert 7500 (errElRedundant)"
+            );
+        };
+        let kind = |p: &XmlParser| p.get_attr(b"kind").first().copied().unwrap_or(0);
+        p.next_element_state();
+        xml_assert(p.el_name == b"Formats");
+        p.next_element_state();
+        while p.state != ElementState::EEnd && p.el_name == b"Format" {
+            let k = kind(&p);
+            p.get_int_attr(b"symbolnr");
+            p.get_int_attr(b"argnr");
+            match k {
+                b'O' | b'R' => {
+                    p.get_int_attr(b"leftargnr");
+                }
+                b'J' | b'U' | b'V' | b'G' | b'L' | b'M' => {}
+                b'K' => {
+                    p.get_int_attr(b"rightsymbolnr");
+                }
+                _ => panic!("RunTimeError 2019"),
+            }
+            accept_end(&mut p);
+            p.next_element_state();
+        }
+        while p.state != ElementState::EEnd {
+            xml_assert(p.el_name == b"Priority");
+            let k = kind(&p);
+            p.get_int_attr(b"symbolnr");
+            assert!(matches!(k, b'O' | b'L' | b'K'), "MizAssert 3300");
+            p.get_int_attr(b"value");
+            accept_end(&mut p);
+            p.next_element_state();
+        }
+        Formats::load(text)
     }
 
     /// MFormatsList.StoreFormats: the .frx text.

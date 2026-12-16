@@ -198,7 +198,7 @@ impl MizXInStream {
 pub fn assert_end(s: &MizXInStream) {
     assert!(
         s.at_end(),
-        "MizAssert errElRedundant: end of element expected"
+        "MizAssert 7500 (errElRedundant): end of element expected"
     );
 }
 

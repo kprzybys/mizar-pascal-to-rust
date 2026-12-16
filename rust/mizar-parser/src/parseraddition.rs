@@ -408,7 +408,7 @@ impl<H: Hooks> Parser<H> {
     /// extBlockObj.Init(blMain).
     pub fn init_ws_mizar_article(&mut self, article_id: &[u8], article_ext: &[u8], frm: &[u8]) {
         self.add = Addition::new(article_id, article_ext, self.scan.cur_pos);
-        self.add.formats = Formats::load(frm);
+        self.add.formats = Formats::load_checked(frm);
         self.blk_init(BlockKind::BlMain);
     }
 

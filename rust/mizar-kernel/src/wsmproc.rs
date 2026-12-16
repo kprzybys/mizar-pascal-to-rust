@@ -24,7 +24,6 @@ use mizar_parser::first_identification::{write_ms_miz_article, FirstIdentArticle
 use mizar_parser::formats::Formats;
 use mizar_parser::wsm_printer::print_text;
 use mizar_parser::wsx_reader::{init_ws_lookup_tables, InWsMizFile};
-use mizar_parser::xml_parser::{ElementState, XmlParser};
 use mizar_parser::{Position, ScannerNames};
 use std::sync::atomic::{AtomicPtr, Ordering};
 
@@ -169,44 +168,5 @@ fn read_wsx(name: &str, frames: usize) -> mizar_parser::wsm::WsTextProper {
 /// 2019); the formats are then those of Formats::load
 fn load_formats(name: &str) -> Formats {
     let data = std::fs::read(name).unwrap_or_else(|_| io_crash("File not open", 4, cur_pos()));
-    let mut p = XmlParser::init_parsing(data.clone());
-    let xml_assert = |c: bool| assert!(c, "MizAssert 7503 (errWrongXMLElement)");
-    let accept_end = |p: &mut XmlParser| {
-        p.next_element_state();
-        assert!(
-            p.state == ElementState::EEnd,
-            "MizAssert 7500 (errElRedundant)"
-        );
-    };
-    let kind = |p: &XmlParser| p.get_attr(b"kind").first().copied().unwrap_or(0);
-    p.next_element_state();
-    xml_assert(p.el_name == b"Formats");
-    p.next_element_state();
-    while p.state != ElementState::EEnd && p.el_name == b"Format" {
-        let k = kind(&p);
-        p.get_int_attr(b"symbolnr");
-        p.get_int_attr(b"argnr");
-        match k {
-            b'O' | b'R' => {
-                p.get_int_attr(b"leftargnr");
-            }
-            b'J' | b'U' | b'V' | b'G' | b'L' | b'M' => {}
-            b'K' => {
-                p.get_int_attr(b"rightsymbolnr");
-            }
-            _ => panic!("RunTimeError 2019"),
-        }
-        accept_end(&mut p);
-        p.next_element_state();
-    }
-    while p.state != ElementState::EEnd {
-        xml_assert(p.el_name == b"Priority");
-        let k = kind(&p);
-        p.get_int_attr(b"symbolnr");
-        assert!(matches!(k, b'O' | b'L' | b'K'), "MizAssert 3300");
-        p.get_int_attr(b"value");
-        accept_end(&mut p);
-        p.next_element_state();
-    }
-    Formats::load(&data)
+    Formats::load_checked(&data)
 }

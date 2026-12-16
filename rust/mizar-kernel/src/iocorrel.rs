@@ -1790,7 +1790,7 @@ impl Kernel {
             prim_types.push(t.clone());
             self.loc_arg_typ[prim_types.len()] = Some(t);
         }
-        assert!(s.at_end(), "MizAssert errElRedundant");
+        assert!(s.at_end(), "MizAssert 7500 (errElRedundant)");
         s.next_element_state();
         let visible = self.in_int_seq(s, EL_VISIBLE);
         let mut expansion = None;
@@ -1800,7 +1800,7 @@ impl Kernel {
             expansion = Some(self.in_type(s));
             s.next_element_state();
         }
-        assert!(s.at_end(), "MizAssert errElRedundant");
+        assert!(s.at_end(), "MizAssert 7500 (errElRedundant)");
         s.next_element_state();
         Pattern {
             kind,
@@ -1850,7 +1850,7 @@ impl Kernel {
             expansion = Some(self.in_type(s));
             s.next_element_state();
         }
-        assert!(s.at_end(), "MizAssert errElRedundant");
+        assert!(s.at_end(), "MizAssert 7500 (errElRedundant)");
         s.next_element_state();
         let p = Pattern {
             kind,
