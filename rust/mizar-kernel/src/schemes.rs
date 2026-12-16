@@ -446,13 +446,15 @@ impl Sch<'_> {
                     .ok()
                     .filter(|&i| i <= MAX_SCH_FUNC_NBR)
                     .expect("gFConstSubst index out of range");
-                if let Some(c) = &self.fconst[i] {
+                // PASCAL-ERROR 6 (PASCAL_ERRORS.md): Pascal checks this only
+                // when the constant has no value yet
+                if there_are_bound {
+                    self.err = 27;
+                } else if let Some(c) = &self.fconst[i] {
                     if eq_trm(&self.k.tabs, c, &l) {
                         return true;
                     }
                     self.err = 25;
-                } else if there_are_bound {
-                    self.err = 27;
                 } else {
                     let w = self.k.get_trm_type(&l);
                     let target = self.sch_type(nr).clone();
@@ -474,6 +476,14 @@ impl Sch<'_> {
                     let (nr2, args2) = t2.func();
                     if self.ffunc.has_in_dom(key, nr) {
                         if self.ffunc.value(key, nr) == nr2 {
+                            // PASCAL-ERROR 7 (PASCAL_ERRORS.md): Pascal
+                            // checks the type only at the first place
+                            let w = self.k.get_trm_type(t2);
+                            let target = self.sch_type(nr).clone();
+                            if !self.widennings(&w, &target) {
+                                self.err = 30;
+                                return false;
+                            }
                             if self.eq_trm_list(args, args2) {
                                 return true;
                             }

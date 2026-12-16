@@ -1589,6 +1589,19 @@ fn comp_typ_colls(tabs: &Tables, s: bool, c1: &[Typ], c2: &[Typ]) -> i32 {
     0
 }
 
+/// The first and the last formula and the expansion of a flex-conjunction
+fn flex_frms(f: &Frm) -> (&Frm, &Frm, &Frm) {
+    match &f.kind {
+        FrmKind::Flex {
+            left_orig,
+            right_orig,
+            expansion,
+            ..
+        } => (left_orig, right_orig, expansion),
+        _ => panic!("not a flex-conjunction (sort {})", f.sort),
+    }
+}
+
 /// CompFrms; `s` is gStrictCompare
 fn comp_frms(tabs: &Tables, s: bool, f1: &Frm, f2: &Frm) -> i32 {
     let c = compare_int(f1.sort as i32, f2.sort as i32);
@@ -1647,7 +1660,24 @@ fn comp_frms(tabs: &Tables, s: bool, f1: &Frm, f2: &Frm) -> i32 {
             if c != 0 {
                 return c;
             }
-            comp_trm_lists(tabs, s, a1, a2)
+            let c = comp_trm_lists(tabs, s, a1, a2);
+            // PASCAL-ERROR 8 (PASCAL_ERRORS.md): the same number can be
+            // that of another defpred, in a block that has ended
+            match (c, &f1.kind, &f2.kind) {
+                (0, FrmKind::LocPred { exp: e1, .. }, FrmKind::LocPred { exp: e2, .. }) => {
+                    comp_frms(tabs, s, e1, e2)
+                }
+                _ => c,
+            }
+        }
+        IK_FRM_FLEX_CONJ => {
+            let (l1, r1, e1) = flex_frms(f1);
+            let (l2, r2, e2) = flex_frms(f2);
+            [(l1, l2), (r1, r2), (e1, e2)]
+                .into_iter()
+                .map(|(a, b)| comp_frms(tabs, s, a, b))
+                .find(|&c| c != 0)
+                .unwrap_or(0)
         }
         IK_FRM_UNIV => {
             let (
@@ -1712,7 +1742,14 @@ fn comp_trms(tabs: &Tables, s: bool, mut t1: &Trm, mut t2: &Trm) -> i32 {
             if c != 0 {
                 return c;
             }
-            comp_trm_lists(tabs, s, a1, a2)
+            let c = comp_trm_lists(tabs, s, a1, a2);
+            // PASCAL-ERROR 8, as in comp_frms
+            match (c, &t1.kind, &t2.kind) {
+                (0, TrmKind::PrivFunc { exp: e1, .. }, TrmKind::PrivFunc { exp: e2, .. }) => {
+                    comp_trms(tabs, s, e1, e2)
+                }
+                _ => c,
+            }
         }
         IK_TRM_FRAENKEL => {
             let (
@@ -1761,7 +1798,7 @@ fn comp_trms(tabs: &Tables, s: bool, mut t1: &Trm, mut t2: &Trm) -> i32 {
             }
             comp_typs(tabs, s, y1, y2)
         }
-        IK_TRM_IT => 0,
+        IK_TRM_IT | IK_ERROR => 0,
         s => panic!("RunTimeError 2351: CompTrms of sort {s}"),
     }
 }
@@ -4712,13 +4749,42 @@ pub fn ch_change_bound(t: &mut Trm, bound_var_nbr: i32) {
     }
 }
 
+/// The numbers of the private predicates and functors (defpred, deffunc)
+/// that CopyExp... leaves: up to `preds` and `funcs`
+#[derive(Clone, Copy, Default)]
+pub struct Privates {
+    pub preds: i32,
+    pub funcs: i32,
+}
+
 /// CopyExpTrmList
 pub fn copy_exp_trm_list(l: &[Trm]) -> TrmList {
-    l.iter().map(copy_exp_trm).collect()
+    copy_exp_trm_list_outside(l, Privates::default())
+}
+
+/// CopyExpTyp
+pub fn copy_exp_typ(t: &Typ) -> Typ {
+    copy_exp_typ_outside(t, Privates::default())
+}
+
+/// CopyExpFrm: private predicates are replaced by their expansions,
+/// conjunctions are flattened one level
+pub fn copy_exp_frm(f: &Frm) -> Frm {
+    copy_exp_frm_outside(f, Privates::default())
+}
+
+/// CopyExpTrm: private functors are replaced by their expansions
+pub fn copy_exp_trm(t: &Trm) -> Trm {
+    copy_exp_trm_outside(t, Privates::default())
+}
+
+/// CopyExpTrmList, see `copy_exp_frm_outside`
+fn copy_exp_trm_list_outside(l: &[Trm], keep: Privates) -> TrmList {
+    l.iter().map(|t| copy_exp_trm_outside(t, keep)).collect()
 }
 
 /// CopyExpCluster (fConsistent kept)
-pub fn copy_exp_cluster(c: &AttrCollection) -> AttrCollection {
+fn copy_exp_cluster_outside(c: &AttrCollection, keep: Privates) -> AttrCollection {
     AttrCollection {
         items: c
             .items
@@ -4726,7 +4792,7 @@ pub fn copy_exp_cluster(c: &AttrCollection) -> AttrCollection {
             .map(|a| Attr {
                 nr: a.nr,
                 neg: a.neg,
-                args: copy_exp_trm_list(&a.args),
+                args: copy_exp_trm_list_outside(&a.args, keep),
                 patt_nr: 0,
             })
             .collect(),
@@ -4735,24 +4801,24 @@ pub fn copy_exp_cluster(c: &AttrCollection) -> AttrCollection {
 }
 
 /// CopyExpTyp
-pub fn copy_exp_typ(t: &Typ) -> Typ {
+pub fn copy_exp_typ_outside(t: &Typ, keep: Privates) -> Typ {
     new_typ(
         t.sort,
-        copy_exp_cluster(&t.lower),
-        copy_exp_cluster(&t.upper),
+        copy_exp_cluster_outside(&t.lower, keep),
+        copy_exp_cluster_outside(&t.upper, keep),
         t.mod_nr,
-        copy_exp_trm_list(&t.args),
+        copy_exp_trm_list_outside(&t.args, keep),
     )
 }
 
-/// CopyExpFrm: private predicates are replaced by their expansions,
-/// conjunctions are flattened one level
-pub fn copy_exp_frm(f: &Frm) -> Frm {
+/// CopyExpFrm, but the private predicates and functors `keep` stay: with
+/// those of a block that ends replaced, its thesis can be used outside
+pub fn copy_exp_frm_outside(f: &Frm, keep: Privates) -> Frm {
     match (&f.kind, f.sort) {
         (FrmKind::Conj { conjuncts }, IK_FRM_CONJ) => {
             let mut l = Vec::with_capacity(conjuncts.len());
             for c in conjuncts {
-                let g = copy_exp_frm(c);
+                let g = copy_exp_frm_outside(c, keep);
                 if g.sort == IK_FRM_CONJ {
                     let FrmKind::Conj { conjuncts } = g.kind else {
                         unreachable!()
@@ -4768,28 +4834,32 @@ pub fn copy_exp_frm(f: &Frm) -> Frm {
             IK_FRM_UNIV,
             FrmKind::Univ {
                 var_id: *var_id,
-                typ: Box::new(copy_exp_typ(typ)),
-                scope: Box::new(copy_exp_frm(scope)),
+                typ: Box::new(copy_exp_typ_outside(typ, keep)),
+                scope: Box::new(copy_exp_frm_outside(scope, keep)),
             },
         ),
         (FrmKind::Qual { trm, typ }, IK_FRM_QUAL) => new_frm(
             IK_FRM_QUAL,
             FrmKind::Qual {
-                trm: Box::new(copy_exp_trm(trm)),
-                typ: Box::new(copy_exp_typ(typ)),
+                trm: Box::new(copy_exp_trm_outside(trm, keep)),
+                typ: Box::new(copy_exp_typ_outside(typ, keep)),
             },
         ),
         (FrmKind::Pred { nr, args }, IK_FRM_SCH_PRED | IK_FRM_PRED | IK_FRM_ATTR) => {
-            new_pred_frm(f.sort, *nr, copy_exp_trm_list(args), 0)
+            new_pred_frm(f.sort, *nr, copy_exp_trm_list_outside(args, keep), 0)
         }
         (FrmKind::LocPred { nr, args, exp }, IK_FRM_PRIV_PRED) => {
-            if exp.sort != IK_ERROR {
-                copy_exp_frm(exp)
+            if exp.sort != IK_ERROR && *nr > keep.preds {
+                copy_exp_frm_outside(exp, keep)
             } else {
-                new_loc_pred_frm(*nr, copy_exp_trm_list(args), copy_exp_frm(exp))
+                new_loc_pred_frm(
+                    *nr,
+                    copy_exp_trm_list_outside(args, keep),
+                    copy_exp_frm_outside(exp, keep),
+                )
             }
         }
-        (FrmKind::Neg { arg }, IK_FRM_NEG) => new_neg(copy_exp_frm(arg)),
+        (FrmKind::Neg { arg }, IK_FRM_NEG) => new_neg(copy_exp_frm_outside(arg, keep)),
         (
             FrmKind::Flex {
                 left_orig,
@@ -4800,11 +4870,11 @@ pub fn copy_exp_frm(f: &Frm) -> Frm {
             },
             IK_FRM_FLEX_CONJ,
         ) => new_flex_frm(
-            copy_exp_frm(left_orig),
-            copy_exp_frm(right_orig),
-            copy_exp_frm(expansion),
-            copy_exp_trm(left_trm),
-            copy_exp_trm(right_trm),
+            copy_exp_frm_outside(left_orig, keep),
+            copy_exp_frm_outside(right_orig, keep),
+            copy_exp_frm_outside(expansion, keep),
+            copy_exp_trm_outside(left_trm, keep),
+            copy_exp_trm_outside(right_trm, keep),
         ),
         (_, IK_FRM_VERUM) => new_verum(),
         (_, IK_ERROR) => new_incor_frm(),
@@ -4812,8 +4882,8 @@ pub fn copy_exp_frm(f: &Frm) -> Frm {
     }
 }
 
-/// CopyExpTrm: private functors are replaced by their expansions
-pub fn copy_exp_trm(t: &Trm) -> Trm {
+/// The same for a term
+pub fn copy_exp_trm_outside(t: &Trm, keep: Privates) -> Trm {
     if t.sort == IK_TRM_EQ_CONST {
         return t.clone();
     }
@@ -4821,12 +4891,16 @@ pub fn copy_exp_trm(t: &Trm) -> Trm {
         (
             TrmKind::Func { nr, args },
             IK_TRM_SCH_FUNC | IK_TRM_FUNCTOR | IK_TRM_SELECTOR | IK_TRM_AGGREG,
-        ) => new_loc_func_trm(t.sort, *nr, copy_exp_trm_list(args)),
+        ) => new_loc_func_trm(t.sort, *nr, copy_exp_trm_list_outside(args, keep)),
         (TrmKind::PrivFunc { nr, args, exp }, IK_TRM_PRIV_FUNC) => {
-            if exp.sort != IK_ERROR {
-                copy_exp_trm(exp)
+            if exp.sort != IK_ERROR && *nr > keep.funcs {
+                copy_exp_trm_outside(exp, keep)
             } else {
-                new_priv_func_trm(*nr, copy_exp_trm_list(args), copy_exp_trm(exp))
+                new_priv_func_trm(
+                    *nr,
+                    copy_exp_trm_list_outside(args, keep),
+                    copy_exp_trm_outside(exp, keep),
+                )
             }
         }
         (
@@ -4838,18 +4912,22 @@ pub fn copy_exp_trm(t: &Trm) -> Trm {
             },
             IK_TRM_FRAENKEL,
         ) => {
-            let args = lambda_args.iter().map(copy_exp_typ).collect();
+            let args = lambda_args
+                .iter()
+                .map(|t| copy_exp_typ_outside(t, keep))
+                .collect();
             new_fraenkel_trm_i(
-                copy_exp_trm(scope),
-                copy_exp_frm(compr),
+                copy_exp_trm_outside(scope, keep),
+                copy_exp_frm_outside(compr, keep),
                 args,
                 idents.clone(),
             )
         }
-        (TrmKind::Choice { typ }, IK_TRM_CHOICE) => new_choice_trm(copy_exp_typ(typ)),
-        (TrmKind::Qua { trm, typ }, IK_TRM_QUA) => {
-            new_qua_trm(copy_exp_trm(trm), copy_exp_typ(typ))
-        }
+        (TrmKind::Choice { typ }, IK_TRM_CHOICE) => new_choice_trm(copy_exp_typ_outside(typ, keep)),
+        (TrmKind::Qua { trm, typ }, IK_TRM_QUA) => new_qua_trm(
+            copy_exp_trm_outside(trm, keep),
+            copy_exp_typ_outside(typ, keep),
+        ),
         (
             TrmKind::Var { nr },
             IK_TRM_LOCUS | IK_TRM_BOUND | IK_TRM_CONSTANT | IK_TRM_INF_CONST | IK_TRM_NUMERAL

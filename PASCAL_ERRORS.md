@@ -84,6 +84,60 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   Write such a statement with `for i being Nat st ... holds`. The MML has no such step.
 - Rust: `rust/mizar-kernel/src/unifier.rs`, `uni_flex_expansion`.
 
+### 6. Schemes: a constant under a quantifier (accepts false proofs)
+
+- Where: `kernel/schemes.pas`, `SchEqTrm`, scheme functor without arguments (lines 444-457), with
+  `SchRenBound` (30-37).
+- Error: the bound variables of the term are renumbered, so that a variable of an outer quantifier
+  can get the number of an inner one: under `for x`, the term `{y : y = x}` becomes equal to
+  `{y : y = y}`. That the term has such an outer variable (`ThereAreBound`) is checked only when the
+  scheme constant has no value yet.
+- Example: `schemes16.miz`.
+- Correction: check `ThereAreBound` first; such a term is never the value of a constant (error 27).
+- Rust: `schemes.rs`, `eq_trm`.
+
+### 7. Schemes: the type of a functor is checked only once (accepts false proofs)
+
+- Where: `kernel/schemes.pas`, `SchEqTrm`, scheme functor with arguments (about lines 481-501).
+- Error: for a scheme functor `F(set) -> Element of A()` the type of the actual functor is compared
+  only where F gets its value. At other places the type can depend on other arguments and be wrong.
+- Example: `schemes17.miz`, with `deffunc G(set) = the Element of $1`.
+- Correction: compare the type at every place (error 30).
+- Rust: `schemes.rs`, `eq_trm`.
+
+### 8. The numbers of `defpred` and `deffunc` are used again (accepts false proofs)
+
+- Where: `kernel/analyzer.pas`, end of a block (lines 3453-3454); `kernel/schemes.pas`, `SchEqFrm` and
+  `SchEqTrm`; `kernel/correl.pas`, `CompFrms` (2452-2458) and `CompTrms` (2534-2540).
+- Error: after the end of a block the next `defpred` gets the number of one in the block. The thesis
+  of a `now` block still has the old number. Schemes and the list of constants compare only numbers
+  and arguments, so a fact about the old predicate is taken for one about the new predicate.
+- Examples: `private18.miz` (scheme), `private19.miz` (simple `by`).
+- Correction: at the end of a block replace its private predicates and functors by their expansions
+  in what stays: the thesis and the constants. Also compare the expansions in `CompFrms` and `CompTrms`.
+- Rust: `stdprep.rs`, `finish_block`; `correl.rs`, `comp_frms`, `comp_trms`.
+
+### 9. `& ... &` in a `defpred` loses its limits (accepts false proofs)
+
+- Where: `kernel/ellipses.pas`, `LociToBoundVar` (452-458), used in lines 630 and 637.
+- Error: the place of the index is marked with a locus, and then **every** locus becomes the index,
+  also the arguments `$1`, `$2` of a `defpred`. So `P[$1] & ... & P[$2]` says `i <= i & i <= i implies
+  P[i]`, that is, for every i.
+- Example: `loci20.miz`.
+- Correction: mark the place with a number that no argument can have, and change only that locus.
+  The unused `LociToBoundVarNew` (463) seems to be meant for this.
+- Rust: `ellipses.rs`, `PLACE`.
+
+### 10. Definitions by cases without `otherwise` in `assume`, `given` and `take` (accepts false proofs)
+
+- Where: `kernel/identify.pas`, `MakeDefiniens` (218-254); used in `kernel/analyzer.pas` (3438, 3272,
+  3580, 3610).
+- Error: `P means D if G` says nothing about P when G is false. `MakeDefiniens` gives `G & D`. P follows
+  from it, so it is right for `thus`. But `assume`, `given` and `take` need a formula that follows from P.
+- Example: `cases21.miz` proves that {{}} has an attribute and that it does not have it.
+- Correction: for these steps use `G implies D` (for all cases together).
+- Rust: `analyzer.rs`, `make_definiens`.
+
 ## Files of the library
 
 The distributed `prel/f/flexary1.the` and `prel/e/eulrpart.the` (MML 5.106) have 7 formulas with

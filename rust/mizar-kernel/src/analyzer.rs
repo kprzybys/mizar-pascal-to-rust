@@ -618,8 +618,10 @@ impl Analyzer {
         self.k.check_loci_types_n(&prims)
     }
 
-    /// MakeDefiniens (identify)
-    fn make_definiens(negated: bool, def: &crate::identify::Def) -> Frm {
+    /// MakeDefiniens (identify): a formula from which the defined formula
+    /// (`negated`: its negation) follows, for a `conclusion`, else one which
+    /// follows from it. They differ when no case need hold (no `otherwise`).
+    fn make_definiens(negated: bool, def: &crate::identify::Def, conclusion: bool) -> Frm {
         let frm = |p: &DefPart| -> Frm {
             match p {
                 DefPart::Frm(f) => cp_frm(f),
@@ -633,6 +635,18 @@ impl Analyzer {
                 .expect("MakeDefiniens: nOtherwise is nil"));
             if negated {
                 d = new_neg_dis(d);
+            }
+            return d;
+        }
+        // PASCAL-ERROR 10 (PASCAL_ERRORS.md): Pascal has no second kind
+        if !conclusion && def.otherwise.is_none() {
+            let mut d = new_verum();
+            for p in &def.partial_definientia {
+                let mut l = frm(&p.part_definiens);
+                if negated {
+                    l = new_neg_dis(l);
+                }
+                d = new_conj(d, new_impl(cp_frm(&p.guard), l));
             }
             return d;
         }
@@ -663,7 +677,7 @@ impl Analyzer {
     /// DefiniensObj.SpreadFrm (identify)
     fn spread_frm(&mut self, d: usize, args: TrmList, negated: bool, conclusion: bool) -> Frm {
         let def = &self.k.definientia[d];
-        let mut f = Self::make_definiens(negated, &def.definiens);
+        let mut f = Self::make_definiens(negated, &def.definiens, conclusion);
         if f.sort == IK_ERROR {
             return new_incor_frm();
         }
@@ -1047,7 +1061,8 @@ impl Analyzer {
                     self.unflex_neg_thesis();
                     let th = self.take_thesis();
                     self.set_thesis(new_neg_dis(th));
-                    let defs = self.chop_vars(true, true, pos);
+                    // the thesis is negated here: what follows from it is wanted
+                    let defs = self.chop_vars(true, false, pos);
                     let th = self.take_thesis();
                     self.set_thesis(new_neg_dis(th));
                     let v = self.k.g.var_nbr as usize;
@@ -1077,7 +1092,8 @@ impl Analyzer {
                     self.unflex_neg_thesis();
                     let th = self.take_thesis();
                     self.set_thesis(new_neg_dis(th));
-                    let defs = self.chop_vars(true, true, pos);
+                    // the thesis is negated here: what follows from it is wanted
+                    let defs = self.chop_vars(true, false, pos);
                     let mut th = new_neg_dis(self.take_thesis());
                     let vn = self.k.g.var_nbr;
                     within_frm(&mut th, &mut |t| {

@@ -138,6 +138,8 @@ pub struct Block {
     pub var_nbr: i32,
     pub infer_const_nbr: i32,
     pub loc_func_nbr: i32,
+    /// the same for defpred
+    pub loc_pred_nbr: i32,
     pub prop_nbr: i32,
     pub lab_nbr: i32,
     pub label: i32,
@@ -162,6 +164,7 @@ impl Block {
             var_nbr: 0,
             infer_const_nbr: -1,
             loc_func_nbr: -1,
+            loc_pred_nbr: -1,
             prop_nbr: -1,
             lab_nbr: -1,
             label: 0,

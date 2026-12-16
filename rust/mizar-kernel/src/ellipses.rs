@@ -561,7 +561,7 @@ impl Kernel {
         drop(e);
         for path in &result_paths {
             if let Some(slot) = trm_at_mut(&mut frm1, path) {
-                *slot = new_var_trm(IK_TRM_LOCUS, loci_nr);
+                *slot = new_var_trm(IK_TRM_LOCUS, PLACE);
             }
         }
 
@@ -581,13 +581,13 @@ impl Kernel {
         let left_guard_frm = new_pred_frm(
             IK_FRM_PRED,
             leq,
-            vec![left_guard.clone(), new_var_trm(IK_TRM_LOCUS, loci_nr)],
+            vec![left_guard.clone(), new_var_trm(IK_TRM_LOCUS, PLACE)],
             0,
         );
         let right_guard_frm = new_pred_frm(
             IK_FRM_PRED,
             leq,
-            vec![new_var_trm(IK_TRM_LOCUS, loci_nr), right_guard.clone()],
+            vec![new_var_trm(IK_TRM_LOCUS, PLACE), right_guard.clone()],
             0,
         );
 
@@ -599,8 +599,8 @@ impl Kernel {
             scope,
         );
         within_frm(&mut expansion, &mut |t: &mut Trm| inc_bound_var(t, loci_nr));
-        // Quirk: every locus of the expansion becomes the new bound
-        // variable, not only the replaced slots
+        // PASCAL-ERROR 9 (PASCAL_ERRORS.md): in Pascal every locus becomes
+        // the new bound variable, also the arguments $1, $2... of a defpred
         within_frm(&mut expansion, &mut |t: &mut Trm| {
             loci_to_bound_var(t, loci_nr)
         });
@@ -742,9 +742,13 @@ fn inc_bound_var(t: &mut Trm, loci_nr: i32) {
     }
 }
 
+/// The number of the locus that marks the places of the new variable; no
+/// argument has it
+const PLACE: i32 = i32::MAX;
+
 /// LociToBoundVar
 fn loci_to_bound_var(t: &mut Trm, loci_nr: i32) {
-    if t.sort == IK_TRM_LOCUS {
+    if t.sort == IK_TRM_LOCUS && t.var_nr() == PLACE {
         t.sort = IK_TRM_BOUND;
         *t.var_nr_mut() = loci_nr;
     }

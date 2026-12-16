@@ -1,0 +1,30 @@
+:: PASCAL-ERROR 10 (PASCAL_ERRORS.md): a proof of a contradiction.
+:: foo is defined only for the empty set, but T1 and T2 decide it for {{}}.
+environ
+ vocabularies ORDINAL1, STRUCT_0, SUBSET_1, TARSKI, XBOOLE_0;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+ theorems TARSKI, XBOOLE_0, SUBSET_1;
+begin
+
+definition let x be set;
+ attr x is natural means :D: not contradiction if x is empty;
+ consistency;
+end;
+
+theorem T1: {{}} is non natural
+proof
+ assume {{}} is empty & not contradiction;
+ hence contradiction;
+end;
+
+theorem T2: {{}} is natural
+proof
+ assume {{}} is empty & contradiction;
+ hence contradiction;
+end;
+
+theorem
+ contradiction by T1,T2;

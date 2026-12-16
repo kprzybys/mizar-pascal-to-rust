@@ -1,0 +1,43 @@
+:: PASCAL-ERROR 6 (PASCAL_ERRORS.md): a proof of a contradiction.
+:: F() is {y: y = y} in the thesis, but {y: y = x} in the premise.
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1, TARSKI;
+ notations TARSKI, XBOOLE_0, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0, XXREAL_0,
+      XREAL_0,
+      INT_1, NAT_1;
+ constructors XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+begin
+
+scheme S{F() -> set, P[set]}: P[F()]
+provided
+A1: for x being set holds P[F()]
+proof
+ thus thesis by A1;
+end;
+
+theorem
+ contradiction
+proof
+ defpred Q[set] means for z,w being set st z in $1 & w in $1 holds z = w;
+A1: for x being set holds Q[{y where y is Element of NAT: y = x}]
+ proof
+  let x be set;
+  let z,w be set;
+  assume
+B1: z in {y where y is Element of NAT: y = x} &
+    w in {y where y is Element of NAT: y = x};
+  then consider y1 being Element of NAT such that
+C1: z = y1 & y1 = x;
+  consider y2 being Element of NAT such that
+C2: w = y2 & y2 = x by B1;
+  thus z = w by C1,C2;
+ end;
+A2: Q[{y where y is Element of NAT: y = y}] from S(A1);
+A3: 0 in {y where y is Element of NAT: y = y};
+A4: 1 in {y where y is Element of NAT: y = y};
+ 0 = 1 by A2,A3,A4;
+ hence contradiction;
+end;

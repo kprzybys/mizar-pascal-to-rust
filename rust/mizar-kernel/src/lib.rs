@@ -133,6 +133,9 @@ pub struct Kernel {
     pub loc_func_def: Vec<FuncDef>,
     /// LocPredDef (correl)
     pub loc_pred_def: Vec<LocPredDef>,
+    /// The number of defpreds in force (checker stage, which does not keep
+    /// their definitions)
+    pub loc_pred_count: i32,
     /// CurSchFuncTyp (correl)
     pub cur_sch_func_typ: Vec<Typ>,
     /// ItTyp (correl)
@@ -269,6 +272,7 @@ impl Kernel {
             fixed_var: vec![FixedVarRec::default(); MAX_VAR_NBR + 1],
             loc_func_def: Vec::new(),
             loc_pred_def: Vec::new(),
+            loc_pred_count: 0,
             cur_sch_func_typ: Vec::new(),
             it_typ: None,
             g: LevelRec::default(),

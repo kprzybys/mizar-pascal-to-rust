@@ -1,0 +1,26 @@
+:: PASCAL-ERROR 9 (PASCAL_ERRORS.md): a proof of a contradiction.
+:: P[1,2] says something of 1 and 2, but is used for 0.
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1;
+ notations TARSKI, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0, XXREAL_0, XREAL_0,
+      INT_1, NAT_1;
+ constructors XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+ theorems TARSKI;
+begin
+
+theorem
+ contradiction
+proof
+ defpred P[Nat,Nat] means
+  the Element of {$1} <> 0 & ... & the Element of {$2} <> 0;
+ the Element of {1} in {1} & the Element of {2} in {2};
+ then
+B1: the Element of {1} = 1 & the Element of {2} = 2 by TARSKI:def 1;
+A1: P[1,2] by B1;
+A2: the Element of {0} <> 0 by A1;
+ the Element of {0} in {0};
+ hence contradiction by A2,TARSKI:def 1;
+end;

@@ -274,6 +274,7 @@ impl Kernel {
         // Propositions := new(PropListPtr, Init(MaxLabNbr)): not ported yet
         // LocFuncDef.Init(MaxFuncVarNbr)
         self.loc_func_def.clear();
+        self.loc_pred_count = 0;
         self.in_libraries(env_file_name, only_theorems);
     }
 }
@@ -310,10 +311,23 @@ impl Kernel {
     /// renumbered; the result is gNonLocalConstNr. The fEqConst of all
     /// constants are renumbered, keeping the numbers below the new count
     /// that are not renumbered (also those of disposed constants).
-    fn free_const_def(&mut self, var_nbr: i32, infer_const_nbr: i32) -> NonLocalConstNr {
+    /// With `keep` the private functors and predicates of the ending block
+    /// are replaced in the constants that stay.
+    fn free_const_def(
+        &mut self,
+        var_nbr: i32,
+        infer_const_nbr: i32,
+        keep: Option<Privates>,
+    ) -> NonLocalConstNr {
         let a = usize::try_from(infer_const_nbr).expect("FreeConstDef: nInferConstNbr is -1");
         let l = &mut self.tabs.infer_const_def;
-        let old = l.items.split_off(a);
+        let mut old = l.items.split_off(a);
+        if let Some(keep) = keep {
+            for c in &mut old {
+                c.def = copy_exp_trm_outside(&c.def, keep);
+                c.typ = copy_exp_typ_outside(&c.typ, keep);
+            }
+        }
         l.index.retain(|&i| i < a);
         assert!(l.index.len() == a, "MizAssert 3287");
         let mut local = vec![false; old.len()];
@@ -464,6 +478,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         match self.item().kind {
             ItemKind::ConstantDefinition => self.finish_fixed_variable(),
             ItemKind::PrivFuncDefinition => self.finish_priv_func_definition(),
+            ItemKind::PrivPredDefinition => self.k.loc_pred_count += 1,
             ItemKind::SchemeTypes => self.finish_scheme_types(),
             ItemKind::Definiens => self.finish_definiens(),
             ItemKind::Identify => self.finish_identify(),
@@ -491,12 +506,14 @@ impl<C: PrepHooks> Prep<'_, C> {
         let mut b = Block::new(kind);
         let infer_const_nbr = self.k.tabs.infer_const_def.items.len() as i32;
         let loc_func_nbr = self.k.loc_func_def.len() as i32;
+        let loc_pred_nbr = self.k.loc_pred_count;
         let prop_nbr = self.k.propositions.count();
         let lab_nbr = self.k.propositions.labeled.len() as i32;
         let p = self.block_mut();
         b.var_nbr = p.var_nbr;
         p.infer_const_nbr = infer_const_nbr;
         p.loc_func_nbr = loc_func_nbr;
+        p.loc_pred_nbr = loc_pred_nbr;
         p.prop_nbr = prop_nbr;
         p.lab_nbr = lab_nbr;
         self.blocks.push(b);
@@ -516,6 +533,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         let p = self.block_mut();
         p.infer_const_nbr = -1;
         p.loc_func_nbr = -1;
+        p.loc_pred_nbr = -1;
         p.prop_nbr = -1;
         p.lab_nbr = -1;
         self.k.remove_terms_from_tt_coll();
@@ -525,12 +543,13 @@ impl<C: PrepHooks> Prep<'_, C> {
     /// StdBlockObj.FinishBlock
     fn finish_block(&mut self) {
         let n = self.blocks.len();
-        let (pv, pi, pl, pp, plab) = {
+        let (pv, pi, pl, ppred, pp, plab) = {
             let p = &self.blocks[n - 2];
             (
                 p.var_nbr,
                 p.infer_const_nbr,
                 p.loc_func_nbr,
+                p.loc_pred_nbr,
                 p.prop_nbr,
                 p.lab_nbr,
             )
@@ -541,11 +560,20 @@ impl<C: PrepHooks> Prep<'_, C> {
             v.def = None;
         }
         self.k.propositions.free_props_and_labs(pp, plab);
+        // PASCAL-ERROR 8 (PASCAL_ERRORS.md): the numbers of the defpreds and
+        // deffuncs of this block are used again after it, so in what stays
+        // they are replaced by their expansions
+        let keep = (self.k.loc_func_def.len() as i32 > pl || self.k.loc_pred_count > ppred)
+            .then_some(Privates {
+                preds: ppred,
+                funcs: pl,
+            });
+        self.k.loc_pred_count = ppred;
         free_items_from(&mut self.k.loc_func_def, pl);
         match self.block().kind {
             BlockKind::Main => {}
             BlockKind::Definition | BlockKind::Registration => {
-                let nr = self.k.free_const_def(pv, pi);
+                let nr = self.k.free_const_def(pv, pi, keep);
                 let defined = self.block().defined.clone();
                 for d in defined {
                     self.renum_defined(d, &nr);
@@ -559,9 +587,12 @@ impl<C: PrepHooks> Prep<'_, C> {
                 C::finish_quotable_block(self);
             }
             BlockKind::Diffuse => {
-                let nr = self.k.free_const_def(pv, pi);
+                let nr = self.k.free_const_def(pv, pi, keep);
                 let th = self.block_mut().thesis.as_mut().expect("nThesis is nil");
                 within_frm(th, &mut |t| renum_non_local_const(t, &nr));
+                if let Some(keep) = keep {
+                    *th = copy_exp_frm_outside(th, keep);
+                }
                 C::finish_quotable_block(self);
             }
             BlockKind::PublicScheme => self.finish_public_scheme(pi),

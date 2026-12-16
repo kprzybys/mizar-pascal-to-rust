@@ -1,0 +1,26 @@
+:: PASCAL-ERROR 8 (PASCAL_ERRORS.md): a proof of a contradiction.
+:: The same without a scheme: F(1) = 2 of the block is taken for G(1).
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1, TARSKI;
+ notations TARSKI, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0, XXREAL_0, XREAL_0,
+      INT_1, NAT_1;
+ constructors XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+begin
+
+theorem
+ contradiction
+proof
+P: -(1+2) = -2
+ proof
+A: now
+   deffunc F(Nat) = $1 + 1;
+   thus -F(1) = -2;
+  end;
+  deffunc G(Nat) = $1 + 2;
+  thus -G(1) = -2 by A;
+ end;
+ thus contradiction by P;
+end;
