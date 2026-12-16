@@ -119,7 +119,8 @@ The golden masters are not in the repository (several GB). The SHA-256 manifests
 2. **Not reproduced, unreachable on MML** (about 60 entries). Run-time errors,
    assertion failures, nil dereferences and missing range checks. In Pascal these end
    in `RunError`, a crash or silent garbage. In Rust they end in a panic, or the
-   value is 0 or `None`. No MML article reaches them.
+   value is 0 or `None`. A panic is reported in the `.err` file as error 1216.
+   No MML article reaches them, but an article with errors can.
 
 Found by the comparison with pure Pascal, not reproduced:
 
@@ -166,11 +167,13 @@ Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 ## Errors of Pascal corrected in Rust
 
 Since 15 December 2026 the port no longer follows Pascal where Pascal is known to be wrong.
-Four errors are corrected; two of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
+Five errors are corrected; three of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
 describes them, with the corrections for the Pascal sources. In the code they have the comment
 `PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
-results for the MML stay the same: after the corrections the verifier was run again on all 1522
-articles, and all 50 770 files were identical to those of Pascal (2026-12-15).
+results for the MML stay the same: after the first four corrections the verifier was run again on all 1522
+articles, and all 50 770 files were identical to those of Pascal (2026-12-15). After the fifth
+(2026-12-16) only the 983 articles that it can concern were verified again, without errors; see
+[CORRECTIONS.md](CORRECTIONS.md), which also lists the corrected errors of the port itself.
 
 ## Tests of the checker on bare formulas (2026-12-16)
 

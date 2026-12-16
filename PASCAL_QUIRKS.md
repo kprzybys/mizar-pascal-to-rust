@@ -7,7 +7,7 @@ changes a golden master, record in VERIFICATION.md which cases differ and why. E
 with the details in the PORTING_NOTES section named under each stage. "(crash)" = Pascal crashes/asserts/panics, "(silent wrong output)" = wrong data without any error.
 
 Real errors that are corrected in Rust since 15 December 2026 are in [PASCAL_ERRORS.md](PASCAL_ERRORS.md);
-the entries below about them (`SchWidennings`, `EqClassNr`) describe Pascal and the tag `rust-faithful-1.0`.
+the entries below about them (`SchWidennings`, `EqClassNr`, `UNIFrm`) describe Pascal and the tag `rust-faithful-1.0`.
 
 ## Parser
 
@@ -30,7 +30,7 @@ Reproduced:
 - `StartSchemeDemonstration` — without the proof pragma a scheme gets a synthetic `thus thesis` item with a skipped proof.
 
 Not reproduced (port differs, unreachable on MML):
-- Run-time errors (`RunTimeError`, `Mizassert`, nil dereferences, .prf index out of range) are panics instead of RunError exit codes or reads of garbage (crash).
+- Run-time errors (`RunTimeError`, `Mizassert`, nil dereferences, .prf index out of range) are panics instead of RunError exit codes or reads of garbage (crash); the program reports them in the .err as 1216 (numbered ones with their number).
 
 ## WSX reader
 

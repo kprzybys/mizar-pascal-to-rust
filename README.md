@@ -17,8 +17,8 @@ output files as the Pascal originals, so they can replace them in existing scrip
 The few known differences from Pascal are listed in [VERIFICATION.md](VERIFICATION.md).
 
 **Errors of the original.** The port follows the Pascal system except where that is known to be
-wrong. Four errors are corrected here; two of them let Mizar 8.2.1 accept a false proof. One of
-these two was corrected in the official sources as well, on 16 December 2026.
+wrong. Five errors are corrected here; three of them let Mizar 8.2.1 accept a false proof. One of
+these three was corrected in the official sources as well, on 16 December 2026.
 They are listed for the authors of Mizar in [PASCAL_ERRORS.md](PASCAL_ERRORS.md).
 
 ## Quick start
@@ -142,7 +142,7 @@ A program that is started without arguments usually prints its syntax. The heade
 | `rust/mizar-numbers` | exact arithmetic on integers, rationals and complex rationals |
 | `rust/mizar-kernel` | accommodator, analyzer, preparator, checker and exporter; the main programs |
 | `rust/mizar-tools` | the smaller tools |
-| `base/`, `kernel/`, `libtools/`, `usrtools/`, `addtools/` | the original Pascal sources, kept for reference and not compiled |
+| `base/`, `kernel/`, `libtools/`, `usrtools/`, `addtools/` | the Pascal sources, kept for reference and not compiled (2 files were removed and 4 changed during the port; the originals are in [MizarProject/system](https://github.com/MizarProject/system)) |
 | `scripts/` | the original helper scripts (`mizf` and others) and `link_mml.sh` |
 | `tests/` | the tests, see [tests/README.md](tests/README.md) |
 
@@ -150,6 +150,7 @@ More documentation:
 
 - [VERIFICATION.md](VERIFICATION.md): how the port was checked, what differs, what was not checked.
 - [PASCAL_ERRORS.md](PASCAL_ERRORS.md): errors of the Pascal programs and how to correct them.
+- [CORRECTIONS.md](CORRECTIONS.md): errors of the port itself that were corrected.
 - [PASCAL_QUIRKS.md](PASCAL_QUIRKS.md): odd behaviour of the Pascal programs and what Rust does with it.
 - [docs/PORTING_HISTORY.md](docs/PORTING_HISTORY.md): how the port was made, stage by stage, and the important tags.
 - `rust/*/PORTING_NOTES.md`: detailed notes for people who read the Rust and Pascal code side by side.
@@ -166,6 +167,8 @@ A change goes into `main` only after it passes the tests described in
 comparison.
 
 ## Testing
+
+The tests need Python 3.
 
 ```sh
 ./test.sh                       # quick tests, with 56 included MML articles

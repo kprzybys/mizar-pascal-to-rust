@@ -1,0 +1,48 @@
+# Corrections of the port
+
+Errors of the Rust port, of the scripts and of the tests that were found and corrected. Errors of
+the Pascal system are in [PASCAL_ERRORS.md](PASCAL_ERRORS.md).
+
+## 16 December 2026 (found by the final review)
+
+### Programs
+
+| Error | Correction |
+|---|---|
+| **A crash in the parser looked like success.** A panic of the parser stage left the `.err` file empty, and `mizf` then showed no error. Example: `tests/pascal_errors/crash14.miz`, with a property outside its place. | Every panic is now reported in the `.err` file at the current position, after the errors found before it, as run-time error 216 (1216 in the file). Pascal reports 217 (1217) in the same place. The text of the panic goes to stderr. `runtime/monitor.rs`, `install_panic_hook`. |
+| A damaged `.frm` file ended in an abort without a message. | Error 7502, 7503 or 3300 and exit code 98, the same as Pascal. |
+| `Mizassert N` and `Mizassert(N)` in a message were not recognized as `MizAssert N`. | Recognized in any spelling (`driver.rs`, `run_error`). |
+| An attribute formula without arguments ended with 1216 instead of 2513. | The check is made before the list is used (`equalizer.rs`). |
+| `exporter` without `.dct` and `.prf` named the `.prf` file; Pascal names the `.dct`. | The `.dct` file is checked first. |
+| `listvoc` did not cut names to 255 characters, as Pascal does. | It does now. |
+
+### Scripts and tests
+
+| Error | Correction |
+|---|---|
+| **`./test.sh` could test old programs.** It built the sources but ran the programs in `bin/`, so an error put into the checker was not noticed. | `./test.sh` runs `make` first. |
+| `mizf`, `miz2abs`, `miz2prel`, `revf` and `revedt` (original scripts) failed when the path of the library or of the article had a space. | The variables are quoted. |
+| `make install` and `make uninstall` with an empty `DESTDIR` worked in the current directory. | They stop with a message. |
+| The help of `scripts/link_mml.sh` ended with a line of code. | Removed. |
+| `check.sh --update` in six test sets did not check that the programs are the Pascal ones. | It refuses the Rust programs. |
+| The quick tests had no case for `& ... &` in the unifier. | `flex12.miz` (a false proof) and `flex13.miz` (correct steps). |
+
+### How this was checked
+
+- All 983 articles of the MML with such a formula in the text or in the environment (of 1525 files
+  in `mml/`) were verified again: no errors. The other articles do not reach the changed code of the
+  checker.
+- For 134 of the 135 articles with such a formula in the text (all but `aofa_l00`) every output file is
+  identical to that of the version before.
+- `chktest` on 129 of the 135 articles with `& ... &` or `or ... or` in the text, compared with the
+  version before: 798 915 altered inferences, none is accepted that was rejected before. Six long
+  articles (`aofa_l00`, `number04`, `number05`, `number11`, `polynom9`, `sprect_2`) were left out.
+- `./test.sh`, `cargo test`, `cargo clippy`.
+- The comparison of all output files on the full MML was **not** repeated after these corrections.
+
+## Known and left as they are
+
+- `remflags -q` without a name: Pascal reads the standard input, Rust says `Can't open`.
+- `findvoc` with a phrase of 255 characters or more: Pascal does not end, Rust does.
+- `mizf` ends with exit code 0 also when the article has errors, as the original script does. Look at
+  the `.err` file or at the exit code of `verifier`.

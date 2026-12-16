@@ -53,6 +53,44 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Correction: `MaxSchFuncNbr = MaxFuncVarNbr`, or an error message in the analyzer.
 - Rust: `rust/mizar-kernel/src/limits.rs`.
 
+### 5. Unifier: formulas with `& ... &` are not compared completely (accepts false proofs)
+
+- Where: `kernel/unifier.pas`, `UNIFrm`, case `ikFrmFlexConj` (lines 952-960), and
+  `kernel/equalizer.pas`, `YFormula`, where the line `YFormula(nExpansion)` is commented out
+  (lines 569-574).
+- Error: the same as error 1, in another place. When a theorem is used, only the first and the
+  last formula are compared, not the expansion. After the substitution the ends can be equal while
+  the formulas between them are not: for `a <> 1 & ... & b <> 1` with a = 2*0 and b = 2*1 the
+  theorem speaks of 0, 1 and 2, but the fact `2*0 <> 1 & ... & 2*1 <> 1` only of 0 and 2.
+- Example: `flex12.miz` proves `contradiction`. Pascal accepts it, Rust gives error 4.
+- Official system: not corrected in the sources of 16 December 2026 (read, not run). Pull request
+  #10 corrects only the schemes.
+- Correction: compare the expansions too. The plain comparison is **too strict**: it rejects
+  correct steps of `flexary1`, `number02` and `eulrpart`. Rust accepts two expansions, with the
+  index i = L1..R1 and j = L2..R2, when their bodies are equal apart from terms with the index, and
+  for every such pair of terms one of these holds:
+  - the terms are `i + a` and `j + b` (or `a + i`, or the index alone), and L1 + a = L2 + b and
+    R1 + a = R2 + b, so the terms are equal for the corresponding i and j;
+  - the limits are numbers, at most 101 of them, and all instances of the bodies are equal one
+    after the other.
+- `flex13.miz` has correct uses of all these kinds; both systems accept it.
+- A correct step that fits neither rule is now rejected with error 4; write the needed statement
+  with `for i being Nat st ... holds` instead. The MML has no such step.
+- Rust: `rust/mizar-kernel/src/unifier.rs`, `uni_flex_expansion`.
+
+## Files of the library
+
+The distributed `prel/f/flexary1.the` and `prel/e/eulrpart.the` (MML 5.106) have 7 formulas with
+`& ... &` whose upper limit has wrong numbers of bound variables, so it names other variables than
+the text. For example the theorem of `FLEXARY1:def 9` has the limit `len (x.i)` instead of
+`len (o.n)`. The exporter of 8.2.1 writes `flexary1.the` correctly, so the files seem to come
+from an older one.
+
+- Correction: make the two files again with the current `exporter` and `transfer`.
+- Rust: the verifier takes the limits from the first and the last formula when it reads a formula
+  (`rust/mizar-kernel/src/ellipses.rs`, `correct_limits`), so it works with both versions of the
+  files. The accommodator still copies them unchanged, as Pascal does.
+
 ## Found, but not changed in Rust
 
 These look like errors as well. They do not make a false proof pass as far as we know, so the Rust
