@@ -5,22 +5,22 @@
 
 accommodate()
 {
- makeenv $1
+ makeenv "$1"
  if test "$?" = "0"
   then
-   verify $1
+   verify "$1"
   else
-   errflag $1
-   addfmsg $1 $MIZFILES/mizar
+   errflag "$1"
+   addfmsg "$1" "$MIZFILES/mizar"
    exit 2
  fi
 }
 
 verify()
 {
- $VERIFIER $1
- edtfile $1
- cp $1.'$-$' $1.miz
+ "$VERIFIER" "$1"
+ edtfile "$1"
+ cp "$1."'$-$' "$1.miz"
 }
 
 if test -z "$1" -o -z "$2"
@@ -30,5 +30,5 @@ if test -z "$1" -o -z "$2"
   exit 1
  else 
   VERIFIER=$1
-  accommodate "`dirname $2`/`basename $2 .miz`"
+  accommodate "$(dirname "$2")/$(basename "$2" .miz)"
 fi

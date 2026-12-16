@@ -16,7 +16,7 @@ There are three levels.
 
 ## Level 1: quick tests
 
-`./test.sh` needs only the built programs. It runs the soundness tests of the checker, the
+`./test.sh` builds the programs (`make`) and runs the soundness tests of the checker, the
 scanner and arithmetic tests, 449 cases of the small text tools, and
 [minimml](minimml/README.md): the main programs on 56 MML articles that are included here.
 Tests whose inputs are missing are listed at the end under `NOT RUN`.
@@ -56,7 +56,7 @@ A complete run ends with `ALL TESTS PASSED` and covers these sets:
 | Directory | What is tested | Cases |
 |---|---|---:|
 | `minimml` | `makeenv`, `verifier`, `exporter`, `transfer` and the checker | 56 articles, 164 mutants |
-| `pascal_errors` (run by `minimml`) | errors of Pascal that are corrected in Rust, see [PASCAL_ERRORS.md](../PASCAL_ERRORS.md) | 3 articles |
+| `pascal_errors` (run by `minimml`) | errors of Pascal that are corrected in Rust, see [PASCAL_ERRORS.md](../PASCAL_ERRORS.md), and a crash of the parser | 6 articles |
 | `addtools` | `errflag`, `addfmsg`, `remflags`, `chkerr`, `edtfile`, `prune` | 449 |
 | `envtools` | `envget`, `irrvoc`, `irrths`, `tokenizer`, `findvoc`, `listvoc`, `checkvoc` | 190 |
 | `parsertools` | `absedt`, `chklab`, `inacc`, `refrem`, `renthlab`, `dellink`, `unhereby` | 268 |

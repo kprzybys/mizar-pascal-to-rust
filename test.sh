@@ -12,8 +12,9 @@ TEST_TIMEOUT=${TEST_TIMEOUT:-60}
 # into some compared files, so a MIZFILES of the user would give differences.
 unset MIZFILES
 
-# The Rust libraries and the soundness tests of the kernel.
-(cd "$ROOT/rust" && cargo build --release --locked -j 8 --quiet)
+# The programs: the check.sh scripts run those in bin/, so bin/ must be built
+# from the current sources.
+make -C "$ROOT" >/dev/null
 
 failed=""
 skipped=""

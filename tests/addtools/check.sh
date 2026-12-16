@@ -55,6 +55,9 @@ BIN=$BIN OUT=$TMPDIR/out SET=fast RUNNER=local KEEP_FILES=0 MIZFILES=$TMPDIR/miz
   "$DIR/run_cases.sh" > "$TMPDIR/run.log" || { cat "$TMPDIR/run.log"; exit 1; }
 rm -f "$TMPDIR/out/cases.jsonl"
 if [ -n "$UPDATE" ]; then
+  if strings "$BIN/errflag" | grep -q library/core/src; then
+    echo "addtools: --update needs the pure Pascal programs in BIN"; exit 1
+  fi
   rm -rf "$DIR/expected"
   cp -r "$TMPDIR/out" "$DIR/expected"
   echo "addtools: expected/ updated ($(find "$DIR/expected" -type f | wc -l) files)"

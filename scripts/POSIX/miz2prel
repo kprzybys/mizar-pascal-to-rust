@@ -5,33 +5,33 @@
 
 accommodate()
 {
- accom $1
+ accom "$1"
  if test "$?" = "0"
   then
-   exporting $1
+   exporting "$1"
   else
-   errflag $1
-   addfmsg $1 $MIZFILES/mizar
+   errflag "$1"
+   addfmsg "$1" "$MIZFILES/mizar"
    exit 2
  fi
 }
 
 exporting()
 {
- exporter $1
+ exporter "$1"
  if test "$?" = "0"
   then
-   make_prel $1
+   make_prel "$1"
   else
-   errflag $1
-   addfmsg $1 $MIZFILES/mizar
+   errflag "$1"
+   addfmsg "$1" "$MIZFILES/mizar"
    exit 3
  fi
 }
 
 make_prel()
 {
- transfer $1
+ transfer "$1"
  for ext in dno dcl dco def the sch
  do
   if test -f "$1.$ext"
@@ -48,5 +48,5 @@ if test -z "$1"
   echo "Usage: `basename $0` mizar_article_name" 
   exit 1
  else 
-  accommodate "`dirname $1`/`basename $1 .miz`"
+  accommodate "$(dirname "$1")/$(basename "$1" .miz)"
 fi

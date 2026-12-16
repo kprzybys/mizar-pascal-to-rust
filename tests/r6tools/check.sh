@@ -52,6 +52,9 @@ BIN=$BIN OUT=$TMPDIR/out SET=fast PAR=1 TIMEOUT=120 REPO=$ROOT \
   "$DIR/run_cases.sh" > "$TMPDIR/run.log" || { cat "$TMPDIR/run.log"; exit 1; }
 rm -f "$TMPDIR/out/cases.jsonl" "$TMPDIR/out/times.tsv"
 if [ -n "$UPDATE" ]; then
+  if strings "$BIN/constr" | grep -q library/core/src; then
+    echo "r6tools: --update needs the pure Pascal programs in BIN"; exit 1
+  fi
   rm -rf "$DIR/expected"
   cp -r "$TMPDIR/out" "$DIR/expected"
   echo "r6tools: expected/ updated ($(find "$DIR/expected" -type f | wc -l) files)"

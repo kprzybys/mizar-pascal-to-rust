@@ -67,9 +67,11 @@ pascal-ref:
 SCRIPTS = $(notdir $(wildcard scripts/$(SYS)/*))
 install:
 	@test -x $(FPCBIN)/verifier || { echo "install: run make first"; exit 1; }
+	@test -n "$(DESTDIR)" || { echo "install: DESTDIR is empty"; exit 1; }
 	mkdir -p "$(DESTDIR)"
 	install -m 755 $(addprefix $(FPCBIN)/,$(PROGRAMS)) $(addprefix scripts/$(SYS)/,$(SCRIPTS)) "$(DESTDIR)/"
 
 # Removes the files with the names that install writes, and nothing else.
 uninstall:
+	@test -n "$(DESTDIR)" || { echo "uninstall: DESTDIR is empty"; exit 1; }
 	cd "$(DESTDIR)" && rm -f $(PROGRAMS) $(SCRIPTS)

@@ -52,6 +52,9 @@ BIN=$BIN OUT=$TMPDIR/out SET=fast RUNNER=local TIMEOUT=60 REPO=$ROOT \
   "$DIR/run_cases.sh" > "$TMPDIR/run.log" || { cat "$TMPDIR/run.log"; exit 1; }
 rm -f "$TMPDIR/out/cases.jsonl" "$TMPDIR/out/times.tsv"
 if [ -n "$UPDATE" ]; then
+  if strings "$BIN/envget" | grep -q library/core/src; then
+    echo "envtools: --update needs the pure Pascal programs in BIN"; exit 1
+  fi
   rm -rf "$DIR/expected"
   cp -r "$TMPDIR/out" "$DIR/expected"
   echo "envtools: expected/ updated ($(find "$DIR/expected" -type f | wc -l) files)"

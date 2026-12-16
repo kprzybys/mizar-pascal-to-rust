@@ -9,7 +9,7 @@
 # Usage: scripts/link_mml.sh MIZAR_SHARE DEST
 #   then: export MIZFILES=DEST (as an absolute path)
 set -eu
-[ $# -eq 2 ] || { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -eq 2 ] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 SHARE=$(CDPATH= cd -- "$1" && pwd)
 FILES="mml prel abstr mizar.dct mizar.msg mml.lar mml.vct miz.xml mizar.el mml.ini"
 for f in $FILES; do
