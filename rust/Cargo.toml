@@ -18,5 +18,8 @@ type_complexity = "allow"
 panic = "abort"
 # Measured 2026-12-14 (tests/pascal/bench.sh, 16 articles): about 7% faster verifier
 # than the default profile; output unchanged. target-cpu=native gave nothing.
+# A number that does not fit must stop the checker, not change its value silently.
+# Cost, measured 2026-12-16 on 10 articles: 0.1-0.4% more instructions.
+overflow-checks = true
 lto = "fat"
 codegen-units = 1
