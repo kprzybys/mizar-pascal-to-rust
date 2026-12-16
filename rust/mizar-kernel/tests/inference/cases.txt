@@ -183,3 +183,25 @@ fail fraenkel-attr : { x1 where x1 is Element of s : for y being Ca object holds
 # The comprehension of the two Fraenkel terms is unified: reaches the
 # IK_FRM_ATTR arm of uni_frm (unifier).
 ok   fraenkel-attr-open : for z holds { x1 where x1 is Element of s : z is A } = c |- { x1 where x1 is Element of s : a is A } = c
+
+# --- round 2: mutation survivors
+fail irr-distinct : Irr[a,b] |- P[c]
+ok   reflexive-ineq : not Ref[a,a] |- P[c]
+ok   attr-one-diff : a is A; b is non A |- not (a = b)
+ok   pred-one-diff : T2[a,b]; a = c |- T2[c,b]
+fail pred-one-diff-wrong : T2[a,b]; c = d |- T2[c,b]
+ok   one-diff-eq : a = b; c = d; T2[a,c] |- T2[b,d] & T2[b,c]
+
+# --- round 2 candidates, batch 2
+ok   eq-numeral-contradiction : 1 + 1 = 3 |- P[c]
+ok   leq-numeral-contradiction : 2 <= 1 |- P[c]
+ok   attr-multi : a is A; a is B; b is non B; a = b |- P[c]
+ok   attr-multi2 : a is B; b is non A; a = b; a is A |- P[c]
+ok   fraenkel-alpha : { x1 where x1 is Element of s : P[x1] } = c; { x2 where x2 is Element of s : P[x2] } = d |- c = d
+fail fraenkel-diff : { x1 where x1 is Element of s : P[x1] } = c; { x2 where x2 is Element of s : Q[x2] } = d |- c = d
+
+# --- round 2 candidates, batch 3 (numerals and polynomials)
+ok   neg-sum : |- 0 - 1 + 1 = 0
+ok   neg-mult : |- 2 * 2 + 2 * 2 = 8
+ok   poly-sum : |- 2 * 1 + 2 * 1 = 4
+ok   poly-diff : |- 3 * 2 - 2 = 4
