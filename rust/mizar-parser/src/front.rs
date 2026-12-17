@@ -24,7 +24,10 @@ pub enum ParseOutcome {
     Parsed(Box<Parser>),
     NoFiles,
     Crashed {
-        message: String,
+        /// The panic's payload, which names the Pascal error
+        payload: String,
+        /// The panic line, for stderr
+        info: String,
         errors: Vec<(Position, i32)>,
         pos: Position,
     },
@@ -57,12 +60,13 @@ pub fn parse(
     // errors and the CurPos it had are read after the unwinding, and the
     // caller reports them. The hook only records the message.
     std::thread_local! {
-        static PANIC_MSG: std::cell::RefCell<Option<String>> =
+        static PANIC_MSG: std::cell::RefCell<Option<(String, String)>> =
             const { std::cell::RefCell::new(None) };
     }
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|info| {
-        PANIC_MSG.with(|m| *m.borrow_mut() = Some(format!("{info}")));
+        let payload = info.payload_as_str().unwrap_or_default().to_string();
+        PANIC_MSG.with(|m| *m.borrow_mut() = Some((payload, format!("{info}"))));
     }));
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         p.init_ws_mizar_article(article_id, article_ext, &frm);
@@ -72,13 +76,17 @@ pub fn parse(
     std::panic::set_hook(hook);
     match r {
         Ok(()) => ParseOutcome::Parsed(Box::new(p)),
-        Err(_) => ParseOutcome::Crashed {
-            message: PANIC_MSG
+        Err(_) => {
+            let (payload, info) = PANIC_MSG
                 .with(|m| m.borrow_mut().take())
-                .unwrap_or_default(),
-            errors: std::mem::take(&mut p.err.list),
-            pos: p.scan.cur_pos,
-        },
+                .unwrap_or_default();
+            ParseOutcome::Crashed {
+                payload,
+                info,
+                errors: std::mem::take(&mut p.err.list),
+                pos: p.scan.cur_pos,
+            }
+        }
     }
 }
 

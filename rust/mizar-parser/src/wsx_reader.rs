@@ -32,7 +32,9 @@ use crate::wsm::*;
 use crate::xml::{XmlAttrKind as At, XmlElemKind as El, XML_ATTR_NAME, XML_ELEM_NAME};
 use crate::xml_parser::{val_int, xml_to_str, ElementState, XmlParser};
 use mizar_scanner::Position;
+use std::cell::Cell;
 use std::io;
+use std::rc::Rc;
 
 use ElementState::{EEnd, EStart};
 
@@ -274,8 +276,8 @@ pub struct InWsMizFile {
     pub p: XmlParser,
     /// The look-up tables (globals in Pascal).
     pub tables: WsLookupTables,
-    /// The scanner's global CurPos.
-    pub cur_pos: Position,
+    /// The scanner's global CurPos, shared with the panic hook of the stage.
+    pub cur_pos: Rc<Cell<Position>>,
     /// An MSInMizFileObj (the .msx reader)
     pub ms: bool,
     /// The article being read (its block and item arenas).
@@ -289,7 +291,7 @@ impl InWsMizFile {
         InWsMizFile {
             p: XmlParser::init_parsing(data),
             tables,
-            cur_pos,
+            cur_pos: Rc::new(Cell::new(cur_pos)),
             ms: false,
             tree: WsTextProper::new(b"", b"", Position::default()),
         }
@@ -1117,7 +1119,7 @@ impl InWsMizFile {
             self.next();
             result
         } else {
-            Justification::new(InferenceKind::InfProof, self.cur_pos)
+            Justification::new(InferenceKind::InfProof, self.cur_pos.get())
         }
     }
 
@@ -1166,15 +1168,19 @@ impl InWsMizFile {
                     .tables
                     .str2_correctness_kind(&self.p.get_attr(at(At::AtCondition)));
                 item.content = Some(ItemContent::CorrectnessCondition(Box::new(
-                    CorrectnessCondition::new(self.cur_pos, kind, nil_justification(self.cur_pos)),
+                    CorrectnessCondition::new(
+                        self.cur_pos.get(),
+                        kind,
+                        nil_justification(self.cur_pos.get()),
+                    ),
                 )));
             }
             ItemKind::ItCorrectness => {
                 item.content = Some(ItemContent::CorrectnessConditions(Box::new(
                     CorrectnessConditions::new(
-                        self.cur_pos,
+                        self.cur_pos.get(),
                         CorrectnessConditionsSet::new(),
-                        nil_justification(self.cur_pos),
+                        nil_justification(self.cur_pos.get()),
                     ),
                 )));
             }
@@ -1235,7 +1241,7 @@ impl InWsMizFile {
 
     /// Read_ItemContents
     pub fn read_item_contents(&mut self, item: &mut WsItem, shape: &[u8]) {
-        let mut pos = self.cur_pos;
+        let mut pos = self.cur_pos.get();
         let pattern_missing = || -> ! { panic!("Read_Pattern: nil or undefined pattern") };
         match item.item_kind {
             ItemKind::ItSchemeHead => {
@@ -1499,7 +1505,7 @@ impl InWsMizFile {
                     self.next();
                     item.content = Some(ItemContent::ModeDefinition(Box::new(
                         ModeDefinition::expandable_mode_definition(
-                            self.cur_pos,
+                            self.cur_pos.get(),
                             pattern,
                             self.read_type(),
                         ),
@@ -1514,7 +1520,7 @@ impl InWsMizFile {
                     let ty = self.read_type_specification();
                     item.content = Some(ItemContent::ModeDefinition(Box::new(
                         ModeDefinition::standard_mode_definition(
-                            self.cur_pos,
+                            self.cur_pos.get(),
                             redefinition,
                             pattern,
                             ty,
@@ -1529,7 +1535,7 @@ impl InWsMizFile {
                 let pattern = self.read_attribute_pattern();
                 item.content = Some(ItemContent::AttributeDefinition(Box::new(
                     AttributeDefinition::new(
-                        self.cur_pos,
+                        self.cur_pos.get(),
                         redefinition,
                         pattern,
                         self.read_definiens(),
@@ -1703,7 +1709,8 @@ impl InWsMizFile {
             &self.p.get_attr(at(At::AtArticleExt)),
             pos,
         );
-        self.cur_pos = self.tree.block(WsTextProper::MAIN).block_pos;
+        self.cur_pos
+            .set(self.tree.block(WsTextProper::MAIN).block_pos);
         if self.state() == EStart && self.el_is(BLOCK_NAME[BlockKind::BlMain as usize]) {
             self.next();
             while self.state() == EStart && self.el_is(el(El::ElItem)) {
@@ -1734,13 +1741,13 @@ impl InWsMizFile {
             col: self.int_attr(At::AtPosCol),
         };
         self.tree.block_mut(result).block_end_pos = end_pos;
-        self.cur_pos = self.tree.block(result).block_pos;
+        self.cur_pos.set(self.tree.block(result).block_pos);
         self.next();
         while self.state() == EStart && self.el_is(el(El::ElItem)) {
             let item = self.read_item();
             self.tree.insert_item(result, item);
         }
-        self.cur_pos = self.tree.block(result).block_end_pos;
+        self.cur_pos.set(self.tree.block(result).block_end_pos);
         self.next();
         result
     }
@@ -1752,7 +1759,7 @@ impl InWsMizFile {
             line: self.int_attr(At::AtLine),
             col: self.int_attr(At::AtCol),
         };
-        self.cur_pos = pos;
+        self.cur_pos.set(pos);
         // the item gets its arena slot now (Pascal allocates it here) and
         // is filled in at the end
         self.tree.items.push(WsItem::new(item_kind, pos));
@@ -1790,7 +1797,7 @@ impl InWsMizFile {
                 }
             }
         }
-        self.cur_pos = pos;
+        self.cur_pos.set(pos);
         self.next();
         *self.tree.item_mut(result) = item;
         result
@@ -1805,7 +1812,7 @@ pub fn read_wsx(data: Vec<u8>, cur_pos: Position) -> (WsTextProper, Position) {
     let mut in_file = InWsMizFile::open(data, tables, cur_pos);
     let result = in_file.read_text_proper();
     // dispose(lInFile,Done); DisposeWSLookupTables
-    (result, in_file.cur_pos)
+    (result, in_file.cur_pos.get())
 }
 
 /// Read_WSMizArticle(aFileName)

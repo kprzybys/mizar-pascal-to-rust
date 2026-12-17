@@ -47,6 +47,9 @@ private22 rc verifier 1
 private22 30 19 31
 private23 rc makeenv 0
 private23 rc verifier 0
+redef25 rc makeenv 0
+redef25 rc verifier 1
+redef25 17 17 109
 schemes16 rc makeenv 0
 schemes16 rc verifier 1
 schemes16 38 53 23
@@ -56,3 +59,9 @@ schemes17 25 52 30
 struct11 rc makeenv 0
 struct11 rc verifier 1
 struct11 38 15 23
+boole frm rc makeenv 0
+boole frm rc verifier 98
+boole frm 1 0 7503
+xcmplx_1 eth rc makeenv 0
+xcmplx_1 eth rc verifier 98
+xcmplx_1 eth 1 1 7500

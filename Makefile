@@ -33,7 +33,7 @@ RUST_R6TOOLS = replthls lisppars mglue commextr createvd msplit
 PROGRAMS = $(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) \
 	$(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS) $(RUST_WSM)
 
-.PHONY: all rust rust_bin pascal-ref clean dirs install uninstall
+.PHONY: all pgo print-programs rust rust_bin pascal-ref clean dirs install uninstall
 # The default build is Rust only: it needs no fpc.
 all: dirs rust rust_bin
 
@@ -42,6 +42,13 @@ rust:
 
 rust_bin: rust
 	cp $(addprefix $(RUSTLIB)/,$(PROGRAMS)) $(FPCBIN)/
+
+# About 10% faster programs: see tools/pgo.sh (needs llvm-profdata)
+pgo: dirs
+	tools/pgo.sh
+
+print-programs:
+	@echo $(PROGRAMS)
 
 clean:
 	rm -rf $(FPCBIN)/*

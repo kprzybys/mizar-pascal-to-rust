@@ -352,7 +352,8 @@ pub fn parse_article(frx: &str, wsx: &str) {
             run_error(2)
         }
         front::ParseOutcome::Crashed {
-            message,
+            payload,
+            info,
             errors: list,
             pos,
         } => {
@@ -362,13 +363,13 @@ pub fn parse_article(frx: &str, wsx: &str) {
             for (p, nr) in list {
                 e.error(p, nr);
             }
-            let known = monitor::crash_code(&message);
+            let known = monitor::crash_code(&payload);
             if known.is_none() {
                 // The hook's line; a stderr that cannot be written is no
                 // panic here (it must not hide the .err)
                 let _ = std::io::Write::write_fmt(
                     &mut std::io::stderr(),
-                    format_args!("\nRust panic: {message}\n"),
+                    format_args!("\nRust panic: {info}\n"),
                 );
             }
             let (code, rt) = known.unwrap_or((216, 0));

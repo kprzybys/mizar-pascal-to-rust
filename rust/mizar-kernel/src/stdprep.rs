@@ -564,7 +564,9 @@ impl<C: PrepHooks> Prep<'_, C> {
         // deffuncs of this block are used again after it, so in what stays
         // they are replaced by their expansions
         // (for the thesis see `expand_ended_privates`)
-        let keep = (self.k.loc_func_def.len() as i32 > pl || self.k.loc_pred_count > ppred)
+        let keep = (self.block().kind == BlockKind::Diffuse
+            || self.k.loc_func_def.len() as i32 > pl
+            || self.k.loc_pred_count > ppred)
             .then_some(Privates {
                 preds: ppred,
                 funcs: pl,
@@ -1088,7 +1090,9 @@ impl<C: PrepHooks> Prep<'_, C> {
         let Some(e) = equals_expansion(&d) else {
             return;
         };
-        if e.expansion.sort == IK_ERROR {
+        // (the pattern is incorrect after an error in the definition; Pascal
+        // reads a number from it nevertheless)
+        if e.expansion.sort == IK_ERROR || e.pattern.sort == IK_ERROR {
             return;
         }
         let mut set = NatSet::default();

@@ -128,6 +128,87 @@ pub enum F {
     Ex(Option<TypeExpr>, Box<F>),
     /// `t is A` (positive) or `t is non A` (negative)
     Is(T, String, bool),
+    /// `lower & ... & upper : body` (conj) or `lower or ... or upper : body`.
+    /// The body is written with the index as a bound variable: it is the
+    /// innermost binder where the flex formula stands, so at depth `d` the
+    /// index is `Var(d + 1)`.
+    Flex {
+        conj: bool,
+        lower: T,
+        upper: T,
+        body: Box<F>,
+    },
+}
+
+/// Replace the flex index `Var(depth + 1)` by `by` in a term. The index is an
+/// outer binder for everything inside the body, so its number does not change
+/// under the binders of the body and nothing else is renumbered.
+pub fn subst_index_trm(t: &T, depth: usize, by: &T) -> T {
+    match t {
+        T::Var(n) if *n == depth + 1 => by.clone(),
+        T::Var(n) => T::Var(*n),
+        T::Const(c) => T::Const(c.clone()),
+        T::Num(n) => T::Num(*n),
+        T::App(f, a) => T::App(
+            f.clone(),
+            a.iter().map(|t| subst_index_trm(t, depth, by)).collect(),
+        ),
+        T::Choice(typ) => T::Choice(subst_index_typ(typ, depth, by)),
+        T::Fraenkel {
+            typ,
+            var,
+            scope,
+            compr,
+        } => T::Fraenkel {
+            typ: subst_index_typ(typ, depth, by),
+            var: *var,
+            scope: Box::new(subst_index_trm(scope, depth, by)),
+            compr: Box::new(subst_index_frm(compr, depth, by)),
+        },
+    }
+}
+
+fn subst_index_typ(t: &TypeExpr, depth: usize, by: &T) -> TypeExpr {
+    TypeExpr {
+        attrs: t.attrs.clone(),
+        mode: t.mode.clone(),
+        mode_args: t
+            .mode_args
+            .iter()
+            .map(|t| subst_index_trm(t, depth, by))
+            .collect(),
+    }
+}
+
+pub fn subst_index_frm(f: &F, depth: usize, by: &T) -> F {
+    let s = |f: &F| Box::new(subst_index_frm(f, depth, by));
+    match f {
+        F::False => F::False,
+        F::Pred(p, a) => F::Pred(
+            p.clone(),
+            a.iter().map(|t| subst_index_trm(t, depth, by)).collect(),
+        ),
+        F::Eq(a, b) => F::Eq(subst_index_trm(a, depth, by), subst_index_trm(b, depth, by)),
+        F::Not(a) => F::Not(s(a)),
+        F::And(a, b) => F::And(s(a), s(b)),
+        F::Or(a, b) => F::Or(s(a), s(b)),
+        F::Imp(a, b) => F::Imp(s(a), s(b)),
+        F::Iff(a, b) => F::Iff(s(a), s(b)),
+        F::All(t, a) => F::All(t.as_ref().map(|t| subst_index_typ(t, depth, by)), s(a)),
+        F::Ex(t, a) => F::Ex(t.as_ref().map(|t| subst_index_typ(t, depth, by)), s(a)),
+        F::Is(t, a, n) => F::Is(subst_index_trm(t, depth, by), a.clone(), *n),
+        F::Flex {
+            conj,
+            lower,
+            upper,
+            body,
+        } => F::Flex {
+            conj: *conj,
+            lower: subst_index_trm(lower, depth, by),
+            upper: subst_index_trm(upper, depth, by),
+            body: Box::new(subst_index_frm(body, depth, by)),
+        },
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,6 +224,11 @@ pub enum Expect {
 #[derive(Clone, Debug)]
 pub struct Case {
     pub expect: Expect,
+    /// The Pascal original accepts the case although the checker rejects it:
+    /// the known ellipsis error (PASCAL-ERROR 5). Written as the comment
+    /// `# pascal accepts`; only the comparison with Pascal uses it.
+    #[allow(dead_code)]
+    pub pascal_accepts: bool,
     pub name: String,
     pub premises: Vec<F>,
     pub goal: F,
@@ -261,6 +347,17 @@ impl Symbols {
                 self.frm(a);
                 self.frm(b);
             }
+            F::Flex {
+                lower, upper, body, ..
+            } => {
+                // The kernel formula has the guards `L <= i` / `i <= R` and
+                // the index type `set` with `natural`.
+                Self::arity(&mut self.preds, "<=", 2);
+                self.attrs.insert("natural".into());
+                self.trm(lower);
+                self.trm(upper);
+                self.frm(body);
+            }
         }
     }
 }
@@ -268,8 +365,12 @@ impl Symbols {
 /// The declarations and cases of a file; `#` starts a comment.
 pub fn parse_file(text: &str) -> Spec {
     let mut spec = Spec::default();
-    let lines = text.lines().map(|l| l.split('#').next().unwrap().trim());
-    for line in lines.filter(|l| !l.is_empty()) {
+    for raw in text.lines() {
+        let raw = raw.trim();
+        let line = raw.split('#').next().unwrap().trim();
+        if line.is_empty() {
+            continue;
+        }
         let (head, rest) = line.split_once(' ').unwrap_or((line, ""));
         match head {
             "prop" => {
@@ -292,7 +393,13 @@ pub fn parse_file(text: &str) -> Spec {
                 spec.consts
                     .insert(name.trim().into(), typ_from_words(&words));
             }
-            _ => spec.cases.push(parse_case(line)),
+            _ => {
+                let mut c = parse_case(line);
+                // `# pascal accepts`: the Pascal original accepts although
+                // the Rust verdict is "rejected" (PASCAL-ERROR 5).
+                c.pascal_accepts = raw.contains("# pascal accepts");
+                spec.cases.push(c);
+            }
         }
     }
     spec
@@ -340,6 +447,7 @@ pub fn parse_case(line: &str) -> Case {
             "gap" => Expect::Gap,
             e => panic!("unknown expectation {e} in: {line}"),
         },
+        pascal_accepts: false,
         name: name.trim().to_string(),
         premises: prem
             .split(';')
@@ -505,6 +613,14 @@ impl Parser<'_> {
         a
     }
     fn unary(&mut self) -> F {
+        // `& L .. R : F` / `or L .. R : F`: a flexary conjunction or
+        // disjunction with the limits L and R and the body F, in which the
+        // index is the bound variable `i`.
+        if matches!(self.peek(), "&" | "or") {
+            let conj = self.peek() == "&";
+            self.at += 1;
+            return self.flex(conj);
+        }
         if self.eat("not") {
             return F::Not(self.unary().into());
         }
@@ -543,6 +659,27 @@ impl Parser<'_> {
         self.need("=");
         F::Eq(a, self.add())
     }
+    /// `L .. R : F` after the `&` or `or` (`&` consumed): the limits, then
+    /// the body with the index `i` as the innermost bound variable.
+    fn flex(&mut self, conj: bool) -> F {
+        let lower = self.add();
+        self.need(".");
+        self.need(".");
+        let upper = self.add();
+        self.need(":");
+        self.bound.push("i".into());
+        // One unary formula: `& L .. R : F & G` is `(& L .. R : F) & G`,
+        // as in Mizar; a body with a lower precedence needs parentheses.
+        let body = self.unary();
+        self.bound.pop();
+        F::Flex {
+            conj,
+            lower,
+            upper,
+            body: body.into(),
+        }
+    }
+
     fn args(&mut self, open: &str, close: &str) -> Vec<T> {
         self.need(open);
         let mut v = Vec::new();
@@ -650,6 +787,55 @@ impl Parser<'_> {
 
 // The Mizar text of a case, for the comparison with the Pascal verifier.
 
+/// The variables and constants that stand at a limit of an ellipsis. Mizar
+/// needs the limits of `& ... &` and `or ... or` of type `Nat`; the index of
+/// the ellipsis gets that type from the construct itself.
+fn limit_names(f: &F, vars: &mut BTreeSet<usize>, consts: &mut BTreeSet<String>) {
+    match f {
+        F::False | F::Pred(..) | F::Eq(..) | F::Is(..) => {}
+        F::Not(a) => limit_names(a, vars, consts),
+        F::And(a, b) | F::Or(a, b) | F::Imp(a, b) | F::Iff(a, b) => {
+            limit_names(a, vars, consts);
+            limit_names(b, vars, consts);
+        }
+        F::All(_, a) | F::Ex(_, a) => limit_names(a, vars, consts),
+        F::Flex {
+            lower, upper, body, ..
+        } => {
+            trm_names(lower, vars, consts);
+            trm_names(upper, vars, consts);
+            limit_names(body, vars, consts);
+        }
+    }
+}
+
+fn typ_names(t: &TypeExpr, vars: &mut BTreeSet<usize>, consts: &mut BTreeSet<String>) {
+    for a in &t.mode_args {
+        trm_names(a, vars, consts);
+    }
+}
+
+fn trm_names(t: &T, vars: &mut BTreeSet<usize>, consts: &mut BTreeSet<String>) {
+    match t {
+        T::Var(n) => {
+            vars.insert(*n);
+        }
+        T::Const(c) => {
+            consts.insert(c.clone());
+        }
+        T::Num(_) => {}
+        T::App(_, a) => a.iter().for_each(|t| trm_names(t, vars, consts)),
+        T::Choice(t) => typ_names(t, vars, consts),
+        T::Fraenkel {
+            typ, scope, compr, ..
+        } => {
+            typ_names(typ, vars, consts);
+            trm_names(scope, vars, consts);
+            limit_names(compr, vars, consts);
+        }
+    }
+}
+
 fn miz_trm(spec: &Spec, t: &T, depth: usize) -> String {
     match t {
         T::Var(n) => format!("x{n}"),
@@ -723,18 +909,60 @@ fn miz_frm(spec: &Spec, f: &F, depth: usize) -> String {
                 f
             }
         }
-        F::All(t, a) => format!(
-            "(for x{} being {} holds {})",
-            d + 1,
-            t.as_ref().map_or("object".into(), |t| t.miz(spec, d + 1)),
-            miz_frm(spec, a, d + 1)
-        ),
-        F::Ex(t, a) => format!(
-            "(ex x{} being {} st {})",
-            d + 1,
-            t.as_ref().map_or("object".into(), |t| t.miz(spec, d + 1)),
-            miz_frm(spec, a, d + 1)
-        ),
+        // The ends of the ellipsis: the body at the lower and at the upper
+        // limit. Mizar infers the body from them.
+        F::Flex {
+            conj,
+            lower,
+            upper,
+            body,
+        } => {
+            let op = if *conj { "&" } else { "or" };
+            let left = subst_index_frm(body, d, lower);
+            let right = subst_index_frm(body, d, upper);
+            // Mizar rejects an ellipsis whose ends are identical (error
+            // 283); its meaning is the single instance.
+            if left == right {
+                return miz_frm(spec, &left, d);
+            }
+            format!(
+                "(({}) {op} ... {op} ({}))",
+                miz_frm(spec, &left, d),
+                miz_frm(spec, &right, d)
+            )
+        }
+        F::All(t, a) => {
+            let mut vars = BTreeSet::new();
+            let mut consts = BTreeSet::new();
+            limit_names(a, &mut vars, &mut consts);
+            let typ = match t {
+                Some(t) => t.miz(spec, d + 1),
+                None if vars.contains(&(d + 1)) => "Nat".into(),
+                None => "object".into(),
+            };
+            format!(
+                "(for x{} being {} holds {})",
+                d + 1,
+                typ,
+                miz_frm(spec, a, d + 1)
+            )
+        }
+        F::Ex(t, a) => {
+            let mut vars = BTreeSet::new();
+            let mut consts = BTreeSet::new();
+            limit_names(a, &mut vars, &mut consts);
+            let typ = match t {
+                Some(t) => t.miz(spec, d + 1),
+                None if vars.contains(&(d + 1)) => "Nat".into(),
+                None => "object".into(),
+            };
+            format!(
+                "(ex x{} being {} st {})",
+                d + 1,
+                typ,
+                miz_frm(spec, a, d + 1)
+            )
+        }
     }
 }
 
@@ -797,7 +1025,8 @@ fn miz_environ(spec: &Spec) -> String {
     // cluster provable; the kernel and the oracle treat it as opaque but
     // obey the cluster. Both sides are `x = x`, so `A -> B` is trivial.
     let in_cluster = |a: &str| spec.clusters.iter().any(|(x, y)| x == a || y == a);
-    for a in &s.attrs {
+    // `natural` comes from the registrations of NAT_1, not from this article.
+    for a in s.attrs.iter().filter(|a| *a != "natural") {
         if in_cluster(a) {
             o += &format!("definition\n  let x be object;\n  attr x is {a} means x = x;\nend;\n\n");
         } else {
@@ -866,7 +1095,12 @@ pub fn miz_vocabulary(spec: &Spec) -> String {
             .filter(|m| !is_standard_mode(m))
             .map(|m| format!("M{m}")),
     );
-    v.extend(s.attrs.iter().map(|a| format!("V{a}")));
+    v.extend(
+        s.attrs
+            .iter()
+            .filter(|a| *a != "natural")
+            .map(|a| format!("V{a}")),
+    );
     v.extend(
         s.preds
             .keys()
@@ -895,9 +1129,9 @@ pub fn miz_article(spec: &Spec) -> String {
          ARYTM_1, ARYTM_3, RELAT_1, SQUARE_1, REAL_1, ABSVALUE, INT_1, NAT_1,\n      \
          TARSKI, XBOOLE_0, ZFMISC_1, SUBSET_1;\n \
          notations ORDINAL1, NUMBERS, XCMPLX_0, XREAL_0, REAL_1, INT_1, COMPLEX1,\n      \
-         SQUARE_1, XXREAL_0, TARSKI, XBOOLE_0, ZFMISC_1, SUBSET_1;\n \
+         SQUARE_1, XXREAL_0, TARSKI, XBOOLE_0, ZFMISC_1, SUBSET_1, NAT_1;\n \
          constructors REAL_1, SQUARE_1, COMPLEX1, INT_1, XXREAL_0, TARSKI, XBOOLE_0,\n      \
-         ZFMISC_1, SUBSET_1;\n \
+         ZFMISC_1, SUBSET_1, NAT_1;\n \
          registrations XXREAL_0, XREAL_0, ORDINAL1, NAT_1, INT_1, XBOOLE_0, SUBSET_1;\n \
          requirements REAL, NUMERALS, SUBSET, ARITHM;\n\nbegin\n\n"
     );
@@ -925,8 +1159,23 @@ pub fn miz_article(spec: &Spec) -> String {
             i + 1,
             par.join(", ")
         );
+        // A constant at an ellipsis limit must be a Nat in Mizar.
+        let mut lim_vars = BTreeSet::new();
+        let mut lim_consts = BTreeSet::new();
+        for f in c.premises.iter().chain([&c.goal]) {
+            limit_names(f, &mut lim_vars, &mut lim_consts);
+        }
         for a in &s.consts {
-            let typ = spec.consts.get(a).cloned().unwrap_or_else(TypeExpr::object);
+            let typ = spec.consts.get(a).cloned().unwrap_or_else(|| {
+                if lim_consts.contains(a) {
+                    TypeExpr {
+                        mode: Some("Nat".into()),
+                        ..TypeExpr::object()
+                    }
+                } else {
+                    TypeExpr::object()
+                }
+            });
             t += &format!("let {a} be {}; ", typ.miz(spec, 0));
         }
         for (i, p) in c.premises.iter().enumerate() {

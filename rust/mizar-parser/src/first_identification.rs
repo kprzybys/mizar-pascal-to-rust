@@ -981,7 +981,7 @@ impl<'a> FirstIdentArticle<'a> {
 
     /// ErrImm: an error at CurPos.
     fn err_imm(&mut self, nr: i32) {
-        self.err.error(self.pa.cur_pos, nr);
+        self.err.error(self.pa.cur_pos.get(), nr);
     }
 
     /// nStackArr[nStackCnt] as a FirstIdBlockObj, FirstIdItemObj or
@@ -1187,7 +1187,7 @@ impl ProcessingArticle for FirstIdentArticle<'_> {
                 }
                 *l = Label::ms_label(l.label_id_nr, l.pos, g.props_nbr, label_nr);
             }
-            None => *lab = Some(Label::ms_label(0, self.pa.cur_pos, g.props_nbr, 0)),
+            None => *lab = Some(Label::ms_label(0, self.pa.cur_pos.get(), g.props_nbr, 0)),
         }
     }
 
@@ -2633,7 +2633,7 @@ pub fn read_msx(data: Vec<u8>, cur_pos: Position) -> (WsTextProper, Position) {
     let mut in_file = InWsMizFile::open(data, tables, cur_pos);
     in_file.ms = true;
     let result = in_file.read_text_proper();
-    (result, in_file.cur_pos)
+    (result, in_file.cur_pos.get())
 }
 
 /// Read_MSMizArticle(aFileName)

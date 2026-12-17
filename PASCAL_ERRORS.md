@@ -173,8 +173,10 @@ proof, for example of an article written by a program:
 - The pragmas `::$V-` and `::$S-` in an article turn the checking off.
 - Files in a local `prel/` directory are used before those of the library. A local `xboole_0` can
   give `{}` or `empty` another meaning.
+- In the same way a local `dict/xboole_0.voc` is used before the vocabulary of the library. With
+  `meets` and `misses` exchanged in it, `{x} misses {x}` passes.
 
-So check such an article for pragmas, and run it in a directory without `prel/`.
+So check such an article for pragmas, and run it in a directory without `prel/` and `dict/`.
 
 ## Found, but not changed in Rust
 

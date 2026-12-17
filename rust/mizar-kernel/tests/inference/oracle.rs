@@ -23,6 +23,8 @@ struct Model<'a> {
     /// The integer denoted by each element: `index - offset`. Arithmetic is
     /// exact on these values; a result outside the window is clamped to it.
     values: Vec<i64>,
+    /// The value of element 0 (the window is `-offset ..= n-1-offset`).
+    offset: i64,
     consts: BTreeMap<&'a str, usize>,
     /// Tables indexed by the arguments read as a number in base n
     preds: BTreeMap<&'a str, Vec<usize>>,
@@ -36,9 +38,10 @@ struct Model<'a> {
 }
 
 impl Model<'_> {
-    /// The element index of an integer: it is taken modulo the window.
+    /// The index of the element with the value `v` (there is one for a value
+    /// of the window; another value is taken modulo the window).
     fn index_of(&self, v: i64) -> usize {
-        v.rem_euclid(self.n as i64) as usize
+        (v + self.offset).rem_euclid(self.n as i64) as usize
     }
     /// An arithmetic result outside the window is clamped into it.
     fn clamp(&self, v: i64) -> i64 {
@@ -47,6 +50,22 @@ impl Model<'_> {
     fn row(&self, args: &[T], env: &[usize]) -> usize {
         args.iter()
             .fold(0, |r, t| r * self.n + self.index_of(self.trm(t, env)))
+    }
+    /// As `trm`, but the arithmetic is not clamped to the window: the limits
+    /// of a flex formula are compared with the window, so their exact value
+    /// is needed (a clamped `max + 1` would be `max`).
+    fn trm_exact(&self, t: &T, env: &[usize]) -> i64 {
+        match t {
+            T::App(f, a) if is_arith_func(f) => {
+                let (x, y) = (self.trm_exact(&a[0], env), self.trm_exact(&a[1], env));
+                match f.as_str() {
+                    "+" => x.saturating_add(y),
+                    "*" => x.saturating_mul(y),
+                    _ => x.saturating_sub(y),
+                }
+            }
+            _ => self.trm(t, env),
+        }
     }
     fn trm(&self, t: &T, env: &[usize]) -> i64 {
         match t {
@@ -211,6 +230,35 @@ impl Model<'_> {
                 let vs: Vec<usize> = (0..self.n).filter(|v| self.in_typ(t, *v, env)).collect();
                 vs.into_iter().any(|v| self.with(a, env, v))
             }
+            // `L & ... & R : F` is `for i being Nat st L <= i <= R holds F(i)`;
+            // `or ... or` is the same with `ex`. The index is the innermost
+            // binder, so it is the last element of the environment. The
+            // window of the model holds every integer between L and R.
+            F::Flex {
+                conj,
+                lower,
+                upper,
+                body,
+            } => {
+                // The index is a natural element of the model: its value is
+                // in the window and at least 0.
+                let l = self.trm_exact(lower, env).max(0);
+                let u = self.trm_exact(upper, env).min(self.values[self.n - 1]);
+                let mut i = l;
+                while i <= u {
+                    env.push(self.index_of(i));
+                    let v = self.frm(body, env);
+                    env.pop();
+                    if *conj && !v {
+                        return false;
+                    }
+                    if !*conj && v {
+                        return true;
+                    }
+                    i += 1;
+                }
+                *conj
+            }
         }
     }
     fn with(&self, f: &F, env: &mut Vec<usize>, v: usize) -> bool {
@@ -262,6 +310,7 @@ fn model<'a>(
     Model {
         n,
         values: (0..n).map(|i| i as i64 - offset).collect(),
+        offset,
         consts: s
             .consts
             .iter()
@@ -339,6 +388,11 @@ fn max_numeral_frm(f: &F) -> i64 {
         F::And(a, b) | F::Or(a, b) | F::Imp(a, b) | F::Iff(a, b) => {
             max_numeral_frm(a).max(max_numeral_frm(b))
         }
+        F::Flex {
+            lower, upper, body, ..
+        } => max_numeral_trm(lower)
+            .max(max_numeral_trm(upper))
+            .max(max_numeral_frm(body)),
     }
 }
 
@@ -370,6 +424,8 @@ fn has_arithmetic_frm(f: &F) -> bool {
         F::And(a, b) | F::Or(a, b) | F::Imp(a, b) | F::Iff(a, b) => {
             has_arithmetic_frm(a) || has_arithmetic_frm(b)
         }
+        // The guards compare the index with the limits.
+        F::Flex { .. } => true,
     }
 }
 
@@ -404,6 +460,13 @@ fn choice_typs_frm(f: &F, out: &mut Vec<TypeExpr>) {
         F::And(a, b) | F::Or(a, b) | F::Imp(a, b) | F::Iff(a, b) => {
             choice_typs_frm(a, out);
             choice_typs_frm(b, out);
+        }
+        F::Flex {
+            lower, upper, body, ..
+        } => {
+            choice_typs_trm(lower, out);
+            choice_typs_trm(upper, out);
+            choice_typs_frm(body, out);
         }
     }
 }
@@ -465,6 +528,9 @@ fn frm_uses_sets(f: &F) -> bool {
         F::And(a, b) | F::Or(a, b) | F::Imp(a, b) | F::Iff(a, b) => {
             frm_uses_sets(a) || frm_uses_sets(b)
         }
+        F::Flex {
+            lower, upper, body, ..
+        } => trm_uses_sets(lower) || trm_uses_sets(upper) || frm_uses_sets(body),
         F::False => false,
     }
 }

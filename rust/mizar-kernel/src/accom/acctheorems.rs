@@ -225,7 +225,7 @@ impl ConstrState {
                 err.error(d.pos, 805);
                 continue;
             }
-            self.cur_pos = d.pos;
+            self.cur_pos.set(d.pos);
             let mut acc_nbr = 0;
             self.init_dco_bases(path.as_deref(), &names)?;
             for x in &mut items {
@@ -240,7 +240,7 @@ impl ConstrState {
             self.restore_dco_bases();
             if acc_nbr == 0 {
                 logln("**** Empty directive ****");
-                err.error(self.cur_pos, 832);
+                err.error(self.cur_pos.get(), 832);
             }
         }
         let mut f = self.env_file(EL_DEFINIENTIA, article_id);
@@ -305,8 +305,8 @@ impl ConstrState {
         logln("Theorems");
         let tokens = Tokens::load_dct(dct);
         for d in dirs {
-            self.cur_pos = d.pos;
-            display_line(self.cur_pos.line, err.error_nbr);
+            self.cur_pos.set(d.pos);
+            display_line(self.cur_pos.get().line, err.error_nbr);
             let path = self.lib(&d.name, ".the");
             let (names, mut items) = read_the(path.as_deref());
             if items.is_empty() {
@@ -392,7 +392,7 @@ impl ConstrState {
                 err.error(d.pos, 807);
                 continue;
             }
-            self.cur_pos = d.pos;
+            self.cur_pos.set(d.pos);
             let mut acc_nbr = 0;
             if let Err(e) = self.init_dco_bases(path.as_deref(), &names) {
                 return Err(phase_failed(&f, e));
@@ -426,7 +426,7 @@ impl ConstrState {
             self.restore_dco_bases();
             if acc_nbr == 0 {
                 logln("**** Empty directive ****");
-                err.error(self.cur_pos, 834);
+                err.error(self.cur_pos.get(), 834);
             }
         }
         f.o.el_end(EL_SCHEMES);

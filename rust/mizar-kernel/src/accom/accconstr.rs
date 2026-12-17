@@ -27,6 +27,8 @@ use crate::xmldict::*;
 use crate::Kernel;
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
+use std::cell::Cell;
+use std::rc::Rc;
 
 /// RunTimeError(code) at CurPos (ConnectionFault): the caller records it
 /// in the .err and exits with 99
@@ -181,8 +183,8 @@ pub struct ConstrState {
     imp_base: usize,
     /// ConstructorsBase
     pub(super) constructors_base: usize,
-    /// CurPos
-    pub cur_pos: Position,
+    /// CurPos, shared with the panic hook of the program
+    pub cur_pos: Rc<Cell<Position>>,
     /// Localization (naccom, makeenv -n): only the constructors of the
     /// signatures named in the constructors directive are marked
     pub localization: bool,
@@ -226,7 +228,7 @@ impl ConstrState {
             constr_nr: vec![0],
             imp_base: 0,
             constructors_base: 0,
-            cur_pos: Position { line: 1, col: 1 },
+            cur_pos: Rc::new(Cell::new(Position { line: 1, col: 1 })),
             localization: false,
             loc_names: Vec::new(),
             inaccessible: Default::default(),
@@ -245,7 +247,7 @@ impl ConstrState {
     pub(super) fn rte(&self, code: i32) -> RunTimeError {
         RunTimeError {
             code,
-            pos: self.cur_pos,
+            pos: self.cur_pos.get(),
         }
     }
 
@@ -307,7 +309,7 @@ impl ConstrState {
     ) -> Result<(), RunTimeError> {
         logln("Constructors");
         for d in env.dir(DirectiveKind::Constructors) {
-            self.cur_pos = d.pos;
+            self.cur_pos.set(d.pos);
             if self.lib(&d.name, ".dco").is_some() {
                 self.get_signature(&d.name)?;
             } else {
@@ -1025,7 +1027,7 @@ impl ConstrState {
                 _ => true,
             };
             if !accessible {
-                err.error(self.cur_pos, 856);
+                err.error(self.cur_pos.get(), 856);
                 logln(&format!(
                     "  Inaccessible requirements for: {}{nr}",
                     kind as char
@@ -1039,13 +1041,13 @@ impl ConstrState {
             {
                 Some(r) => {
                     if self.builtin[r] != 0 && self.builtin[r] != l_constr_nr {
-                        err.error(self.cur_pos, 858);
+                        err.error(self.cur_pos.get(), 858);
                         return;
                     }
                     self.builtin[r] = l_constr_nr;
                 }
                 None => {
-                    err.error(self.cur_pos, 857);
+                    err.error(self.cur_pos.get(), 857);
                     return;
                 }
             }
@@ -1060,7 +1062,7 @@ impl ConstrState {
     ) -> Result<Vec<u8>, RunTimeError> {
         logln("Requirements");
         for d in env.dir(DirectiveKind::Requirements) {
-            self.cur_pos = d.pos;
+            self.cur_pos.set(d.pos);
             let path = self.lib(&d.name, ".dre");
             let (names, reqs) = read_dre(path.as_deref());
             if reqs.is_empty() {

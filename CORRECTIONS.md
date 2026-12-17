@@ -50,6 +50,12 @@ Found by an independent review of the corrections of 16 December and by tests wi
 | When stderr could not be written (`2>/dev/full`), a crash still left the `.err` file empty. | The error is written in any case (`runtime/monitor.rs`). |
 | Integer overflow was checked only in test builds. | The release build checks it too and stops with an error. Cost: 0.1-0.4% more instructions (10 articles). |
 | In the comparison of two expansions an outer index was not marked as bound for a moment. No article reaches this. | It stays marked (`unifier.rs`, `uni_shifted`). |
+| After a crash the errors were read through raw pointers while the interrupted code still held the data (undefined behaviour, reported by Miri). | The crash is caught at the border of a stage and reported after unwinding. Cost: 1-5% more instructions (10 articles). The signal handler and two rare places (the shared error lists of the verifier and of the tools) still use raw pointers. |
+| A damaged `.eth` or `.frm` file could crash the verifier (error 1216). Found by fuzzing. | Error 7500 or 7503, the same as Pascal. A cut `.frm` can still give 7502 where Pascal gives 7506. |
+| After error 109 in a redefinition the checker crashed. | The incorrect definition is skipped (`stdprep.rs`, `finish_definiens`). |
+
+Six more errors of Pascal were corrected on the same day, see errors 6 to 11 in
+[PASCAL_ERRORS.md](PASCAL_ERRORS.md).
 
 ## Known and left as they are
 

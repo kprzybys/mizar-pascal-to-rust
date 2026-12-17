@@ -340,7 +340,7 @@ impl ConstrState {
             if pats.is_empty() {
                 err.error(d.pos, 803);
             } else {
-                self.cur_pos = d.pos;
+                self.cur_pos.set(d.pos);
                 g_notation.push((d.name.clone(), g_notat));
                 let mut acc_nbr = 0;
                 self.init_dco_bases(path.as_deref(), &names)?;
@@ -375,7 +375,7 @@ impl ConstrState {
                 }
                 if acc_nbr == 0 {
                     logln("**** Empty directive ****");
-                    err.error(self.cur_pos, 830);
+                    err.error(self.cur_pos.get(), 830);
                 }
             }
             self.restore_dco_bases();
@@ -441,7 +441,7 @@ impl ConstrState {
                 err.error(d.pos, 803);
                 continue;
             }
-            self.cur_pos = d.pos;
+            self.cur_pos.set(d.pos);
             let symbol_nr = self.symbol_nr(&vocs, dict)?;
             for (_, f) in &pats {
                 fs.collect_format(f, &symbol_nr);

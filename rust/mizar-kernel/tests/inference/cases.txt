@@ -220,3 +220,33 @@ gap  forall-everything-eq : for y holds y = a |- b = c
 ok   irr-inconsistent : for y holds Irr[y,a] |- Ref[f(f(a)),b]
 
 ok   typed-forall-subst : for y being M2 holds y = a; Irr[0,a] |- Irr[0,b]
+
+# --- flexary conjunctions and disjunctions (`& L .. R : F` / `or L .. R : F`)
+# `# pascal accepts`: the Pascal original accepts the case although it is rejected
+# (the known ellipsis error, PASCAL-ERROR 5); the verdict on the left is the true one.
+ok   flex-instance : & 0 .. 2 : P[i] |- P[1]
+fail flex-instance-out : & 0 .. 2 : P[i] |- P[3]
+gap  flex-empty : |- & 1 .. 0 : P[i]  # pascal accepts
+fail flex-empty-premise : & 1 .. 0 : P[i] |- P[0]
+ok   flex-single : & 1 .. 1 : P[i] |- P[1]
+ok   flex-subrange : & 0 .. 2 : P[i] |- & 1 .. 1 : P[i]
+fail flex-wider : & 0 .. 1 : P[i] |- & 0 .. 2 : P[i]
+ok   flex-from-points : P[0]; P[1]; P[2] |- & 0 .. 2 : P[i]
+fail flex-from-points-missing : P[0]; P[1] |- & 0 .. 2 : P[i]
+gap  flex-shift : & 0 .. 2 : P[i+1] |- P[2]  # pascal accepts
+ok   flex-double : & 0 .. 2 : P[2*i] |- P[4]
+ok   flex13-shape : & 0 .. 2 : i <> 1; 0 <= 1; 1 <= 2 |- contradiction
+# flex12.miz: the premise speaks of 2*0 and 2*1 (0 and 2), the theorem of every i in a..b
+fail flex12-shape : for a,b holds (& a .. b : P[i] implies not (a <= 1 & 1 <= b)); & 0 .. 1 : P[2*i] |- not (2*0 <= 1 & 1 <= 2*1)  # pascal accepts
+ok   flex-or-use : P[1] |- or 0 .. 2 : P[i]
+fail flex-or-need : or 0 .. 2 : P[i] |- P[1]
+gap  flex-var-instance : & n .. m : P[i]; n <= m; 0 <= n |- P[n]  # pascal accepts
+fail flex-var-out : & n .. m : P[i]; n <= m; 0 <= n |- P[m+1]
+gap  flex-var-shift : & n .. m : P[i+1]; 0 <= n |- & n+1 .. m+1 : P[i]  # pascal accepts
+fail flex-var-shift-wrong : & n .. m : P[i] |- & n+1 .. m+1 : P[i]
+
+# --- contradictory attributes
+ok   contradictory-attrs-eq : a is A; b is non A; a = b |- contradiction
+ok   contradictory-attrs-one : a is A; a is non A |- contradiction
+ok   contradictory-attrs-eq-p : a is A; b is non A; a = b |- P[c]
+fail contradictory-attrs-no-eq : a is A; b is non A |- contradiction

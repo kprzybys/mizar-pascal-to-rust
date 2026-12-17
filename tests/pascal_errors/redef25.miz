@@ -1,0 +1,33 @@
+:: A wrong redefinition (error 109), after which the Rust checker crashed.
+environ
+ vocabularies PERR, SUBSET_1, TARSKI, XBOOLE_0;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+ theorems TARSKI, XBOOLE_0, SUBSET_1;
+begin
+
+definition let x,y be set;
+ func ff(x,y) -> set equals :D0: x;
+ coherence;
+end;
+
+definition let y,x be set;
+ redefine func ff(x,y) equals :D: x;
+ compatibility;
+end;
+
+theorem
+ for a,b being set holds ff(a,b) = b
+proof
+ let a,b be set;
+ thus ff(a,b) = b by D;
+end;
+
+theorem
+ contradiction
+proof
+ ff({},{{}}) = {} by D0;
+ hence thesis by D;
+end;

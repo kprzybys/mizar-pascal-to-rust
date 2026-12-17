@@ -100,6 +100,12 @@ for f in "$ROOT"/tests/pascal_errors/*.miz; do
   { run makeenv "$a"; run verifier -q "$a"; cat "$a.err"; } > "$a.txt"
   grep -H . "$a.txt" | sed 's|\.txt:| |'
 done > "$T/errors.txt"
+# damaged files of the environment (compared with Pascal when recorded)
+for f in "$ROOT"/tests/pascal_errors/damaged/*; do
+  a=$(basename "$f"); a=${a%.*}; cp "$DIR/mml/$a.miz" .
+  { run makeenv "$a"; cp "$f" .; run verifier -q "$a"; cat "$a.err"; } > "$a.txt"
+  grep -H . "$a.txt" | sed "s|\.txt:| ${f##*.} |"
+done >> "$T/errors.txt"
 diff "$ROOT/tests/pascal_errors/expected.txt" "$T/errors.txt" || {
   bad=1; echo "minimml: errors differs (< expected, > actual)"; }
 cd "$T"

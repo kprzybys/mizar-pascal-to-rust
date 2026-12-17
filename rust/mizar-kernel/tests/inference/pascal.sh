@@ -25,7 +25,8 @@ awk '
   }
   /^(ok|fail|gap) / {
     n++
-    want = ($1 == "ok") ? "accepted" : "rejected"
+    # `# pascal accepts`: the known ellipsis error (PASCAL-ERROR 5)
+    want = ($1 == "ok" || index($0, "# pascal accepts") > 0) ? "accepted" : "rejected"
     if (verdict[$2] != want) { print $2 ": " $1 ", but " verdict[$2]; bad++ }
   }
   END { printf "%d cases, %d differences\n", n, bad; exit (bad > 0 || n == 0) }

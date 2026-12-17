@@ -40,6 +40,8 @@ use crate::syntax::{BlockKind, ItemKind};
 use crate::within_expr::{binary_args, fraenkel_parts, quantified_parts};
 use crate::wsm::*;
 use mizar_scanner::Position;
+use std::cell::Cell;
+use std::rc::Rc;
 
 /// The state of ProcessingArticleObj (nStackArr, nStackCnt, nBlockPtr)
 /// and the global CurPos.
@@ -49,8 +51,8 @@ pub struct ProcessingArticleObj<S> {
     pub stack: Vec<S>,
     /// nBlockPtr: the index in `stack` of the current block
     pub block_ptr: usize,
-    /// CurPos (errhan)
-    pub cur_pos: Position,
+    /// CurPos (errhan), shared with the panic hook of the stage
+    pub cur_pos: Rc<Cell<Position>>,
 }
 
 impl<S> ProcessingArticleObj<S> {
@@ -59,7 +61,7 @@ impl<S> ProcessingArticleObj<S> {
         ProcessingArticleObj {
             stack: Vec::new(),
             block_ptr: 0,
-            cur_pos,
+            cur_pos: Rc::new(Cell::new(cur_pos)),
         }
     }
 
@@ -864,7 +866,8 @@ pub fn process_block<P: ProcessingArticle + ?Sized>(p: &mut P, ws_block: Option<
     let block_kind = p.text_proper().block(ws_block).block_kind;
     let s = p.create_block(block_kind);
     p.pa().stack.push(s);
-    p.pa().cur_pos = p.text_proper().block(ws_block).block_pos;
+    let pos = p.text_proper().block(ws_block).block_pos;
+    p.pa().cur_pos.set(pos);
     p.process_start_block(ws_block);
     let top = p.pa().stack_cnt();
     p.pa().block_ptr = top;
@@ -873,7 +876,8 @@ pub fn process_block<P: ProcessingArticle + ?Sized>(p: &mut P, ws_block: Option<
         let item = p.text_proper().block(ws_block).items[i];
         p.process_item(item);
     }
-    p.pa().cur_pos = p.text_proper().block(ws_block).block_end_pos;
+    let pos = p.text_proper().block(ws_block).block_end_pos;
+    p.pa().cur_pos.set(pos);
     p.process_finish_block(ws_block);
     p.pa().block_ptr = l_block_ptr;
     p.pa().stack.pop();
@@ -958,7 +962,7 @@ pub fn process_item<P: ProcessingArticle + ?Sized>(p: &mut P, ws_item: ItemId) {
         let it = p.text_proper().item(ws_item);
         (it.item_kind, it.item_pos, it.block)
     };
-    p.pa().cur_pos = item_pos;
+    p.pa().cur_pos.set(item_pos);
     p.display_item_line(item_pos.line);
     let s = p.create_item(item_kind);
     p.pa().stack.push(s);
@@ -1163,7 +1167,8 @@ pub fn process_item<P: ProcessingArticle + ?Sized>(p: &mut P, ws_item: ItemId) {
         _ => item_content_mismatch(item_kind, &content),
     }
     p.text_proper().item_mut(ws_item).content = content;
-    p.pa().cur_pos = p.text_proper().item(ws_item).item_end_pos;
+    let pos = p.text_proper().item(ws_item).item_end_pos;
+    p.pa().cur_pos.set(pos);
     p.process_finish_item(ws_item);
     p.pa().stack.pop();
 }

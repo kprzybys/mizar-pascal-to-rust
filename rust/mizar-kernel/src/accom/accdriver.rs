@@ -38,7 +38,9 @@ use crate::runtime::monitor::{self, halt};
 use crate::runtime::options::option_chars;
 use mizar_parser::errhan::Errors;
 use mizar_parser::Position;
+use std::cell::{Cell, RefCell};
 use std::io::Write;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::Mutex;
 
@@ -250,15 +252,14 @@ fn run_time_error(e: RunTimeError, err: &mut Errors) -> ! {
     monitor::run_time_error(e.code, e.pos, err)
 }
 
-/// The state of Accomodate (CurPos), while it runs
-static CONSTR: AtomicPtr<ConstrState> = AtomicPtr::new(std::ptr::null_mut());
+thread_local! {
+    /// CurPos of Accomodate's state while it runs, shared with the state
+    static CONSTR: RefCell<Option<Rc<Cell<Position>>>> = const { RefCell::new(None) };
+}
 
 /// CurPos of Accomodate's state while it runs (for `monitor::cur_pos`)
 fn cur_pos() -> Option<Position> {
-    let cs = CONSTR.load(Ordering::SeqCst);
-    // SAFETY: the state lives in Accomodate's frame while it is
-    // registered; a halt ends the process.
-    unsafe { cs.as_ref() }.map(|cs| cs.cur_pos)
+    CONSTR.with(|cs| cs.borrow().as_ref().map(|cs| cs.get()))
 }
 
 // ---------------------------------------------------------------------
@@ -418,10 +419,10 @@ fn accomodate(
     write(".dcx", &dout.dcx);
     write(".vcl", &dout.vcl);
     // CurPos is the state's from now on
-    cs.cur_pos = monitor::cur_pos();
-    CONSTR.store(&mut cs, Ordering::SeqCst);
+    cs.cur_pos.set(monitor::cur_pos());
+    CONSTR.with(|p| *p.borrow_mut() = Some(Rc::clone(&cs.cur_pos)));
     if o.constructors {
-        cs.cur_pos = line1;
+        cs.cur_pos.set(line1);
         init_display_line("-Constructors ");
         rte!(cs.process_constructors(env, err));
         cs.choose_constructors(env);
@@ -430,25 +431,25 @@ fn accomodate(
         write(".cho", &cho);
         write(".aco", &cs.save_a_constructors(aid));
         write(".atr", &cs.save_constructors(aid));
-        display_line(cs.cur_pos.line, err.error_nbr);
-        cs.cur_pos = line1;
+        display_line(cs.cur_pos.get().line, err.error_nbr);
+        cs.cur_pos.set(line1);
         init_display_line("-Requirements ");
         let ere = rte!(cs.process_requirements(env, err));
         write(".ere", &ere);
-        display_line(cs.cur_pos.line, err.error_nbr);
+        display_line(cs.cur_pos.get().line, err.error_nbr);
     }
     let regs = env.dir(DirectiveKind::Registrations).len();
     let mut acc_registrations = vec![false; regs];
     if o.clusters {
-        cs.cur_pos = line1;
+        cs.cur_pos.set(line1);
         init_display_line("-Registrations");
         let cl = rte!(cs.process_clusters(env, aid));
         write(".ecl", &cl.ecl);
         acc_registrations = cl.acc_registrations;
-        display_line(cs.cur_pos.line, err.error_nbr);
+        display_line(cs.cur_pos.get().line, err.error_nbr);
     }
     if o.notations {
-        cs.cur_pos = line1;
+        cs.cur_pos.set(line1);
         init_display_line("-Notations    ");
         let n = rte!(cs.process_notation(env, &mut dict, aid, art.article_name.as_bytes(), err));
         write(".frm", &n.frm);
@@ -458,16 +459,16 @@ fn accomodate(
         if o.vocabularies {
             write(".prf", &n.prf);
         }
-        display_line(cs.cur_pos.line, err.error_nbr);
+        display_line(cs.cur_pos.get().line, err.error_nbr);
     } else if o.formats {
-        cs.cur_pos = line1;
+        cs.cur_pos.set(line1);
         init_display_line("-Formats      ");
         let (frm, prf) = rte!(cs.process_formats_from(env, &mut dict, err));
         write(".frm", &frm);
         if o.vocabularies {
             write(".prf", &prf);
         }
-        display_line(cs.cur_pos.line, err.error_nbr);
+        display_line(cs.cur_pos.get().line, err.error_nbr);
     } else if o.vocabularies {
         write(".prf", b"0 0 0 \n");
     }
@@ -502,7 +503,7 @@ fn accomodate(
     for (on, comment, ext, f) in reg_phases {
         if on {
             if regs > 0 {
-                cs.cur_pos = line1;
+                cs.cur_pos.set(line1);
                 init_display_line(comment);
                 set_phase_file(Some(ef(ext)));
             }
@@ -510,7 +511,7 @@ fn accomodate(
             set_phase_file(None);
             out_or_erase(ext, r);
             if regs > 0 {
-                display_line(cs.cur_pos.line, err.error_nbr);
+                display_line(cs.cur_pos.get().line, err.error_nbr);
             }
         }
     }
@@ -552,7 +553,7 @@ fn accomodate(
         if on {
             let n = env.dir(kind).len();
             if n > 0 {
-                cs.cur_pos = line1;
+                cs.cur_pos.set(line1);
                 init_display_line(comment);
                 set_phase_file(Some(ef(ext)));
             }
@@ -560,7 +561,7 @@ fn accomodate(
             set_phase_file(None);
             out_or_erase(ext, r);
             if n > 0 {
-                display_line(cs.cur_pos.line, err.error_nbr);
+                display_line(cs.cur_pos.get().line, err.error_nbr);
             }
         }
     }
@@ -593,7 +594,7 @@ fn accomodate(
         if on {
             let n = env.dir(kind).len();
             if n > 0 {
-                cs.cur_pos = line1;
+                cs.cur_pos.set(line1);
                 init_display_line(comment);
             }
             let dct = crate::driver::read(&ef(".dct"));
@@ -604,12 +605,12 @@ fn accomodate(
             set_phase_file(None);
             out_or_erase(ext, r);
             if n > 0 {
-                display_line(cs.cur_pos.line, err.error_nbr);
+                display_line(cs.cur_pos.get().line, err.error_nbr);
             }
         }
     }
     out("\n");
-    CONSTR.store(std::ptr::null_mut(), Ordering::SeqCst);
+    CONSTR.with(|p| *p.borrow_mut() = None);
     loc_files(&art.mizfiles, &cs, &dict.loc_files)
 }
 

@@ -190,7 +190,7 @@ impl ConstrState {
             if cls.is_empty() {
                 continue;
             }
-            self.cur_pos = d.pos;
+            self.cur_pos.set(d.pos);
             let mut acc_nbr = 0;
             self.init_dco_bases(path.as_deref(), &names)?;
             for c in &mut cls {

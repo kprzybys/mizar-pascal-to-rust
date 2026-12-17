@@ -25,26 +25,25 @@ use mizar_parser::formats::Formats;
 use mizar_parser::wsm_printer::print_text;
 use mizar_parser::wsx_reader::{init_ws_lookup_tables, InWsMizFile};
 use mizar_parser::{Position, ScannerNames};
-use std::sync::atomic::{AtomicPtr, Ordering};
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
-/// The CurPos of the running stage (the .wsx reader's, the first
-/// identification's), null: the global one
-static STAGE_POS: AtomicPtr<Position> = AtomicPtr::new(std::ptr::null_mut());
-
-fn stage_pos() -> Option<Position> {
-    let p = STAGE_POS.load(Ordering::SeqCst);
-    // SAFETY: points into the running stage's object (cleared before it
-    // is dropped); single-threaded, a plain read.
-    (!p.is_null()).then(|| unsafe { std::ptr::read_volatile(p) })
+thread_local! {
+    /// The CurPos of the running stage (the .wsx reader's, the first
+    /// identification's), shared with the stage: none, the global one
+    static STAGE_POS: RefCell<Option<Rc<Cell<Position>>>> = const { RefCell::new(None) };
 }
 
-/// Runs `f` with CurPos being `*pos`; afterwards the global CurPos is the
+fn stage_pos() -> Option<Position> {
+    STAGE_POS.with(|p| p.borrow().as_ref().map(|p| p.get()))
+}
+
+/// Runs `f` with CurPos being `pos`; afterwards the global CurPos is the
 /// stage's last one
-fn with_stage_pos<T>(pos: *mut Position, f: impl FnOnce() -> T) -> T {
-    STAGE_POS.store(pos, Ordering::SeqCst);
+fn with_stage_pos<T>(pos: &Rc<Cell<Position>>, f: impl FnOnce() -> T) -> T {
+    STAGE_POS.with(|p| *p.borrow_mut() = Some(Rc::clone(pos)));
     let r = f();
-    let last = stage_pos();
-    STAGE_POS.store(std::ptr::null_mut(), Ordering::SeqCst);
+    let last = STAGE_POS.with(|p| p.borrow_mut().take()).map(|p| p.get());
     if let Some(p) = last {
         set_cur_pos(p);
     }
@@ -102,8 +101,8 @@ pub fn msmprocessor(esm: bool) -> ! {
     {
         let mut err = forwarding_errors();
         let mut fi = FirstIdentArticle::new(&mut tree, &mut err, &mut formats);
-        let pos: *mut Position = &mut fi.pa.cur_pos;
-        with_stage_pos(pos, || fi.process_article());
+        let pos = Rc::clone(&fi.pa.cur_pos);
+        with_stage_pos(&pos, || fi.process_article());
     }
     finish_pass();
     // Write_MSMizArticle: InitScannerNames (reset in {$I+}), then the
@@ -157,8 +156,8 @@ fn read_wsx(name: &str, frames: usize) -> mizar_parser::wsm::WsTextProper {
         io_crash("File not open", frames, cur_pos())
     };
     let mut f = Box::new(InWsMizFile::open(data, init_ws_lookup_tables(), cur_pos()));
-    let pos: *mut Position = &mut f.cur_pos;
-    with_stage_pos(pos, || f.read_text_proper())
+    let pos = Rc::clone(&f.cur_pos);
+    with_stage_pos(&pos, || f.read_text_proper())
 }
 
 /// MFormatsList.LoadFormats(fName) of _formats.pas: the structure of the
