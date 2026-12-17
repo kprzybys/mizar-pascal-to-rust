@@ -17,8 +17,8 @@ output files as the Pascal originals, so they can replace them in existing scrip
 The few known differences from Pascal are listed in [VERIFICATION.md](VERIFICATION.md).
 
 **Errors of the original.** The port follows the Pascal system except where that is known to be
-wrong. Ten errors are corrected here; eight of them let Mizar 8.2.1 accept a false proof. One of
-these eight was corrected in the official sources as well, on 16 December 2026.
+wrong. Eleven errors are corrected here; nine of them let Mizar 8.2.1 accept a false proof. One of
+these nine was corrected in the official sources as well, on 16 December 2026.
 They are listed for the authors of Mizar in [PASCAL_ERRORS.md](PASCAL_ERRORS.md).
 
 ## Quick start

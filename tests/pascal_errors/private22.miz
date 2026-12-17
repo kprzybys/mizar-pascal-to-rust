@@ -1,0 +1,32 @@
+:: PASCAL-ERROR 8 (PASCAL_ERRORS.md): a proof of a contradiction.
+:: The defpred Q is in a block inside the now block.
+environ
+ vocabularies STRUCT_0, SUBSET_1, TARSKI, XBOOLE_0;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+ theorems TARSKI, XBOOLE_0, SUBSET_1;
+begin
+
+scheme S{A() -> set, P[set]}: P[A()]
+provided
+A1: P[A()]
+proof
+ thus thesis by A1;
+end;
+
+theorem
+ contradiction
+proof
+A1: now
+  per cases;
+  suppose not contradiction;
+   defpred Q[set] means $1 = $1;
+   thus Q[{}];
+  end;
+ end;
+ defpred R[set] means $1 <> $1;
+A2: R[{}] from S(A1);
+ thus contradiction by A2;
+end;

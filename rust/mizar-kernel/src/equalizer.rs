@@ -1215,10 +1215,10 @@ impl Kernel {
                         new_func_trm(org_nr, switch_args(c.first_arg, c.second_arg, &l_arg_list1));
                     let (l_func1, l_arg_list2) = self.tabs.adjust_trm(&l_comm_trm);
                     let l_comm_trm1 = new_func_trm(l_func1, l_arg_list2.to_vec());
-                    // lCommTrm1^.TrmInfo:=TrmNbr (the current TrmNbr, which
-                    // InsertType may have raised above the class's slot)
-                    let tn = self.eq.trm_nbr;
-                    let o2 = self.eq.push_occ(tn, l_comm_trm1);
+                    // PASCAL-ERROR 11 (PASCAL_ERRORS.md): Pascal gives it the
+                    // current TrmNbr, which InsertType may have raised, so
+                    // that the term gets into the class of another term
+                    let o2 = self.eq.push_occ(k as i32, l_comm_trm1);
                     // TrmS[..].EqClass^.NextTrm:=NewTrmList(lCommTrm1,nil)
                     let head = self.eq.trm_s[k].eq_class.expect("nil EqClass");
                     self.eq.occs[head].next = Some(o2);

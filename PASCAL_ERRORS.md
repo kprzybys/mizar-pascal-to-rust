@@ -112,10 +112,13 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Error: after the end of a block the next `defpred` gets the number of one in the block. The thesis
   of a `now` block still has the old number. Schemes and the list of constants compare only numbers
   and arguments, so a fact about the old predicate is taken for one about the new predicate.
-- Examples: `private18.miz` (scheme), `private19.miz` (simple `by`).
-- Correction: at the end of a block replace its private predicates and functors by their expansions
-  in what stays: the thesis and the constants. Also compare the expansions in `CompFrms` and `CompTrms`.
-- Rust: `stdprep.rs`, `finish_block`; `correl.rs`, `comp_frms`, `comp_trms`.
+- Examples: `private18.miz` (scheme), `private19.miz` (simple `by`), `private22.miz` (the `defpred` in
+  a `suppose` block inside the `now` block).
+- Correction: when the thesis of a `now` is read, at its end, replace the private predicates and
+  functors of this block and of the blocks in it by their expansions, before the types of terms are
+  looked up by these numbers. Do the same in the constants that stay. Also compare the expansions in
+  `CompFrms` and `CompTrms`. `private23.miz` is a correct article that must still pass.
+- Rust: `stdprep.rs`, `expand_ended_privates` and `finish_block`; `correl.rs`, `comp_frms`, `comp_trms`.
 
 ### 9. `& ... &` in a `defpred` loses its limits (accepts false proofs)
 
@@ -138,6 +141,17 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Correction: for these steps use `G implies D` (for all cases together).
 - Rust: `analyzer.rs`, `make_definiens`.
 
+### 11. A commutative functor gets into the class of another term (accepts false proofs)
+
+- Where: `kernel/equalizer.pas`, `YTerm`, lines 722-726 (`lCommTrm1^.TrmInfo:=TrmNbr`).
+- Error: for a commutative functor the term with swapped arguments is added to the class of the term.
+  Its class number is set to `TrmNbr`, the last class. `InsertType` just before can create new classes,
+  for the terms in the result type, so the number is that of another term. When the classes are joined
+  later, that other term is joined too and the two become equal.
+- Example: `comm24.miz`, with a structure type that has `ff(a,b)` as an argument of its prefix.
+- Correction: `lCommTrm1^.TrmInfo:=fTrm^.TrmInfo`.
+- Rust: `equalizer.rs`, `y_term`.
+
 ## Files of the library
 
 The distributed `prel/f/flexary1.the` and `prel/e/eulrpart.the` (MML 5.106) have 7 formulas with
@@ -150,6 +164,17 @@ from an older one.
 - Rust: the verifier takes the limits from the first and the last formula when it reads a formula
   (`rust/mizar-kernel/src/ellipses.rs`, `correct_limits`), so it works with both versions of the
   files. The accommodator still copies them unchanged, as Pascal does.
+
+## No errors reported, but not a proof
+
+Two things work as intended, in Pascal and in Rust, but matter if the exit code 0 is taken as a
+proof, for example of an article written by a program:
+
+- The pragmas `::$V-` and `::$S-` in an article turn the checking off.
+- Files in a local `prel/` directory are used before those of the library. A local `xboole_0` can
+  give `{}` or `empty` another meaning.
+
+So check such an article for pragmas, and run it in a directory without `prel/`.
 
 ## Found, but not changed in Rust
 

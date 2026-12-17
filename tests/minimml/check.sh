@@ -94,7 +94,7 @@ else
   c="chktest NOT RUN: no $CHKTEST"
 fi
 bad=0
-mkdir -p "$T/errors"; cd "$T/errors"
+mkdir -p "$T/errors"; cd "$T/errors"; cp -r "$ROOT/tests/pascal_errors/dict" .
 for f in "$ROOT"/tests/pascal_errors/*.miz; do
   a=$(basename "$f" .miz); cp "$f" .
   { run makeenv "$a"; run verifier -q "$a"; cat "$a.err"; } > "$a.txt"

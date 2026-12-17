@@ -516,7 +516,8 @@ impl<C: PrepHooks> Prep<'_, C> {
     }
 
     /// Parse_BlockThesis: the temporary theses (elThesis) are skipped
-    fn parse_block_thesis(&mut self) {
+    /// `at_end`: that of a `now` or a block in it, read at its end
+    fn parse_block_thesis(&mut self, at_end: bool) {
         xml_assert(self.el_is(EL_BLOCK_THESIS));
         self.nes();
         while self.el_is(EL_THESIS) {
@@ -526,7 +527,11 @@ impl<C: PrepHooks> Prep<'_, C> {
             }
             self.nes();
         }
-        self.parse_formula();
+        self.last_formula = Some(self.k.in_formula(&mut self.src));
+        if at_end {
+            self.expand_ended_privates();
+        }
+        self.process_formula();
         self.finish_block_thesis();
         self.nes();
     }
@@ -538,7 +543,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         self.parse_block_position_and_label();
         self.nes();
         if !diffuse {
-            self.parse_block_thesis();
+            self.parse_block_thesis(false);
         }
         self.parse_case_or_suppose_item(if kind == BlockKind::Case {
             ItemKind::Case
@@ -550,7 +555,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         }
         self.parse_reasoning(diffuse);
         if diffuse {
-            self.parse_block_thesis();
+            self.parse_block_thesis(true);
         }
         self.kill_block();
         self.nes();
@@ -587,7 +592,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         self.parse_block_position_and_label();
         self.nes();
         if !diffuse {
-            self.parse_block_thesis();
+            self.parse_block_thesis(false);
         }
         while !self.at_end() && (self.el_is(EL_CASE_BLOCK) || self.el_is(EL_SUPPOSE_BLOCK)) {
             if self.el_is(EL_CASE_BLOCK) {
@@ -602,7 +607,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         }
         self.k.cur_pos = in_end_pos(&mut self.src);
         if diffuse {
-            self.parse_block_thesis();
+            self.parse_block_thesis(true);
         }
         self.kill_block();
         self.nes();
@@ -659,7 +664,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         self.create_block(BlockKind::Proof);
         self.parse_block_position_and_label();
         self.nes();
-        self.parse_block_thesis();
+        self.parse_block_thesis(false);
         self.parse_reasoning(false);
         self.kill_block();
         self.nes();
@@ -672,7 +677,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         self.parse_block_position_and_label();
         self.nes();
         self.parse_reasoning(true);
-        self.parse_block_thesis();
+        self.parse_block_thesis(true);
         self.kill_block();
         self.nes();
     }

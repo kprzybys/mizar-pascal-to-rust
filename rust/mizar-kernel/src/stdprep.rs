@@ -563,6 +563,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         // PASCAL-ERROR 8 (PASCAL_ERRORS.md): the numbers of the defpreds and
         // deffuncs of this block are used again after it, so in what stays
         // they are replaced by their expansions
+        // (for the thesis see `expand_ended_privates`)
         let keep = (self.k.loc_func_def.len() as i32 > pl || self.k.loc_pred_count > ppred)
             .then_some(Privates {
                 preds: ppred,
@@ -590,9 +591,6 @@ impl<C: PrepHooks> Prep<'_, C> {
                 let nr = self.k.free_const_def(pv, pi, keep);
                 let th = self.block_mut().thesis.as_mut().expect("nThesis is nil");
                 within_frm(th, &mut |t| renum_non_local_const(t, &nr));
-                if let Some(keep) = keep {
-                    *th = copy_exp_frm_outside(th, keep);
-                }
                 C::finish_quotable_block(self);
             }
             BlockKind::PublicScheme => self.finish_public_scheme(pi),
@@ -781,6 +779,23 @@ impl<C: PrepHooks> Prep<'_, C> {
         } else {
             b.thesis = Some(f);
         }
+    }
+
+    /// PASCAL-ERROR 8 (PASCAL_ERRORS.md): the thesis of a `now`, read at its
+    /// end, can have private functors and predicates of this block and of
+    /// the blocks in it, which have ended. They are replaced by their
+    /// expansions, before their numbers are used to find their types.
+    pub fn expand_ended_privates(&mut self) {
+        if self.ext.is_some() {
+            return;
+        }
+        let p = &self.blocks[self.blocks.len() - 2];
+        let keep = Privates {
+            preds: p.loc_pred_nbr,
+            funcs: p.loc_func_nbr,
+        };
+        let f = self.last_formula.as_mut().expect("nLastFormula is nil");
+        *f = copy_exp_frm_outside(f, keep);
     }
 
     /// ProcessProposition

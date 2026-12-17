@@ -1,0 +1,61 @@
+:: PASCAL-ERROR 11 (PASCAL_ERRORS.md): a proof of a contradiction.
+:: T1 is false: ff(b,a) got into the class of hh X.
+environ
+ vocabularies PERR, SUBSET_1, TARSKI, XBOOLE_0;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+ theorems TARSKI, SUBSET_1;
+begin
+
+definition
+ let X be set;
+ func hh X -> non empty set equals :G: {{}};
+ coherence;
+end;
+
+definition
+ let X be set;
+ let a,b be Element of X;
+ func ff(a,b) -> Element of hh X equals :F: {};
+ coherence
+ proof
+  hh X = {{}} by G;
+  then {} in hh X by TARSKI:def 1;
+  hence thesis by SUBSET_1:def 1;
+ end;
+ commutativity;
+end;
+
+definition
+ let Y be set;
+ struct Stra over Y (# sela -> Element of Y #);
+end;
+
+definition
+ let X be set;
+ let a,b be Element of X;
+ struct (Stra over ff(a,b)) Strb over a,b (# sela -> Element of ff(a,b) #);
+end;
+
+theorem T1:
+ for X being set, a,b being Element of X, S being Strb over a,b, Z being set
+  st ff(a,b) in Z & S in Z
+  holds ff(a,b) = hh X
+proof
+ let X be set, a,b be Element of X, S be Strb over a,b, Z be set;
+ assume ff(a,b) in Z & S in Z;
+ hence ff(a,b) = hh X;
+end;
+
+theorem
+ contradiction
+proof
+ set a = the Element of {{}};
+ set S = the Strb over a,a;
+A1: ff(a,a) in {ff(a,a),S} & S in {ff(a,a),S} by TARSKI:def 2;
+A2: ff(a,a) = {} by F;
+ hh {{}} = {{}} by G;
+ hence contradiction by A1,A2,T1;
+end;

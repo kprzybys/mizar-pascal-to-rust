@@ -167,13 +167,13 @@ Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 ## Errors of Pascal corrected in Rust
 
 Since 15 December 2026 the port no longer follows Pascal where Pascal is known to be wrong.
-Ten errors are corrected; eight of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
+Eleven errors are corrected; nine of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
 describes them, with the corrections for the Pascal sources. In the code they have the comment
 `PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
 results for the MML stay the same: after the first four corrections the verifier was run again on all 1522
 articles, and all 50 770 files were identical to those of Pascal (2026-12-15). The run was
 repeated after the fifth (2026-12-16, commit `e00a9a0`), again with 0 differences in 50 770 files,
-and after errors 6 to 10 (2026-12-17), with the same result: no proof in the MML uses these errors.
+and after errors 6 to 11 (2026-12-17), with the same result: no proof in the MML uses these errors.
 [CORRECTIONS.md](CORRECTIONS.md) lists the corrected errors of the port itself.
 
 ## Tests of the checker on bare formulas (2026-12-16)

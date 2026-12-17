@@ -2,6 +2,9 @@ cases21 rc makeenv 0
 cases21 rc verifier 1
 cases21 19 7 52
 cases21 25 7 52
+comm24 rc makeenv 0
+comm24 rc verifier 1
+comm24 49 21 4
 crash14 rc makeenv 0
 crash14 rc verifier 216
 crash14 9 13 400
@@ -39,6 +42,11 @@ private18 26 19 31
 private19 rc makeenv 0
 private19 rc verifier 1
 private19 23 20 4
+private22 rc makeenv 0
+private22 rc verifier 1
+private22 30 19 31
+private23 rc makeenv 0
+private23 rc verifier 0
 schemes16 rc makeenv 0
 schemes16 rc verifier 1
 schemes16 38 53 23
