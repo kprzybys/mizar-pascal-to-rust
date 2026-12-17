@@ -39,10 +39,13 @@ use crate::prepstage::{CrashCb, ErrorCb};
 use crate::Kernel;
 use mizar_parser::formats::Formats;
 use mizar_parser::Position;
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
 
 pub struct Analysis {
     a: Analyzer,
+    /// What a panic during `export` is reported through (the hook installed
+    /// by `analyze` only records the message; the border reads it after the
+    /// unwinding)
+    crash_cb: CrashCb,
 }
 
 impl Analysis {
@@ -87,25 +90,45 @@ impl Analysis {
         let formats_base = Formats::load(&frm).count();
         let formats = Formats::load(&frx);
         let readable = |ext: &str| std::fs::File::open(format!("{env_file_name}.{ext}")).is_ok();
-        let an = &mut self.a;
-        ANALYZER.store(an, Ordering::SeqCst);
         let missing = [("cho", 2), ("sgl", 3)]
             .into_iter()
             .find(|(ext, _)| !readable(ext));
-        if let Some((_, r)) = missing {
-            crate::extunit::save_formats(env_file_name, miz_file_name, &formats, formats_base);
-            ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
-            return r;
+        // A panic of the exporter is caught here, where `self` is still
+        // owned: the hook only records the message, read after the
+        // unwinding.
+        let r = in_border(|| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if let Some((_, r)) = missing {
+                    crate::extunit::save_formats(
+                        env_file_name,
+                        miz_file_name,
+                        &formats,
+                        formats_base,
+                    );
+                    return r;
+                }
+                self.a.export_signature(
+                    env_file_name,
+                    miz_file_name,
+                    article_name,
+                    &formats,
+                    formats_base,
+                );
+                0
+            }))
+        });
+        match r {
+            Ok(r) => r,
+            Err(_) => {
+                let (payload, info) = take_panic_message();
+                let (code, nr) = crash_code(payload.as_deref(), &info);
+                let pos = self.a.k.cur_pos;
+                (self.crash_cb)(code, nr, pos.line, pos.col);
+                // crash_cb must not return (it ends the program); keep the
+                // old abort semantics if it ever does
+                std::process::abort()
+            }
         }
-        an.export_signature(
-            env_file_name,
-            miz_file_name,
-            article_name,
-            &formats,
-            formats_base,
-        );
-        ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
-        0
     }
 
     /// Ends the analysis: the default panic hook is back and the analysis
@@ -119,13 +142,35 @@ impl Analysis {
 /// InOutFileBuffSize (the buffer of the report file)
 const IN_OUT_FILE_BUFF_SIZE: usize = 0x4000;
 
-/// The analyzer while Rust code runs on it, for the panic hook
-static ANALYZER: AtomicPtr<Analyzer> = AtomicPtr::new(std::ptr::null_mut());
-/// Whether the hook is in Analyze (then it writes .xml and the errors)
-static ANALYZING: AtomicBool = AtomicBool::new(false);
 /// CurPos at the start of the next analyze (Pascal's in-memory Analyze
 /// starts where the transfer left the global CurPos); (1,1) when unset
 static START_POS: std::sync::Mutex<Option<Position>> = std::sync::Mutex::new(None);
+
+std::thread_local! {
+    /// What the panic hook recorded: the payload (if it is a string) and
+    /// the hook's message. Read again after the unwinding, at a border.
+    static PANIC_MSG: std::cell::RefCell<Option<(Option<String>, String)>> =
+        const { std::cell::RefCell::new(None) };
+    /// Whether a border (catch_unwind) is running: only then does the hook
+    /// record instead of leaving the panic to the previous hook.
+    static IN_BORDER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` as a border: a panic in it is recorded by the hook, not printed
+fn in_border<T>(f: impl FnOnce() -> T) -> T {
+    IN_BORDER.with(|b| b.set(true));
+    let r = f();
+    IN_BORDER.with(|b| b.set(false));
+    r
+}
+
+/// The panic recorded by the hook (none if the hook was not the one that
+/// ran)
+fn take_panic_message() -> (Option<String>, String) {
+    PANIC_MSG
+        .with(|m| m.borrow_mut().take())
+        .unwrap_or((None, String::new()))
+}
 
 /// Sets CurPos for the start of the next analyze
 pub fn set_analyze_start_pos(pos: Position) {
@@ -135,13 +180,17 @@ pub fn set_analyze_start_pos(pos: Position) {
 /// The crash callback's (code, number) for a panic. A panic without a
 /// Pascal error number becomes RunError(216); its message and location go
 /// to stderr, as there is nothing else to find it by.
-pub(crate) fn crash_code(info: &std::panic::PanicHookInfo) -> (i32, i32) {
-    let msg = info.payload_as_str();
-    if let Some(c) = msg.and_then(run_error) {
+pub(crate) fn crash_code(payload: Option<&str>, info: &str) -> (i32, i32) {
+    if let Some(c) = payload.and_then(run_error) {
         return c;
     }
-    if msg != Some("StopOnError") {
-        eprintln!("\nRust panic: {}", info);
+    if payload != Some("StopOnError") {
+        // A stderr that cannot be written must not panic here (the .err
+        // matters more)
+        let _ = std::io::Write::write_fmt(
+            &mut std::io::stderr(),
+            format_args!("\nRust panic: {info}\n"),
+        );
     }
     (GENERAL_PROTECTION_FAULT, 0)
 }
@@ -204,47 +253,49 @@ pub fn analyze(
     if let Some(pos) = START_POS.lock().unwrap().take() {
         k.cur_pos = pos;
     }
-    let a = Box::into_raw(Box::new(Analysis {
+    let mut a = Box::new(Analysis {
         a: Analyzer::new(k, rep, opts.verifying, opts.axioms_allowed),
-    }));
+        crash_cb,
+    });
     let xml_name = format!("{miz_file_name}.xml");
-    let default_hook = std::panic::take_hook();
-    let hook_xml_name = xml_name.clone();
+    // The hook only records the message at a border: a panic is caught
+    // below (and in `Analysis::export`), where the owner reads the data;
+    // outside a border the previous hook does what it did before.
+    // (Analysis::close takes the hook away and the default one is back)
+    let prev = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        let p = ANALYZER.swap(std::ptr::null_mut(), Ordering::SeqCst);
-        if p.is_null() {
-            return default_hook(info);
+        if !IN_BORDER.with(|b| b.get()) {
+            return prev(info);
         }
-        let (code, nr) = crash_code(info);
-        // SAFETY: the analysis lives on the heap until Analysis::close,
-        // and the code that panicked does not run again: crash_cb ends the
-        // program. (Formally this reads through a pointer whose &mut the
-        // panicking frames still hold.)
-        let a = unsafe { &*p };
-        if ANALYZING.load(Ordering::SeqCst) {
-            let xml = a.rep.o.bytes();
-            let _ = std::fs::write(
-                &hook_xml_name,
-                &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE],
-            );
-            report_errors(a, error_cb);
-        }
-        crash_cb(code, nr, a.k.cur_pos.line, a.k.cur_pos.col);
+        let payload = info.payload_as_str().map(str::to_string);
+        PANIC_MSG.with(|m| *m.borrow_mut() = Some((payload, format!("{info}"))));
     }));
-    // SAFETY: `a` was just allocated; only the hook reads it meanwhile.
-    let an = unsafe { &mut (*a).a };
-    ANALYZING.store(true, Ordering::SeqCst);
-    ANALYZER.store(an, Ordering::SeqCst);
-    an.analyze(env_file_name, article_id, miz_files, par);
-    ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
-    ANALYZING.store(false, Ordering::SeqCst);
-    if std::fs::write(&xml_name, an.rep.o.bytes()).is_err() {
-        report_errors(an, error_cb);
-        crash_cb(DISK_WRITE_ERROR, 0, an.k.cur_pos.line, an.k.cur_pos.col);
+    let r = in_border(|| {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            a.a.analyze(env_file_name, article_id, miz_files, par);
+        }))
+    });
+    if r.is_err() {
+        let (payload, info) = take_panic_message();
+        let (code, nr) = crash_code(payload.as_deref(), &info);
+        let xml = a.a.rep.o.bytes();
+        let _ = std::fs::write(
+            &xml_name,
+            &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE],
+        );
+        report_errors(&a.a, error_cb);
+        let pos = a.a.k.cur_pos;
+        crash_cb(code, nr, pos.line, pos.col);
+        // crash_cb must not return (it ends the program); keep the old
+        // abort semantics if it ever does
+        std::process::abort()
     }
-    // SAFETY: the hook no longer reads it (ANALYZER is null and the hook
-    // is replaced by close before the pointer is dropped).
-    Some(unsafe { Box::from_raw(a) })
+    if std::fs::write(&xml_name, a.a.rep.o.bytes()).is_err() {
+        report_errors(&a.a, error_cb);
+        let pos = a.a.k.cur_pos;
+        crash_cb(DISK_WRITE_ERROR, 0, pos.line, pos.col);
+    }
+    Some(a)
 }
 
 #[cfg(test)]

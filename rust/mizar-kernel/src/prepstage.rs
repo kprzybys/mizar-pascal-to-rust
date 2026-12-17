@@ -15,13 +15,12 @@
 //! through `crash_cb`, after the errors found so far were
 //! handed to `error_cb`.
 
-use crate::analysis::crash_code;
 use crate::e_prep::{prepare_ext, ExtPrep};
 use crate::mizprep::PrepHooks;
 use crate::prephan::prepare;
 use crate::Kernel;
 use mizar_parser::Position;
-use std::sync::atomic::{AtomicPtr, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Reports one error: line, column, number.
 pub type ErrorCb = fn(i32, i32, i32);
@@ -30,8 +29,6 @@ pub type CrashCb = fn(i32, i32, i32, i32);
 /// Shows the progress: CurPos (line, column).
 pub type DisplayCb = fn(i32, i32);
 
-/// The kernel of the checker stage while it runs, for its panic hook
-static CHECKER: AtomicPtr<Kernel> = AtomicPtr::new(std::ptr::null_mut());
 /// How many of its errors were handed to `error_cb`
 static CHECKER_REPORTED: AtomicUsize = AtomicUsize::new(0);
 
@@ -112,26 +109,47 @@ fn with_crash_hook<R>(
     crash_cb: CrashCb,
     f: impl FnOnce(&mut Kernel) -> R,
 ) -> R {
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        let p = CHECKER.swap(std::ptr::null_mut(), Ordering::SeqCst);
-        if p.is_null() {
-            return default_hook(info);
-        }
-        let (code, nr) = crash_code(info);
-        // SAFETY: the kernel lives until with_crash_hook returns, and
-        // crash_cb (or error_cb with StopOnError) ends the program.
-        let k = unsafe { &*p };
-        report_new_errors(k, error_cb);
-        crash_cb(code, nr, k.cur_pos.line, k.cur_pos.col);
+    // A panic is caught here, where `k` is still owned: the hook only
+    // records the message, and the errors are read after the unwinding.
+    std::thread_local! {
+        static PANIC_MSG: std::cell::RefCell<Option<(String, String)>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|info| {
+        let payload = info.payload_as_str().unwrap_or_default().to_string();
+        PANIC_MSG.with(|m| *m.borrow_mut() = Some((payload, format!("{info}"))));
     }));
     CHECKER_REPORTED.store(0, Ordering::SeqCst);
-    CHECKER.store(k, Ordering::SeqCst);
-    let r = f(k);
-    CHECKER.store(std::ptr::null_mut(), Ordering::SeqCst);
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(k)));
     let _ = std::panic::take_hook();
-    report_new_errors(k, error_cb);
-    r
+    std::panic::set_hook(hook);
+    match r {
+        Ok(r) => {
+            report_new_errors(k, error_cb);
+            r
+        }
+        Err(_) => {
+            let (payload, info) = PANIC_MSG
+                .with(|m| m.borrow_mut().take())
+                .unwrap_or_default();
+            let known = crate::driver::run_error(&payload);
+            if known.is_none() && payload != "StopOnError" {
+                // as the old hook: the line, but a stderr that cannot be
+                // written is no panic here
+                let _ = std::io::Write::write_fmt(
+                    &mut std::io::stderr(),
+                    format_args!("\nRust panic: {info}\n"),
+                );
+            }
+            let (code, nr) = known.unwrap_or((216, 0));
+            report_new_errors(k, error_cb);
+            crash_cb(code, nr, k.cur_pos.line, k.cur_pos.col);
+            // crash_cb ends the program (analysis.rs documents it must not
+            // return); keep the old abort semantics if it ever does.
+            std::process::abort()
+        }
+    }
 }
 
 /// The checker stage: `gPrBlockPtr:=new(MizPBlockPtr, Init(blMain))` (or

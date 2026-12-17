@@ -12,10 +12,11 @@ undocumented_unsafe_blocks = "warn"
 needless_range_loop = "allow"
 type_complexity = "allow"
 
-# Pascal links the static libraries of rust/target/release; a panic must not
-# unwind into Pascal frames.
+# A crash (Pascal run-time error) is caught with catch_unwind at the border of a
+# stage and reported there from data that is not borrowed any more. Cost, measured
+# 2026-12-17 on 10 articles: 1-5% more instructions than panic = "abort".
 [profile.release]
-panic = "abort"
+panic = "unwind"
 # Measured 2026-12-14 (tests/pascal/bench.sh, 16 articles): about 7% faster verifier
 # than the default profile; output unchanged. target-cpu=native gave nothing.
 # A number that does not fit must stop the checker, not change its value silently.

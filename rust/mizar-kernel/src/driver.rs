@@ -16,8 +16,8 @@ use mizar_parser::mscanner::MScanner;
 use mizar_parser::parser::Parser;
 use mizar_parser::pragmas::PragmaTables;
 use mizar_parser::trans2analyzer::{transfer2_analyzer, transfer2_exporter, TransferFiles};
+use std::cell::{Cell, RefCell};
 use std::process::ExitCode;
-use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::OnceLock;
 
 pub fn read(name: &str) -> Vec<u8> {
@@ -151,18 +151,34 @@ pub fn front_end(
     Ok((std::mem::take(&mut p.err), pragmas))
 }
 
-/// The analyzer, for the panic hook (during Analyze)
-static ANALYZER: AtomicPtr<Analyzer> = AtomicPtr::new(std::ptr::null_mut());
-/// The kernel of the checker stage, for the panic hook (after Analyze)
-static CHECKER: AtomicPtr<Kernel> = AtomicPtr::new(std::ptr::null_mut());
-/// The names of the .xml and .err files, for the panic hook
+/// The stage of the running border
+#[derive(Clone, Copy, PartialEq)]
+enum Stage {
+    None,
+    Analyzer,
+    Checker,
+}
+
+thread_local! {
+    /// The stage whose border is running
+    static STAGE: Cell<Stage> = const { Cell::new(Stage::None) };
+    /// The panic the hook recorded: the message and the Pascal
+    /// (exit code, error number), when the message names one
+    static PANIC: RefCell<Option<(String, Option<(i32, i32)>)>> = const { RefCell::new(None) };
+}
+/// The names of the .xml and .err files, for the border that reports
 static FILE_NAMES: OnceLock<(String, String)> = OnceLock::new();
+
+fn take_panic() -> (String, Option<(i32, i32)>) {
+    PANIC.with(|p| p.borrow_mut().take()).unwrap_or_default()
+}
 
 /// OverflowError, MizAssert and RunTimeError end with RunError(97, 98,
 /// 99); the exit procedure (monitor.pas) reports RTErrorCode at CurPos.
 /// During Analyze the report keeps what its buffer had flushed; after it
-/// the report is complete (written by `analyze`). The release profile
-/// aborts on panics, so this is done in the panic hook.
+/// the report is complete (written by `analyze`). The hook only records
+/// the panic while a border runs; the border reads the data it owns after
+/// the unwinding.
 fn install_panic_hook(art: &Article) {
     let _ = FILE_NAMES.set((
         format!("{}.xml", art.miz_file_name),
@@ -170,33 +186,32 @@ fn install_panic_hook(art: &Article) {
     ));
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        if let Some((code, nr)) = info.payload_as_str().and_then(run_error) {
-            let (xml_name, err_name) = FILE_NAMES.get().expect("file names");
-            let a = ANALYZER.swap(std::ptr::null_mut(), Ordering::SeqCst);
-            if !a.is_null() {
-                // SAFETY: the analyzer lives in its owner's frame until the
-                // process ends here; the panicking code does not run again.
-                let a = unsafe { &mut *a };
-                a.k.err_imm(nr);
-                let xml = a.rep.o.bytes();
-                write(
-                    xml_name,
-                    &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE],
-                );
-                write(err_name, &a.k.err.text);
-                std::process::exit(code);
-            }
-            let k = CHECKER.swap(std::ptr::null_mut(), Ordering::SeqCst);
-            if !k.is_null() {
-                // SAFETY: as above, for the checker's kernel
-                let k = unsafe { &mut *k };
-                k.err_imm(nr);
-                write(err_name, &k.err.text);
-                std::process::exit(code);
-            }
+        if STAGE.with(Cell::get) == Stage::None {
+            return default_hook(info);
         }
-        default_hook(info)
+        if let Some(known) = info.payload_as_str().and_then(run_error) {
+            PANIC.with(|p| *p.borrow_mut() = Some((format!("{info}"), Some(known))));
+        } else {
+            // as before: the default hook prints it, and the border aborts
+            default_hook(info)
+        }
     }));
+}
+
+/// Reports the panic a border caught, as the hook did: the errors of the
+/// panic (at `k`'s CurPos), `xml` when the analyzer's report is to be
+/// written, then the exit `code`.
+fn report(k: &mut Kernel, code: i32, nr: i32, xml: Option<&[u8]>) -> ! {
+    let (xml_name, err_name) = FILE_NAMES.get().expect("file names");
+    k.err_imm(nr);
+    if let Some(xml) = xml {
+        write(
+            xml_name,
+            &xml[..xml.len() / IN_OUT_FILE_BUFF_SIZE * IN_OUT_FILE_BUFF_SIZE],
+        );
+    }
+    write(err_name, &k.err.text);
+    std::process::exit(code)
 }
 
 /// AnalyzeArticle (InitPass: CurPos is 1,1), with `err` the errors of
@@ -210,24 +225,40 @@ pub fn analyze(art: &Article, err: Errors, verifying: bool, axioms_allowed: bool
     let mut a = Box::new(Analyzer::new(k, rep, verifying, axioms_allowed));
     let par = read(&format!("{}.par", art.miz_file_name));
     install_panic_hook(art);
-    ANALYZER.store(&mut *a, Ordering::SeqCst);
-    a.analyze(
-        &art.env_file_name,
-        art.article_id.as_bytes(),
-        art.mizfiles.as_bytes(),
-        par,
-    );
-    ANALYZER.store(std::ptr::null_mut(), Ordering::SeqCst);
+    STAGE.with(|s| s.set(Stage::Analyzer));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        a.analyze(
+            &art.env_file_name,
+            art.article_id.as_bytes(),
+            art.mizfiles.as_bytes(),
+            par,
+        );
+    }));
+    STAGE.with(|s| s.set(Stage::None));
+    if r.is_err() {
+        match take_panic().1 {
+            Some((code, nr)) => {
+                let xml = a.rep.o.bytes();
+                report(&mut a.k, code, nr, Some(xml));
+            }
+            // the default hook printed it; as with panic=abort before
+            None => std::process::abort(),
+        }
+    }
     a
 }
 
-/// From now on the run-time errors are reported by `k` (at its CurPos),
-/// the report of the analyzer having been written
-pub fn set_checker_kernel(k: &mut Kernel) {
-    CHECKER.store(k, Ordering::SeqCst);
-}
-
-/// The panic hook no longer reports through the checker's kernel
-pub fn clear_checker_kernel() {
-    CHECKER.store(std::ptr::null_mut(), Ordering::SeqCst);
+/// Runs `f` with `k` the checker's kernel: a panic is reported by `k`
+/// (after the unwinding) and ends the program
+pub fn with_checker_kernel<R>(k: &mut Kernel, f: impl FnOnce(&mut Kernel) -> R) -> R {
+    STAGE.with(|s| s.set(Stage::Checker));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(k)));
+    STAGE.with(|s| s.set(Stage::None));
+    match r {
+        Ok(v) => v,
+        Err(_) => match take_panic().1 {
+            Some((code, nr)) => report(k, code, nr, None),
+            None => std::process::abort(),
+        },
+    }
 }

@@ -334,20 +334,46 @@ pub fn parse_article(frx: &str, wsx: &str) {
     let miz = format!("{}{}", a.miz_file_name, a.article_ext);
     let id = a.article_id.as_bytes();
     let front = FRONT_PROGRESS.load(Ordering::SeqCst);
-    let Some(mut p) = front::parse(
+    let mut p = match front::parse(
         OsStr::new(&miz),
         id,
         a.article_ext.as_bytes(),
         env,
         o.long_lines,
         o.axioms_allowed,
-    ) else {
-        // The in-memory front end: LoadPrf's (or the .frm's) reset in
-        // {$I+} after StartScaner (CurPos 1,0)
-        if front {
-            file_not_found(Position { line: 1, col: 0 })
+    ) {
+        front::ParseOutcome::Parsed(p) => *p,
+        front::ParseOutcome::NoFiles => {
+            // The in-memory front end: LoadPrf's (or the .frm's) reset in
+            // {$I+} after StartScaner (CurPos 1,0)
+            if front {
+                file_not_found(Position { line: 1, col: 0 })
+            }
+            run_error(2)
         }
-        run_error(2)
+        front::ParseOutcome::Crashed {
+            message,
+            errors: list,
+            pos,
+        } => {
+            // What the panic hook did: the parser's errors are added to the
+            // program's, then RunError at the parser's CurPos.
+            let e = errors();
+            for (p, nr) in list {
+                e.error(p, nr);
+            }
+            let known = monitor::crash_code(&message);
+            if known.is_none() {
+                // The hook's line; a stderr that cannot be written is no
+                // panic here (it must not hide the .err)
+                let _ = std::io::Write::write_fmt(
+                    &mut std::io::stderr(),
+                    format_args!("\nRust panic: {message}\n"),
+                );
+            }
+            let (code, rt) = known.unwrap_or((216, 0));
+            monitor::run_error(code, rt, pos, Some(e))
+        }
     };
     report_all(&p.err.list);
     let idx = format!("{env}.idx");

@@ -18,9 +18,7 @@
 
 use mizar_kernel::analyzer::Analyzer;
 use mizar_kernel::correl::{new_neg, Frm};
-use mizar_kernel::driver::{
-    analyze, clear_checker_kernel, front_end, set_checker_kernel, write, Article,
-};
+use mizar_kernel::driver::{analyze, front_end, with_checker_kernel, write, Article};
 use mizar_kernel::justhan::{first_that, object_of, Inference};
 use mizar_kernel::lexicon::{IK_ERROR, IK_INF_FROM};
 use mizar_kernel::mizprep::PrepHooks;
@@ -229,18 +227,18 @@ fn main() -> ExitCode {
         line: 1,
         col: ak.cur_pos.col,
     };
-    set_checker_kernel(&mut k);
-    // StdBlockObj.Init of the main block: MarkTermsInTTColl
-    k.mark_terms_in_tt_coll();
-    k.init_prep_data(&art.env_file_name, &art.miz_file_name);
-    let mut c = ChkTest {
-        out: None,
-        miz_file_name: art.miz_file_name.clone(),
-    };
-    k.verify_pragma_intervals = pragmas.verify_pragma_intervals.items.clone();
-    k.scheme_pragma_intervals = pragmas.scheme_pragma_intervals.items.clone();
-    prepare(&mut k, &mut c, xml);
-    clear_checker_kernel();
+    with_checker_kernel(&mut k, |k| {
+        // StdBlockObj.Init of the main block: MarkTermsInTTColl
+        k.mark_terms_in_tt_coll();
+        k.init_prep_data(&art.env_file_name, &art.miz_file_name);
+        let mut c = ChkTest {
+            out: None,
+            miz_file_name: art.miz_file_name.clone(),
+        };
+        k.verify_pragma_intervals = pragmas.verify_pragma_intervals.items.clone();
+        k.scheme_pragma_intervals = pragmas.scheme_pragma_intervals.items.clone();
+        prepare(k, &mut c, xml);
+    });
     write(&format!("{}.err", art.miz_file_name), &k.err.text);
     if k.err.error_nbr > 0 {
         return ExitCode::from(1);

@@ -17,24 +17,17 @@ use crate::pragmas::PragmaTables;
 use crate::trans2analyzer::{transfer2, TransferFiles};
 use mizar_scanner::Position;
 use std::ffi::OsStr;
-use std::sync::atomic::{AtomicPtr, Ordering};
 
-/// The errors and CurPos of the parser while `parse` runs, for the panic
-/// hook of the program
-static PARSER_ERRORS: AtomicPtr<Errors> = AtomicPtr::new(std::ptr::null_mut());
-static PARSER_POS: AtomicPtr<Position> = AtomicPtr::new(std::ptr::null_mut());
-
-/// In a panic hook: when the parser of `parse` is the one that panicked,
-/// its errors so far (not yet reported) and its CurPos
-pub fn interrupted_parse() -> Option<(Vec<(Position, i32)>, Position)> {
-    let e = PARSER_ERRORS.swap(std::ptr::null_mut(), Ordering::SeqCst);
-    let p = PARSER_POS.swap(std::ptr::null_mut(), Ordering::SeqCst);
-    if e.is_null() || p.is_null() {
-        return None;
-    }
-    // SAFETY: both point into the parser in the frame of `parse`, which is
-    // alive in the hook; the panicking code does not run again.
-    Some(unsafe { ((*e).list.clone(), std::ptr::read_volatile(p)) })
+/// What `parse` did: the parser, no file, or a panic of the parser (its
+/// message, its errors so far and its CurPos, read after the unwinding).
+pub enum ParseOutcome {
+    Parsed(Box<Parser>),
+    NoFiles,
+    Crashed {
+        message: String,
+        errors: Vec<(Position, i32)>,
+        pos: Position,
+    },
 }
 
 /// Parses `article` (the .miz file, `article_ext` its extension) with the
@@ -48,7 +41,7 @@ pub fn parse(
     env: &str,
     long_lines: bool,
     axioms_allowed: bool,
-) -> Option<Parser> {
+) -> ParseOutcome {
     let file = |ext: &str| std::fs::read(format!("{env}{ext}")).ok();
     let (Some(text), Some(dct), Some(prf), Some(frm)) = (
         std::fs::read(article).ok(),
@@ -56,17 +49,37 @@ pub fn parse(
         file(".prf"),
         file(".frm"),
     ) else {
-        return None;
+        return ParseOutcome::NoFiles;
     };
     let scan = MScanner::init_scanning(text, dct, &prf, long_lines);
     let mut p = Parser::new(scan, Errors::default(), axioms_allowed);
-    PARSER_ERRORS.store(&mut p.err, Ordering::SeqCst);
-    PARSER_POS.store(&mut p.scan.cur_pos, Ordering::SeqCst);
-    p.init_ws_mizar_article(article_id, article_ext, &frm);
-    p.parse();
-    PARSER_ERRORS.store(std::ptr::null_mut(), Ordering::SeqCst);
-    PARSER_POS.store(std::ptr::null_mut(), Ordering::SeqCst);
-    Some(p)
+    // A panic of the parser is caught here, where `p` is still owned: the
+    // errors and the CurPos it had are read after the unwinding, and the
+    // caller reports them. The hook only records the message.
+    std::thread_local! {
+        static PANIC_MSG: std::cell::RefCell<Option<String>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|info| {
+        PANIC_MSG.with(|m| *m.borrow_mut() = Some(format!("{info}")));
+    }));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        p.init_ws_mizar_article(article_id, article_ext, &frm);
+        p.parse();
+    }));
+    let _ = std::panic::take_hook();
+    std::panic::set_hook(hook);
+    match r {
+        Ok(()) => ParseOutcome::Parsed(Box::new(p)),
+        Err(_) => ParseOutcome::Crashed {
+            message: PANIC_MSG
+                .with(|m| m.borrow_mut().take())
+                .unwrap_or_default(),
+            errors: std::mem::take(&mut p.err.list),
+            pos: p.scan.cur_pos,
+        },
+    }
 }
 
 /// Writes the results as the verifier does after Parse: `frx` (skipped if

@@ -22,9 +22,7 @@
 //! full dump begins (a development check).
 
 use mizar_kernel::analyzer::Analyzer;
-use mizar_kernel::driver::{
-    analyze, clear_checker_kernel, front_end, set_checker_kernel, write, Article,
-};
+use mizar_kernel::driver::{analyze, front_end, with_checker_kernel, write, Article};
 use mizar_kernel::iocorrel::OutVrfFile;
 use mizar_kernel::justhan::{first_that, object_of, Inference};
 use mizar_kernel::lexicon::IK_INF_FROM;
@@ -389,33 +387,34 @@ fn main() -> ExitCode {
         line: 1,
         col: ak.cur_pos.col,
     };
-    set_checker_kernel(&mut k);
-    // StdBlockObj.Init of the main block (created before the parser in
-    // ReviewArticle): MarkTermsInTTColl
-    k.mark_terms_in_tt_coll();
-    k.init_prep_data(&art.env_file_name, &art.miz_file_name);
-    let mut d = Dump::open();
-    d.dump_env(&k);
-    if !env_only {
-        k.verify_pragma_intervals = pragmas.verify_pragma_intervals.items.clone();
-        k.scheme_pragma_intervals = pragmas.scheme_pragma_intervals.items.clone();
-        prepare(&mut k, &mut d, xml);
-    } else if std::env::var("CHKDUMP_CONSTS").as_deref() == Ok("1") {
-        // A development check, not in the Pascal: InferConstDef after
-        // InitPrepData, to article.cdc, as DumpInferConsts writes it in a
-        // By (the first By of the full dump starts with these constants)
-        let mut c = Dump {
-            out: OutVrfFile::open(),
-            indent: 0,
-            trace: false,
-            trace_fb: false,
-        };
-        c.out.expand_infer_consts = false;
-        c.indent = 2;
-        c.dump_infer_consts(&k);
-        write(&format!("{}.cdc", art.miz_file_name), &c.out.o.into_bytes());
-    }
-    clear_checker_kernel();
+    let d = with_checker_kernel(&mut k, |k| {
+        // StdBlockObj.Init of the main block (created before the parser in
+        // ReviewArticle): MarkTermsInTTColl
+        k.mark_terms_in_tt_coll();
+        k.init_prep_data(&art.env_file_name, &art.miz_file_name);
+        let mut d = Dump::open();
+        d.dump_env(k);
+        if !env_only {
+            k.verify_pragma_intervals = pragmas.verify_pragma_intervals.items.clone();
+            k.scheme_pragma_intervals = pragmas.scheme_pragma_intervals.items.clone();
+            prepare(k, &mut d, xml);
+        } else if std::env::var("CHKDUMP_CONSTS").as_deref() == Ok("1") {
+            // A development check, not in the Pascal: InferConstDef after
+            // InitPrepData, to article.cdc, as DumpInferConsts writes it in a
+            // By (the first By of the full dump starts with these constants)
+            let mut c = Dump {
+                out: OutVrfFile::open(),
+                indent: 0,
+                trace: false,
+                trace_fb: false,
+            };
+            c.out.expand_infer_consts = false;
+            c.indent = 2;
+            c.dump_infer_consts(k);
+            write(&format!("{}.cdc", art.miz_file_name), &c.out.o.into_bytes());
+        }
+        d
+    });
     // Halt: the finalization of chkdumpp closes the dump
     write(&format!("{}.cdm", art.miz_file_name), &d.close());
     write(&format!("{}.err", art.miz_file_name), &k.err.text);

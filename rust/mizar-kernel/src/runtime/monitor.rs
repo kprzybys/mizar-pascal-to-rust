@@ -315,14 +315,7 @@ pub fn install_panic_hook() {
             // SAFETY: the errors live in the program's frame until the
             // process ends here; the panicking code does not run again.
             let e = unsafe { &mut *e };
-            let mut pos = cur_pos();
-            if let Some((list, parser_pos)) = mizar_parser::front::interrupted_parse() {
-                for (p, nr) in list {
-                    e.error(p, nr);
-                }
-                pos = parser_pos;
-            }
-            run_error(code, rt, pos, Some(e));
+            run_error(code, rt, cur_pos(), Some(e));
         }
         flush_out();
         default_hook(info)
