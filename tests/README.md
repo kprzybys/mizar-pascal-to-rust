@@ -57,6 +57,7 @@ A complete run ends with `ALL TESTS PASSED` and covers these sets:
 |---|---|---:|
 | `minimml` | `makeenv`, `verifier`, `exporter`, `transfer` and the checker | 56 articles, 164 mutants |
 | `pascal_errors` (run by `minimml`) | errors of Pascal that are corrected in Rust, see [PASCAL_ERRORS.md](../PASCAL_ERRORS.md), and a crash of the parser | 17 articles, 2 damaged files |
+| `fuzz` (run by hand) | the programs on randomly damaged articles and files, compared with Pascal, see [fuzz/README.md](fuzz/README.md) | any number |
 | `addtools` | `errflag`, `addfmsg`, `remflags`, `chkerr`, `edtfile`, `prune` | 449 |
 | `envtools` | `envget`, `irrvoc`, `irrths`, `tokenizer`, `findvoc`, `listvoc`, `checkvoc` | 190 |
 | `parsertools` | `absedt`, `chklab`, `inacc`, `refrem`, `renthlab`, `dellink`, `unhereby` | 268 |
