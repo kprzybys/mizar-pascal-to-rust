@@ -205,6 +205,15 @@ A change of the code must keep two rules:
 Questions about the Mizar language or the MML belong to the
 [Mizar project](https://mizar.uwb.edu.pl).
 
+## Related projects
+
+- [mizar-rs](https://github.com/digama0/mizar-rs) by Mario Carneiro: an independent Mizar proof
+  checker in Rust, written anew rather than translated from the Pascal sources; described in
+  "Reimplementing Mizar in Rust" (ITP 2023, [arXiv:2304.08391](https://arxiv.org/abs/2304.08391)).
+- [mizar-evo](https://github.com/aabaa/mizar-evo): a processor in Rust for a redesigned Mizar
+  language, with its own library ([mizar-evo-mml](https://github.com/aabaa/mizar-evo-mml)); it is not
+  a port of the existing system.
+
 ## Authors and license
 
 Mizar was created by Andrzej Trybulec and is developed by the Mizar project. The original
