@@ -2353,6 +2353,24 @@ impl Kernel {
     /// The located cluster added to the super cluster of `enr`: whether
     /// it grew, and whether it became inconsistent
     fn enlarge_super_cluster(&mut self, enr: usize, n_cluster: &AttrCollection) -> (bool, bool) {
+        // Not in Pascal: attributes without arguments are located as they
+        // are, and EnlargeBy adds nothing when the super cluster has each
+        // of them with its negation
+        let sc = self.eq.sc(enr);
+        if sc.consistent
+            && n_cluster.consistent
+            && (n_cluster.items.iter()).all(|a| a.args.is_empty() && sc.has_with_neg(&self.tabs, a))
+        {
+            #[cfg(feature = "verify-fast-paths")]
+            {
+                let l = self.located_cluster(n_cluster);
+                let mut sc = sc.clone();
+                let c = sc.items.len();
+                sc.enlarge_by(&self.tabs, &l, &mut CopyCtx::plain(self.bound_var_nbr));
+                assert!(sc.items.len() == c && sc.consistent, "enlarge_super_cluster shortcut");
+            }
+            return (false, false);
+        }
         let l = self.located_cluster(n_cluster);
         let bvn = self.bound_var_nbr;
         let tabs = &self.tabs;

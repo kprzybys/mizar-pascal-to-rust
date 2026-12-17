@@ -1848,6 +1848,13 @@ impl AttrCollection {
         sorted_search(&self.items, |a| comp_abs_attr(tabs, a, key))
     }
 
+    /// Not in Pascal: the collection has an attribute equal (CompAbsAttr)
+    /// to `a`, with its negation
+    pub fn has_with_neg(&self, tabs: &Tables, a: &Attr) -> bool {
+        let (found, i) = self.search(tabs, a);
+        found && self.items[i].neg == a.neg
+    }
+
     /// Insert: an attribute equal (CompAbsAttr) to one in the collection
     /// is dropped, and refutes the collection if its negation differs.
     pub fn insert(&mut self, tabs: &Tables, attr: Attr) {
