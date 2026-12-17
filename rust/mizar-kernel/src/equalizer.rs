@@ -278,6 +278,15 @@ pub struct EqState {
     /// Not in Pascal: the positions in `allowed_fcluster` of the other
     /// clusters (term a numeral or a locus), tried for every class
     pub fcluster_unkeyed: Vec<usize>,
+    /// Not in Pascal: the positions in `allowed_ccluster` sorted by the
+    /// radix (sort, adjusted number) of the cluster type; a class can only
+    /// match a cluster when one of its types has that radix
+    pub ccluster_by_radix: Vec<((u8, i32), usize)>,
+    /// Not in Pascal: for each item of `allowed_ccluster`, the attributes
+    /// (adjusted number, negation) of the lower cluster of its type and of
+    /// its antecedent, sorted: each must be in the super cluster of a
+    /// class the cluster matches
+    pub ccluster_needs: Vec<Vec<(i32, u8)>>,
     /// gDependencies
     pub dependencies: Vec<Option<NatSet>>,
     /// ANEqStack
@@ -1923,9 +1932,20 @@ impl Kernel {
             let cc = self.conditional_cluster.items[anj].clone();
             let l = self.allowed_attribute_in_cluster(&cc.consequent.upper.borrow());
             if !l.items.is_empty() {
+                let pos = self.eq.allowed_ccluster.len();
+                let radix = (cc.cluster_type.sort, self.tabs.adjust_typ(&cc.cluster_type).0);
+                self.eq.ccluster_by_radix.push((radix, pos));
+                let mut needs: Vec<(i32, u8)> = (cc.cluster_type.lower.items.iter())
+                    .chain(&cc.antecedent.items)
+                    .map(|a| (self.tabs.adjusted_attr_nr(a), a.neg))
+                    .collect();
+                needs.sort_unstable();
+                needs.dedup();
+                self.eq.ccluster_needs.push(needs);
                 self.eq.allowed_ccluster.push((anj, Rc::new(l)));
             }
         }
+        self.eq.ccluster_by_radix.sort_unstable();
         for anj in 0..self.functor_cluster.items.len() {
             let fc = self.functor_cluster.items[anj].clone();
             let l = self.allowed_attribute_in_cluster(&fc.consequent.upper.borrow());
@@ -1939,6 +1959,39 @@ impl Kernel {
             }
         }
         self.eq.fcluster_by_head.sort_unstable();
+    }
+
+    /// Not in Pascal: the positions in `allowed_ccluster` of the clusters
+    /// whose type has the radix of a type of the class `enr`, in increasing
+    /// order. InstantiateRadixType gives nothing for the other clusters.
+    fn ccluster_candidates(&self, enr: usize) -> Vec<usize> {
+        let eq = &self.eq;
+        let root = eq.root(enr as i32);
+        let mut keys: Vec<(u8, i32)> = Vec::new();
+        for x in &eq.trm_s[root].x_typ_class {
+            let k = (x.sort, self.tabs.adjust_typ(x).0);
+            if !keys.contains(&k) {
+                keys.push(k);
+            }
+        }
+        let mut r = Vec::new();
+        let idx = &eq.ccluster_by_radix;
+        for k in keys {
+            let start = idx.partition_point(|(x, _)| *x < k);
+            r.extend(idx[start..].iter().take_while(|(x, _)| *x == k).map(|&(_, p)| p));
+        }
+        r.sort_unstable();
+        r
+    }
+
+    /// Not in Pascal: the attributes (adjusted number, negation) of the
+    /// super cluster of `enr`, sorted, as InstantiateAttr compares them
+    fn sc_attr_keys(&self, enr: usize) -> Vec<(i32, u8)> {
+        let mut r: Vec<(i32, u8)> = (self.eq.sc(enr).items.iter())
+            .map(|a| (self.tabs.adjusted_attr_nr(a), a.neg))
+            .collect();
+        r.sort_unstable();
+        r
     }
 
     /// Not in Pascal: the positions in `allowed_fcluster` of the clusters
@@ -2316,6 +2369,19 @@ impl Kernel {
             return false;
         }
         let fcands = self.fcluster_candidates(enr);
+        let ccands = self.ccluster_candidates(enr);
+        let mut sc_keys = self.sc_attr_keys(enr);
+        #[cfg(feature = "verify-fast-paths")]
+        for i in 0..self.eq.allowed_ccluster.len() {
+            if ccands.binary_search(&i).is_err() {
+                let cc = self.conditional_cluster.items[self.eq.allowed_ccluster[i].0].clone();
+                let mut inst = self.instantiate_type(&cc.primaries, enr, &cc.cluster_type);
+                if inst.count() != 0 {
+                    inst.join_with(self.instantiate_attrs(&cc.primaries, enr, &cc.antecedent));
+                }
+                assert!(inst.count() == 0, "ccluster prefilter left out a matching cluster");
+            }
+        }
         #[cfg(feature = "verify-fast-paths")]
         for i in 0..self.eq.allowed_fcluster.len() {
             if fcands.binary_search(&i).is_err() {
@@ -2329,7 +2395,19 @@ impl Kernel {
         let mut added = true;
         while added {
             added = false;
-            for i in 0..self.eq.allowed_ccluster.len() {
+            for &i in &ccands {
+                if !(self.eq.ccluster_needs[i].iter()).all(|k| sc_keys.binary_search(k).is_ok()) {
+                    #[cfg(feature = "verify-fast-paths")]
+                    {
+                        let cc = self.conditional_cluster.items[self.eq.allowed_ccluster[i].0].clone();
+                        let mut inst = self.instantiate_type(&cc.primaries, enr, &cc.cluster_type);
+                        if inst.count() != 0 {
+                            inst.join_with(self.instantiate_attrs(&cc.primaries, enr, &cc.antecedent));
+                        }
+                        assert!(inst.count() == 0, "ccluster attribute prefilter left out a match");
+                    }
+                    continue;
+                }
                 let (n_ind, n_cluster) = self.eq.allowed_ccluster[i].clone();
                 let cc = self.conditional_cluster.items[n_ind].clone();
                 let mut inst = self.instantiate_type(&cc.primaries, enr, &cc.cluster_type);
@@ -2341,6 +2419,7 @@ impl Kernel {
                     if grew {
                         r = true;
                         added = true;
+                        sc_keys = self.sc_attr_keys(enr);
                     }
                     if refuted {
                         self.set_contr(8);
@@ -2353,6 +2432,7 @@ impl Kernel {
                         if grew {
                             r = true;
                             added = true;
+                            sc_keys = self.sc_attr_keys(enr);
                         }
                         if refuted {
                             self.set_contr(9);
@@ -2379,6 +2459,7 @@ impl Kernel {
                     if grew {
                         r = true;
                         added = true;
+                        sc_keys = self.sc_attr_keys(enr);
                     }
                     if refuted {
                         self.set_contr(10);
@@ -2391,6 +2472,7 @@ impl Kernel {
                         if grew {
                             r = true;
                             added = true;
+                            sc_keys = self.sc_attr_keys(enr);
                         }
                         if refuted {
                             self.set_contr(11);
@@ -3502,6 +3584,8 @@ impl Kernel {
             eq.allowed_fcluster.clear();
             eq.fcluster_by_head.clear();
             eq.fcluster_unkeyed.clear();
+            eq.ccluster_by_radix.clear();
+            eq.ccluster_needs.clear();
             eq.dependencies.clear();
             eq.an_eq_stack = NatSet::default();
             eq.occs.clear();
@@ -4212,6 +4296,8 @@ impl Kernel {
         eq.allowed_fcluster.clear();
         eq.fcluster_by_head.clear();
         eq.fcluster_unkeyed.clear();
+        eq.ccluster_by_radix.clear();
+        eq.ccluster_needs.clear();
         eq.dependencies.clear();
         eq.an_eq_stack = NatSet::default();
         for s in eq.trm_s.iter_mut() {
