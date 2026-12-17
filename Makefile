@@ -43,7 +43,7 @@ rust:
 rust_bin: rust
 	cp $(addprefix $(RUSTLIB)/,$(PROGRAMS)) $(FPCBIN)/
 
-# About 10% faster programs: see tools/pgo.sh (needs llvm-profdata)
+# Programs about 13% faster: see tools/pgo.sh (needs llvm-profdata)
 pgo: dirs
 	tools/pgo.sh
 

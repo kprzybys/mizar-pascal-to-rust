@@ -43,29 +43,9 @@ impl Model<'_> {
     fn index_of(&self, v: i64) -> usize {
         (v + self.offset).rem_euclid(self.n as i64) as usize
     }
-    /// An arithmetic result outside the window is clamped into it.
-    fn clamp(&self, v: i64) -> i64 {
-        v.max(self.values[0]).min(self.values[self.n - 1])
-    }
     fn row(&self, args: &[T], env: &[usize]) -> usize {
         args.iter()
             .fold(0, |r, t| r * self.n + self.index_of(self.trm(t, env)))
-    }
-    /// As `trm`, but the arithmetic is not clamped to the window: the limits
-    /// of a flex formula are compared with the window, so their exact value
-    /// is needed (a clamped `max + 1` would be `max`).
-    fn trm_exact(&self, t: &T, env: &[usize]) -> i64 {
-        match t {
-            T::App(f, a) if is_arith_func(f) => {
-                let (x, y) = (self.trm_exact(&a[0], env), self.trm_exact(&a[1], env));
-                match f.as_str() {
-                    "+" => x.saturating_add(y),
-                    "*" => x.saturating_mul(y),
-                    _ => x.saturating_sub(y),
-                }
-            }
-            _ => self.trm(t, env),
-        }
     }
     fn trm(&self, t: &T, env: &[usize]) -> i64 {
         match t {
@@ -74,12 +54,13 @@ impl Model<'_> {
             T::Num(n) => *n,
             T::App(f, a) if is_arith_func(f) => {
                 let (x, y) = (self.trm(&a[0], env), self.trm(&a[1], env));
-                let v = match f.as_str() {
-                    "+" => x + y,
-                    "*" => x * y,
-                    _ => x - y,
-                };
-                self.clamp(v)
+                // Exact, never clamped: a clamped result would make different
+                // numbers equal and could hide or invent a countermodel.
+                match f.as_str() {
+                    "+" => x.saturating_add(y),
+                    "*" => x.saturating_mul(y),
+                    _ => x.saturating_sub(y),
+                }
             }
             T::App(f, a) => self.values[self.funcs[f.as_str()][self.row(a, env)]],
             // `the T` is some element of T; a model where T is empty is not
@@ -242,8 +223,8 @@ impl Model<'_> {
             } => {
                 // The index is a natural element of the model: its value is
                 // in the window and at least 0.
-                let l = self.trm_exact(lower, env).max(0);
-                let u = self.trm_exact(upper, env).min(self.values[self.n - 1]);
+                let l = self.trm(lower, env).max(0);
+                let u = self.trm(upper, env).min(self.values[self.n - 1]);
                 let mut i = l;
                 while i <= u {
                     env.push(self.index_of(i));
@@ -475,6 +456,75 @@ fn has_arithmetic(c: &Case) -> bool {
     c.premises.iter().chain([&c.goal]).any(has_arithmetic_frm)
 }
 
+/// An explicit quantifier somewhere in the formula.
+fn has_quantifier_frm(f: &F) -> bool {
+    match f {
+        F::All(..) | F::Ex(..) => true,
+        F::Not(a) => has_quantifier_frm(a),
+        F::And(a, b) | F::Or(a, b) | F::Imp(a, b) | F::Iff(a, b) => {
+            has_quantifier_frm(a) || has_quantifier_frm(b)
+        }
+        F::Flex { body, .. } => has_quantifier_frm(body),
+        _ => false,
+    }
+}
+
+/// An upper bound of |value| of the term when every variable and constant
+/// has a value in the window `-k ..= k`.
+fn term_bound(t: &T, k: i64) -> i64 {
+    match t {
+        T::Var(_) | T::Const(_) => k,
+        T::Num(n) => n.abs(),
+        T::App(f, a) if is_arith_func(f) => {
+            let (b1, b2) = (term_bound(&a[0], k), term_bound(&a[1], k));
+            match f.as_str() {
+                "+" | "-" => b1.saturating_add(b2),
+                _ => b1.saturating_mul(b2),
+            }
+        }
+        // A table functor returns an element of the window; its arguments
+        // are still evaluated.
+        T::App(_, a) => a.iter().map(|t| term_bound(t, k)).fold(k, i64::max),
+        T::Choice(t) => t
+            .mode_args
+            .iter()
+            .map(|t| term_bound(t, k))
+            .fold(k, i64::max),
+        T::Fraenkel { scope, compr, .. } => term_bound(scope, k).max(frm_bound(compr, k)),
+    }
+}
+
+/// The largest bound of the terms of a formula.
+fn frm_bound(f: &F, k: i64) -> i64 {
+    let tb = |t: &T| term_bound(t, k);
+    match f {
+        F::False => 0,
+        F::Pred(_, a) => a.iter().map(tb).max().unwrap_or(0),
+        F::Eq(a, b) => tb(a).max(tb(b)),
+        F::Is(t, _, _) => tb(t),
+        F::Not(a) => frm_bound(a, k),
+        F::All(_, a) | F::Ex(_, a) => frm_bound(a, k),
+        F::And(a, b) | F::Or(a, b) | F::Imp(a, b) | F::Iff(a, b) => {
+            frm_bound(a, k).max(frm_bound(b, k))
+        }
+        F::Flex {
+            lower, upper, body, ..
+        } => tb(lower).max(tb(upper)).max(frm_bound(body, k)),
+    }
+}
+
+/// The oracle's domain is a finite window of integers. A quantifier ranges
+/// over the window only, so `ex x st x = t` can be false there although `t`
+/// denotes (its value may be outside the window): the search could then
+/// "refute" a valid inference. When a term of a quantified formula can leave
+/// the window, the search is not trusted (None, not a countermodel).
+fn search_is_reliable(c: &Case, k: i64) -> bool {
+    !c.premises
+        .iter()
+        .chain([&c.goal])
+        .any(|f| has_quantifier_frm(f) && frm_bound(f, k) > k)
+}
+
 /// Forces the registered conditional clusters to hold in a sampled model
 /// (antecedent implies consequent). Without this a chain of clusters is
 /// satisfied by so few random models that the sample never meets one.
@@ -548,6 +598,9 @@ pub fn countermodel(spec: &Spec, c: &Case, max_size: usize) -> Option<usize> {
     // for every numeral: at most 20 on each side.
     let numeric = has_arithmetic(c) || max_numeral(c) > 0;
     let k = (max_numeral(c) * max_numeral(c) + max_numeral(c)).clamp(3, 20);
+    if numeric && !search_is_reliable(c, k) {
+        return None;
+    }
     let offset = if numeric { k } else { 0 };
     let sizes: Vec<usize> = if numeric {
         vec![(2 * k + 1) as usize]

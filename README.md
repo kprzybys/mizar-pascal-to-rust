@@ -11,6 +11,8 @@ output files as the Pascal originals, so they can replace them in existing scrip
   50,770 output files are byte-identical to those of the Pascal system.
 - **Faster.** On 16 demanding MML articles the verifier needs 25 seconds where the official
   Pascal build needs 143 (5.7 times faster), and at most 24 MB of memory instead of 229 MB.
+  (Measured on 15 December 2026; the safety checks added since cost about 6%, and `make pgo`, see
+  [below](#a-faster-build), gives about 13%.)
 - **Simple to build.** You need `cargo`, `make` and a C linker (`gcc`). There is no Pascal
   compiler and there are no third-party crates.
 
@@ -80,11 +82,19 @@ the article is correct.
 The programs still introduce themselves as `Mizar Ver. 8.2.01 (Linux/FPC)`. This is on purpose:
 their output is kept identical to the Pascal system.
 
+## A faster build
+
+`make pgo` builds the programs twice: first with counters, which are filled by a run of the test
+set `tests/minimml`, then with the compiler using these counts. It takes about five minutes and
+needs `llvm-profdata` (`rustup component add llvm-tools`). On 16 MML articles that were not used in
+the training the verifier needed 13% less time than after a plain `make` (17 December 2026).
+All output files for the whole MML are the same.
+
 ## Install
 
 The quick start runs the programs from the source directory, and its `export` lines last only
 until you close the terminal. To install the programs permanently, run this in the source
-directory after `make`:
+directory after `make` or `make pgo`:
 
 ```sh
 make install DESTDIR="$HOME/.local/bin"

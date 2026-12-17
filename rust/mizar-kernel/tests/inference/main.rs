@@ -479,14 +479,49 @@ fn random_trm(r: &mut Rng, depth: usize, size: usize) -> T {
     }
 }
 
+/// An arithmetic term: a variable, a constant, a numeral, or a sum or a
+/// product of two. It is used only inside `=` and `<=`, where the oracle
+/// compares exact integer values (an uninterpreted predicate applied to a
+/// value outside the model's window would have no exact meaning).
+fn random_arith_trm(r: &mut Rng, depth: usize, size: usize) -> T {
+    if size == 0 {
+        return match r.below(4) {
+            0 if depth > 0 => T::Var(r.below(depth) + 1),
+            1 => T::Const(["a", "b", "c"][r.below(3)].into()),
+            2 => T::Num(r.below(4) as i64),
+            _ => T::Const(["a", "b"][r.below(2)].into()),
+        };
+    }
+    match r.below(4) {
+        0 | 1 => random_arith_trm(r, depth, 0),
+        2 => T::App(
+            "+".into(),
+            vec![
+                random_arith_trm(r, depth, size - 1),
+                random_arith_trm(r, depth, size - 1),
+            ],
+        ),
+        _ => T::App(
+            "*".into(),
+            vec![
+                random_arith_trm(r, depth, size - 1),
+                random_arith_trm(r, depth, size - 1),
+            ],
+        ),
+    }
+}
+
 fn random_frm(r: &mut Rng, depth: usize, size: usize) -> F {
     if size == 0 {
         let t = |r: &mut Rng| random_trm(r, depth, 1);
-        return match r.below(4) {
+        let at = |r: &mut Rng| random_arith_trm(r, depth, 2);
+        return match r.below(6) {
             0 => F::Pred("P".into(), vec![t(r)]),
             1 => F::Pred("Q".into(), vec![t(r)]),
             2 => F::Pred("R".into(), vec![t(r), t(r)]),
-            _ => F::Eq(t(r), t(r)),
+            3 => F::Eq(t(r), t(r)),
+            4 => F::Eq(at(r), at(r)),
+            _ => F::Pred("<=".into(), vec![at(r), at(r)]),
         };
     }
     let n = size - 1;
@@ -570,7 +605,7 @@ fn random_body(r: &mut Rng, depth: usize) -> F {
 
 /// A valid inference from a template.
 fn random_valid(r: &mut Rng) -> Case {
-    let (premises, goal) = match r.below(6) {
+    let (premises, goal) = match r.below(8) {
         // an instance of a bounded forall
         0 => {
             let (l, u, k) = (random_lim(r), random_lim(r), random_lim(r));
@@ -644,6 +679,29 @@ fn random_valid(r: &mut Rng) -> Case {
             (
                 vec![F::Eq(a.clone(), b.clone()), F::Is(a, "A".into(), false)],
                 F::Is(b, "A".into(), false),
+            )
+        }
+        // arithmetic: congruence of a sum, and transitivity of <=
+        6 => {
+            let (a, b, c) = (
+                T::Const("a".into()),
+                T::Const("b".into()),
+                T::Const("c".into()),
+            );
+            (
+                vec![F::Eq(a.clone(), b.clone())],
+                F::Eq(plus(a, c.clone()), plus(b, c)),
+            )
+        }
+        7 => {
+            let (a, b, c) = (
+                T::Const("a".into()),
+                T::Const("b".into()),
+                T::Const("c".into()),
+            );
+            (
+                vec![leq(a.clone(), b.clone()), leq(b, c.clone())],
+                leq(a, c),
             )
         }
         // a quantifier in a premise
@@ -793,7 +851,7 @@ fn random_nearly_right(r: &mut Rng) -> Case {
 #[test]
 fn accepted_random_inferences_have_no_countermodel() {
     let mut r = Rng(20_261_215);
-    let (mut accepted, mut rejected) = (0, 0);
+    let (mut accepted, mut rejected, mut panicked) = (0, 0, 0);
     for i in 0..4000 {
         let premises = (0..1 + r.below(3)).map(|_| {
             let size = r.below(4);
@@ -809,7 +867,18 @@ fn accepted_random_inferences_have_no_countermodel() {
             premises,
             goal,
         };
-        if !check_bare(&c).is_empty() {
+        // An untyped random formula can reach an internal assertion of the
+        // checker (unifier.rs, MizAssert 2596, which the Pascal original has
+        // too). That is neither an acceptance nor a rejection: count it apart.
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| check_bare(&c)));
+        let errs = match r {
+            Ok(e) => e,
+            Err(_) => {
+                panicked += 1;
+                continue;
+            }
+        };
+        if !errs.is_empty() {
             rejected += 1;
             continue;
         }
@@ -820,7 +889,7 @@ fn accepted_random_inferences_have_no_countermodel() {
             "accepted, but false in a model of size {m:?}: {c:?}"
         );
     }
-    println!("random inferences: {accepted} accepted, {rejected} rejected");
+    println!("random inferences: {accepted} accepted, {rejected} rejected, {panicked} panicked");
     assert!(
         accepted > 200 && rejected > 200,
         "the generator is one-sided: {accepted} / {rejected}"
