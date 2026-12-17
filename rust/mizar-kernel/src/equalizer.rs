@@ -270,6 +270,14 @@ pub struct EqState {
     /// AllowedCCluster, AllowedFCluster (ANClusterObj: nInd, nCluster)
     pub allowed_ccluster: Vec<(usize, Rc<AttrCollection>)>,
     pub allowed_fcluster: Vec<(usize, Rc<AttrCollection>)>,
+    /// Not in Pascal: the positions in `allowed_fcluster` sorted by the head
+    /// (sort, adjusted number) of the cluster term, for the clusters whose
+    /// term is a functor, selector or aggregate; a class can only match such
+    /// a cluster when one of its terms has that head
+    pub fcluster_by_head: Vec<((u8, i32), usize)>,
+    /// Not in Pascal: the positions in `allowed_fcluster` of the other
+    /// clusters (term a numeral or a locus), tried for every class
+    pub fcluster_unkeyed: Vec<usize>,
     /// gDependencies
     pub dependencies: Vec<Option<NatSet>>,
     /// ANEqStack
@@ -278,6 +286,16 @@ pub struct EqState {
     /// instantiations it keeps the last one set, possibly of an earlier
     /// Equate, as the dangling Pascal pointer does)
     pub an_instantiation: Option<Eval>,
+}
+
+/// Not in Pascal: the head (sort, adjusted number) of a functor, selector or
+/// aggregate term, as InstantiateTerm compares them
+fn head_key(tabs: &Tables, t: &Trm) -> Option<(u8, i32)> {
+    match t.sort {
+        IK_TRM_FUNCTOR => Some((t.sort, tabs.adjust_trm(t).0)),
+        IK_TRM_SELECTOR | IK_TRM_AGGREG => Some((t.sort, t.func().0)),
+        _ => None,
+    }
 }
 
 fn cell(t: &Trm) -> &EqConstCell {
@@ -1912,9 +1930,46 @@ impl Kernel {
             let fc = self.functor_cluster.items[anj].clone();
             let l = self.allowed_attribute_in_cluster(&fc.consequent.upper.borrow());
             if !l.items.is_empty() {
+                let pos = self.eq.allowed_fcluster.len();
+                match head_key(&self.tabs, &fc.cluster_term) {
+                    Some(k) => self.eq.fcluster_by_head.push((k, pos)),
+                    None => self.eq.fcluster_unkeyed.push(pos),
+                }
                 self.eq.allowed_fcluster.push((anj, Rc::new(l)));
             }
         }
+        self.eq.fcluster_by_head.sort_unstable();
+    }
+
+    /// Not in Pascal: the positions in `allowed_fcluster` of the clusters
+    /// whose term can match a term of the class `enr`, in increasing order.
+    /// InstantiateTerm of the term of a class gives nothing for the other
+    /// clusters: their term has another head than every term of the class.
+    fn fcluster_candidates(&self, enr: usize) -> Vec<usize> {
+        let eq = &self.eq;
+        let etrm = &eq.trm_s[enr].term;
+        if etrm.sort != IK_TRM_EQ_CONST {
+            return (0..eq.allowed_fcluster.len()).collect();
+        }
+        let root = eq.root(trm_info(etrm));
+        let mut keys: Vec<(u8, i32)> = Vec::new();
+        let mut l = eq.trm_s[root].eq_class;
+        while let Some(o) = l {
+            if let Some(k) = head_key(&self.tabs, &eq.occs[o].trm) {
+                if !keys.contains(&k) {
+                    keys.push(k);
+                }
+            }
+            l = eq.occs[o].next;
+        }
+        let mut r = eq.fcluster_unkeyed.clone();
+        let idx = &eq.fcluster_by_head;
+        for k in keys {
+            let start = idx.partition_point(|(x, _)| *x < k);
+            r.extend(idx[start..].iter().take_while(|(x, _)| *x == k).map(|&(_, p)| p));
+        }
+        r.sort_unstable();
+        r
     }
 
     /// DependsOn(x, y): the class x refers to the class y
@@ -2260,6 +2315,16 @@ impl Kernel {
         if self.eq.trm_s[enr].eq_class.is_none() {
             return false;
         }
+        let fcands = self.fcluster_candidates(enr);
+        #[cfg(feature = "verify-fast-paths")]
+        for i in 0..self.eq.allowed_fcluster.len() {
+            if fcands.binary_search(&i).is_err() {
+                let fc = self.functor_cluster.items[self.eq.allowed_fcluster[i].0].clone();
+                let inst =
+                    self.instantiate_term(&fc.primaries, &self.eq.trm_s[enr].term, &fc.cluster_term);
+                assert!(inst.count() == 0, "fcluster_candidates left out a matching cluster");
+            }
+        }
         let mut r = false;
         let mut added = true;
         while added {
@@ -2296,7 +2361,7 @@ impl Kernel {
                     }
                 }
             }
-            for i in 0..self.eq.allowed_fcluster.len() {
+            for &i in &fcands {
                 let (n_ind, n_cluster) = self.eq.allowed_fcluster[i].clone();
                 let fc = self.functor_cluster.items[n_ind].clone();
                 let mut inst = self.instantiate_term(
@@ -3435,6 +3500,8 @@ impl Kernel {
             eq.clash = false;
             eq.allowed_ccluster.clear();
             eq.allowed_fcluster.clear();
+            eq.fcluster_by_head.clear();
+            eq.fcluster_unkeyed.clear();
             eq.dependencies.clear();
             eq.an_eq_stack = NatSet::default();
             eq.occs.clear();
@@ -4143,6 +4210,8 @@ impl Kernel {
         eq.choice_term = SortedOccs::default();
         eq.allowed_ccluster.clear();
         eq.allowed_fcluster.clear();
+        eq.fcluster_by_head.clear();
+        eq.fcluster_unkeyed.clear();
         eq.dependencies.clear();
         eq.an_eq_stack = NatSet::default();
         for s in eq.trm_s.iter_mut() {
