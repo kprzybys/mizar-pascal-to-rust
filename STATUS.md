@@ -1,6 +1,6 @@
 # Status
 
-State on 2026-12-17.
+State on 2026-12-17 (tag `v1.0.0`).
 
 ## Where the port stands
 
@@ -39,15 +39,6 @@ and #11 (open), opened by another contributor.
 1. Follow the PRs above; once they are merged, compare the merged Pascal code
    with the Rust port.
 2. Check the two negation fixes from PR #11 in the Rust port.
-3. Speed: the `opt` branch (equal to main) still creates about 1.43× more
-   equivalence classes than mizar-rs in the round-up of superclusters. Open
-   question: whether to leave the Pascal behaviour there.
-4. Make the repository public (decision of the maintainer).
-
-## Rules for working on this repository
-
-- One test or benchmark run takes at most 5 minutes. The full MML runs in parts
-  of at most 5 minutes each.
-- Every place where the port deliberately differs from Pascal gets a
-  `PASCAL-ERROR <nr>` comment, an entry in `PASCAL_ERRORS.md` and an article in
-  `tests/pascal_errors/`.
+3. Speed: `main` still creates about 1.43× more equivalence classes than
+   mizar-rs in the round-up of superclusters. Open question: whether to leave
+   the Pascal behaviour there.

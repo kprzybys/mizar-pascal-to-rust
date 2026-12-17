@@ -52,6 +52,7 @@ measured and compared with Pascal; changes that did not help were dropped.
 | `pascal-last` | the last commit that still builds Pascal programs; they already use Rust modules |
 | `rust-complete` | the first version with no Pascal in the build |
 | `rust-faithful-1.0` | the direct port before any optimization; best for reading next to the Pascal code |
+| `v1.0.0` | the first public release: optimized, with the corrections of Pascal errors 1–11, `make pgo` and the fuzzer |
 
 ## Names in old notes
 

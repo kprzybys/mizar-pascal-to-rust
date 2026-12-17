@@ -158,6 +158,7 @@ A program that is started without arguments usually prints its syntax. The heade
 
 More documentation:
 
+- [STATUS.md](STATUS.md): the state of the port, the pull requests to the official sources, open work.
 - [VERIFICATION.md](VERIFICATION.md): how the port was checked, what differs, what was not checked.
 - [PASCAL_ERRORS.md](PASCAL_ERRORS.md): errors of the Pascal programs and how to correct them.
 - [CORRECTIONS.md](CORRECTIONS.md): errors of the port itself that were corrected.
@@ -168,7 +169,8 @@ More documentation:
 ## Versions: `main` and the faithful port
 
 - **`main`** is the current and fastest version. Its code is optimized, so it no longer
-  follows the Pascal line by line, but its output must stay the same.
+  follows the Pascal line by line, but its output must stay the same. The tag **`v1.0.0`**
+  marks the first public release.
 - **`rust-faithful-1.0`** (tag) is the direct port, made before any optimization. Use it to
   compare the Rust code with the Pascal code.
 
@@ -191,7 +193,16 @@ tests/prepare_all.sh SHARE      # once: prepare the inputs of the other tests
 Bug reports are welcome. For a wrong result please attach the article, the MML version and,
 if you can, the output of the official Pascal system. Mizar is used to check proofs, so
 **an article that this port accepts and the Pascal system rejects is the most serious kind
-of bug**. Questions about the Mizar language or the MML belong to the
+of bug**.
+
+A change of the code must keep two rules:
+
+- Every test or benchmark run takes at most 5 minutes; the full MML runs in parts of at most
+  5 minutes each.
+- Every place where the port deliberately differs from Pascal gets a `PASCAL-ERROR <nr>`
+  comment, an entry in `PASCAL_ERRORS.md` and an article in `tests/pascal_errors/`.
+
+Questions about the Mizar language or the MML belong to the
 [Mizar project](https://mizar.uwb.edu.pl).
 
 ## Authors and license
