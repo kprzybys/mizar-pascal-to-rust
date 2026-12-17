@@ -1,0 +1,6 @@
+# Strengthenings reviewed by a person and accepted (see VERIFICATION.md,
+# "Acceptance gate"). One per line, tab-separated:
+#   class    article  key                                   note
+#   chktest  ARTICLE  LINE:COL KIND INDEX OCCURRENCE          why the candidate may accept this mutant
+#   relprem  ARTICLE  LINE COL CODE                          why the reference is really unnecessary
+# The key is the one printed in chktest_strengthening.tsv / relprem_strengthening.tsv.

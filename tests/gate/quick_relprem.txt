@@ -1,0 +1,16 @@
+# Quick gate, class 4: relprem on these articles (5-25 s each, and field_15, split into 2 shards)
+abcmiz_0
+bvfunc_6
+convfun1
+finseq_4
+glibpre0
+hurwitz2
+jordan23
+ltlaxio3
+nat_5
+pdiff_5
+real_ns2
+scmpds_8
+topreal8
+zfmodel1
+field_15

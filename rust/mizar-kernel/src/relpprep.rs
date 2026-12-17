@@ -32,6 +32,35 @@ pub struct RelPrem {
     pub mode: RelPremMode,
     pub linked: bool,
     pub disp: Display,
+    /// (k, n): only the inferences on lines l with l mod n = k are
+    /// tried without their references; (0, 1) checks all (see
+    /// `shard_from_env`)
+    pub shard: (u32, u32),
+}
+
+/// The shard (k, n) given in the environment variable `var` as "k/n"
+/// (0 <= k < n), or (0, 1) when it is unset; exits with code 2 on a bad
+/// value. Used by relprem (RELPREM_SHARD) and chktest (CHKTEST_SHARD) to
+/// split one article into n runs (tests/gate).
+pub fn shard_from_env(var: &str) -> (u32, u32) {
+    let Ok(s) = std::env::var(var) else {
+        return (0, 1);
+    };
+    let parsed = s
+        .split_once('/')
+        .and_then(|(k, n)| Some((k.trim().parse::<u32>().ok()?, n.trim().parse::<u32>().ok()?)));
+    match parsed {
+        Some((k, n)) if n > 0 && k < n => (k, n),
+        _ => {
+            eprintln!("{var} must be k/n with 0 <= k < n, not {s:?}");
+            std::process::exit(2)
+        }
+    }
+}
+
+/// Whether line `line` belongs to shard (k, n)
+pub fn in_shard(shard: (u32, u32), line: i32) -> bool {
+    (line.max(0) as u32) % shard.1 == shard.0
 }
 
 impl RelPrem {
@@ -40,6 +69,7 @@ impl RelPrem {
             mode,
             linked: false,
             disp: checker_display(),
+            shard: (0, 1),
         }
     }
 
@@ -95,6 +125,16 @@ impl RelPrem {
 
 impl PrepHooks for RelPrem {
     fn chk_inference(&mut self, k: &mut Kernel, var_nbr: i32) {
+        if !in_shard(self.shard, k.cur_pos.line) {
+            // outside the shard: only the check the verifier does
+            let refs = std::mem::take(&mut k.reference);
+            let errs = k.inference_checker(&refs, var_nbr, &mut |_, _| {}, false);
+            k.reference = refs;
+            for e in errs {
+                k.err_imm(e);
+            }
+            return;
+        }
         match self.mode {
             RelPremMode::Relevant => self.relevant_premises(k, var_nbr),
             RelPremMode::FindRight => self.find_rel_prem(k, var_nbr),

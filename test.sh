@@ -4,6 +4,11 @@
 # every tests/*/check.sh; a failing, crashing or hanging test does not stop
 # the others. Exit status is 1 if any test failed.
 # TEST_TIMEOUT: seconds allowed per test (default 60).
+# TEST_SKIP: names of tests/<name>/check.sh not to run (tests/gate runs
+#   minimml itself, with the candidate programs).
+# TEST_MIZFILES: the library to use, for a work/ prepared with another
+#   MIZFILES path than <repo>/work/mizfiles (the path is written into some
+#   compared files).
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -11,6 +16,7 @@ TEST_TIMEOUT=${TEST_TIMEOUT:-60}
 # The tests use the library in work/mizfiles. The path of the library is written
 # into some compared files, so a MIZFILES of the user would give differences.
 unset MIZFILES
+if [ -n "${TEST_MIZFILES:-}" ]; then export MIZFILES="$TEST_MIZFILES"; fi
 
 # The programs: the check.sh scripts run those in bin/, so bin/ must be built
 # from the current sources.
@@ -37,6 +43,7 @@ done
 # Characterization tests that bring their own data (tests/<name>/check.sh).
 for check in "$ROOT"/tests/*/check.sh; do
   name=$(basename "$(dirname "$check")")
+  case " ${TEST_SKIP:-} " in *" $name "*) echo "$name: skipped (TEST_SKIP)"; continue ;; esac
   rc=0
   out=$(timeout "$TEST_TIMEOUT" "$check" 2>&1) || rc=$?
   printf '%s\n' "$out"

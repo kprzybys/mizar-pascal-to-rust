@@ -1,0 +1,14 @@
+# Quick gate, class 3: chktest on these articles (8-25 s each, and bvfunc14, split into 2 shards)
+abcmiz_0
+cc0sp2
+dualsp06
+funct_9
+hahnban1
+jordan5a
+mesfun6c
+nomin_5
+prgcor_1
+scm_comp
+topalg_1
+weddwitt
+bvfunc14
