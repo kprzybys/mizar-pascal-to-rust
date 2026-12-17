@@ -2362,6 +2362,32 @@ impl Kernel {
         (sc.items.len() != c, !sc.consistent)
     }
 
+    /// Not in Pascal (the start of the loop bodies of RoundUpSuperCluster):
+    /// the instantiation of the item `i` of `allowed_ccluster` for the class
+    /// `enr`, without copying the cluster
+    fn ccluster_inst(&self, enr: usize, i: usize) -> ANInst {
+        let cc = &self.conditional_cluster.items[self.eq.allowed_ccluster[i].0];
+        let mut inst = self.instantiate_type(&cc.primaries, enr, &cc.cluster_type);
+        if inst.count() != 0 {
+            inst.join_with(self.instantiate_attrs(&cc.primaries, enr, &cc.antecedent));
+        }
+        inst
+    }
+
+    /// Not in Pascal: the instantiation of the item `i` of `allowed_fcluster`
+    /// for the class `enr`
+    fn fcluster_inst(&self, enr: usize, i: usize) -> ANInst {
+        let fc = &self.functor_cluster.items[self.eq.allowed_fcluster[i].0];
+        let mut inst =
+            self.instantiate_term(&fc.primaries, &self.eq.trm_s[enr].term, &fc.cluster_term);
+        if let Some(ty) = &fc.cluster_type {
+            if inst.count() != 0 {
+                inst.join_with(self.instantiate_type(&fc.primaries, enr, ty));
+            }
+        }
+        inst
+    }
+
     /// RoundUpSuperCluster(enr): the attributes the clusters give to the
     /// class; whether any was added (or a contradiction found)
     fn round_up_super_cluster(&mut self, enr: usize) -> bool {
@@ -2374,20 +2400,14 @@ impl Kernel {
         #[cfg(feature = "verify-fast-paths")]
         for i in 0..self.eq.allowed_ccluster.len() {
             if ccands.binary_search(&i).is_err() {
-                let cc = self.conditional_cluster.items[self.eq.allowed_ccluster[i].0].clone();
-                let mut inst = self.instantiate_type(&cc.primaries, enr, &cc.cluster_type);
-                if inst.count() != 0 {
-                    inst.join_with(self.instantiate_attrs(&cc.primaries, enr, &cc.antecedent));
-                }
+                let inst = self.ccluster_inst(enr, i);
                 assert!(inst.count() == 0, "ccluster prefilter left out a matching cluster");
             }
         }
         #[cfg(feature = "verify-fast-paths")]
         for i in 0..self.eq.allowed_fcluster.len() {
             if fcands.binary_search(&i).is_err() {
-                let fc = self.functor_cluster.items[self.eq.allowed_fcluster[i].0].clone();
-                let inst =
-                    self.instantiate_term(&fc.primaries, &self.eq.trm_s[enr].term, &fc.cluster_term);
+                let inst = self.fcluster_inst(enr, i);
                 assert!(inst.count() == 0, "fcluster_candidates left out a matching cluster");
             }
         }
@@ -2399,21 +2419,16 @@ impl Kernel {
                 if !(self.eq.ccluster_needs[i].iter()).all(|k| sc_keys.binary_search(k).is_ok()) {
                     #[cfg(feature = "verify-fast-paths")]
                     {
-                        let cc = self.conditional_cluster.items[self.eq.allowed_ccluster[i].0].clone();
-                        let mut inst = self.instantiate_type(&cc.primaries, enr, &cc.cluster_type);
-                        if inst.count() != 0 {
-                            inst.join_with(self.instantiate_attrs(&cc.primaries, enr, &cc.antecedent));
-                        }
+                        let inst = self.ccluster_inst(enr, i);
                         assert!(inst.count() == 0, "ccluster attribute prefilter left out a match");
                     }
                     continue;
                 }
-                let (n_ind, n_cluster) = self.eq.allowed_ccluster[i].clone();
-                let cc = self.conditional_cluster.items[n_ind].clone();
-                let mut inst = self.instantiate_type(&cc.primaries, enr, &cc.cluster_type);
-                if inst.count() != 0 {
-                    inst.join_with(self.instantiate_attrs(&cc.primaries, enr, &cc.antecedent));
+                let inst = self.ccluster_inst(enr, i);
+                if inst.count() == 0 {
+                    continue;
                 }
+                let n_cluster = self.eq.allowed_ccluster[i].1.clone();
                 if inst.top {
                     let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
                     if grew {
@@ -2426,8 +2441,8 @@ impl Kernel {
                         return true;
                     }
                 } else {
-                    for j in 0..inst.items.len() {
-                        self.eq.an_instantiation = Some(inst.items[j].clone());
+                    for e in inst.items {
+                        self.eq.an_instantiation = Some(e);
                         let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
                         if grew {
                             r = true;
@@ -2442,18 +2457,11 @@ impl Kernel {
                 }
             }
             for &i in &fcands {
-                let (n_ind, n_cluster) = self.eq.allowed_fcluster[i].clone();
-                let fc = self.functor_cluster.items[n_ind].clone();
-                let mut inst = self.instantiate_term(
-                    &fc.primaries,
-                    &self.eq.trm_s[enr].term,
-                    &fc.cluster_term,
-                );
-                if let Some(ty) = &fc.cluster_type {
-                    if inst.count() != 0 {
-                        inst.join_with(self.instantiate_type(&fc.primaries, enr, ty));
-                    }
+                let inst = self.fcluster_inst(enr, i);
+                if inst.count() == 0 {
+                    continue;
                 }
+                let n_cluster = self.eq.allowed_fcluster[i].1.clone();
                 if inst.top {
                     let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
                     if grew {
@@ -2466,8 +2474,8 @@ impl Kernel {
                         return true;
                     }
                 } else {
-                    for j in 0..inst.items.len() {
-                        self.eq.an_instantiation = Some(inst.items[j].clone());
+                    for e in inst.items {
+                        self.eq.an_instantiation = Some(e);
                         let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
                         if grew {
                             r = true;
