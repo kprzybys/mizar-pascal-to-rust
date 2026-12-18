@@ -1,0 +1,67 @@
+:: The test article of tests/architect: comments with the numbers of the
+:: results of a paper, references inside and between articles, a
+:: definition, a scheme, @proof, an error
+environ
+ vocabularies SYNX, SYNA;
+ notations SYNX;
+ constructors SYNX;
+ theorems SYNX;
+begin
+
+reserve x, y, X, Y for set;
+
+:: Twierdzenie 2.1
+theorem Th1:
+  X subs X by SYNX:def 1;
+
+::$N Kowalski 2001 Wniosek 2.2
+:: @blueprint uses: Twierdzenie 2.1
+theorem Th2:
+  x in X implies x in X
+proof
+  assume A1: x in X;
+  X subs X by Th1;
+  hence thesis by A1;
+end;
+
+::$CT 2
+
+theorem :: (2.5)
+  x = x by SYNX:1, SYNX:3;
+
+:: Uwaga 2.6
+:: @blueprint uses: (9.9)
+theorem Th6:
+  for x st x in X holds x in X
+@proof
+  let x;
+  assume x in X;
+  hence thesis;
+end;
+
+definition
+  let X be set;
+  :: Właściwość 2.7
+  func id2 X -> set equals :Def1: :: (2.8)
+    X;
+  coherence;
+end;
+
+:: Lemat 2.9
+scheme Sch1 {P[object,object]}:
+  for x, y being set holds P[x,y] implies P[x,y]
+proof
+  thus thesis;
+end;
+
+theorem Th8: :: Tw. 2.10
+  x in X implies x in X from Sch1;
+
+scheme Sch2 {A() -> set}:
+  A() = A()
+@proof
+  thus thesis;
+end;
+
+theorem
+  id2 X = X & x = x by Def1, Th2, Th6, SYNX:2;

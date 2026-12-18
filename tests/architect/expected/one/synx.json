@@ -1,0 +1,67 @@
+{
+  "schema": "cpl-blueprint-graph/1",
+  "system": "mizar",
+  "generator": "mizar-pascal-to-rust/rust/mizar-tools/src/bin/architect.rs",
+  "source_commit": "test",
+  "prover": {
+    "name": "Mizar",
+    "version": "8.2.1",
+    "library": "MML 5.106"
+  },
+  "nodes": [
+    {
+      "id": "synx:Th1",
+      "kind": "theorem",
+      "file": "synx.miz",
+      "line": 9,
+      "label": "Th1",
+      "number": 1,
+      "work": "Kowalski 2001",
+      "refs": [
+        "Lemat 1.1"
+      ],
+      "ref_source": "pragma",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "synx:Def1",
+      "kind": "definition",
+      "file": "synx.miz",
+      "line": 15,
+      "label": "Def1",
+      "number": 1,
+      "work": null,
+      "refs": [
+        "(1.2)"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "synx:2",
+      "kind": "theorem",
+      "file": "synx.miz",
+      "line": 20,
+      "label": null,
+      "number": 2,
+      "work": null,
+      "refs": [],
+      "ref_source": "none",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "synx:2",
+      "to": "synx:Def1",
+      "kind": "proof"
+    }
+  ],
+  "review": []
+}

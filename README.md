@@ -143,6 +143,18 @@ do not run it on a directory with the official Mizar. The library in `~/mizfiles
 A program that is started without arguments usually prints its syntax. The header of each
 `rust/*/src/bin/<program>.rs` says what it does and which Pascal file it comes from.
 
+### A program that Mizar 8.2.1 does not have: `architect`
+
+`architect` is not a port of a Pascal program, so it has no counterpart to compare with and
+no PASCAL-ERROR markers. It is a Rust version of MizarArchitect (in the cpl-toolkit project,
+`scripts/mizar_architect/mizar_architect.py`). It runs `makeenv` and `verifier` on articles and
+writes the graph of their theorems, definitions and schemes as JSON in the schema
+`cpl-blueprint-graph/1`. A node has a status: proved, error, `@proof` or not checked. It also
+has the numbers of the results of a paper, taken from `::$N` comments. The edges are the
+references of `by` and `from`. The structure comes from the syntax tree that the verifier
+writes, not from regular expressions. So the theorem and definition numbers count canceled
+items (`$CT`, `$CD`). Usage: `architect --help`; test: `tests/architect/check.sh`.
+
 ## Where things are
 
 | Path | Content |

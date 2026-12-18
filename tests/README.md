@@ -66,6 +66,7 @@ A complete run ends with `ALL TESTS PASSED` and covers these sets:
 | `wsm` | `wsmparser`, `msmprocessor`, `esmprocessor` | 147 |
 | `scanner` | the scanner | 17 |
 | `numbers` | arithmetic: 15,641 calls with known results | |
+| `architect` | `architect` (not part of Mizar 8.2.1; expected output recorded from Rust, no Pascal) | 2 articles |
 
 `./test.sh` ignores your `MIZFILES` and uses the library in `work/mizfiles`. If you start a
 single `tests/*/check.sh` yourself, run `unset MIZFILES` first: the path of the library is written

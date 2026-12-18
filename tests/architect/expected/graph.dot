@@ -1,0 +1,25 @@
+digraph mizar {
+  rankdir="LR";
+  "syna:Th1" [label="syna:Th1", shape=box, color=green];
+  "syna:Th2" [label="syna:Th2", shape=box, color=green];
+  "syna:5" [label="syna:5", shape=box, color=red];
+  "syna:Th6" [label="syna:Th6", shape=box, color=orange];
+  "syna:Def1" [label="syna:Def1", shape=ellipse, color=green];
+  "syna:Sch1" [label="syna:Sch1", shape=diamond, color=green];
+  "syna:Th8" [label="syna:Th8", shape=box, color=green];
+  "syna:Sch2" [label="syna:Sch2", shape=diamond, color=orange];
+  "syna:8" [label="syna:8", shape=box, color=green];
+  "synx:Th1" [label="synx:Th1", shape=box, color=green];
+  "synx:Def1" [label="synx:Def1", shape=ellipse, color=green];
+  "synx:2" [label="synx:2", shape=box, color=green];
+  "syna:5" -> "synx:Th1" [style=bold];
+  "syna:8" -> "syna:Def1" [style=solid];
+  "syna:8" -> "syna:Th2" [style=solid];
+  "syna:8" -> "syna:Th6" [style=solid];
+  "syna:8" -> "synx:2" [style=bold];
+  "syna:Th1" -> "synx:Def1" [style=bold];
+  "syna:Th2" -> "syna:Th1" [style=dashed];
+  "syna:Th2" -> "syna:Th1" [style=solid];
+  "syna:Th8" -> "syna:Sch1" [style=solid];
+  "synx:2" -> "synx:Def1" [style=solid];
+}
