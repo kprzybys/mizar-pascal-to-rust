@@ -172,7 +172,8 @@ each picture can be traced back to the text it was made from.
 
 ## The viewer
 
-[viewer.html](viewer.html) is one HTML file. It needs no installation and loads
+[viewer.html](viewer.html) is one HTML file. It is also online, with the example
+graph: <https://kprzybys.github.io/mizar-pascal-to-rust/architect/viewer.html>. It needs no installation and loads
 nothing from the network (except the file of `?src=URL`, when you give one). Open it in a browser and load a `graph.json`, by drag and drop or
 with the file picker. It can also take `viewer.html?src=URL`. The viewer:
 

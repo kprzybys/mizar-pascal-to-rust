@@ -155,7 +155,8 @@ references of `by` and `from`. The structure comes from the syntax tree that the
 writes, not from regular expressions. So the theorem and definition numbers count canceled
 items (`$CT`, `$CD`). Usage: `architect --help`; test: `tests/architect/check.sh`. A guide
 with a drawn example graph, the JSON Schema of the format and an offline viewer:
-[docs/architect/](docs/architect/README.md).
+[docs/architect/](docs/architect/README.md); the viewer is online at
+<https://kprzybys.github.io/mizar-pascal-to-rust/architect/viewer.html>.
 
 ## Where things are
 
