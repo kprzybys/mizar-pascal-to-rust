@@ -14,6 +14,12 @@
 //! OutMMLFileObj writers of iocorrel and formats' Out_Format).
 //! One module per Pascal unit; see PORTING_NOTES.md.
 
+/// The allocator of every program that links the kernel: mimalloc (MIT)
+/// instead of the allocator of libc, since the checker allocates and frees
+/// many small terms.
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 pub mod accom;
 pub mod analysis;
 pub mod analyzer;

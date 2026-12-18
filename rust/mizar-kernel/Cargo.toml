@@ -10,6 +10,7 @@ description = "Port of the kernel units with which the analyzer loads its enviro
 [dependencies]
 mizar-parser = { path = "../mizar-parser" }
 mizar-numbers = { path = "../mizar-numbers" }
+mimalloc = { version = "0.1.52", default-features = false }
 
 [features]
 # Run the Pascal-faithful slow path next to each fast path and assert equal results (testing only)
