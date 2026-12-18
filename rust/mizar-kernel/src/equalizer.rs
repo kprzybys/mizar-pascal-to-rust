@@ -267,9 +267,11 @@ pub struct EqState {
     pub fr_oper: SortedOccs,
     pub choice_term: SortedOccs,
     pub clash: bool,
-    /// AllowedCCluster, AllowedFCluster (ANClusterObj: nInd, nCluster)
-    pub allowed_ccluster: Vec<(usize, Rc<AttrCollection>)>,
-    pub allowed_fcluster: Vec<(usize, Rc<AttrCollection>)>,
+    /// AllowedCCluster, AllowedFCluster (ANClusterObj: nInd, nCluster).
+    /// Not in Pascal: nCluster None stands for the whole consequent of the
+    /// cluster (no attribute left out), which is then not copied.
+    pub allowed_ccluster: Vec<(usize, Option<Rc<AttrCollection>>)>,
+    pub allowed_fcluster: Vec<(usize, Option<Rc<AttrCollection>>)>,
     /// Not in Pascal: the positions in `allowed_fcluster` sorted by the head
     /// (sort, adjusted number) of the cluster term, for the clusters whose
     /// term is a functor, selector or aggregate; a class can only match such
@@ -1926,12 +1928,31 @@ impl Kernel {
         r
     }
 
+    /// Not in Pascal: AllowedAttributeInCluster(c) is `c` itself (None),
+    /// or the part of it that is kept (Some; empty when nothing is kept)
+    fn allowed_part(&self, c: &AttrCollection) -> Option<AttrCollection> {
+        if c.consistent && !c.items.iter().any(|a| self.check_for_d_consts(a)) {
+            #[cfg(feature = "verify-fast-paths")]
+            {
+                let slow = self.allowed_attribute_in_cluster_slow(c);
+                assert!(slow.consistent && slow.items.len() == c.items.len(), "allowed_part");
+            }
+            None
+        } else {
+            Some(self.allowed_attribute_in_cluster(c))
+        }
+    }
+
     /// InitAllowedClusters
     fn init_allowed_clusters(&mut self) {
         for anj in 0..self.conditional_cluster.items.len() {
             let cc = self.conditional_cluster.items[anj].clone();
-            let l = self.allowed_attribute_in_cluster(&cc.consequent.upper.borrow());
-            if !l.items.is_empty() {
+            let l = self.allowed_part(&cc.consequent.upper.borrow());
+            let empty = match &l {
+                Some(l) => l.items.is_empty(),
+                None => cc.consequent.upper.borrow().items.is_empty(),
+            };
+            if !empty {
                 let pos = self.eq.allowed_ccluster.len();
                 let radix = (cc.cluster_type.sort, self.tabs.adjust_typ(&cc.cluster_type).0);
                 self.eq.ccluster_by_radix.push((radix, pos));
@@ -1942,20 +1963,24 @@ impl Kernel {
                 needs.sort_unstable();
                 needs.dedup();
                 self.eq.ccluster_needs.push(needs);
-                self.eq.allowed_ccluster.push((anj, Rc::new(l)));
+                self.eq.allowed_ccluster.push((anj, l.map(Rc::new)));
             }
         }
         self.eq.ccluster_by_radix.sort_unstable();
         for anj in 0..self.functor_cluster.items.len() {
             let fc = self.functor_cluster.items[anj].clone();
-            let l = self.allowed_attribute_in_cluster(&fc.consequent.upper.borrow());
-            if !l.items.is_empty() {
+            let l = self.allowed_part(&fc.consequent.upper.borrow());
+            let empty = match &l {
+                Some(l) => l.items.is_empty(),
+                None => fc.consequent.upper.borrow().items.is_empty(),
+            };
+            if !empty {
                 let pos = self.eq.allowed_fcluster.len();
                 match head_key(&self.tabs, &fc.cluster_term) {
                     Some(k) => self.eq.fcluster_by_head.push((k, pos)),
                     None => self.eq.fcluster_unkeyed.push(pos),
                 }
-                self.eq.allowed_fcluster.push((anj, Rc::new(l)));
+                self.eq.allowed_fcluster.push((anj, l.map(Rc::new)));
             }
         }
         self.eq.fcluster_by_head.sort_unstable();
@@ -2026,6 +2051,7 @@ impl Kernel {
     }
 
     /// DependsOn(x, y): the class x refers to the class y
+    #[cfg(feature = "verify-fast-paths")]
     fn depends_on(&self, x: usize, y: usize) -> bool {
         let eq = &self.eq;
         if eq.trm_s[x].eq_class.is_none() || eq.trm_s[y].eq_class.is_none() {
@@ -2053,7 +2079,59 @@ impl Kernel {
         found.get()
     }
 
+    /// Not in Pascal: the classes y with DependsOn(x, y), increasing; one
+    /// walk of the class x instead of one for every y. Only the super
+    /// cluster of a class changes while the clusters are rounded up, so
+    /// the list of x is renewed after a round-up of x.
+    fn class_refs(&self, x: usize) -> Vec<usize> {
+        let eq = &self.eq;
+        let mut r: Vec<usize> = Vec::new();
+        if eq.trm_s[x].eq_class.is_none() {
+            return r;
+        }
+        let n = eq.trm_nbr as usize;
+        let mut add = |t: &Trm| {
+            if t.sort == IK_TRM_EQ_CONST {
+                let y = eq.root(trm_info(t));
+                if (1..=n).contains(&y) && eq.trm_s[y].eq_class.is_some() {
+                    r.push(y);
+                }
+            }
+        };
+        let mut l = eq.trm_s[x].eq_class;
+        while let Some(o) = l {
+            visit_trm(&eq.occs[o].trm, &mut add);
+            l = eq.occs[o].next;
+        }
+        for t in &eq.trm_s[x].x_typ_class {
+            visit_typ(t, &mut add);
+        }
+        visit_attrs(eq.sc(x), &mut add);
+        r.sort_unstable();
+        r.dedup();
+        #[cfg(feature = "verify-fast-paths")]
+        for y in 1..=n {
+            assert!(r.binary_search(&y).is_ok() == self.depends_on(x, y), "class_refs");
+        }
+        r
+    }
+
+    /// DependentClasses computed from the lists of `class_refs`
+    fn dependent_classes_of(&self, refs: &[Vec<usize>], enr: usize) -> Option<NatSet> {
+        self.eq.trm_s[enr].eq_class?;
+        let mut r = NatSet::default();
+        for (i, l) in refs.iter().enumerate().skip(1) {
+            if l.binary_search(&enr).is_ok() {
+                r.insert_elem(i as i32);
+            }
+        }
+        #[cfg(feature = "verify-fast-paths")]
+        assert!(r.items == self.dependent_classes(enr).unwrap().items, "dependent_classes_of");
+        Some(r)
+    }
+
     /// DependentClasses
+    #[cfg(feature = "verify-fast-paths")]
     fn dependent_classes(&self, enr: usize) -> Option<NatSet> {
         self.eq.trm_s[enr].eq_class?;
         let mut r = NatSet::default();
@@ -2070,14 +2148,17 @@ impl Kernel {
         let tabs = &self.tabs;
         let mut r = ANInst::bottom();
         let mut f = false;
+        let (u, al) = tabs.adjust_attr(aa);
         for x in &self.eq.sc(enr).items {
             // Short circuit (as mizar-rs): a Top union stays Top
             if r.top {
                 return r;
             }
+            if x.neg != aa.neg {
+                continue;
+            }
             let (t, el) = tabs.adjust_attr(x);
-            let (u, al) = tabs.adjust_attr(aa);
-            if t == u && x.neg == aa.neg {
+            if t == u {
                 if al.is_empty() {
                     return ANInst::top();
                 }
@@ -2406,6 +2487,22 @@ impl Kernel {
         inst
     }
 
+    /// Not in Pascal: the nCluster of an allowed cluster adds nothing to the
+    /// super cluster of `enr` (the shortcut of `enlarge_super_cluster`)
+    fn adds_nothing(&self, enr: usize, entry: &(usize, Option<Rc<AttrCollection>>), cc: bool) -> bool {
+        let sc = self.eq.sc(enr);
+        let test = |n: &AttrCollection| {
+            sc.consistent
+                && n.consistent
+                && (n.items.iter()).all(|a| a.args.is_empty() && sc.has_with_neg(&self.tabs, a))
+        };
+        match entry {
+            (_, Some(p)) => test(p),
+            (k, None) if cc => test(&self.conditional_cluster.items[*k].consequent.upper.borrow()),
+            (k, None) => test(&self.functor_cluster.items[*k].consequent.upper.borrow()),
+        }
+    }
+
     /// RoundUpSuperCluster(enr): the attributes the clusters give to the
     /// class; whether any was added (or a contradiction found)
     fn round_up_super_cluster(&mut self, enr: usize) -> bool {
@@ -2442,13 +2539,36 @@ impl Kernel {
                     }
                     continue;
                 }
+                // Not in Pascal: the instantiation is not needed when the
+                // consequent adds nothing for any instantiation (it has no
+                // arguments, so gANInstantiation is not read either)
+                if self.adds_nothing(enr, &self.eq.allowed_ccluster[i], true) {
+                    continue;
+                }
                 let inst = self.ccluster_inst(enr, i);
                 if inst.count() == 0 {
                     continue;
                 }
-                let n_cluster = self.eq.allowed_ccluster[i].1.clone();
+                let (part, whole, guard);
+                let n_cluster: &AttrCollection = match &self.eq.allowed_ccluster[i] {
+                    (_, Some(p)) => {
+                        part = p.clone();
+                        &part
+                    }
+                    (k, None) => {
+                        whole = self.conditional_cluster.items[*k].clone();
+                        guard = whole.consequent.upper.borrow();
+                        &guard
+                    }
+                };
                 if inst.top {
-                    let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
+                    // adds_nothing leaves gANInstantiation as it was: it is
+                    // not read here
+                    #[cfg(feature = "verify-fast-paths")]
+                    for a in &n_cluster.items {
+                        visit_list(&a.args, &mut |t| assert!(t.sort != IK_TRM_LOCUS, "locus in a Top cluster"));
+                    }
+                    let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                     if grew {
                         r = true;
                         added = true;
@@ -2461,7 +2581,7 @@ impl Kernel {
                 } else {
                     for e in inst.items {
                         self.eq.an_instantiation = Some(e);
-                        let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
+                        let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                         if grew {
                             r = true;
                             added = true;
@@ -2475,13 +2595,33 @@ impl Kernel {
                 }
             }
             for &i in &fcands {
+                if self.adds_nothing(enr, &self.eq.allowed_fcluster[i], false) {
+                    continue;
+                }
                 let inst = self.fcluster_inst(enr, i);
                 if inst.count() == 0 {
                     continue;
                 }
-                let n_cluster = self.eq.allowed_fcluster[i].1.clone();
+                let (part, whole, guard);
+                let n_cluster: &AttrCollection = match &self.eq.allowed_fcluster[i] {
+                    (_, Some(p)) => {
+                        part = p.clone();
+                        &part
+                    }
+                    (k, None) => {
+                        whole = self.functor_cluster.items[*k].clone();
+                        guard = whole.consequent.upper.borrow();
+                        &guard
+                    }
+                };
                 if inst.top {
-                    let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
+                    // adds_nothing leaves gANInstantiation as it was: it is
+                    // not read here
+                    #[cfg(feature = "verify-fast-paths")]
+                    for a in &n_cluster.items {
+                        visit_list(&a.args, &mut |t| assert!(t.sort != IK_TRM_LOCUS, "locus in a Top cluster"));
+                    }
+                    let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                     if grew {
                         r = true;
                         added = true;
@@ -2494,7 +2634,7 @@ impl Kernel {
                 } else {
                     for e in inst.items {
                         self.eq.an_instantiation = Some(e);
-                        let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
+                        let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                         if grew {
                             r = true;
                             added = true;
@@ -3872,8 +4012,12 @@ impl Kernel {
             return;
         }
         // the super clusters rounded up with the clusters
+        let mut refs: Vec<Vec<usize>> = vec![Vec::new()];
+        for x in 1..=self.eq.trm_nbr as usize {
+            refs.push(self.class_refs(x));
+        }
         for ani in 1..=self.eq.trm_nbr as usize {
-            let ns = self.dependent_classes(ani);
+            let ns = self.dependent_classes_of(&refs, ani);
             self.eq.dependencies.push(ns);
         }
         for ani in 1..=self.eq.trm_nbr as usize {
@@ -3888,17 +4032,16 @@ impl Kernel {
                 if self.eq.contr > 0 {
                     return;
                 }
-                for anj in 1..=self.eq.trm_nbr as usize {
-                    if self.depends_on(ani, anj) {
-                        let d = self.eq.dependencies[anj - 1]
-                            .as_mut()
-                            .expect("gDependencies: nil");
-                        if !d.has_in_dom(ani as i32) {
-                            d.insert_elem(ani as i32);
-                        }
+                refs[ani] = self.class_refs(ani);
+                for &anj in &refs[ani] {
+                    let d = self.eq.dependencies[anj - 1]
+                        .as_mut()
+                        .expect("gDependencies: nil");
+                    if !d.has_in_dom(ani as i32) {
+                        d.insert_elem(ani as i32);
                     }
                 }
-                if let Some(ns) = self.dependent_classes(ani) {
+                if let Some(ns) = self.dependent_classes_of(&refs, ani) {
                     for &x in &ns.items {
                         self.eq.an_eq_stack.insert_elem(x);
                     }
