@@ -123,6 +123,27 @@ pub fn compare_with(a: &Eval, b: &Eval) -> i32 {
     }
 }
 
+/// Not in Pascal: one bit per pair of an evaluation (a hash of the pair),
+/// OR-ed. WeakerThan(a, b) needs every pair of `a` in `b`, so it fails
+/// when `a` has a bit that `b` lacks: the merge is tried only otherwise.
+#[inline]
+fn pair_bit(k: i32, v: i32) -> u64 {
+    let h = (k as u32 as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ (v as u32 as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+    1u64 << (h >> 58)
+}
+
+#[inline]
+fn eval_sig(e: &Eval) -> u64 {
+    e.iter().fold(0, |s, &(k, v)| s | pair_bit(k, v))
+}
+
+/// WeakerThan(a, b) with the signatures of `a` and `b`
+#[inline]
+fn weaker_than_sig(a: &Eval, sa: u64, b: &Eval, sb: u64) -> bool {
+    sa & !sb == 0 && weaker_than(a, b)
+}
+
 /// TLatStatus (Top < Generator < Regular)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LatStatus {
@@ -268,6 +289,57 @@ impl PreInst {
         self.insert(e, lat_ovfl);
     }
 
+    /// InsertAndAbsorb with the signatures (`eval_sig`) of the items kept
+    /// in `sigs` (same result: a pair is compared only when the
+    /// signatures allow WeakerThan)
+    fn insert_and_absorb_sig(&mut self, e: Eval, se: u64, sigs: &mut Vec<u64>, lat_ovfl: &mut bool) {
+        debug_assert!(sigs.len() == self.items.len());
+        let mut i = 0;
+        while i < self.items.len() {
+            // CompareWith(Items[i], e)
+            let a = &self.items[i];
+            let c = if a.len() <= e.len() {
+                if weaker_than_sig(a, sigs[i], &e, se) {
+                    -1
+                } else {
+                    0
+                }
+            } else if weaker_than_sig(&e, se, a, sigs[i]) {
+                1
+            } else {
+                0
+            };
+            match c {
+                0 => i += 1,
+                1 => {
+                    // ItIsWeaker
+                    self.items[i] = e;
+                    sigs[i] = se;
+                    let k = i;
+                    i += 1;
+                    while i < self.items.len() {
+                        if weaker_than_sig(&self.items[k], sigs[k], &self.items[i], sigs[i]) {
+                            self.items.remove(i);
+                            sigs.remove(i);
+                        } else {
+                            i += 1;
+                        }
+                    }
+                    return;
+                }
+                _ => return,
+            }
+        }
+        self.insert(e, lat_ovfl);
+        if self.items.len() == sigs.len() + 1 {
+            sigs.push(se);
+        } else {
+            // the overflow emptied the items
+            sigs.clear();
+            sigs.extend(self.items.iter().map(eval_sig));
+        }
+    }
+
     /// UnionWith
     pub fn union_with(&mut self, other: PreInst, lat_ovfl: &mut bool) {
         if self.overflow {
@@ -296,8 +368,10 @@ impl PreInst {
         // (ReNew of a Generator: the items are values here)
         self.status = LatStatus::Regular;
         self.set_limit(self.items.len() + other.items.len());
+        let mut sigs: Vec<u64> = self.items.iter().map(eval_sig).collect();
         for e in other.items {
-            self.insert_and_absorb(e, lat_ovfl);
+            let se = eval_sig(&e);
+            self.insert_and_absorb_sig(e, se, &mut sigs, lat_ovfl);
             if self.overflow {
                 return;
             }
@@ -341,10 +415,14 @@ impl PreInst {
         let old = std::mem::take(&mut self.items);
         self.limit = 0;
         self.set_limit(new_size);
+        let old_sigs: Vec<u64> = old.iter().map(eval_sig).collect();
+        let mut sigs: Vec<u64> = Vec::new();
         for z in &other.items {
-            for z1 in &old {
+            let sz = eval_sig(z);
+            for (z1, &s1) in old.iter().zip(&old_sigs) {
                 if let Some(a) = join_atom(z1, z) {
-                    self.insert_and_absorb(a, lat_ovfl);
+                    // the pairs of the join are those of z1 and z
+                    self.insert_and_absorb_sig(a, s1 | sz, &mut sigs, lat_ovfl);
                 }
                 if self.overflow {
                     return;
