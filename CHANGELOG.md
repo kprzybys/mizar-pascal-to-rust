@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to this project. Dates are release dates (tags).
+
+## [v1.1.0] - 2026-12-18
+
+The first release after the faithful port. Its programs give the same output as
+v1.0.0 on the whole MML, and they are about 1.7 times faster.
+
+### Speed
+
+`makeenv` + `verifier` with `make pgo` need about 0.58 of the user cycles and 0.54 of
+the instructions of v1.0.0 (geometric mean over the 26 articles of the gate's speed
+set; best article 0.42, worst `quatern2` 0.76). The changes, all in the checker:
+
+- Equalizer: tries only the functor clusters whose term head occurs in the class, and
+  only the conditional clusters whose type radix and attributes the class has.
+- Equalizer: no clone of a cluster or of an instantiation in the round-up loop; skips
+  an enlargement of the super cluster that adds nothing; no copy of a cluster
+  consequent that `InitAllowedClusters` keeps whole; no instantiation of a cluster
+  whose consequent adds nothing to the super cluster.
+- Equalizer: finds the classes that a class refers to in one walk of the class
+  instead of one walk for every other class.
+- Equalizer: `InstantiateAttr` adjusts the instantiated attribute once and compares
+  the negation first.
+- Prechecker: a signature of bits for each evaluation, so most absorption tests need
+  no merge.
+- Substitution: the loci are a fixed array copied without an allocation; a failed
+  match is undone by emptying places, not by a copy; resetting an empty substitution
+  is one OR of the pointers.
+- Term collection: the size of a term is kept in its pair instead of being counted
+  again in every comparison of a search.
+- The global allocator is mimalloc instead of the allocator of libc.
+
+### Added
+
+- `architect`: MizarArchitect in Rust. It builds the graph of theorems
+  (`cpl-blueprint-graph/1`) and reads blueprint comments. It is not part of
+  Mizar 8.2.1. Tested by `tests/architect/check.sh`, which `./test.sh` runs as
+  `architect`.
+- The acceptance gate `tests/gate/gate.sh` for changes after v1.0.0. It checks a
+  candidate against v1.0.0 (tests, verifier on the MML, chktest, relprem, speed in
+  pinned user cycles) and writes a receipt. Its verdict does not depend on the load
+  of the host. See `VERIFICATION.md`.
+- `CHKTEST_SHARD=k/n` and `RELPREM_SHARD=k/n`: mutate only the inferences on lines
+  `l` with `l mod n = k`, so long articles can be split into parts.
+
+### Changed
+
+- Policy: `main` may now deviate from the Pascal verifier when the acceptance gate
+  passes. `v1.0.0` stays the faithful version and the baseline of the gate. This
+  release does not use that freedom: its output equals v1.0.0.
+- README: related projects (mizar-rs, mizar-evo).
+
+### Verification
+
+The full gate on this commit found no difference from v1.0.0; details in
+`VERIFICATION.md`, section "Verification of v1.1.0".
+
+## [v1.0.0] - 2026-12-17
+
+The first public release: the Rust port of the Mizar 8.2.1 programs, optimized, with
+the same results as Pascal on the whole MML, the corrections of Pascal errors 1–11
+(`PASCAL_ERRORS.md`), `make pgo` and the fuzzer.
+
+[v1.1.0]: https://github.com/kprzybys/mizar-pascal-to-rust/compare/v1.0.0...v1.1.0
+[v1.0.0]: https://github.com/kprzybys/mizar-pascal-to-rust/releases/tag/v1.0.0

@@ -175,6 +175,7 @@ More documentation:
 - [PASCAL_ERRORS.md](PASCAL_ERRORS.md): errors of the Pascal programs and how to correct them.
 - [CORRECTIONS.md](CORRECTIONS.md): errors of the port itself that were corrected.
 - [PASCAL_QUIRKS.md](PASCAL_QUIRKS.md): odd behaviour of the Pascal programs and what Rust does with it.
+- [CHANGELOG.md](CHANGELOG.md): changes between the releases.
 - [docs/PORTING_HISTORY.md](docs/PORTING_HISTORY.md): how the port was made, stage by stage, and the important tags.
 - `rust/*/PORTING_NOTES.md`: detailed notes for people who read the Rust and Pascal code side by side.
 
@@ -182,7 +183,8 @@ More documentation:
 
 - **`main`** is the current and fastest version. Its code is optimized, so it no longer
   follows the Pascal line by line, but its output must stay the same. The tag **`v1.0.0`**
-  marks the first public release.
+  marks the first public release, **`v1.1.0`** the current one (see
+  [CHANGELOG.md](CHANGELOG.md)).
 - **`rust-faithful-1.0`** (tag) is the direct port, made before any optimization. Use it to
   compare the Rust code with the Pascal code.
 

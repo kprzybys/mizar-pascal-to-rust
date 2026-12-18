@@ -316,6 +316,39 @@ report on either side); speed: geometric mean 0.996, instructions 1.000, so the
 verdict is "FAIL: correct but not faster", as it should be. On the 26 articles of
 `speed.txt` two such runs gave geometric means 0.993 and 0.997.
 
+## Verification of v1.1.0 (2026-12-18)
+
+Candidate: commit 1fd9e97 built with `make pgo`; baseline: the PGO build of v1.0.0.
+
+**Full gate** (`tests/gate/gate.sh --full`, receipt with SHA-256 of all programs and
+results kept on the build host):
+
+| Class | Result |
+|---|---|
+| 1 | 13 steps of `./test.sh` and `tests/minimml/check.sh`: all exit 0, none skipped |
+| 2 | verifier: 1522 of 1522 articles pass; digest of the 1522 `.sha256` files equal to v1.0.0 |
+| 3 | chktest: 7 101 061 records, equal to the 7 101 061 records of the baseline; no strengthening, no weakening |
+| 4 | relprem: 1517 articles compared, no new and no lost report |
+| 5 | speed: geometric mean 0.576 of the cycles and 0.543 of the instructions of v1.0.0; worst article `quatern2` 0.759 |
+
+The verdict was formally `INCONCLUSIVE (timeout)` because of two gaps, closed by hand:
+
+- chktest `leibniz1` exceeds the 280 s limit per item (Rust about 294 s, Pascal about
+  2026 s). Run without a limit, its `.chk` and `.err` are byte for byte equal to
+  `work/chk_golden`.
+- relprem has no v1.0.0 baseline for 5 articles (`aofa_l00`, `brouwer3`, `hilb10_7`,
+  `polynom9`, `wallace1`), because v1.0.0 needs more than 295 s for each. Run without
+  a limit, the candidate's reports equal those of v1.0.0 (5 of 5), and v1.0.0 equals
+  Pascal on all 177 long articles run without a limit, these 5 included.
+
+**Review tools** (`tests/review/check.sh` with the candidate, compared with the Pascal
+goldens): `fast` 285 cases, `golden` 6996 files, `full` 9721 files, no difference.
+Three `full` cases are excluded because Pascal times out on them while Rust
+finishes (`chkrprem` and `relprem` on `geomtrap`, `trivdemo` on `zf_fund2`), as in
+the earlier runs. Note: the inputs in `work/rev_inputs` contain the absolute library
+path they were made with, so `MIZFILES` must be spelled that way, or the setup files
+of the cases `edge.subdir` and `edge.env_other` differ.
+
 ## Reproducing
 
 ```
