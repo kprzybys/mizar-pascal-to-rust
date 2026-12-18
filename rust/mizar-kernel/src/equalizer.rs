@@ -2484,6 +2484,22 @@ impl Kernel {
         inst
     }
 
+    /// Not in Pascal: the nCluster of an allowed cluster adds nothing to the
+    /// super cluster of `enr` (the shortcut of `enlarge_super_cluster`)
+    fn adds_nothing(&self, enr: usize, entry: &(usize, Option<Rc<AttrCollection>>), cc: bool) -> bool {
+        let sc = self.eq.sc(enr);
+        let test = |n: &AttrCollection| {
+            sc.consistent
+                && n.consistent
+                && (n.items.iter()).all(|a| a.args.is_empty() && sc.has_with_neg(&self.tabs, a))
+        };
+        match entry {
+            (_, Some(p)) => test(p),
+            (k, None) if cc => test(&self.conditional_cluster.items[*k].consequent.upper.borrow()),
+            (k, None) => test(&self.functor_cluster.items[*k].consequent.upper.borrow()),
+        }
+    }
+
     /// RoundUpSuperCluster(enr): the attributes the clusters give to the
     /// class; whether any was added (or a contradiction found)
     fn round_up_super_cluster(&mut self, enr: usize) -> bool {
@@ -2520,6 +2536,12 @@ impl Kernel {
                     }
                     continue;
                 }
+                // Not in Pascal: the instantiation is not needed when the
+                // consequent adds nothing for any instantiation (it has no
+                // arguments, so gANInstantiation is not read either)
+                if self.adds_nothing(enr, &self.eq.allowed_ccluster[i], true) {
+                    continue;
+                }
                 let inst = self.ccluster_inst(enr, i);
                 if inst.count() == 0 {
                     continue;
@@ -2537,6 +2559,12 @@ impl Kernel {
                     }
                 };
                 if inst.top {
+                    // adds_nothing leaves gANInstantiation as it was: it is
+                    // not read here
+                    #[cfg(feature = "verify-fast-paths")]
+                    for a in &n_cluster.items {
+                        visit_list(&a.args, &mut |t| assert!(t.sort != IK_TRM_LOCUS, "locus in a Top cluster"));
+                    }
                     let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                     if grew {
                         r = true;
@@ -2564,6 +2592,9 @@ impl Kernel {
                 }
             }
             for &i in &fcands {
+                if self.adds_nothing(enr, &self.eq.allowed_fcluster[i], false) {
+                    continue;
+                }
                 let inst = self.fcluster_inst(enr, i);
                 if inst.count() == 0 {
                     continue;
@@ -2581,6 +2612,12 @@ impl Kernel {
                     }
                 };
                 if inst.top {
+                    // adds_nothing leaves gANInstantiation as it was: it is
+                    // not read here
+                    #[cfg(feature = "verify-fast-paths")]
+                    for a in &n_cluster.items {
+                        visit_list(&a.args, &mut |t| assert!(t.sort != IK_TRM_LOCUS, "locus in a Top cluster"));
+                    }
                     let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                     if grew {
                         r = true;
