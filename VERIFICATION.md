@@ -227,6 +227,95 @@ difference to any result. The main evidence for the checker is the comparison on
   `work/oracle/newbuild17/bin` (`check.sh --update`). Against pure Pascal one of its
   190 cases differs (deviation 4).
 
+## Acceptance gate for changes after v1.0.0
+
+The faithful port is frozen at tag `v1.0.0`. After it, `main` may deviate from Pascal
+when a change makes the programs faster and stays correct. `tests/gate/gate.sh`
+answers both questions for a candidate, always against v1.0.0, not against Pascal:
+
+```
+tests/gate/gate.sh CANDIDATE_BINDIR --quick              # < 5 min
+tests/gate/gate.sh CANDIDATE_BINDIR --full --budget 280  # call again until it stops returning 75
+tests/gate/gate.sh CANDIDATE_BINDIR --quick --retry-timeouts  # after exit 3: rerun what timed out
+```
+
+`CANDIDATE_BINDIR` holds `makeenv`, `verifier`, `relprem` and `chktest` built from
+this tree, with `make pgo` (`OUT=<dir> tools/pgo.sh`, then copy
+`rust/target/pgo/use/release/chktest` there), because the speed baseline is the
+PGO build of v1.0.0. The settings (library, baselines) are in
+`tests/gate/local.env`, see `tests/gate/local.env.example`.
+
+| Class | What runs | Passes when |
+|---|---|---|
+| 1 | `./test.sh` in this tree, one step per test (`TEST_ONLY=<name>`), and `tests/minimml/check.sh` with the candidate; one after the other, before classes 2-5 | all exit 0, no test skipped |
+| 2 | `makeenv` + `verifier` on all 1522 articles (quick: 40) | every article: exit codes 0, empty `.err`. Output files that differ from the v1.0.0 golden are listed, they do not block |
+| 3 | `chktest` on 1520 articles (quick: 14), compared record by record with the v1.0.0 records | no strengthening, i.e. no mutant that v1.0.0 rejects and the candidate accepts, unless listed in `tests/gate/reviewed.tsv`; same `.err` and exit codes; no record missing; no self-check record |
+| 4 | `relprem` on all articles (quick: 16), compared with a v1.0.0 run | no new "unnecessary reference" report (602/603) unless listed in `reviewed.tsv` |
+| 5 | user cycles (`perf stat -e cycles:u`, pinned with `taskset`) of `makeenv` + `verifier`, minimum of 3 rounds, v1.0.0 PGO and candidate alternating, on 26 articles (`speed.txt`; quick: 6) | geometric mean of candidate/v1.0.0 at most 0.98 and no article above 1.10 |
+
+The receipt `OUT/receipt.json` has the commit, whether the tree is clean, the SHA-256
+of the candidate and baseline programs, every step's command, exit code and time,
+the counts of each class, and the SHA-256 of the result files. `OUT/report.txt`
+lists every finding; `OUT/*_strengthening.tsv` and `OUT/*_weakening.tsv` list the
+changed verdicts.
+
+**Why relprem.** relprem checks every `by` inference again with each reference left
+out, so it runs the checker on millions of inferences that are just short of the
+proof. A weaker checker fails class 2 (MML articles get errors); a stronger checker
+accepts some of these near misses, and relprem then reports more references as
+unnecessary. New reports (and in chktest: mutants accepted) are therefore the
+strengthenings. They block the gate until a person has checked that the accepted
+inference is really valid and listed it in `reviewed.tsv`. A weakening (a report or
+an accepted mutant that disappears) is allowed and reported: the checker became
+weaker, but the MML still passes.
+
+**Speed threshold.** Wall-clock time on the loaded build host says nothing, so the
+gate counts user cycles, pinned to one core, and keeps the minimum of 3 rounds. Two
+PGO builds of the same source (v1.0.0 against this branch with the sharding code,
+whose user instructions are equal to the last digit) still differ per article by up
+to 5% in cycles on a quiet host, and once by 15% (`field_2`) while the host was busy;
+the geometric mean over the 26 articles stayed within 0.993-0.997. Hence: the
+geometric mean must improve by at least 2% (`GATE_SPEED_MIN_GAIN=0.02`), and an
+article above 1.10 (`GATE_SPEED_MAX_REGRESS=0.10`) blocks. `speed.tsv` also lists
+the instruction ratio; a cycle regression that the instructions do not show is
+probably noise, so measure that article again before reasoning about it. The quick
+set (6 articles) is only a hint; decide speed with `--full`.
+
+**Splitting.** No step runs longer than 5 minutes (`timeout 295`). Articles are
+packed into parts by the time estimates of `tests/gate/weights.tsv`; long articles
+are split by line number: `CHKTEST_SHARD=k/n` and `RELPREM_SHARD=k/n` make chktest
+and relprem mutate only the inferences on lines `l` with `l mod n = k`, and the
+other inferences are checked once as by the verifier, so the `.err` does not change.
+The gate merges the shards before it compares them. `GATE_SCALE` scales the
+estimates on a more or less loaded host. Long articles are split into shards of
+about 60 estimated seconds, because a loaded host (load 60-80 on 32 threads) takes
+3-4 times the estimate.
+
+**Timeouts.** A timeout says nothing about the candidate, so it does not fail the
+gate: the class is `INCONCLUSIVE`, and when nothing failed for real the verdict is
+`INCONCLUSIVE (timeout)` (exit 3). `--retry-timeouts` (same `OUT`) runs again only
+what timed out or has no result: a class-1 step whole, of the other steps the single
+items, with `GATE_RETRY_JOBS` (4) in parallel; then it writes the report and the
+receipt again. The step's first `.rc` is kept as `.rc.timeout`. A real failure
+(wrong verdict, error, exit code) is `FAIL` even when other items timed out.
+
+**Baselines.**
+- chktest: the full-MML records of pure Pascal (`work/chk_golden`), which v1.0.0
+  reproduces exactly (see above). `xprimet1` is skipped as in `run_chktest.sh`.
+- verifier: `work/verifier_golden`, the same way.
+- relprem: a `run_relprem.sh` run of the v1.0.0 programs (`GATE_REL_BASE`). For
+  articles that run lacks, the gate runs v1.0.0's relprem itself and keeps the result
+  in `GATE_CACHE`. v1.0.0 cannot split an article, so articles whose v1.0.0 relprem
+  needs more than about 4 minutes stay without a baseline; they are run, listed as
+  `REL NO BASELINE` and not compared.
+
+Self-test (2026-12-17, host load about 80 on 32 threads): the PGO build of this
+branch (v1.0.0 plus the sharding switches) as the candidate, `--quick` in 231 s. Classes
+1-4 pass with no change (chktest: 62543 records equal; relprem: 15 articles, no
+report on either side); speed: geometric mean 0.996, instructions 1.000, so the
+verdict is "FAIL: correct but not faster", as it should be. On the 26 articles of
+`speed.txt` two such runs gave geometric means 0.993 and 0.997.
+
 ## Reproducing
 
 ```

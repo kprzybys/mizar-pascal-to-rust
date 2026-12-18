@@ -1,0 +1,28 @@
+# Class 5 (full): speed on these articles. The first 16 are the benchmark set used since 2026-12 (~/p2r-bench/vs-arts.txt),
+# the others are spread over mml.lar (3-10 s of verifier).
+galois_4
+integr1c
+integr25
+osafree
+aimloop
+algspec1
+bvfunc14
+fdiff_1
+field_2
+gate_5
+integr15
+limfunc2
+lmod_xx1
+mesfun13
+quatern2
+valued_2
+ami_8
+chain_1
+fomodel1
+goboard6
+lopban14
+modal_1
+number08
+pre_poly
+scmpds_7
+uniroots

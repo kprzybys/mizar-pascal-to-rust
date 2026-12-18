@@ -5,4 +5,5 @@ obj/*.ppu
 # Rust build output
 rust/target/
 # Test inputs and golden masters (several GB, see tests/README.md)
-/work/
+/work
+tests/gate/local.env

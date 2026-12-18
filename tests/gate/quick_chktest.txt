@@ -1,0 +1,16 @@
+# Quick gate, class 3: chktest on these articles (8-35 s each; none needs
+# splitting, so that a candidate without CHKTEST_SHARD stays under the limits)
+abcmiz_0
+cc0sp2
+dualsp06
+funct_9
+hahnban1
+jordan5a
+mesfun6c
+nomin_5
+prgcor_1
+scm_comp
+topalg_1
+weddwitt
+afinsq_2
+asympt_1

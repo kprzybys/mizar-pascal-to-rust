@@ -1,0 +1,18 @@
+# Quick gate, class 4: relprem on these articles (5-35 s each; none needs
+# splitting, so that a candidate without RELPREM_SHARD stays under the limits)
+abcmiz_0
+bvfunc_6
+convfun1
+finseq_4
+glibpre0
+hurwitz2
+jordan23
+ltlaxio3
+nat_5
+pdiff_5
+real_ns2
+scmpds_8
+topreal8
+zfmodel1
+abcmiz_a
+aff_2

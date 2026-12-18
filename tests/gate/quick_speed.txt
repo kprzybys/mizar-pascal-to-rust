@@ -1,0 +1,7 @@
+# Quick gate, class 5: speed on these articles (from the benchmark set of speed.txt)
+algspec1
+fdiff_1
+limfunc2
+mesfun13
+aimloop
+integr15

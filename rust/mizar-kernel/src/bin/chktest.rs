@@ -15,6 +15,11 @@
 //! the original inferences are reported as by the verifier), and ends with
 //! the exit code 1 if there were errors, else 0.
 //!   chktest [-q] article   (in the article's directory, after makeenv)
+//! With CHKTEST_SHARD=k/n in the environment (0 <= k < n), only the
+//! inferences and scheme justifications whose line l has l mod n = k are
+//! mutated and recorded; the others are checked once, as by the verifier,
+//! so the .err does not change. The n shards of an article together give
+//! the records of the unsharded run (tests/gate merges them by line).
 
 use mizar_kernel::analyzer::Analyzer;
 use mizar_kernel::correl::{new_neg, Frm};
@@ -23,6 +28,7 @@ use mizar_kernel::justhan::{first_that, object_of, Inference};
 use mizar_kernel::lexicon::{IK_ERROR, IK_INF_FROM};
 use mizar_kernel::mizprep::PrepHooks;
 use mizar_kernel::prephan::prepare;
+use mizar_kernel::relpprep::{in_shard, shard_from_env};
 use mizar_kernel::schemhan::SchemeState;
 use mizar_kernel::Kernel;
 use mizar_parser::Position;
@@ -34,6 +40,14 @@ use std::process::ExitCode;
 struct ChkTest {
     out: Option<File>,
     miz_file_name: String,
+    /// CHKTEST_SHARD as (k, n); (0, 1) when unset
+    shard: (u32, u32),
+}
+
+impl ChkTest {
+    fn in_shard(&self, pos: Position) -> bool {
+        in_shard(self.shard, pos.line)
+    }
 }
 
 /// Verdict: 'ok' or the comma-separated error codes
@@ -95,6 +109,12 @@ impl PrepHooks for ChkTest {
     /// are made in `k.reference` in place (the formulas moved, not
     /// copied) and restored after each run.
     fn chk_inference(&mut self, k: &mut Kernel, var_nbr: i32) {
+        if !self.in_shard(k.cur_pos) {
+            for e in run(k, var_nbr) {
+                k.err_imm(e);
+            }
+            return;
+        }
         self.open_out();
         let prem_nbr = k.prem_nbr;
         assert_eq!(
@@ -153,6 +173,9 @@ impl PrepHooks for ChkTest {
         }
         k.cur_pos = inf.pos;
         let line = inf.pos.line;
+        if !self.in_shard(inf.pos) {
+            return;
+        }
         if k.scheme_pragma_intervals
             .iter()
             .any(|&(x, y)| line >= x && line <= y)
@@ -203,6 +226,7 @@ impl PrepHooks for ChkTest {
 }
 
 fn main() -> ExitCode {
+    let shard = shard_from_env("CHKTEST_SHARD");
     let Some(art) = Article::from_args() else {
         eprintln!("usage: chktest [-q] article");
         return ExitCode::from(2);
@@ -234,6 +258,7 @@ fn main() -> ExitCode {
         let mut c = ChkTest {
             out: None,
             miz_file_name: art.miz_file_name.clone(),
+            shard,
         };
         k.verify_pragma_intervals = pragmas.verify_pragma_intervals.items.clone();
         k.scheme_pragma_intervals = pragmas.scheme_pragma_intervals.items.clone();
