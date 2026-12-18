@@ -398,19 +398,17 @@ impl Tables {
 
 /// LociSubstitution (gSubstTrm), indexed 1..2*MaxArgNbr. The terms are
 /// shared (Rc), since CheckLociTypes compares them by pointer.
-pub type Subst = Vec<Option<Rc<Trm>>>;
+/// A fixed array, not a Vec: the checker copies the substitution for every
+/// backtracking point, and a copy then needs no allocation.
+pub type Subst = [Option<Rc<Trm>>; 2 * MAX_ARG_NBR + 1];
 
 pub fn empty_subst() -> Subst {
-    vec![None; 2 * MAX_ARG_NBR + 1]
+    std::array::from_fn(|_| None)
 }
 
-/// `*s = empty_subst()` without a new allocation
+/// `*s = empty_subst()`
 pub fn reset_subst(s: &mut Subst) {
-    if s.len() == 2 * MAX_ARG_NBR + 1 {
-        s.fill(None);
-    } else {
-        *s = empty_subst();
-    }
+    s.fill(None);
 }
 
 /// TTPairObj of gTermCollection. nTyp is changed while the pair is in
@@ -3058,7 +3056,7 @@ impl Kernel {
             return true;
         }
         // the indices used below stay under count + 1 (Pascal: 2 * MaxArgNbr)
-        let mut l_subst: Vec<Subst> = vec![Vec::new(); count + 1];
+        let mut l_subst: Vec<Subst> = vec![empty_subst(); count + 1];
         let mut l_subst_typ: Vec<Option<Typ>> = vec![None; count + 1];
         let differs = |a: &Option<Rc<Trm>>, b: &Option<Rc<Trm>>| match (a, b) {
             (None, None) => false,
@@ -3819,7 +3817,7 @@ impl Kernel {
             Widen,
         }
         let count = list.len();
-        let mut l_subst: Vec<Subst> = vec![Vec::new(); 2 * MAX_ARG_NBR];
+        let mut l_subst: Vec<Subst> = vec![empty_subst(); 2 * MAX_ARG_NBR];
         let mut l_subst_typ: Vec<Option<Typ>> = vec![None; 2 * MAX_ARG_NBR];
         let differs = |a: &Option<Rc<Trm>>, b: &Option<Rc<Trm>>| match (a, b) {
             (None, None) => false,
