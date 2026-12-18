@@ -406,6 +406,13 @@ pub fn empty_subst() -> Subst {
     std::array::from_fn(|_| None)
 }
 
+/// The set of the places of `s` that hold a term, as bits
+fn filled_places(s: &Subst) -> u32 {
+    s.iter()
+        .enumerate()
+        .fold(0, |m, (k, t)| if t.is_some() { m | 1 << k } else { m })
+}
+
 /// `*s = empty_subst()`
 pub fn reset_subst(s: &mut Subst) {
     s.fill(None);
@@ -1987,7 +1994,9 @@ impl AttrCollection {
                 if na != nb || a.neg != b.neg {
                     continue;
                 }
-                let saved = subst.clone();
+                // es_trm only fills empty places of subst: a failed match
+                // is undone by emptying the places that were empty before
+                let filled = filled_places(subst);
                 let ok = if rev {
                     es_trm_list(tabs, subst, la, lb)
                 } else {
@@ -1997,7 +2006,11 @@ impl AttrCollection {
                     c += 1;
                     break;
                 }
-                *subst = saved;
+                for (k, s) in subst.iter_mut().enumerate() {
+                    if filled & (1 << k) == 0 {
+                        *s = None;
+                    }
+                }
             }
         }
         c == self.items.len()
@@ -3056,7 +3069,7 @@ impl Kernel {
             return true;
         }
         // the indices used below stay under count + 1 (Pascal: 2 * MaxArgNbr)
-        let mut l_subst: Vec<Subst> = vec![empty_subst(); count + 1];
+        let mut l_subst: Vec<Subst> = (0..=count).map(|_| empty_subst()).collect();
         let mut l_subst_typ: Vec<Option<Typ>> = vec![None; count + 1];
         let differs = |a: &Option<Rc<Trm>>, b: &Option<Rc<Trm>>| match (a, b) {
             (None, None) => false,
@@ -3817,7 +3830,7 @@ impl Kernel {
             Widen,
         }
         let count = list.len();
-        let mut l_subst: Vec<Subst> = vec![empty_subst(); 2 * MAX_ARG_NBR];
+        let mut l_subst: Vec<Subst> = (0..2 * MAX_ARG_NBR).map(|_| empty_subst()).collect();
         let mut l_subst_typ: Vec<Option<Typ>> = vec![None; 2 * MAX_ARG_NBR];
         let differs = |a: &Option<Rc<Trm>>, b: &Option<Rc<Trm>>| match (a, b) {
             (None, None) => false,
