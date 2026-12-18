@@ -5,7 +5,9 @@
 # uses, references inside and between the articles, a definition, a scheme,
 # $CT, @proof, an error). Their library is minimml's lib/ and prel/.
 # The graph, with and without the verifier, and the --dot and
-# --mizar-macros files are compared with expected/.
+# --mizar-macros files are compared with expected/. The JSON files are also
+# validated against docs/architect/cpl-blueprint-graph-1.schema.json (when
+# uvx is available).
 # Usage: check.sh [--update]   (--update records expected/)
 # Environment: BIN (default <repo>/bin), KEEP=1 keeps the work directory.
 set -eu
@@ -36,7 +38,21 @@ $A synx.miz syna.miz --out "$T/out/graph.json" --dot "$T/out/graph.dot" \
 $A --no-verify . --out "$T/out/noverify.json"
 if [ "${1:-}" = --update ]; then
   rm -rf "$DIR/expected"; cp -r "$T/out" "$DIR/expected"
-  echo "architect: expected/ recorded"; exit 0
+  echo "architect: expected/ recorded (draw the picture again: docs/architect/render.sh)"; exit 0
 fi
 diff -r "$DIR/expected" "$T/out" || { echo "architect: FAILED (< expected, > actual)"; exit 1; }
+# the JSON files against the schema (needs uvx; skipped otherwise)
+if command -v uvx > /dev/null 2>&1; then
+  uvx check-jsonschema --schemafile "$ROOT/docs/architect/cpl-blueprint-graph-1.schema.json" \
+    "$T/out/graph.json" "$T/out/noverify.json" "$T/out"/one/*.json \
+    || { echo "architect: FAILED (schema)"; exit 1; }
+else
+  echo "architect: schema check SKIPPED (no uvx)"
+fi
+# the picture in the documentation is drawn from expected/graph.dot
+SVG=$ROOT/docs/architect/example.svg
+SUM=$(sha256sum "$DIR/expected/graph.dot" | cut -d' ' -f1)
+if ! { [ -f "$SVG" ] && head -1 "$SVG" | grep -q "sha256 $SUM"; }; then
+  echo "architect: FAILED (docs/architect/example.svg is not drawn from expected/graph.dot; run docs/architect/render.sh)"; exit 1
+fi
 echo "architect: OK"

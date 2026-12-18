@@ -2,6 +2,21 @@
 
 All notable changes to this project. Dates are release dates (tags).
 
+## [Unreleased]
+
+### Added
+- `docs/architect/`: a guide to `architect` with a graph drawn from the test articles,
+  the JSON Schema of `cpl-blueprint-graph/1`, and an offline viewer of the graph
+  (`viewer.html`).
+- `tests/architect/check.sh` validates the JSON against the schema (when `uvx` is
+  available) and checks that the picture of the guide is drawn from the recorded graph
+  (`tests/architect/expected/graph.dot`).
+- `tools/release.sh`: static release archives (musl, profile-guided), with `INSTALL.md`.
+
+### Changed
+- `architect --dot`: one frame per article, colors that keep the text legible, the
+  number of the result of the paper on the second line, `file:line` in the tooltip.
+
 ## [v1.1.0] - 2026-12-18
 
 The first release after the faithful port. Its programs give the same output as
@@ -63,5 +78,6 @@ The first public release: the Rust port of the Mizar 8.2.1 programs, optimized, 
 the same results as Pascal on the whole MML, the corrections of Pascal errors 1–11
 (`PASCAL_ERRORS.md`), `make pgo` and the fuzzer.
 
+[Unreleased]: https://github.com/kprzybys/mizar-pascal-to-rust/compare/v1.1.0...main
 [v1.1.0]: https://github.com/kprzybys/mizar-pascal-to-rust/compare/v1.0.0...v1.1.0
 [v1.0.0]: https://github.com/kprzybys/mizar-pascal-to-rust/releases/tag/v1.0.0

@@ -149,11 +149,13 @@ A program that is started without arguments usually prints its syntax. The heade
 no PASCAL-ERROR markers. It is a Rust version of MizarArchitect (in the cpl-toolkit project,
 `scripts/mizar_architect/mizar_architect.py`). It runs `makeenv` and `verifier` on articles and
 writes the graph of their theorems, definitions and schemes as JSON in the schema
-`cpl-blueprint-graph/1`. A node has a status: proved, error, `@proof` or not checked. It also
-has the numbers of the results of a paper, taken from `::$N` comments. The edges are the
+`cpl-blueprint-graph/1`. A node has a status: `proved`, `error`, `proof_skipped` (`@proof`) or `unchecked`. It
+also has the numbers of the results of a paper, taken from `::$N` and other comments. The edges are the
 references of `by` and `from`. The structure comes from the syntax tree that the verifier
 writes, not from regular expressions. So the theorem and definition numbers count canceled
-items (`$CT`, `$CD`). Usage: `architect --help`; test: `tests/architect/check.sh`.
+items (`$CT`, `$CD`). Usage: `architect --help`; test: `tests/architect/check.sh`. A guide
+with a drawn example graph, the JSON Schema of the format and an offline viewer:
+[docs/architect/](docs/architect/README.md).
 
 ## Where things are
 
@@ -176,6 +178,7 @@ More documentation:
 - [CORRECTIONS.md](CORRECTIONS.md): errors of the port itself that were corrected.
 - [PASCAL_QUIRKS.md](PASCAL_QUIRKS.md): odd behaviour of the Pascal programs and what Rust does with it.
 - [CHANGELOG.md](CHANGELOG.md): changes between the releases.
+- [docs/architect/](docs/architect/README.md): the guide to `architect`, the program that draws the map of a formalization.
 - [docs/PORTING_HISTORY.md](docs/PORTING_HISTORY.md): how the port was made, stage by stage, and the important tags.
 - `rust/*/PORTING_NOTES.md`: detailed notes for people who read the Rust and Pascal code side by side.
 

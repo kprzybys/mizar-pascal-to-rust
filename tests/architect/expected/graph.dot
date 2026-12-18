@@ -1,17 +1,25 @@
 digraph mizar {
   rankdir="LR";
-  "syna:Th1" [label="syna:Th1", shape=box, color=green];
-  "syna:Th2" [label="syna:Th2", shape=box, color=green];
-  "syna:5" [label="syna:5", shape=box, color=red];
-  "syna:Th6" [label="syna:Th6", shape=box, color=orange];
-  "syna:Def1" [label="syna:Def1", shape=ellipse, color=green];
-  "syna:Sch1" [label="syna:Sch1", shape=diamond, color=green];
-  "syna:Th8" [label="syna:Th8", shape=box, color=green];
-  "syna:Sch2" [label="syna:Sch2", shape=diamond, color=orange];
-  "syna:8" [label="syna:8", shape=box, color=green];
-  "synx:Th1" [label="synx:Th1", shape=box, color=green];
-  "synx:Def1" [label="synx:Def1", shape=ellipse, color=green];
-  "synx:2" [label="synx:2", shape=box, color=green];
+  node [fontname="Helvetica", fontsize=10, style="filled"];
+  edge [color="gray35", arrowsize=0.7];
+  subgraph "cluster_syna" {
+    label="SYNA"; fontname="Helvetica"; style="rounded"; color="gray70";
+    "syna:Th1" [label="syna:Th1\nTw. 2.1", shape=box, fillcolor="#d8f0d8", color="#2e7d32", tooltip="syna.miz:14 proved"];
+    "syna:Th2" [label="syna:Th2\nWniosek 2.2", shape=box, fillcolor="#d8f0d8", color="#2e7d32", tooltip="syna.miz:19 proved"];
+    "syna:5" [label="syna:5\n(2.5)", shape=box, fillcolor="#f9d6d5", color="#c62828", tooltip="syna.miz:29 error"];
+    "syna:Th6" [label="syna:Th6\nUwaga 2.6", shape=box, fillcolor="#ffe6c7", color="#e65100", tooltip="syna.miz:34 proof_skipped"];
+    "syna:Def1" [label="syna:Def1\nWłaściwość 2.7", shape=ellipse, fillcolor="#d8f0d8", color="#2e7d32", tooltip="syna.miz:45 proved"];
+    "syna:Sch1" [label="syna:Sch1\nLemat 2.9", shape=diamond, fillcolor="#d8f0d8", color="#2e7d32", tooltip="syna.miz:51 proved"];
+    "syna:Th8" [label="syna:Th8\nTw. 2.10", shape=box, fillcolor="#d8f0d8", color="#2e7d32", tooltip="syna.miz:57 proved"];
+    "syna:Sch2" [label="syna:Sch2", shape=diamond, fillcolor="#ffe6c7", color="#e65100", tooltip="syna.miz:60 proof_skipped"];
+    "syna:8" [label="syna:8", shape=box, fillcolor="#d8f0d8", color="#2e7d32", tooltip="syna.miz:66 proved"];
+  }
+  subgraph "cluster_synx" {
+    label="SYNX"; fontname="Helvetica"; style="rounded"; color="gray70";
+    "synx:Th1" [label="synx:Th1\nLemat 1.1", shape=box, fillcolor="#d8f0d8", color="#2e7d32", tooltip="synx.miz:9 proved"];
+    "synx:Def1" [label="synx:Def1\n(1.2)", shape=ellipse, fillcolor="#d8f0d8", color="#2e7d32", tooltip="synx.miz:15 proved"];
+    "synx:2" [label="synx:2", shape=box, fillcolor="#d8f0d8", color="#2e7d32", tooltip="synx.miz:20 proved"];
+  }
   "syna:5" -> "synx:Th1" [style=bold];
   "syna:8" -> "syna:Def1" [style=solid];
   "syna:8" -> "syna:Th2" [style=solid];

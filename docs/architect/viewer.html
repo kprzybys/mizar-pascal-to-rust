@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MizarArchitect graph viewer</title>
+<style>
+:root { --bg:#fafafa; --fg:#1d2330; --muted:#5b6475; --line:#d3d8e0; --panel:#fff; --accent:#1f5fbf; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; font:14px/1.4 system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+body { display:grid; grid-template-rows:auto auto 1fr; grid-template-columns:1fr 340px; height:100vh; }
+header { grid-column:1/3; padding:8px 12px; border-bottom:1px solid var(--line); background:var(--panel); }
+header h1 { font-size:16px; margin:0 12px 0 0; display:inline; }
+#meta { color:var(--muted); font-size:13px; }
+#meta b { color:var(--fg); }
+#review { margin:4px 0 0; font-size:13px; }
+#review summary { cursor:pointer; color:var(--accent); }
+#review ul { margin:4px 0 0; padding-left:18px; max-height:110px; overflow:auto; }
+#review a, .link { color:var(--accent); cursor:pointer; text-decoration:underline; background:none; border:0; padding:0; font:inherit; }
+#toolbar { grid-column:1/3; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:6px 12px; border-bottom:1px solid var(--line); background:var(--panel); font-size:13px; }
+#toolbar label { white-space:nowrap; cursor:pointer; }
+#toolbar input[type=text], #toolbar input[type=search], #toolbar select { font:inherit; padding:2px 6px; border:1px solid #9aa3b2; border-radius:4px; }
+#toolbar button, .btn { font:inherit; padding:2px 10px; border:1px solid #9aa3b2; border-radius:4px; background:#f1f3f7; cursor:pointer; }
+#toolbar .grp { display:flex; gap:10px; align-items:center; padding-left:12px; border-left:1px solid var(--line); }
+#toolbar .grp:first-child { border:0; padding:0; }
+.swatch { display:inline-block; width:11px; height:11px; border-radius:3px; border:2px solid; vertical-align:-1px; margin-right:3px; }
+#stage { position:relative; overflow:hidden; background:#fff; }
+#stage.drag { outline:3px dashed var(--accent); outline-offset:-6px; }
+svg { width:100%; height:100%; display:block; cursor:grab; touch-action:none; user-select:none; }
+svg.panning { cursor:grabbing; }
+#msg { position:absolute; left:12px; bottom:10px; background:#fff8; padding:2px 8px; border-radius:4px; color:var(--muted); font-size:12px; pointer-events:none; }
+#side { border-left:1px solid var(--line); background:var(--panel); overflow:auto; padding:10px 12px; }
+#side h2 { font-size:15px; margin:0 0 6px; word-break:break-all; }
+#side dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:2px 10px; }
+#side dt { color:var(--muted); }
+#side dd { margin:0; word-break:break-word; }
+#side h3 { font-size:13px; margin:12px 0 4px; }
+#side ul { margin:0; padding-left:18px; }
+.rev { background:#fff3c4; border-left:4px solid #d9a400; padding:3px 6px; margin:4px 0; }
+.badge { display:inline-block; padding:0 6px; border-radius:9px; border:1.5px solid; font-size:12px; font-weight:600; }
+.hint { color:var(--muted); font-size:12px; }
+/* graph elements */
+.node { cursor:pointer; }
+.node text { font-size:11px; pointer-events:none; fill:#1d2330; }
+.node .l2 { fill:#444c5c; font-size:10px; }
+.node .st { font-weight:700; font-size:10px; }
+.edge { fill:none; stroke:#7b8494; stroke-width:1.2; }
+.edge.proof { }
+.edge.cross { stroke-width:3; stroke:#4b5a78; }
+.edge.declared { stroke-dasharray:5 4; stroke:#8a6d1d; }
+.edge.other { stroke:#aaa; }
+svg.focus .node, svg.focus .edge { opacity:.13; }
+svg.focus .node.hl, svg.focus .edge.hl { opacity:1; }
+svg.focus .edge.hl { stroke-width:2.6; }
+.node.sel > .shape { stroke-width:3.5; }
+svg.search .node:not(.match) { opacity:.2; }
+.node.match > .shape { stroke-width:3.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MizarArchitect graph viewer</h1><span id="meta"></span>
+  <details id="review"><summary id="reviewSum"></summary><ul id="reviewList"></ul></details>
+</header>
+<div id="toolbar">
+  <div class="grp"><label class="btn">Open JSON <input id="file" type="file" accept=".json,application/json" hidden></label>
+    <button id="fit" title="Fit graph to window">Fit</button>
+    <button id="ex" title="Show the built-in example">Example</button></div>
+  <div class="grp" id="statusF"><b>Status</b></div>
+  <div class="grp" id="edgeF"><b>Edges</b></div>
+  <div class="grp"><label>Article <select id="article"></select></label>
+    <label>Search <input id="search" type="search" placeholder="id, label, ref" size="16"></label></div>
+  <div class="grp"><label>Source link base <input id="base" type="text" size="30" placeholder="https://github.com/OWNER/REPO/blob/COMMIT/"></label></div>
+</div>
+<div id="stage">
+  <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4b5a78"/></marker>
+    </defs>
+    <g id="vp"><g id="edges"></g><g id="nodes"></g></g>
+  </svg>
+  <div id="msg">Drag to pan, wheel to zoom, drop a .json file anywhere, or use ?src=URL.</div>
+</div>
+<aside id="side"><p class="hint">Click a node to see its details. Hover to highlight its neighbourhood. Edges point from a result to what it uses (used items are on the right).</p></aside>
+<script type="application/json" id="example">
+{
+  "schema": "cpl-blueprint-graph/1",
+  "system": "mizar",
+  "generator": "mizar-pascal-to-rust/rust/mizar-tools/src/bin/architect.rs",
+  "source_commit": "test",
+  "prover": {
+    "name": "Mizar",
+    "version": "8.2.1",
+    "library": "MML 5.106"
+  },
+  "nodes": [
+    {
+      "id": "syna:Th1",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 14,
+      "label": "Th1",
+      "number": 1,
+      "work": null,
+      "refs": [
+        "Tw. 2.1"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Th2",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 19,
+      "label": "Th2",
+      "number": 2,
+      "work": "Kowalski 2001",
+      "refs": [
+        "Wniosek 2.2"
+      ],
+      "ref_source": "pragma",
+      "status": "proved",
+      "uses_declared": [
+        "Tw. 2.1"
+      ],
+      "library_refs": []
+    },
+    {
+      "id": "syna:5",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 29,
+      "label": null,
+      "number": 5,
+      "work": null,
+      "refs": [
+        "(2.5)"
+      ],
+      "ref_source": "comment",
+      "status": "error",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Th6",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 34,
+      "label": "Th6",
+      "number": 6,
+      "work": null,
+      "refs": [
+        "Uwaga 2.6"
+      ],
+      "ref_source": "comment",
+      "status": "proof_skipped",
+      "uses_declared": [
+        "(9.9)"
+      ],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Def1",
+      "kind": "definition",
+      "file": "syna.miz",
+      "line": 45,
+      "label": "Def1",
+      "number": 1,
+      "work": null,
+      "refs": [
+        "Właściwość 2.7",
+        "(2.8)"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Sch1",
+      "kind": "scheme",
+      "file": "syna.miz",
+      "line": 51,
+      "label": "Sch1",
+      "number": 1,
+      "work": null,
+      "refs": [
+        "Lemat 2.9"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Th8",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 57,
+      "label": "Th8",
+      "number": 7,
+      "work": null,
+      "refs": [
+        "Tw. 2.10"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Sch2",
+      "kind": "scheme",
+      "file": "syna.miz",
+      "line": 60,
+      "label": "Sch2",
+      "number": 2,
+      "work": null,
+      "refs": [],
+      "ref_source": "none",
+      "status": "proof_skipped",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:8",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 66,
+      "label": null,
+      "number": 8,
+      "work": null,
+      "refs": [],
+      "ref_source": "none",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "synx:Th1",
+      "kind": "theorem",
+      "file": "synx.miz",
+      "line": 9,
+      "label": "Th1",
+      "number": 1,
+      "work": "Kowalski 2001",
+      "refs": [
+        "Lemat 1.1"
+      ],
+      "ref_source": "pragma",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "synx:Def1",
+      "kind": "definition",
+      "file": "synx.miz",
+      "line": 15,
+      "label": "Def1",
+      "number": 1,
+      "work": null,
+      "refs": [
+        "(1.2)"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "synx:2",
+      "kind": "theorem",
+      "file": "synx.miz",
+      "line": 20,
+      "label": null,
+      "number": 2,
+      "work": null,
+      "refs": [],
+      "ref_source": "none",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "syna:5",
+      "to": "synx:Th1",
+      "kind": "cross"
+    },
+    {
+      "from": "syna:8",
+      "to": "syna:Def1",
+      "kind": "proof"
+    },
+    {
+      "from": "syna:8",
+      "to": "syna:Th2",
+      "kind": "proof"
+    },
+    {
+      "from": "syna:8",
+      "to": "syna:Th6",
+      "kind": "proof"
+    },
+    {
+      "from": "syna:8",
+      "to": "synx:2",
+      "kind": "cross"
+    },
+    {
+      "from": "syna:Th1",
+      "to": "synx:Def1",
+      "kind": "cross"
+    },
+    {
+      "from": "syna:Th2",
+      "to": "syna:Th1",
+      "kind": "declared"
+    },
+    {
+      "from": "syna:Th2",
+      "to": "syna:Th1",
+      "kind": "proof"
+    },
+    {
+      "from": "syna:Th8",
+      "to": "syna:Sch1",
+      "kind": "proof"
+    },
+    {
+      "from": "synx:2",
+      "to": "synx:Def1",
+      "kind": "proof"
+    }
+  ],
+  "review": [
+    {
+      "node": "syna:5",
+      "reason": "odwolanie do brakujacego wezla SYNX:3"
+    },
+    {
+      "node": "syna:Th6",
+      "reason": "uses_declared != zaleznosci z dowodu: zadeklarowane ['(9.9)'], z dowodu []"
+    }
+  ]
+}
+</script>
+<script>
+"use strict";
+// ======================= CORE (pure, no DOM) =======================
+// Normalise raw JSON into {meta, nodes[], edges[], review[]}; edges refer to node indices.
+function normalizeGraph(raw) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.nodes)) throw new Error("Not a graph: missing \"nodes\" array.");
+  const nodes = [], index = new Map();
+  for (const n of raw.nodes) {
+    if (!n || typeof n.id !== "string") { console.warn("Skipping node without id", n); continue; }
+    if (index.has(n.id)) { console.warn("Duplicate node id skipped:", n.id); continue; }
+    const arr = v => Array.isArray(v) ? v.map(String) : [];
+    index.set(n.id, nodes.length);
+    nodes.push({ id: n.id, kind: String(n.kind || "?"), status: String(n.status || "?"),
+      file: n.file == null ? null : String(n.file), line: n.line == null ? null : n.line,
+      label: n.label == null ? null : String(n.label), number: n.number == null ? null : n.number,
+      work: n.work == null ? null : String(n.work), refs: arr(n.refs), ref_source: n.ref_source == null ? null : String(n.ref_source),
+      uses_declared: arr(n.uses_declared), library_refs: arr(n.library_refs),
+      article: n.id.indexOf(":") > 0 ? n.id.slice(0, n.id.indexOf(":")) : (n.file || "").replace(/\.miz$/, "") });
+  }
+  const edges = [];
+  for (const e of Array.isArray(raw.edges) ? raw.edges : []) {
+    const a = e && index.get(e.from), b = e && index.get(e.to);
+    if (a === undefined || b === undefined) { console.warn("Edge to/from missing node skipped:", e); continue; }
+    edges.push({ a, b, kind: String(e.kind || "?") });
+  }
+  const review = (Array.isArray(raw.review) ? raw.review : []).filter(r => r && typeof r === "object")
+    .map(r => ({ node: String(r.node), reason: String(r.reason == null ? "" : r.reason) }));
+  const meta = { schema: raw.schema, system: raw.system, source_commit: raw.source_commit, prover: raw.prover, generator: raw.generator };
+  return { meta, nodes, edges, review };
+}
+
+const NW = 156, NH = 46, GAPX = 90, GAPY = 16;
+
+// Layered layout, left to right. `nodes`: [{article}], `edges`: [{a,b}] (a uses b).
+// Returns [{x,y}] per node. Cycles: back edges found by an iterative DFS are ignored for layering.
+function computeLayout(nodes, edges) {
+  const n = nodes.length, out = Array.from({ length: n }, () => []), deg = new Uint32Array(n);
+  edges.forEach((e, i) => { if (e.a !== e.b) { out[e.a].push(i); deg[e.a]++; deg[e.b]++; } });
+  // 1. cycle breaking: DFS, edges into a node on the stack are back edges.
+  const state = new Uint8Array(n), back = new Uint8Array(edges.length), ptr = new Uint32Array(n);
+  for (let s = 0; s < n; s++) {
+    if (state[s]) continue;
+    const st = [s]; state[s] = 1;
+    while (st.length) {
+      const u = st[st.length - 1];
+      if (ptr[u] < out[u].length) {
+        const ei = out[u][ptr[u]++], v = edges[ei].b;
+        if (state[v] === 1) back[ei] = 1;
+        else if (state[v] === 0) { state[v] = 1; st.push(v); }
+      } else { state[u] = 2; st.pop(); }
+    }
+  }
+  // 2. longest-path layering on the remaining DAG (Kahn). Layer 0 = results that nothing depends on (leftmost).
+  const fwd = [], indeg = new Uint32Array(n);
+  edges.forEach((e, i) => { if (e.a !== e.b && !back[i]) { fwd.push(i); indeg[e.b]++; } });
+  const fout = Array.from({ length: n }, () => []), fin = Array.from({ length: n }, () => []);
+  for (const i of fwd) { fout[edges[i].a].push(edges[i].b); fin[edges[i].b].push(edges[i].a); }
+  const layer = new Int32Array(n), queue = [];
+  for (let i = 0; i < n; i++) if (!indeg[i]) queue.push(i);
+  for (let h = 0; h < queue.length; h++) {
+    const u = queue[h];
+    for (const v of fout[u]) { if (layer[v] < layer[u] + 1) layer[v] = layer[u] + 1; if (--indeg[v] === 0) queue.push(v); }
+  }
+  // 3. group layers; isolated nodes go to a grid below.
+  const layers = [], iso = [];
+  for (let i = 0; i < n; i++) { if (!deg[i]) { iso.push(i); continue; } (layers[layer[i]] = layers[layer[i]] || []).push(i); }
+  const byArt = (p, q) => (nodes[p].article < nodes[q].article ? -1 : nodes[p].article > nodes[q].article ? 1 : p - q);
+  const rank = new Float64Array(n);                // normalised position within layer
+  const setRank = L => L.forEach((v, k) => { rank[v] = (k + 0.5) / L.length; });
+  for (const L of layers) if (L) { L.sort(byArt); setRank(L); }
+  // 4. barycenter sweeps (down uses predecessors, up uses successors). Stable sort keeps article order for ties.
+  const sweep = (L, nb) => {
+    const key = new Map();
+    for (const v of L) { const a = nb[v]; let s = 0; for (const u of a) s += rank[u]; key.set(v, a.length ? s / a.length : rank[v]); }
+    L.sort((p, q) => key.get(p) - key.get(q));
+    setRank(L);
+  };
+  for (let it = 0; it < 4; it++) {
+    for (let l = 1; l < layers.length; l++) if (layers[l]) sweep(layers[l], fin);
+    for (let l = layers.length - 2; l >= 0; l--) if (layers[l]) sweep(layers[l], fout);
+  }
+  // 5. coordinates
+  const pos = new Array(n);
+  let maxH = 0;
+  layers.forEach(L => { if (L) maxH = Math.max(maxH, L.length * (NH + GAPY)); });
+  let lx = 0;
+  for (const L of layers) {
+    if (!L) continue;
+    const off = (maxH - L.length * (NH + GAPY)) / 2;
+    L.forEach((v, k) => { pos[v] = { x: lx * (NW + GAPX), y: off + k * (NH + GAPY) }; });
+    lx++;
+  }
+  iso.sort(byArt);
+  const cols = Math.max(1, Math.min(10, Math.ceil(Math.sqrt(iso.length)))), top = maxH + (maxH ? 60 : 0);
+  iso.forEach((v, k) => { pos[v] = { x: (k % cols) * (NW + 20), y: top + Math.floor(k / cols) * (NH + GAPY) }; });
+  return pos;
+}
+// ===================== END CORE =====================
+
+// ---------- presentation tables ----------
+const STATUS = {
+  proved:        { fill: "#d6efd9", stroke: "#1b6e2a", icon: "\u2713", name: "proved" },
+  error:         { fill: "#f9d6d6", stroke: "#a11d1d", icon: "\u2717", name: "error" },
+  proof_skipped: { fill: "#fde3c3", stroke: "#9a5200", icon: "S",      name: "proof_skipped" },
+  unchecked:     { fill: "#e4e6ea", stroke: "#555d6b", icon: "?",      name: "unchecked" },
+};
+const NEUTRAL = { fill: "#eef0f5", stroke: "#6b7280", icon: "\u2022" };
+const stOf = s => STATUS[s] || NEUTRAL;
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const KNOWN_EDGES = ["proof", "cross", "declared"];
+
+// ---------- state ----------
+let G = null;                       // normalised graph
+let visible = [], vIdx = [];        // visible node indices; node index -> visible position or -1
+let pos = [];                       // layout per node index
+let sel = -1, scale = 1, tx = 0, ty = 0;
+let nodeEls = [], edgeEls = [];     // DOM elements (by node index / drawn edge)
+let drawn = [];                     // drawn edges: {e, el}
+const flt = { status: new Set(), edge: new Set(), article: "" };
+
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function sv(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+const msg = t => { $("msg").textContent = t; };
+
+// ---------- loading ----------
+function loadText(text, label) {
+  let raw;
+  try { raw = JSON.parse(text); G = normalizeGraph(raw); }
+  catch (err) { msg("Cannot load " + label + ": " + err.message); return; }
+  sel = -1;
+  flt.article = ""; flt.status = new Set(G.nodes.map(n => n.status)); flt.edge = new Set(G.edges.map(e => e.kind));
+  $("search").value = "";
+  buildHeader(); buildFilters(); relayout(true);
+  $("side").replaceChildren(el("p", { class: "hint" }, "Click a node to see its details."));
+  msg("Loaded " + label + ": " + G.nodes.length + " nodes, " + G.edges.length + " edges.");
+}
+function loadExample() { loadText($("example").textContent, "built-in example"); }
+function loadFile(f) { const r = new FileReader(); r.onload = () => loadText(r.result, f.name); r.readAsText(f); }
+async function loadUrl(u) {
+  try { const r = await fetch(u); if (!r.ok) throw new Error("HTTP " + r.status); loadText(await r.text(), u); }
+  catch (err) { msg("Cannot fetch " + u + ": " + err.message); loadExample(); }
+}
+
+// ---------- header and filters ----------
+function nodeIndexById(id) { return G.nodes.findIndex(n => n.id === id); }
+function buildHeader() {
+  const m = G.meta, meta = $("meta");
+  meta.replaceChildren();
+  const add = (k, v) => { if (v == null || v === "") return; meta.append(k + " ", el("b", {}, String(v)), "   "); };
+  add("schema", m.schema); add("commit", m.source_commit);
+  if (m.prover) add("prover", [m.prover.name, m.prover.version, m.prover.library].filter(Boolean).join(" "));
+  add("nodes", G.nodes.length); add("edges", G.edges.length); add("review", G.review.length);
+  $("reviewSum").textContent = "Review list (" + G.review.length + ")";
+  const ul = $("reviewList"); ul.replaceChildren();
+  for (const r of G.review) {
+    const li = el("li"), a = el("a", {}, r.node);
+    a.onclick = () => focusNode(nodeIndexById(r.node));
+    li.append(a, " \u2014 " + r.reason); ul.append(li);
+  }
+  $("review").style.display = G.review.length ? "" : "none";
+}
+function checkbox(parent, name, set, key, color, count) {
+  const l = el("label"), c = el("input", { type: "checkbox" });
+  c.checked = set.has(key);
+  c.onchange = () => { c.checked ? set.add(key) : set.delete(key); relayout(false); };
+  if (color) { const s = el("span", { class: "swatch" }); s.style.background = color.fill; s.style.borderColor = color.stroke; l.append(c, s); } else l.append(c);
+  l.append(name + (count != null ? " (" + count + ")" : "")); parent.append(l);
+}
+function buildFilters() {
+  const sf = $("statusF"), ef = $("edgeF");
+  sf.replaceChildren(el("b", {}, "Status")); ef.replaceChildren(el("b", {}, "Edges"));
+  const sc = {}, ec = {};
+  G.nodes.forEach(n => { sc[n.status] = (sc[n.status] || 0) + 1; });
+  G.edges.forEach(e => { ec[e.kind] = (ec[e.kind] || 0) + 1; });
+  const sorted = (obj, known) => Object.keys(obj).sort((a, b) => (known.indexOf(a) + 99) % 99 - (known.indexOf(b) + 99) % 99 || (a < b ? -1 : 1));
+  for (const s of sorted(sc, Object.keys(STATUS))) checkbox(sf, s, flt.status, s, stOf(s), sc[s]);
+  for (const k of sorted(ec, KNOWN_EDGES)) checkbox(ef, k, flt.edge, k, null, ec[k]);
+  const sel2 = $("article"); sel2.replaceChildren(el("option", { value: "" }, "all"));
+  [...new Set(G.nodes.map(n => n.article))].sort().forEach(a => sel2.append(el("option", { value: a }, a)));
+}
+
+// ---------- layout + drawing ----------
+function relayout(fit) {
+  if (!G) return;
+  visible = []; vIdx = new Array(G.nodes.length).fill(-1);
+  G.nodes.forEach((n, i) => {
+    if (flt.status.has(n.status) && (!flt.article || n.article === flt.article)) { vIdx[i] = visible.length; visible.push(i); }
+  });
+  const vn = visible.map(i => G.nodes[i]);
+  const ve = G.edges.filter(e => flt.edge.has(e.kind) && vIdx[e.a] >= 0 && vIdx[e.b] >= 0);
+  const t0 = performance.now();
+  const lp = computeLayout(vn, ve.map(e => ({ a: vIdx[e.a], b: vIdx[e.b] })));
+  pos = new Array(G.nodes.length); visible.forEach((i, k) => { pos[i] = lp[k]; });
+  draw(ve);
+  msg(visible.length + " of " + G.nodes.length + " nodes, " + ve.length + " edges shown (layout " + Math.round(performance.now() - t0) + " ms).");
+  if (fit) fitView();
+  applySearch();
+}
+function shapeFor(kind, col) {
+  const a = { class: "shape", fill: col.fill, stroke: col.stroke, "stroke-width": 1.8 };
+  if (kind === "definition") return sv("rect", Object.assign(a, { x: 0, y: 0, width: NW, height: NH, rx: 22, ry: 22 }));
+  if (kind === "scheme") return sv("polygon", Object.assign(a, { points: [NW / 2, -4, NW + 8, NH / 2, NW / 2, NH + 4, -8, NH / 2].join(" ") }));
+  if (kind === "theorem") return sv("rect", Object.assign(a, { x: 0, y: 0, width: NW, height: NH, rx: 2 }));
+  return sv("rect", Object.assign(a, { x: 0, y: 0, width: NW, height: NH, rx: 8, "stroke-dasharray": "2 3" }));   // unknown kind
+}
+const clip = (s, m) => s.length > m ? s.slice(0, m - 1) + "\u2026" : s;
+function draw(ve) {
+  const gN = $("nodes"), gE = $("edges");
+  gN.replaceChildren(); gE.replaceChildren(); nodeEls = new Array(G.nodes.length); drawn = [];
+  // edges; parallel edges between the same pair are fanned out vertically
+  const groups = new Map();
+  ve.forEach(e => { const k = e.a + "|" + e.b; (groups.get(k) || groups.set(k, []).get(k)).push(e); });
+  const ef = document.createDocumentFragment();
+  for (const list of groups.values()) list.forEach((e, k) => {
+    const p = pos[e.a], q = pos[e.b], dy = (k - (list.length - 1) / 2) * 7;
+    const x1 = p.x + NW, y1 = p.y + NH / 2 + dy, x2 = q.x, y2 = q.y + NH / 2 + dy;
+    let d;
+    if (x2 > x1 + 4) { const c = Math.max(30, (x2 - x1) / 2); d = "M" + x1 + " " + y1 + "C" + (x1 + c) + " " + y1 + " " + (x2 - c) + " " + y2 + " " + x2 + " " + y2; }
+    else { const c = 70; d = "M" + x1 + " " + y1 + "C" + (x1 + c) + " " + y1 + " " + (x2 - c) + " " + y2 + " " + x2 + " " + y2; } // backward/same-layer edge
+    const kc = KNOWN_EDGES.includes(e.kind) ? e.kind : "other";
+    const path = sv("path", { class: "edge " + kc, d, "marker-end": "url(#ah)" });
+    path.append(sv("title", {}, e.kind + ": " + G.nodes[e.a].id + " \u2192 " + G.nodes[e.b].id));
+    ef.append(path); drawn.push({ e, el: path });
+  });
+  gE.append(ef);
+  const nf = document.createDocumentFragment();
+  for (const i of visible) {
+    const n = G.nodes[i], col = stOf(n.status), p = pos[i];
+    const g = sv("g", { class: "node", transform: "translate(" + p.x + "," + p.y + ")" });
+    g.append(shapeFor(n.kind, col));
+    g.append(sv("text", { x: NW / 2, y: n.refs.length ? 19 : 28, "text-anchor": "middle" }, clip(n.id, 24)));
+    if (n.refs.length) g.append(sv("text", { x: NW / 2, y: 34, "text-anchor": "middle", class: "l2" }, clip(n.refs[0], 26)));
+    g.append(sv("text", { x: n.kind === "theorem" ? 5 : 14, y: n.kind === "theorem" ? 12 : 13, class: "st", fill: col.stroke, style: "fill:" + col.stroke }, col.icon));
+    g.append(sv("title", {}, n.id + " [" + n.kind + ", " + n.status + "]"));
+    g.addEventListener("mouseenter", () => { if (sel < 0) highlight(i); });
+    g.addEventListener("mouseleave", () => { if (sel < 0) highlight(-1); });
+    g.addEventListener("click", ev => { ev.stopPropagation(); selectNode(i); });
+    nodeEls[i] = g; nf.append(g);
+  }
+  gN.append(nf);
+  if (sel >= 0 && !nodeEls[sel]) sel = -1;
+  if (sel >= 0) selectNode(sel);
+}
+
+// ---------- highlight / selection ----------
+function highlight(i) {
+  const svg = $("svg");
+  for (const x of document.querySelectorAll(".hl")) x.classList.remove("hl");
+  if (i < 0 || !nodeEls[i]) { svg.classList.remove("focus"); return; }
+  svg.classList.add("focus"); nodeEls[i].classList.add("hl");
+  for (const d of drawn) if (d.e.a === i || d.e.b === i) { d.el.classList.add("hl"); nodeEls[d.e.a].classList.add("hl"); nodeEls[d.e.b].classList.add("hl"); }
+}
+function selectNode(i) {
+  if (i < 0 || !nodeEls[i]) return;
+  for (const x of document.querySelectorAll(".sel")) x.classList.remove("sel");
+  sel = i; nodeEls[i].classList.add("sel"); highlight(i);
+  showPanel(i);
+}
+function focusNode(i) {                       // select and centre
+  if (i < 0) { msg("Node not found."); return; }
+  if (!nodeEls[i]) {                          // hidden by a filter: reset filters
+    flt.status = new Set(G.nodes.map(n => n.status)); flt.article = ""; $("article").value = "";
+    buildFilters(); relayout(false);
+  }
+  selectNode(i);
+  const r = $("stage").getBoundingClientRect(), p = pos[i];
+  tx = r.width / 2 - (p.x + NW / 2) * scale; ty = r.height / 2 - (p.y + NH / 2) * scale; applyView();
+}
+function srcLink(n) {
+  if (n.file == null) return document.createTextNode("\u2014");
+  const txt = n.file + (n.line != null ? ":" + n.line : ""), base = $("base").value.trim();
+  if (!base) return document.createTextNode(txt);
+  const a = el("a", { href: base + (base.endsWith("/") ? "" : "/") + n.file + (n.line != null ? "#L" + n.line : ""), target: "_blank", rel: "noopener" }, txt);
+  return a;
+}
+function showPanel(i) {
+  const n = G.nodes[i], col = stOf(n.status), side = $("side");
+  side.replaceChildren();
+  side.append(el("h2", {}, n.id));
+  const b = el("span", { class: "badge" }, col.icon + " " + n.status); b.style.background = col.fill; b.style.borderColor = col.stroke;
+  side.append(b);
+  for (const r of G.review.filter(r => r.node === n.id)) side.append(el("div", { class: "rev" }, "Review: " + r.reason));
+  const dl = el("dl"), row = (k, v) => { dl.append(el("dt", {}, k)); const dd = el("dd"); if (v instanceof Node) dd.append(v); else dd.textContent = v == null || v === "" ? "\u2014" : v; dl.append(dd); };
+  row("kind", n.kind); row("status", n.status); row("file:line", srcLink(n)); row("label", n.label); row("number", n.number);
+  row("work", n.work); row("refs", n.refs.join("; ")); row("ref_source", n.ref_source);
+  row("uses_declared", n.uses_declared.join("; ")); row("library_refs", n.library_refs.join("; "));
+  side.append(dl);
+  const list = (title, items) => {
+    side.append(el("h3", {}, title + " (" + items.length + ")"));
+    const ul = el("ul");
+    for (const { e, other } of items) {
+      const li = el("li"), a = el("a", { class: "link" }, G.nodes[other].id);
+      a.onclick = () => focusNode(other);
+      li.append(a, " (" + e.kind + ")"); ul.append(li);
+    }
+    side.append(ul);
+  };
+  // all edges of the full graph (not only the visible ones)
+  list("Uses (outgoing)", G.edges.filter(e => e.a === i).map(e => ({ e, other: e.b })));
+  list("Used by (incoming)", G.edges.filter(e => e.b === i).map(e => ({ e, other: e.a })));
+}
+
+// ---------- search ----------
+function applySearch() {
+  const q = $("search").value.trim().toLowerCase(), svg = $("svg");
+  let first = -1;
+  for (const i of visible) {
+    const n = G.nodes[i];
+    const hit = q && (n.id.toLowerCase().includes(q) || (n.label || "").toLowerCase().includes(q) || n.refs.some(r => r.toLowerCase().includes(q)));
+    nodeEls[i].classList.toggle("match", !!hit);
+    if (hit && first < 0) first = i;
+  }
+  svg.classList.toggle("search", !!q);
+  return first;
+}
+
+// ---------- pan / zoom ----------
+function applyView() { $("vp").setAttribute("transform", "translate(" + tx + "," + ty + ") scale(" + scale + ")"); }
+function fitView() {
+  const r = $("stage").getBoundingClientRect();
+  if (!visible.length) { scale = 1; tx = ty = 0; applyView(); return; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const i of visible) { const p = pos[i]; x0 = Math.min(x0, p.x - 10); y0 = Math.min(y0, p.y - 10); x1 = Math.max(x1, p.x + NW + 10); y1 = Math.max(y1, p.y + NH + 10); }
+  scale = Math.min(r.width / (x1 - x0), r.height / (y1 - y0), 1.5);
+  tx = (r.width - (x1 - x0) * scale) / 2 - x0 * scale; ty = (r.height - (y1 - y0) * scale) / 2 - y0 * scale;
+  applyView();
+}
+function initInteraction() {
+  const svg = $("svg"), stage = $("stage");
+  let drag = null;
+  svg.addEventListener("pointerdown", e => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, tx, ty, moved: false }; });
+  window.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true; svg.classList.add("panning"); tx = drag.tx + dx; ty = drag.ty + dy; applyView();
+  });
+  window.addEventListener("pointerup", () => { svg.classList.remove("panning"); setTimeout(() => { drag = null; }, 0); });
+  svg.addEventListener("click", () => {            // click on background clears selection (unless it ended a pan)
+    if (drag && drag.moved) return;
+    for (const x of document.querySelectorAll(".sel")) x.classList.remove("sel");
+    sel = -1; highlight(-1);
+  });
+  svg.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), ns = Math.min(4, Math.max(0.03, scale * f));
+    tx = mx - (mx - tx) * ns / scale; ty = my - (my - ty) * ns / scale; scale = ns; applyView();
+  }, { passive: false });
+  // drag and drop of a JSON file
+  ["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); stage.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); stage.classList.remove("drag"); }));
+  document.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadFile(f); });
+  $("file").onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ""; };
+  $("fit").onclick = fitView; $("ex").onclick = loadExample;
+  $("article").onchange = e => { flt.article = e.target.value; relayout(true); };
+  $("search").oninput = applySearch;
+  $("search").onkeydown = e => { if (e.key === "Enter") { const f = applySearch(); if (f >= 0) focusNode(f); } };
+  $("base").value = (() => { try { return localStorage.getItem("architect.base") || ""; } catch (_) { return ""; } })();
+  $("base").onchange = () => { try { localStorage.setItem("architect.base", $("base").value); } catch (_) {} if (sel >= 0) showPanel(sel); };
+  window.addEventListener("resize", () => { if (G) fitView(); });
+}
+
+// ---------- start ----------
+if (typeof document !== "undefined" && document.getElementById("svg")) {
+  initInteraction();
+  const src = new URLSearchParams(location.search).get("src");
+  if (src) loadUrl(src); else loadExample();
+}
+</script>
+</body>
+</html>

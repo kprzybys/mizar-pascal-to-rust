@@ -622,24 +622,59 @@ pub fn graph_json(g: &Graph, source_commit: &str, prover: &[(&str, String)]) -> 
 
 /// The graph in the DOT language of graphviz
 pub fn graph_dot(g: &Graph) -> String {
-    let mut out = String::from("digraph mizar {\n  rankdir=\"LR\";\n");
+    let mut out = String::from(
+        "digraph mizar {\n  rankdir=\"LR\";\n  \
+         node [fontname=\"Helvetica\", fontsize=10, style=\"filled\"];\n  \
+         edge [color=\"gray35\", arrowsize=0.7];\n",
+    );
+    // one cluster per article, in the order of the nodes
+    let mut arts: Vec<&str> = Vec::new();
     for (n, _) in &g.nodes {
-        let shape = match n.kind {
-            "definition" => "ellipse",
-            "scheme" => "diamond",
-            _ => "box",
-        };
-        let color = match n.status {
-            "proved" => "green",
-            "proof_skipped" => "orange",
-            "error" => "red",
-            "unchecked" => "gray",
-            _ => "black",
-        };
+        let a = n.id.split(':').next().unwrap_or("");
+        if !arts.contains(&a) {
+            arts.push(a);
+        }
+    }
+    for a in arts {
         out.push_str(&format!(
-            "  \"{0}\" [label=\"{0}\", shape={shape}, color={color}];\n",
-            n.id
+            "  subgraph \"cluster_{0}\" {{\n    label=\"{1}\"; fontname=\"Helvetica\"; \
+             style=\"rounded\"; color=\"gray70\";\n",
+            dot_esc(a),
+            dot_esc(&a.to_uppercase())
         ));
+        for (n, _) in g
+            .nodes
+            .iter()
+            .filter(|(n, _)| n.id.split(':').next() == Some(a))
+        {
+            let shape = match n.kind {
+                "definition" => "ellipse",
+                "scheme" => "diamond",
+                _ => "box",
+            };
+            // (fill, border): light fill, dark border, so the text stays legible
+            let (fill, border) = match n.status {
+                "proved" => ("#d8f0d8", "#2e7d32"),
+                "proof_skipped" => ("#ffe6c7", "#e65100"),
+                "error" => ("#f9d6d5", "#c62828"),
+                "unchecked" => ("#eeeeee", "#757575"),
+                _ => ("#ffffff", "#000000"),
+            };
+            let mut label = dot_esc(&n.id);
+            if let Some(r) = n.refs.first() {
+                label.push_str("\\n");
+                label.push_str(&dot_esc(r));
+            }
+            out.push_str(&format!(
+                "    \"{}\" [label=\"{label}\", shape={shape}, fillcolor=\"{fill}\", \
+                 color=\"{border}\", tooltip=\"{}:{} {}\"];\n",
+                dot_esc(&n.id),
+                dot_esc(&n.file),
+                n.line,
+                n.status
+            ));
+        }
+        out.push_str("  }\n");
     }
     for (f, t, k) in &g.edges {
         let style = match *k {
@@ -647,10 +682,19 @@ pub fn graph_dot(g: &Graph) -> String {
             "cross" => "bold",
             _ => "solid",
         };
-        out.push_str(&format!("  \"{f}\" -> \"{t}\" [style={style}];\n"));
+        out.push_str(&format!(
+            "  \"{}\" -> \"{}\" [style={style}];\n",
+            dot_esc(f),
+            dot_esc(t)
+        ));
     }
     out.push_str("}\n");
     out
+}
+
+/// A string inside the quotes of a DOT attribute
+fn dot_esc(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
 /// `\mizar{art:Label}` for every node with a label, for leanblueprint

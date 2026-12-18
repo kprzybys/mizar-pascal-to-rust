@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kprzybys/mizar-pascal-to-rust/docs/architect/cpl-blueprint-graph-1.schema.json",
+  "title": "cpl-blueprint-graph/1 as written by architect (MizarArchitect)",
+  "description": "A graph of the theorems, definitions and schemes of Mizar articles: nodes, the dependencies between them, and items that need a human look.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "system", "generator", "source_commit", "prover", "nodes", "edges", "review"],
+  "properties": {
+    "schema": {
+      "const": "cpl-blueprint-graph/1",
+      "description": "Name and version of this format."
+    },
+    "system": {
+      "const": "mizar",
+      "description": "The proof system the graph comes from."
+    },
+    "generator": {
+      "type": "string",
+      "description": "The program that wrote the file (path of its source in the repository)."
+    },
+    "source_commit": {
+      "type": "string",
+      "description": "Git commit of the analysed sources, as given with --source-commit."
+    },
+    "prover": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "library"],
+      "description": "The checker and the library the articles were checked with.",
+      "properties": {
+        "name": { "const": "Mizar", "description": "Name of the proof system." },
+        "version": { "type": "string", "description": "Mizar version, e.g. 8.2.1 (--prover-version)." },
+        "library": { "type": "string", "description": "Mizar Mathematical Library version, e.g. \"MML 5.106\" (--mml-version)." }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "description": "Theorems, definitions and schemes, sorted by file, line and id.",
+      "items": { "$ref": "#/$defs/node" }
+    },
+    "edges": {
+      "type": "array",
+      "description": "Dependencies between nodes of the analysed articles, sorted and without duplicates.",
+      "items": { "$ref": "#/$defs/edge" }
+    },
+    "review": {
+      "type": "array",
+      "description": "Places where the graph is doubtful and a person should look.",
+      "items": { "$ref": "#/$defs/review" }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "file", "line", "label", "number", "work", "refs", "ref_source", "status", "uses_declared", "library_refs"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique id: lower-case article key, a colon, then the label (Th1, Def2, a scheme name) or, for an unlabelled theorem, its number, e.g. xboole_1:5. An unnamed scheme gets schN."
+        },
+        "kind": {
+          "enum": ["theorem", "definition", "scheme"],
+          "description": "What the item is."
+        },
+        "file": { "type": "string", "description": "Source file of the article (.miz)." },
+        "line": { "type": "integer", "minimum": 0, "description": "Line of the item in the file: the line of its keyword (theorem, scheme), for a definition the line of its label." },
+        "label": {
+          "type": ["string", "null"],
+          "description": "The label written in the text (Th1, Def1, ...); null when the item has none."
+        },
+        "number": {
+          "type": "integer",
+          "description": "The number of the theorem, definition or scheme as Mizar counts it (the one used in ART:n, ART:def n, ART:sch n), including canceled items ($CT, $CD)."
+        },
+        "work": {
+          "type": ["string", "null"],
+          "description": "The paper or book the result comes from, as given in an architect pragma; null when not given."
+        },
+        "refs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Numbers of the result in the source paper (e.g. \"Tw. 2.1\"), from a comment or a pragma."
+        },
+        "ref_source": {
+          "enum": ["comment", "pragma", "none"],
+          "description": "Where refs come from: a comment next to the item, an architect pragma, or nowhere."
+        },
+        "status": {
+          "enum": ["proved", "proof_skipped", "error", "unchecked"],
+          "description": "proved: the verifier reported no error in the item; proof_skipped: the proof is marked @proof and skipped; error: the verifier reported an error in the item; unchecked: the article was not verified (--no-verify)."
+        },
+        "uses_declared": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Results of the paper that the item declares it uses (@blueprint uses)."
+        },
+        "library_refs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "References to articles outside the analysed set, as written in Mizar: ART:n, ART:def n or ART:sch n; sorted, without duplicates."
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "kind"],
+      "properties": {
+        "from": { "type": "string", "description": "Id of the node that depends on another." },
+        "to": { "type": "string", "description": "Id of the node it depends on." },
+        "kind": {
+          "enum": ["proof", "cross", "declared"],
+          "description": "proof: used in the proof (by/from) inside the same article; cross: used in the proof, in another analysed article; declared: the source paper says the item uses a result that the target carries."
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node", "reason"],
+      "properties": {
+        "node": { "type": "string", "description": "Id of the node to look at." },
+        "reason": { "type": "string", "description": "Why: a reference to a missing node, or declared uses that differ from the dependencies found in the proof." }
+      }
+    }
+  }
+}
