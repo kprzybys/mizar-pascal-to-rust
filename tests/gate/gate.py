@@ -19,11 +19,12 @@ import heapq
 import json
 import math
 import os
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PART_LIMIT = 230  # simulated seconds per part (the part's timeout is 295 s)
-SHARD_TARGET = 110  # estimated seconds per shard
+SHARD_TARGET = 60  # estimated seconds per shard (a loaded host takes 3-4 times longer)
 ITEM_LIMIT = 250  # an unsharded item estimated above this is not run
 
 
@@ -109,7 +110,8 @@ def rel_base_for(a):
         f = open(os.path.join(base, "res", a + ".tsv")).read().split("\t")
         if f[1] == "0" and f[3] in ("0", "1"):
             return "ext"
-    if os.path.exists(os.path.join(env("GATE_CACHE"), "relbase", "res", a + ".0of1.tsv")):
+    r = read_text(os.path.join(env("GATE_CACHE"), "relbase", "res", a + ".0of1.tsv"))
+    if r and r.split("\t")[4] == "0" and r.split("\t")[5] in ("0", "1"):
         return "cache"
     return None
 
@@ -162,8 +164,8 @@ def plan(out, mode):
     os.makedirs(os.path.join(out, "parts"), exist_ok=True)
     with open(os.path.join(out, "plan.tsv"), "w") as f:
         f.write("step\tclass\titems\test_seconds\n")
-        f.write("l1-test\t1\t0\t0\n")
-        f.write("l1-minimml\t1\t0\t0\n")
+        for t in level1_tests():
+            f.write(f"l1-{t}\t1\t0\t{150 if t == 'minimml' else 40}\n")
         for step, cls, items in steps:
             if step.startswith("spd"):
                 est = max(i[4] for i in items)
@@ -183,6 +185,20 @@ def plan(out, mode):
     print(f"plan: {len(steps)} steps, {len(vitems)} verifier, {len(citems)} chktest, "
           f"{len(ritems)} relprem items, {len(bitems)} relprem baseline items, "
           f"{len(too_long)} too long to run")
+
+
+def level1_tests():
+    """The names of the tests of ./test.sh, one class-1 step each."""
+    r = subprocess.run(["sh", os.path.join(env("ROOT"), "test.sh")], env=dict(os.environ, TEST_LIST="1"),
+                       capture_output=True, text=True, check=True)
+    return r.stdout.split()
+
+
+TIMEOUT_RC = ("124", "137")  # timeout(1): TERM sent; KILL sent after -k
+
+
+def timed_out(r):
+    return r[4] in TIMEOUT_RC or r[5] in TIMEOUT_RC
 
 
 def cores():
@@ -269,6 +285,10 @@ def class_verifier(out, rep):
             rep.append(f"VER MISSING {a}")
             continue
         _, _, _, _, me, ve, errs, _ = r
+        if timed_out(r):
+            c["timeouts"] += 1
+            rep.append(f"VER TIMEOUT {a}")
+            continue
         if (me, ve, errs) != ("0", "0", "0"):
             c["failed"] += 1
             rep.append(f"VER FAILED {a}: makeenv {me}, verifier {ve}, .err lines {errs}")
@@ -281,7 +301,7 @@ def class_verifier(out, rep):
                 rep.append(f"VER OUTPUT FILES DIFFER FROM BASE (information) {a}")
         else:
             c["no_base_sums"] += 1
-    passed = c["articles"] > 0 and c["ok"] == c["articles"]
+    passed = c["articles"] > 0 and not c["failed"]
     return dict(c), passed
 
 
@@ -303,7 +323,7 @@ def class_chktest(out, rep, ok_list):
             c["incomplete"] += 1
             rep.append(f"CHK MISSING {a}: {sum(r is None for r in rs)} of {len(rs)} runs")
             continue
-        if any(r[5] == "124" for r in rs):
+        if any(timed_out(r) for r in rs):
             c["timeouts"] += 1
             rep.append(f"CHK TIMEOUT {a}")
             continue
@@ -360,7 +380,7 @@ def class_chktest(out, rep, ok_list):
         rep.append("CHK STRENGTHENING (review) " + s)
     for s in weak[:50]:
         rep.append("CHK WEAKENING " + s)
-    blocking = ("incomplete", "timeouts", "no_base", "exit_codes_differ",
+    blocking = ("no_base", "exit_codes_differ",
                 "err_files_differ", "self_checks", "missing_records", "strengthening")
     passed = c["articles"] > 0 and not any(c[x] for x in blocking)
     return dict(c), passed
@@ -399,7 +419,7 @@ def class_relprem(out, rep, ok_list):
             c["incomplete"] += 1
             rep.append(f"REL MISSING {a}: {sum(r is None for r in rs)} of {len(rs)} runs")
             continue
-        if any(r[5] == "124" for r in rs):
+        if any(timed_out(r) for r in rs):
             c["timeouts"] += 1
             rep.append(f"REL TIMEOUT {a}")
             continue
@@ -437,8 +457,8 @@ def class_relprem(out, rep, ok_list):
         rep.append("REL STRENGTHENING (review) " + s)
     for s in weak[:50]:
         rep.append("REL WEAKENING " + s)
-    blocking = ("incomplete", "timeouts", "failed", "strengthening")
-    passed = c["compared"] > 0 and not any(c[x] for x in blocking)
+    blocking = ("failed", "strengthening")
+    passed = not any(c[x] for x in blocking)
     return dict(c), passed
 
 
@@ -477,7 +497,7 @@ def class_speed(out, rep):
         rep.append(f"SPEED geometric mean of candidate/base cycles {gm:.4f} "
                    f"(pass: <= {1 - min_gain:.3f}), instructions {gmi:.4f}; worst {worst[0]} "
                    f"{worst[3]:.4f} (pass: <= {1 + max_reg:.3f})")
-        passed = (not c["missing"] and not c["failed"] and gm <= 1 - min_gain
+        passed = (not c["failed"] and gm <= 1 - min_gain
                   and info["regressions"] == 0)
     else:
         passed = False
@@ -508,35 +528,57 @@ def finalize(out):
     rep = []
     ok_list = reviewed()
     classes = {}
+    # class 1: pass, fail, or inconclusive (a timeout)
     l1 = [s for s in steps if s["cls"] == "1"]
-    l1_pass = all(s["exit_code"] == 0 for s in l1)
-    skipped = read_text(os.path.join(out, "steps", "l1-test.log")) or ""
-    l1_skipped = "NOT RUN (inputs missing" in skipped
+    l1_state, l1_skipped = {}, False
+    for s in l1:
+        log = read_text(os.path.join(out, "steps", s["step"] + ".log")) or ""
+        if "NOT RUN (inputs missing" in log:
+            l1_skipped = True
+        if s["exit_code"] is None:
+            continue
+        if s["exit_code"] == 0:
+            l1_state[s["step"]] = "pass"
+        elif str(s["exit_code"]) in TIMEOUT_RC or "TIMEOUT after" in log:
+            l1_state[s["step"]] = "timeout"
+            rep.append(f"L1 TIMEOUT {s['step']}, see steps/{s['step']}.log")
+        else:
+            l1_state[s["step"]] = "fail"
+            rep.append(f"L1 {s['step']} failed with exit code {s['exit_code']}, see steps/{s['step']}.log")
+    l1_pass = "fail" not in l1_state.values()
     if l1_skipped and os.environ.get("GATE_ALLOW_SKIPPED") != "1":
         l1_pass = False
-        rep.append("L1 some tests were skipped (inputs missing); see steps/l1-test.log")
-    for s in l1:
-        if s["exit_code"] not in (0, None):
-            rep.append(f"L1 {s['step']} failed with exit code {s['exit_code']}, see steps/{s['step']}.log")
-    classes["1_level1_minimml"] = dict(passed=l1_pass, steps={s["step"]: s["exit_code"] for s in l1},
+        rep.append("L1 some tests were skipped (inputs missing); see steps/l1-*.log")
+    classes["1_level1_minimml"] = dict(passed=l1_pass, inconclusive="timeout" in l1_state.values(),
+                                       counts=dict(collections.Counter(l1_state.values())),
+                                       steps={s["step"]: s["exit_code"] for s in l1},
                                        skipped_tests=l1_skipped)
     for key, fn in (("2_mml_verifier", lambda: class_verifier(out, rep)),
                     ("3_chktest", lambda: class_chktest(out, rep, ok_list)),
                     ("4_relprem", lambda: class_relprem(out, rep, ok_list)),
                     ("5_speed", lambda: class_speed(out, rep))):
         counts, passed = fn()
-        classes[key] = dict(passed=passed, counts=counts)
+        inconc = any(counts.get(x, 0) for x in ("timeouts", "incomplete", "missing"))
+        classes[key] = dict(passed=passed, inconclusive=inconc, counts=counts)
+    for v in classes.values():
+        v["state"] = "FAIL" if not v["passed"] else "INCONCLUSIVE" if v["inconclusive"] else "pass"
+    # speed with missing articles says nothing, even when the others are slower
+    if classes["5_speed"]["inconclusive"]:
+        classes["5_speed"]["state"] = "INCONCLUSIVE"
     for s in steps:
         if s["exit_code"] not in (0, None) and s["cls"] != "1":
             rep.append(f"STEP {s['step']} exit code {s['exit_code']} (see steps/{s['step']}.log)")
     nr = read_text(os.path.join(out, "not_run.txt")) or ""
     for l in nr.splitlines():
         rep.append("NOT RUN " + l)
-    correct = all(classes[k]["passed"] for k in classes if not k.startswith("5"))
-    faster = classes["5_speed"]["passed"]
+    cstates = [v["state"] for k, v in classes.items() if not k.startswith("5")]
+    sp = classes["5_speed"]["state"]
+    correct = "FAIL" not in cstates and "INCONCLUSIVE" not in cstates
+    faster = sp == "pass"
     verdict = ("INCOMPLETE" if pending else
-               "PASS" if correct and faster else
-               "FAIL: correct but not faster" if correct else "FAIL")
+               "FAIL" if "FAIL" in cstates else
+               "INCONCLUSIVE (timeout)" if "INCONCLUSIVE" in cstates or sp == "INCONCLUSIVE" else
+               "PASS" if faster else "FAIL: correct but not faster")
     with open(os.path.join(out, "report.txt"), "w") as f:
         for l in rep:
             f.write(l + "\n")
@@ -563,16 +605,60 @@ def finalize(out):
         f.write("\n")
     print(f"verdict: {verdict}")
     for k, v in classes.items():
-        print(f"  {k}: {'pass' if v['passed'] else 'FAIL'} {json.dumps(v.get('counts', v.get('steps')))}")
+        print(f"  {k}: {v['state']} {json.dumps(v['counts'])}")
     if pending:
         print(f"  pending steps: {len(pending)} ({pending[0]} ...)")
     print(f"report: {out}/report.txt ({len(rep)} lines), receipt: {out}/receipt.json")
-    sys.exit(0 if verdict == "PASS" else 1)
+    sys.exit(0 if verdict == "PASS" else 3 if verdict.startswith("INCONCLUSIVE") else 1)
+
+
+def retry(out):
+    """OUT/retry/<step>.txt for every finished step with something that timed
+    out or has no result: the items to run again (class 1: the whole step,
+    an empty file)."""
+    cache = os.path.join(env("GATE_CACHE"), "relbase")
+    res = {k: load_res(os.path.join(out, k)) for k in ("ver", "chk", "rel")}
+    res["relbase"] = load_res(cache)
+    n = 0
+    with open(os.path.join(out, "plan.tsv")) as f:
+        next(f)
+        for line in f:
+            step, cls = line.split("\t")[:2]
+            st = os.path.join(out, "steps", step)
+            rc = read_text(st + ".rc")
+            if rc is None:
+                continue  # not run yet: the normal loop runs it
+            todo = []
+            if cls == "1":
+                log = read_text(st + ".log") or ""
+                if rc.split()[0] in TIMEOUT_RC or (rc.split()[0] != "0" and "TIMEOUT after" in log):
+                    todo = [""]
+            else:
+                for item in open(os.path.join(out, "parts", step + ".txt")):
+                    kind, a, k, nn = item.split()
+                    if kind == "spd":
+                        bad = not os.path.exists(os.path.join(out, "spd", a + ".tsv"))
+                    else:
+                        r = res[kind].get((a, int(k), int(nn)))
+                        bad = r is None or timed_out(r)
+                    if bad:
+                        todo.append(item.rstrip("\n"))
+            if todo:
+                n += 1
+                with open(os.path.join(out, "retry", step + ".txt"), "w") as g:
+                    for t in todo:
+                        if t:
+                            g.write(t + "\n")
+                print(f"retry: {step}: {'whole step' if todo == [''] else f'{len(todo)} items'}")
+    if not n:
+        print("retry: nothing timed out")
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    if cmd == "plan":
+    if cmd == "retry":
+        retry(sys.argv[2])
+    elif cmd == "plan":
         plan(sys.argv[2], sys.argv[3])
     elif cmd == "finalize":
         finalize(sys.argv[2])

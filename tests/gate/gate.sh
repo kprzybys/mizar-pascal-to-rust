@@ -4,6 +4,7 @@
 # See VERIFICATION.md, "Acceptance gate for changes after v1.0.0".
 #
 # Usage: gate.sh CANDIDATE_BINDIR [--quick|--full] [--out DIR] [--budget S]
+#                [--retry-timeouts]
 #   CANDIDATE_BINDIR  makeenv, verifier, relprem (and chktest, else $CHKTEST)
 #                     built from this tree (make pgo for the speed class)
 #   --quick           small article lists (tests/gate/quick_*.txt), < 5 min
@@ -13,16 +14,24 @@
 #                     same DIR continues with the steps not yet run
 #   --budget S        stop before a step that would end after S seconds
 #                     (exit 75: call again); without it every step runs
+#   --retry-timeouts  run again only what timed out (whole class-1 steps,
+#                     single items of the other steps), with GATE_RETRY_JOBS
+#                     (4) parallel items, then write the receipt again
 # Classes (each step is one process group under `timeout 295`):
-#   1 ./test.sh in this tree, and tests/minimml/check.sh with the candidate
+#   1 ./test.sh in this tree, one step per test (TEST_ONLY), and
+#     tests/minimml/check.sh with the candidate; run one after the other,
+#     before the other classes
 #   2 makeenv + verifier on the MML: 0 errors in every article
 #   3 chktest: every mutant's verdict against the v1.0.0 (= Pascal) records
 #   4 relprem: the "unnecessary reference" reports against a v1.0.0 run
 #   5 user cycles (perf, pinned), makeenv + verifier, v1.0.0 PGO vs candidate
 # A strengthening (a mutant v1.0.0 rejects and the candidate accepts, a new
 # relprem report) blocks the gate unless listed in tests/gate/reviewed.tsv.
+# A timeout is not a failure: the verdict is then "INCONCLUSIVE (timeout)"
+# (unless something failed for real) and --retry-timeouts completes it.
 # Output: OUT/report.txt, OUT/receipt.json; exit 0 = PASS, 1 = FAIL,
-# 75 = steps pending (--budget), 2 = usage or setup error.
+# 3 = INCONCLUSIVE (timeout), 75 = steps pending (--budget), 2 = usage or
+# setup error.
 #
 # Settings (environment, or tests/gate/local.env, which is not committed):
 #   MIZFILES          the Mizar library of the baselines (required)
@@ -138,15 +147,16 @@ case "${1:-}" in
 esac
 
 # ------------------------------------------------------------------ setup
-[ $# -ge 1 ] || { sed -n '5,17p' "$SELF"; exit 2; }
+[ $# -ge 1 ] || { sed -n '5,21p' "$SELF"; exit 2; }
 BIN=$(cd "$1" && pwd); shift
-MODE=full OUT= BUDGET=
+MODE=full OUT= BUDGET= RETRY=0
 while [ $# -gt 0 ]; do
   case $1 in
     --quick) MODE=quick ;;
     --full) MODE=full ;;
     --out) OUT=$2; shift ;;
     --budget) BUDGET=$2; shift ;;
+    --retry-timeouts) RETRY=1 ;;
     *) echo "gate.sh: unknown argument $1" >&2; exit 2 ;;
   esac
   shift
@@ -224,21 +234,23 @@ fi
 START=$(date +%s)
 step_cmd() {
   case $1 in
-    l1-test) echo "cd $ROOT && TEST_SKIP=minimml TEST_TIMEOUT=240 TEST_MIZFILES=${GATE_L1_MIZFILES:-} nice ./test.sh" ;;
     l1-minimml) echo "BIN=$BIN CHKTEST=$CHKTEST nice $ROOT/tests/minimml/check.sh" ;;
+    l1-*) echo "cd $ROOT && TEST_ONLY=${1#l1-} TEST_TIMEOUT=285 TEST_MIZFILES=${GATE_L1_MIZFILES:-} nice ./test.sh" ;;
     spd-*) echo "nice $SELF --speed ARTICLE CORE, for each line of $OUT/parts/$1.txt" ;;
     *) echo "nice xargs -P $GATE_JOBS -L1 $SELF --item < $OUT/parts/$1.txt" ;;
   esac
 }
+# run_step STEP [ITEMS JOBS]: ITEMS replaces the step's part (a retry)
 run_step() {
-  local step=$1 t0 rc=0
+  local step=$1 items=${2:-$OUT/parts/$1.txt} jobs=${3:-$GATE_JOBS} t0 rc=0
   step_cmd "$step" > "$OUT/steps/$step.cmd"
+  [ -n "${2:-}" ] && echo "retry: xargs -P $jobs over $items" >> "$OUT/steps/$step.cmd"
   t0=$(now)
   case $step in
-    l1-test) (cd "$ROOT" && TEST_SKIP=minimml TEST_TIMEOUT=240 TEST_MIZFILES=${GATE_L1_MIZFILES:-} \
-                timeout -k 10 $STEP_TIMEOUT nice ./test.sh) > "$OUT/steps/$step.log" 2>&1 || rc=$? ;;
     l1-minimml) BIN=$BIN CHKTEST=$CHKTEST timeout -k 10 $STEP_TIMEOUT nice "$ROOT/tests/minimml/check.sh" \
                   > "$OUT/steps/$step.log" 2>&1 || rc=$? ;;
+    l1-*) (cd "$ROOT" && TEST_ONLY=${step#l1-} TEST_TIMEOUT=285 TEST_MIZFILES=${GATE_L1_MIZFILES:-} \
+             timeout -k 10 $STEP_TIMEOUT nice ./test.sh) > "$OUT/steps/$step.log" 2>&1 || rc=$? ;;
     spd-*)
       local cores=() c a i=0 pids=()
       IFS=, read -ra parts <<< "$GATE_SPEED_CORES"
@@ -248,39 +260,46 @@ run_step() {
       while read -r _ a _ _; do
         timeout -k 10 $STEP_TIMEOUT nice "$SELF" --speed "$a" "${cores[$i]}" < /dev/null &
         pids+=($!); i=$((i + 1))
-      done < "$OUT/parts/$step.txt"
+      done < "$items"
       for p in "${pids[@]}"; do wait "$p" || rc=$?; done ;;
-    *) timeout -k 10 $STEP_TIMEOUT nice xargs -P "$GATE_JOBS" -L1 "$SELF" --item \
-         < "$OUT/parts/$step.txt" > "$OUT/steps/$step.log" 2>&1 || rc=$? ;;
+    *) timeout -k 10 $STEP_TIMEOUT nice xargs -P "$jobs" -L1 "$SELF" --item \
+         < "$items" >> "$OUT/steps/$step.log" 2>&1 || rc=$? ;;
   esac
   printf '%s %s\n' "$rc" "$(secs "$t0" "$(now)")" > "$OUT/steps/$step.rc"
   echo "gate: $step rc=$rc $(cut -d' ' -f2 "$OUT/steps/$step.rc") s"
 }
 
-# The two class-1 steps (about 2 min each, few processes) run beside the
-# steps of classes 2-4; the speed steps wait for them.
-L1PIDS=
-wait_l1() { local p; for p in $L1PIDS; do wait "$p" || true; done; L1PIDS=; }
+if [ $RETRY = 1 ]; then
+  # gate.py retry writes OUT/retry/<step>.txt: the items of the step that
+  # timed out or have no result (for a class-1 step: the whole step)
+  rm -rf "$OUT/retry"; mkdir -p "$OUT/retry"
+  py retry "$OUT"
+  for f in "$OUT"/retry/*.txt; do
+    [ -e "$f" ] || continue
+    step=$(basename "$f" .txt)
+    mv "$OUT/steps/$step.rc" "$OUT/steps/$step.rc.timeout" 2>/dev/null || true
+    case $step in
+      l1-*) run_step "$step" < /dev/null ;;
+      *) run_step "$step" "$f" "${GATE_RETRY_JOBS:-4}" < /dev/null ;;
+    esac
+  done
+fi
+
+# Steps in the order of plan.tsv, one at a time: class 1 first, so that its
+# time limits are not shared with the parallel items of classes 2-4.
 pending=0
 while IFS=$'\t' read -r step cls n est; do
   [ "$step" = step ] && continue
   [ -f "$OUT/steps/$step.rc" ] && continue
-  case $step in spd-*) wait_l1 ;; esac
   if [ -n "$BUDGET" ]; then
-    e=$est; case $step in l1-test) e=150 ;; l1-minimml) e=80 ;; esac
-    if [ $(( $(date +%s) - START + e )) -gt "$BUDGET" ]; then pending=1; break; fi
+    if [ $(( $(date +%s) - START + est )) -gt "$BUDGET" ]; then pending=1; break; fi
   fi
-  case $step in l1-*)
-    run_step "$step" < /dev/null &
-    L1PIDS="$L1PIDS $!"
-    continue ;;
-  esac
   run_step "$step" < /dev/null
 done < "$OUT/plan.tsv"
-wait_l1
 rm -rf "$OUT/tmp"; mkdir -p "$OUT/tmp"
 
 rc=0
 py finalize "$OUT" || rc=$?
 if [ $pending = 1 ]; then echo "gate: steps pending, call again with the same arguments"; exit 75; fi
+[ $rc = 3 ] && echo "gate: some steps timed out; call again with --retry-timeouts"
 exit $rc

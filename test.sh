@@ -6,6 +6,8 @@
 # TEST_TIMEOUT: seconds allowed per test (default 60).
 # TEST_SKIP: names of tests/<name>/check.sh not to run (tests/gate runs
 #   minimml itself, with the candidate programs).
+# TEST_ONLY: names of the tests to run (cargo test names or tests/<name>);
+#   TEST_LIST=1 prints all names and exits (tests/gate runs each as a step).
 # TEST_MIZFILES: the library to use, for a work/ prepared with another
 #   MIZFILES path than <repo>/work/mizfiles (the path is written into some
 #   compared files).
@@ -18,17 +20,31 @@ TEST_TIMEOUT=${TEST_TIMEOUT:-60}
 unset MIZFILES
 if [ -n "${TEST_MIZFILES:-}" ]; then export MIZFILES="$TEST_MIZFILES"; fi
 
+CARGO_TESTS="mizar-numbers:test_numbers_soundness
+mizar-kernel:test_schemes_soundness
+mizar-kernel:test_equalizer_div_soundness"
+wanted() {
+  case " ${TEST_SKIP:-} " in *" $1 "*) echo "$1: skipped (TEST_SKIP)"; return 1 ;; esac
+  [ -z "${TEST_ONLY:-}" ] && return 0
+  case " $TEST_ONLY " in *" $1 "*) return 0 ;; esac
+  return 1
+}
+if [ "${TEST_LIST:-}" = 1 ]; then
+  for t in $CARGO_TESTS; do echo "${t#*:}"; done
+  for check in "$ROOT"/tests/*/check.sh; do basename "$(dirname "$check")"; done
+  exit 0
+fi
+
 # The programs: the check.sh scripts run those in bin/, so bin/ must be built
 # from the current sources.
 make -C "$ROOT" >/dev/null
 
 failed=""
 skipped=""
-for t in mizar-numbers:test_numbers_soundness \
-         mizar-kernel:test_schemes_soundness \
-         mizar-kernel:test_equalizer_div_soundness; do
+for t in $CARGO_TESTS; do
   pkg=${t%%:*}
   name=${t#*:}
+  wanted "$name" || continue
   rc=0
   (cd "$ROOT/rust" && timeout "$TEST_TIMEOUT" cargo test --quiet -p "$pkg" --test "$name") || rc=$?
   if [ "$rc" -eq 124 ]; then
@@ -43,7 +59,7 @@ done
 # Characterization tests that bring their own data (tests/<name>/check.sh).
 for check in "$ROOT"/tests/*/check.sh; do
   name=$(basename "$(dirname "$check")")
-  case " ${TEST_SKIP:-} " in *" $name "*) echo "$name: skipped (TEST_SKIP)"; continue ;; esac
+  wanted "$name" || continue
   rc=0
   out=$(timeout "$TEST_TIMEOUT" "$check" 2>&1) || rc=$?
   printf '%s\n' "$out"

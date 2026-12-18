@@ -1,4 +1,5 @@
-# Quick gate, class 3: chktest on these articles (8-25 s each, and bvfunc14, split into 2 shards)
+# Quick gate, class 3: chktest on these articles (8-35 s each; none needs
+# splitting, so that a candidate without CHKTEST_SHARD stays under the limits)
 abcmiz_0
 cc0sp2
 dualsp06
@@ -11,4 +12,5 @@ prgcor_1
 scm_comp
 topalg_1
 weddwitt
-bvfunc14
+afinsq_2
+asympt_1

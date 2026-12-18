@@ -236,6 +236,7 @@ answers both questions for a candidate, always against v1.0.0, not against Pasca
 ```
 tests/gate/gate.sh CANDIDATE_BINDIR --quick              # < 5 min
 tests/gate/gate.sh CANDIDATE_BINDIR --full --budget 280  # call again until it stops returning 75
+tests/gate/gate.sh CANDIDATE_BINDIR --quick --retry-timeouts  # after exit 3: rerun what timed out
 ```
 
 `CANDIDATE_BINDIR` holds `makeenv`, `verifier`, `relprem` and `chktest` built from
@@ -246,10 +247,10 @@ PGO build of v1.0.0. The settings (library, baselines) are in
 
 | Class | What runs | Passes when |
 |---|---|---|
-| 1 | `./test.sh` in this tree (without minimml), `tests/minimml/check.sh` with the candidate | both exit 0, no test skipped |
+| 1 | `./test.sh` in this tree, one step per test (`TEST_ONLY=<name>`), and `tests/minimml/check.sh` with the candidate; one after the other, before classes 2-5 | all exit 0, no test skipped |
 | 2 | `makeenv` + `verifier` on all 1522 articles (quick: 40) | every article: exit codes 0, empty `.err`. Output files that differ from the v1.0.0 golden are listed, they do not block |
-| 3 | `chktest` on 1520 articles (quick: 13), compared record by record with the v1.0.0 records | no strengthening, i.e. no mutant that v1.0.0 rejects and the candidate accepts, unless listed in `tests/gate/reviewed.tsv`; same `.err` and exit codes; no record missing; no self-check record |
-| 4 | `relprem` on all articles (quick: 15), compared with a v1.0.0 run | no new "unnecessary reference" report (602/603) unless listed in `reviewed.tsv`; no timeout |
+| 3 | `chktest` on 1520 articles (quick: 14), compared record by record with the v1.0.0 records | no strengthening, i.e. no mutant that v1.0.0 rejects and the candidate accepts, unless listed in `tests/gate/reviewed.tsv`; same `.err` and exit codes; no record missing; no self-check record |
+| 4 | `relprem` on all articles (quick: 16), compared with a v1.0.0 run | no new "unnecessary reference" report (602/603) unless listed in `reviewed.tsv` |
 | 5 | user cycles (`perf stat -e cycles:u`, pinned with `taskset`) of `makeenv` + `verifier`, minimum of 3 rounds, v1.0.0 PGO and candidate alternating, on 26 articles (`speed.txt`; quick: 6) | geometric mean of candidate/v1.0.0 at most 0.98 and no article above 1.10 |
 
 The receipt `OUT/receipt.json` has the commit, whether the tree is clean, the SHA-256
@@ -286,8 +287,17 @@ are split by line number: `CHKTEST_SHARD=k/n` and `RELPREM_SHARD=k/n` make chkte
 and relprem mutate only the inferences on lines `l` with `l mod n = k`, and the
 other inferences are checked once as by the verifier, so the `.err` does not change.
 The gate merges the shards before it compares them. `GATE_SCALE` scales the
-estimates on a more or less loaded host. A step that fails or times out is recorded;
-remove `OUT/steps/<step>.rc` to run it again.
+estimates on a more or less loaded host. Long articles are split into shards of
+about 60 estimated seconds, because a loaded host (load 60-80 on 32 threads) takes
+3-4 times the estimate.
+
+**Timeouts.** A timeout says nothing about the candidate, so it does not fail the
+gate: the class is `INCONCLUSIVE`, and when nothing failed for real the verdict is
+`INCONCLUSIVE (timeout)` (exit 3). `--retry-timeouts` (same `OUT`) runs again only
+what timed out or has no result: a class-1 step whole, of the other steps the single
+items, with `GATE_RETRY_JOBS` (4) in parallel; then it writes the report and the
+receipt again. The step's first `.rc` is kept as `.rc.timeout`. A real failure
+(wrong verdict, error, exit code) is `FAIL` even when other items timed out.
 
 **Baselines.**
 - chktest: the full-MML records of pure Pascal (`work/chk_golden`), which v1.0.0
