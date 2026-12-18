@@ -2148,14 +2148,17 @@ impl Kernel {
         let tabs = &self.tabs;
         let mut r = ANInst::bottom();
         let mut f = false;
+        let (u, al) = tabs.adjust_attr(aa);
         for x in &self.eq.sc(enr).items {
             // Short circuit (as mizar-rs): a Top union stays Top
             if r.top {
                 return r;
             }
+            if x.neg != aa.neg {
+                continue;
+            }
             let (t, el) = tabs.adjust_attr(x);
-            let (u, al) = tabs.adjust_attr(aa);
-            if t == u && x.neg == aa.neg {
+            if t == u {
                 if al.is_empty() {
                     return ANInst::top();
                 }
