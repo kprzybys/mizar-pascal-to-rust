@@ -267,9 +267,11 @@ pub struct EqState {
     pub fr_oper: SortedOccs,
     pub choice_term: SortedOccs,
     pub clash: bool,
-    /// AllowedCCluster, AllowedFCluster (ANClusterObj: nInd, nCluster)
-    pub allowed_ccluster: Vec<(usize, Rc<AttrCollection>)>,
-    pub allowed_fcluster: Vec<(usize, Rc<AttrCollection>)>,
+    /// AllowedCCluster, AllowedFCluster (ANClusterObj: nInd, nCluster).
+    /// Not in Pascal: nCluster None stands for the whole consequent of the
+    /// cluster (no attribute left out), which is then not copied.
+    pub allowed_ccluster: Vec<(usize, Option<Rc<AttrCollection>>)>,
+    pub allowed_fcluster: Vec<(usize, Option<Rc<AttrCollection>>)>,
     /// Not in Pascal: the positions in `allowed_fcluster` sorted by the head
     /// (sort, adjusted number) of the cluster term, for the clusters whose
     /// term is a functor, selector or aggregate; a class can only match such
@@ -1926,12 +1928,31 @@ impl Kernel {
         r
     }
 
+    /// Not in Pascal: AllowedAttributeInCluster(c) is `c` itself (None),
+    /// or the part of it that is kept (Some; empty when nothing is kept)
+    fn allowed_part(&self, c: &AttrCollection) -> Option<AttrCollection> {
+        if c.consistent && !c.items.iter().any(|a| self.check_for_d_consts(a)) {
+            #[cfg(feature = "verify-fast-paths")]
+            {
+                let slow = self.allowed_attribute_in_cluster_slow(c);
+                assert!(slow.consistent && slow.items.len() == c.items.len(), "allowed_part");
+            }
+            None
+        } else {
+            Some(self.allowed_attribute_in_cluster(c))
+        }
+    }
+
     /// InitAllowedClusters
     fn init_allowed_clusters(&mut self) {
         for anj in 0..self.conditional_cluster.items.len() {
             let cc = self.conditional_cluster.items[anj].clone();
-            let l = self.allowed_attribute_in_cluster(&cc.consequent.upper.borrow());
-            if !l.items.is_empty() {
+            let l = self.allowed_part(&cc.consequent.upper.borrow());
+            let empty = match &l {
+                Some(l) => l.items.is_empty(),
+                None => cc.consequent.upper.borrow().items.is_empty(),
+            };
+            if !empty {
                 let pos = self.eq.allowed_ccluster.len();
                 let radix = (cc.cluster_type.sort, self.tabs.adjust_typ(&cc.cluster_type).0);
                 self.eq.ccluster_by_radix.push((radix, pos));
@@ -1942,20 +1963,24 @@ impl Kernel {
                 needs.sort_unstable();
                 needs.dedup();
                 self.eq.ccluster_needs.push(needs);
-                self.eq.allowed_ccluster.push((anj, Rc::new(l)));
+                self.eq.allowed_ccluster.push((anj, l.map(Rc::new)));
             }
         }
         self.eq.ccluster_by_radix.sort_unstable();
         for anj in 0..self.functor_cluster.items.len() {
             let fc = self.functor_cluster.items[anj].clone();
-            let l = self.allowed_attribute_in_cluster(&fc.consequent.upper.borrow());
-            if !l.items.is_empty() {
+            let l = self.allowed_part(&fc.consequent.upper.borrow());
+            let empty = match &l {
+                Some(l) => l.items.is_empty(),
+                None => fc.consequent.upper.borrow().items.is_empty(),
+            };
+            if !empty {
                 let pos = self.eq.allowed_fcluster.len();
                 match head_key(&self.tabs, &fc.cluster_term) {
                     Some(k) => self.eq.fcluster_by_head.push((k, pos)),
                     None => self.eq.fcluster_unkeyed.push(pos),
                 }
-                self.eq.allowed_fcluster.push((anj, Rc::new(l)));
+                self.eq.allowed_fcluster.push((anj, l.map(Rc::new)));
             }
         }
         self.eq.fcluster_by_head.sort_unstable();
@@ -2499,9 +2524,20 @@ impl Kernel {
                 if inst.count() == 0 {
                     continue;
                 }
-                let n_cluster = self.eq.allowed_ccluster[i].1.clone();
+                let (part, whole, guard);
+                let n_cluster: &AttrCollection = match &self.eq.allowed_ccluster[i] {
+                    (_, Some(p)) => {
+                        part = p.clone();
+                        &part
+                    }
+                    (k, None) => {
+                        whole = self.conditional_cluster.items[*k].clone();
+                        guard = whole.consequent.upper.borrow();
+                        &guard
+                    }
+                };
                 if inst.top {
-                    let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
+                    let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                     if grew {
                         r = true;
                         added = true;
@@ -2514,7 +2550,7 @@ impl Kernel {
                 } else {
                     for e in inst.items {
                         self.eq.an_instantiation = Some(e);
-                        let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
+                        let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                         if grew {
                             r = true;
                             added = true;
@@ -2532,9 +2568,20 @@ impl Kernel {
                 if inst.count() == 0 {
                     continue;
                 }
-                let n_cluster = self.eq.allowed_fcluster[i].1.clone();
+                let (part, whole, guard);
+                let n_cluster: &AttrCollection = match &self.eq.allowed_fcluster[i] {
+                    (_, Some(p)) => {
+                        part = p.clone();
+                        &part
+                    }
+                    (k, None) => {
+                        whole = self.functor_cluster.items[*k].clone();
+                        guard = whole.consequent.upper.borrow();
+                        &guard
+                    }
+                };
                 if inst.top {
-                    let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
+                    let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                     if grew {
                         r = true;
                         added = true;
@@ -2547,7 +2594,7 @@ impl Kernel {
                 } else {
                     for e in inst.items {
                         self.eq.an_instantiation = Some(e);
-                        let (grew, refuted) = self.enlarge_super_cluster(enr, &n_cluster);
+                        let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                         if grew {
                             r = true;
                             added = true;
