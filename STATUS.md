@@ -14,6 +14,19 @@ State on 2026-12-17 (tag `v1.0.0`).
   about 6%, PGO gains about 13%).
 - How the port was checked: `VERIFICATION.md`.
 
+## Performance and policy after v1.0.0
+
+- The integration of the speed rounds 1-3 (`perf-equalizer`, `perf-round2`,
+  `perf-round3`) runs at about 0.54-0.55 of the instructions and 0.54-0.58 of
+  the pinned cycles of v1.0.0 (both with `make pgo`). The output on the full MML is identical to
+  v1.0.0 (digest of the 1522 `.sha256` files unchanged).
+- Policy: `main` may now deviate from the behaviour of the Pascal verifier when
+  the acceptance gate passes (`tests/gate/gate.sh`, `VERIFICATION.md`). The tag
+  `v1.0.0` stays the faithful version and is the baseline of the gate.
+- New tool: `architect`, MizarArchitect in Rust (graph of theorems, blueprint
+  comments; not part of Mizar 8.2.1). Test: `tests/architect/check.sh`, run by
+  `./test.sh` as `architect`. See the README.
+
 ## Pull requests to MizarProject/system
 
 Fixes of the soundness errors found during the port, one PR per error:
