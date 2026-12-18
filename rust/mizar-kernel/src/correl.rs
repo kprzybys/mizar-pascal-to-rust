@@ -420,6 +420,9 @@ pub struct TTPair {
     /// nTermScope
     pub term_scope: i32,
     pub trm: Trm,
+    /// SizeOfTrm(trm), the first key of the ordering (kept, not recounted
+    /// in every comparison of a search)
+    pub size: i32,
     pub typ: RefCell<Typ>,
 }
 
@@ -1417,7 +1420,12 @@ fn size_of_trm(t: &Trm) -> i32 {
 
 /// CompareTrms: the ordering of gTermCollection (by size first)
 pub fn compare_trms(tabs: &Tables, t1: &Trm, t2: &Trm) -> i32 {
-    let c = compare_int(size_of_trm(t1), size_of_trm(t2));
+    compare_trms_sized(tabs, size_of_trm(t1), t1, size_of_trm(t2), t2)
+}
+
+/// CompareTrms with the sizes of the terms (SizeOfTrm) already known
+fn compare_trms_sized(tabs: &Tables, size1: i32, t1: &Trm, size2: i32, t2: &Trm) -> i32 {
+    let c = compare_int(size1, size2);
     if c != 0 {
         return c;
     }
@@ -2851,7 +2859,10 @@ impl Kernel {
     /// The Search of gTermCollection (by CompareTrms)
     fn search_tt(&self, t: &Trm) -> (bool, usize) {
         let tabs = &self.tabs;
-        sorted_search(&self.term_collection, |p| compare_trms(tabs, &p.trm, t))
+        let size = size_of_trm(t);
+        sorted_search(&self.term_collection, |p| {
+            compare_trms_sized(tabs, p.size, &p.trm, size, t)
+        })
     }
 
     /// GetTrmType: the type of a term; for functor, selector and
@@ -2893,6 +2904,7 @@ impl Kernel {
         let typ = self.copy_trm_type(t);
         let pair = Rc::new(TTPair {
             term_scope: self.term_scope,
+            size: size_of_trm(&trm),
             trm,
             typ: RefCell::new(typ.clone()),
         });
