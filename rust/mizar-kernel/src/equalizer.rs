@@ -2026,6 +2026,7 @@ impl Kernel {
     }
 
     /// DependsOn(x, y): the class x refers to the class y
+    #[cfg(feature = "verify-fast-paths")]
     fn depends_on(&self, x: usize, y: usize) -> bool {
         let eq = &self.eq;
         if eq.trm_s[x].eq_class.is_none() || eq.trm_s[y].eq_class.is_none() {
@@ -2053,7 +2054,59 @@ impl Kernel {
         found.get()
     }
 
+    /// Not in Pascal: the classes y with DependsOn(x, y), increasing; one
+    /// walk of the class x instead of one for every y. Only the super
+    /// cluster of a class changes while the clusters are rounded up, so
+    /// the list of x is renewed after a round-up of x.
+    fn class_refs(&self, x: usize) -> Vec<usize> {
+        let eq = &self.eq;
+        let mut r: Vec<usize> = Vec::new();
+        if eq.trm_s[x].eq_class.is_none() {
+            return r;
+        }
+        let n = eq.trm_nbr as usize;
+        let mut add = |t: &Trm| {
+            if t.sort == IK_TRM_EQ_CONST {
+                let y = eq.root(trm_info(t));
+                if (1..=n).contains(&y) && eq.trm_s[y].eq_class.is_some() {
+                    r.push(y);
+                }
+            }
+        };
+        let mut l = eq.trm_s[x].eq_class;
+        while let Some(o) = l {
+            visit_trm(&eq.occs[o].trm, &mut add);
+            l = eq.occs[o].next;
+        }
+        for t in &eq.trm_s[x].x_typ_class {
+            visit_typ(t, &mut add);
+        }
+        visit_attrs(eq.sc(x), &mut add);
+        r.sort_unstable();
+        r.dedup();
+        #[cfg(feature = "verify-fast-paths")]
+        for y in 1..=n {
+            assert!(r.binary_search(&y).is_ok() == self.depends_on(x, y), "class_refs");
+        }
+        r
+    }
+
+    /// DependentClasses computed from the lists of `class_refs`
+    fn dependent_classes_of(&self, refs: &[Vec<usize>], enr: usize) -> Option<NatSet> {
+        self.eq.trm_s[enr].eq_class?;
+        let mut r = NatSet::default();
+        for (i, l) in refs.iter().enumerate().skip(1) {
+            if l.binary_search(&enr).is_ok() {
+                r.insert_elem(i as i32);
+            }
+        }
+        #[cfg(feature = "verify-fast-paths")]
+        assert!(r.items == self.dependent_classes(enr).unwrap().items, "dependent_classes_of");
+        Some(r)
+    }
+
     /// DependentClasses
+    #[cfg(feature = "verify-fast-paths")]
     fn dependent_classes(&self, enr: usize) -> Option<NatSet> {
         self.eq.trm_s[enr].eq_class?;
         let mut r = NatSet::default();
@@ -3872,8 +3925,12 @@ impl Kernel {
             return;
         }
         // the super clusters rounded up with the clusters
+        let mut refs: Vec<Vec<usize>> = vec![Vec::new()];
+        for x in 1..=self.eq.trm_nbr as usize {
+            refs.push(self.class_refs(x));
+        }
         for ani in 1..=self.eq.trm_nbr as usize {
-            let ns = self.dependent_classes(ani);
+            let ns = self.dependent_classes_of(&refs, ani);
             self.eq.dependencies.push(ns);
         }
         for ani in 1..=self.eq.trm_nbr as usize {
@@ -3888,17 +3945,16 @@ impl Kernel {
                 if self.eq.contr > 0 {
                     return;
                 }
-                for anj in 1..=self.eq.trm_nbr as usize {
-                    if self.depends_on(ani, anj) {
-                        let d = self.eq.dependencies[anj - 1]
-                            .as_mut()
-                            .expect("gDependencies: nil");
-                        if !d.has_in_dom(ani as i32) {
-                            d.insert_elem(ani as i32);
-                        }
+                refs[ani] = self.class_refs(ani);
+                for &anj in &refs[ani] {
+                    let d = self.eq.dependencies[anj - 1]
+                        .as_mut()
+                        .expect("gDependencies: nil");
+                    if !d.has_in_dom(ani as i32) {
+                        d.insert_elem(ani as i32);
                     }
                 }
-                if let Some(ns) = self.dependent_classes(ani) {
+                if let Some(ns) = self.dependent_classes_of(&refs, ani) {
                     for &x in &ns.items {
                         self.eq.an_eq_stack.insert_elem(x);
                     }
