@@ -10,7 +10,8 @@
 #   TEST_LIST=1 prints all names and exits (tests/gate runs each as a step).
 # TEST_MIZFILES: the library to use, for a work/ prepared with another
 #   MIZFILES path than <repo>/work/mizfiles (the path is written into some
-#   compared files).
+#   compared files). If unset, GATE_L1_MIZFILES of tests/gate/local.env is used.
+#   parsertools and review need it on a work/ prepared elsewhere.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -18,6 +19,10 @@ TEST_TIMEOUT=${TEST_TIMEOUT:-60}
 # The tests use the library in work/mizfiles. The path of the library is written
 # into some compared files, so a MIZFILES of the user would give differences.
 unset MIZFILES
+# Without TEST_MIZFILES, GATE_L1_MIZFILES of tests/gate/local.env (not committed) is used.
+if [ -z "${TEST_MIZFILES:-}" ] && [ -f "$ROOT/tests/gate/local.env" ]; then
+  TEST_MIZFILES=$(sed -n 's/^export GATE_L1_MIZFILES=\([^ #]*\).*/\1/p' "$ROOT/tests/gate/local.env" | sed "s|\$HOME|$HOME|" | head -n 1)
+fi
 if [ -n "${TEST_MIZFILES:-}" ]; then export MIZFILES="$TEST_MIZFILES"; fi
 
 CARGO_TESTS="mizar-numbers:test_numbers_soundness
