@@ -1,0 +1,21 @@
+:: A small library for syna.miz (tests/architect)
+environ
+ vocabularies SYNX;
+begin
+
+reserve x, X, Y for set;
+
+::$N Kowalski 2001 Lemat 1.1
+theorem Th1:
+  x = x;
+
+definition :: (1.2)
+  let X, Y be set;
+  pred X subs Y means
+  :Def1:
+    for x being object st x in X holds x in Y;
+  reflexivity;
+end;
+
+theorem
+  X subs X by Def1;

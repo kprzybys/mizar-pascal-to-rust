@@ -22,6 +22,8 @@
 //! from `mizar_kernel::runtime`. Behaviour (bugs and crashes included) is
 //! the Pascal one; see PORTING_NOTES.md and PASCAL_QUIRKS.md.
 
+/// MizarArchitect, the graph of the theorems of articles (not part of Mizar 8.2.1)
+pub mod architect;
 pub mod edt_han;
 pub mod env;
 pub mod fpc;

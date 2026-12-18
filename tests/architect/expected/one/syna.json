@@ -1,0 +1,203 @@
+{
+  "schema": "cpl-blueprint-graph/1",
+  "system": "mizar",
+  "generator": "mizar-pascal-to-rust/rust/mizar-tools/src/bin/architect.rs",
+  "source_commit": "test",
+  "prover": {
+    "name": "Mizar",
+    "version": "8.2.1",
+    "library": "MML 5.106"
+  },
+  "nodes": [
+    {
+      "id": "syna:Th1",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 14,
+      "label": "Th1",
+      "number": 1,
+      "work": null,
+      "refs": [
+        "Tw. 2.1"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": [
+        "SYNX:def 1"
+      ]
+    },
+    {
+      "id": "syna:Th2",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 19,
+      "label": "Th2",
+      "number": 2,
+      "work": "Kowalski 2001",
+      "refs": [
+        "Wniosek 2.2"
+      ],
+      "ref_source": "pragma",
+      "status": "proved",
+      "uses_declared": [
+        "Tw. 2.1"
+      ],
+      "library_refs": []
+    },
+    {
+      "id": "syna:5",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 29,
+      "label": null,
+      "number": 5,
+      "work": null,
+      "refs": [
+        "(2.5)"
+      ],
+      "ref_source": "comment",
+      "status": "error",
+      "uses_declared": [],
+      "library_refs": [
+        "SYNX:1",
+        "SYNX:3"
+      ]
+    },
+    {
+      "id": "syna:Th6",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 34,
+      "label": "Th6",
+      "number": 6,
+      "work": null,
+      "refs": [
+        "Uwaga 2.6"
+      ],
+      "ref_source": "comment",
+      "status": "proof_skipped",
+      "uses_declared": [
+        "(9.9)"
+      ],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Def1",
+      "kind": "definition",
+      "file": "syna.miz",
+      "line": 45,
+      "label": "Def1",
+      "number": 1,
+      "work": null,
+      "refs": [
+        "Właściwość 2.7",
+        "(2.8)"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Sch1",
+      "kind": "scheme",
+      "file": "syna.miz",
+      "line": 51,
+      "label": "Sch1",
+      "number": 1,
+      "work": null,
+      "refs": [
+        "Lemat 2.9"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Th8",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 57,
+      "label": "Th8",
+      "number": 7,
+      "work": null,
+      "refs": [
+        "Tw. 2.10"
+      ],
+      "ref_source": "comment",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:Sch2",
+      "kind": "scheme",
+      "file": "syna.miz",
+      "line": 60,
+      "label": "Sch2",
+      "number": 2,
+      "work": null,
+      "refs": [],
+      "ref_source": "none",
+      "status": "proof_skipped",
+      "uses_declared": [],
+      "library_refs": []
+    },
+    {
+      "id": "syna:8",
+      "kind": "theorem",
+      "file": "syna.miz",
+      "line": 66,
+      "label": null,
+      "number": 8,
+      "work": null,
+      "refs": [],
+      "ref_source": "none",
+      "status": "proved",
+      "uses_declared": [],
+      "library_refs": [
+        "SYNX:2"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "syna:8",
+      "to": "syna:Def1",
+      "kind": "proof"
+    },
+    {
+      "from": "syna:8",
+      "to": "syna:Th2",
+      "kind": "proof"
+    },
+    {
+      "from": "syna:8",
+      "to": "syna:Th6",
+      "kind": "proof"
+    },
+    {
+      "from": "syna:Th2",
+      "to": "syna:Th1",
+      "kind": "declared"
+    },
+    {
+      "from": "syna:Th2",
+      "to": "syna:Th1",
+      "kind": "proof"
+    },
+    {
+      "from": "syna:Th8",
+      "to": "syna:Sch1",
+      "kind": "proof"
+    }
+  ],
+  "review": [
+    {
+      "node": "syna:Th6",
+      "reason": "uses_declared != zaleznosci z dowodu: zadeklarowane ['(9.9)'], z dowodu []"
+    }
+  ]
+}

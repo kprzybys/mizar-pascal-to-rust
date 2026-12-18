@@ -30,8 +30,11 @@ RUST_ENVTOOLS = envget irrvoc irrths tokenizer
 RUST_VOCTOOLS = findvoc listvoc checkvoc
 RUST_USRTOOLS = constr
 RUST_R6TOOLS = replthls lisppars mglue commextr createvd msplit
+# Not a program of Mizar 8.2.1: the graph of theorems (MizarArchitect)
+RUST_NEW = architect
 PROGRAMS = $(RUST_EXE) $(RUST_TOOLS) $(RUST_REVIEW) $(RUST_PARSERTOOLS) \
-	$(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS) $(RUST_WSM)
+	$(RUST_ENVTOOLS) $(RUST_VOCTOOLS) $(RUST_USRTOOLS) $(RUST_R6TOOLS) $(RUST_WSM) \
+	$(RUST_NEW)
 
 .PHONY: all pgo print-programs rust rust_bin pascal-ref clean dirs install uninstall
 # The default build is Rust only: it needs no fpc.
