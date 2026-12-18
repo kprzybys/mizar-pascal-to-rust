@@ -292,7 +292,13 @@ impl PreInst {
     /// InsertAndAbsorb with the signatures (`eval_sig`) of the items kept
     /// in `sigs` (same result: a pair is compared only when the
     /// signatures allow WeakerThan)
-    fn insert_and_absorb_sig(&mut self, e: Eval, se: u64, sigs: &mut Vec<u64>, lat_ovfl: &mut bool) {
+    fn insert_and_absorb_sig(
+        &mut self,
+        e: Eval,
+        se: u64,
+        sigs: &mut Vec<u64>,
+        lat_ovfl: &mut bool,
+    ) {
         debug_assert!(sigs.len() == self.items.len());
         let mut i = 0;
         while i < self.items.len() {

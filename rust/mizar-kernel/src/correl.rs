@@ -417,7 +417,9 @@ fn filled_places(s: &Subst) -> u32 {
 pub fn reset_subst(s: &mut Subst) {
     // Not in Pascal: most resets find the substitution empty. One OR of
     // the pointers, without branches, is cheaper than a drop of each place.
-    let any = (s.iter()).fold(0usize, |m, t| m | t.as_ref().map_or(0, |r| Rc::as_ptr(r) as usize));
+    let any = (s.iter()).fold(0usize, |m, t| {
+        m | t.as_ref().map_or(0, |r| Rc::as_ptr(r) as usize)
+    });
     if any != 0 {
         s.fill(None);
     }

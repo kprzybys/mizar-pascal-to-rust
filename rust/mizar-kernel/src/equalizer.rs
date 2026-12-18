@@ -1935,7 +1935,10 @@ impl Kernel {
             #[cfg(feature = "verify-fast-paths")]
             {
                 let slow = self.allowed_attribute_in_cluster_slow(c);
-                assert!(slow.consistent && slow.items.len() == c.items.len(), "allowed_part");
+                assert!(
+                    slow.consistent && slow.items.len() == c.items.len(),
+                    "allowed_part"
+                );
             }
             None
         } else {
@@ -1954,7 +1957,10 @@ impl Kernel {
             };
             if !empty {
                 let pos = self.eq.allowed_ccluster.len();
-                let radix = (cc.cluster_type.sort, self.tabs.adjust_typ(&cc.cluster_type).0);
+                let radix = (
+                    cc.cluster_type.sort,
+                    self.tabs.adjust_typ(&cc.cluster_type).0,
+                );
                 self.eq.ccluster_by_radix.push((radix, pos));
                 let mut needs: Vec<(i32, u8)> = (cc.cluster_type.lower.items.iter())
                     .chain(&cc.antecedent.items)
@@ -2003,7 +2009,12 @@ impl Kernel {
         let idx = &eq.ccluster_by_radix;
         for k in keys {
             let start = idx.partition_point(|(x, _)| *x < k);
-            r.extend(idx[start..].iter().take_while(|(x, _)| *x == k).map(|&(_, p)| p));
+            r.extend(
+                idx[start..]
+                    .iter()
+                    .take_while(|(x, _)| *x == k)
+                    .map(|&(_, p)| p),
+            );
         }
         r.sort_unstable();
         r
@@ -2044,7 +2055,12 @@ impl Kernel {
         let idx = &eq.fcluster_by_head;
         for k in keys {
             let start = idx.partition_point(|(x, _)| *x < k);
-            r.extend(idx[start..].iter().take_while(|(x, _)| *x == k).map(|&(_, p)| p));
+            r.extend(
+                idx[start..]
+                    .iter()
+                    .take_while(|(x, _)| *x == k)
+                    .map(|&(_, p)| p),
+            );
         }
         r.sort_unstable();
         r
@@ -2111,7 +2127,10 @@ impl Kernel {
         r.dedup();
         #[cfg(feature = "verify-fast-paths")]
         for y in 1..=n {
-            assert!(r.binary_search(&y).is_ok() == self.depends_on(x, y), "class_refs");
+            assert!(
+                r.binary_search(&y).is_ok() == self.depends_on(x, y),
+                "class_refs"
+            );
         }
         r
     }
@@ -2126,7 +2145,10 @@ impl Kernel {
             }
         }
         #[cfg(feature = "verify-fast-paths")]
-        assert!(r.items == self.dependent_classes(enr).unwrap().items, "dependent_classes_of");
+        assert!(
+            r.items == self.dependent_classes(enr).unwrap().items,
+            "dependent_classes_of"
+        );
         Some(r)
     }
 
@@ -2448,7 +2470,10 @@ impl Kernel {
                 let mut sc = sc.clone();
                 let c = sc.items.len();
                 sc.enlarge_by(&self.tabs, &l, &mut CopyCtx::plain(self.bound_var_nbr));
-                assert!(sc.items.len() == c && sc.consistent, "enlarge_super_cluster shortcut");
+                assert!(
+                    sc.items.len() == c && sc.consistent,
+                    "enlarge_super_cluster shortcut"
+                );
             }
             return (false, false);
         }
@@ -2489,7 +2514,12 @@ impl Kernel {
 
     /// Not in Pascal: the nCluster of an allowed cluster adds nothing to the
     /// super cluster of `enr` (the shortcut of `enlarge_super_cluster`)
-    fn adds_nothing(&self, enr: usize, entry: &(usize, Option<Rc<AttrCollection>>), cc: bool) -> bool {
+    fn adds_nothing(
+        &self,
+        enr: usize,
+        entry: &(usize, Option<Rc<AttrCollection>>),
+        cc: bool,
+    ) -> bool {
         let sc = self.eq.sc(enr);
         let test = |n: &AttrCollection| {
             sc.consistent
@@ -2516,14 +2546,20 @@ impl Kernel {
         for i in 0..self.eq.allowed_ccluster.len() {
             if ccands.binary_search(&i).is_err() {
                 let inst = self.ccluster_inst(enr, i);
-                assert!(inst.count() == 0, "ccluster prefilter left out a matching cluster");
+                assert!(
+                    inst.count() == 0,
+                    "ccluster prefilter left out a matching cluster"
+                );
             }
         }
         #[cfg(feature = "verify-fast-paths")]
         for i in 0..self.eq.allowed_fcluster.len() {
             if fcands.binary_search(&i).is_err() {
                 let inst = self.fcluster_inst(enr, i);
-                assert!(inst.count() == 0, "fcluster_candidates left out a matching cluster");
+                assert!(
+                    inst.count() == 0,
+                    "fcluster_candidates left out a matching cluster"
+                );
             }
         }
         let mut r = false;
@@ -2535,7 +2571,10 @@ impl Kernel {
                     #[cfg(feature = "verify-fast-paths")]
                     {
                         let inst = self.ccluster_inst(enr, i);
-                        assert!(inst.count() == 0, "ccluster attribute prefilter left out a match");
+                        assert!(
+                            inst.count() == 0,
+                            "ccluster attribute prefilter left out a match"
+                        );
                     }
                     continue;
                 }
@@ -2566,7 +2605,9 @@ impl Kernel {
                     // not read here
                     #[cfg(feature = "verify-fast-paths")]
                     for a in &n_cluster.items {
-                        visit_list(&a.args, &mut |t| assert!(t.sort != IK_TRM_LOCUS, "locus in a Top cluster"));
+                        visit_list(&a.args, &mut |t| {
+                            assert!(t.sort != IK_TRM_LOCUS, "locus in a Top cluster")
+                        });
                     }
                     let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                     if grew {
@@ -2619,7 +2660,9 @@ impl Kernel {
                     // not read here
                     #[cfg(feature = "verify-fast-paths")]
                     for a in &n_cluster.items {
-                        visit_list(&a.args, &mut |t| assert!(t.sort != IK_TRM_LOCUS, "locus in a Top cluster"));
+                        visit_list(&a.args, &mut |t| {
+                            assert!(t.sort != IK_TRM_LOCUS, "locus in a Top cluster")
+                        });
                     }
                     let (grew, refuted) = self.enlarge_super_cluster(enr, n_cluster);
                     if grew {
