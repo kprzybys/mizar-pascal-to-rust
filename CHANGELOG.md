@@ -13,6 +13,12 @@ All notable changes to this project. Dates are release dates (tags).
   (`tests/architect/expected/graph.dot`).
 - `tools/release.sh`: static release archives (musl, profile-guided), with `INSTALL.md`.
 
+### Fixed
+- An empty `kind` or `constrkind` attribute in an environment file no longer indexes an
+  empty string (`iocorrel.rs`, `prephan.rs`); it stops with the same run-time error as the
+  other readers of that attribute (`GetAttr(atKind)[1] of an empty string`). Output for
+  valid input is unchanged.
+
 ### Changed
 - `test.sh` exits with status 1 when a suite reports `SKIPPED`, unless the suite is named in
   `ALLOW_SKIP` (the `minimml` chktest part now reports a missing binary as `SKIPPED`). CI installs

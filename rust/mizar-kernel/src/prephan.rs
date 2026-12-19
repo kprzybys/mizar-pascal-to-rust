@@ -840,7 +840,12 @@ impl<C: PrepHooks> Prep<'_, C> {
     /// Parse_Canceled
     fn parse_canceled(&mut self) {
         xml_assert(self.el_is(EL_CANCELED));
-        let kind = match self.src.get_attr(AT_KIND)[0] {
+        let kind = match *self
+            .src
+            .get_attr(AT_KIND)
+            .first()
+            .expect("GetAttr(atKind)[1] of an empty string")
+        {
             b'D' => ItemKind::CanceledDef,
             b'T' => ItemKind::Canceled,
             b'S' => ItemKind::CanceledScheme,
@@ -942,7 +947,15 @@ impl<C: PrepHooks> Prep<'_, C> {
             .src
             .get_opt_attr(AT_EXPANDABLE)
             .is_some_and(|v| v == b"true");
-        let kind = definiens_item(self.src.get_attr(AT_KIND)[0], redef, expand);
+        let kind = definiens_item(
+            *self
+                .src
+                .get_attr(AT_KIND)
+                .first()
+                .expect("GetAttr(atKind)[1] of an empty string"),
+            redef,
+            expand,
+        );
         self.create_item(kind);
         if self.src.get_opt_attr(AT_NR).is_some() {
             self.cur_nr = opt_nr(&self.src, AT_NR);

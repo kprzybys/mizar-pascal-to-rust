@@ -428,7 +428,11 @@ impl Kernel {
     /// In_Constructor1
     fn in_constructor1(&mut self, s: &mut MizXInStream) -> Constr {
         xml_assert(s.el_is(EL_CONSTRUCTOR));
-        let kind = constructor_kind(s.get_attr(AT_KIND)[0]);
+        let kind = constructor_kind(
+            *s.get_attr(AT_KIND)
+                .first()
+                .expect("GetAttr(atKind)[1] of an empty string"),
+        );
         let nr = s.get_int_attr(AT_NR);
         let aid = s.get_attr(AT_AID);
         let mut c = Constr::new(kind, nr, aid);
@@ -618,7 +622,10 @@ impl Kernel {
 
     /// In_Def
     fn in_def(&mut self, s: &mut MizXInStream) -> Def {
-        let def_sort = s.get_attr(AT_KIND)[0];
+        let def_sort = *s
+            .get_attr(AT_KIND)
+            .first()
+            .expect("GetAttr(atKind)[1] of an empty string");
         s.next_element_state();
         let mut partial = Vec::new();
         while !s.at_end() && s.el_is(EL_PARTIAL_DEF) {
@@ -715,7 +722,10 @@ impl Kernel {
         xml_assert(s.el_is(EL_IDENTIFY));
         let article = s.get_attr(AT_AID);
         let abs_nr = s.get_int_attr(AT_NR);
-        let kind = s.get_attr(AT_CONSTR_KIND)[0];
+        let kind = *s
+            .get_attr(AT_CONSTR_KIND)
+            .first()
+            .expect("GetAttr(atConstrKind)[1] of an empty string");
         s.next_element_state();
         assert!(
             !s.el_is(EL_ERROR_IDENTIFY),
@@ -1830,7 +1840,11 @@ impl Kernel {
         let ant = s
             .get_opt_attr(AT_ANTONYMIC)
             .unwrap_or_else(|| b"false".to_vec());
-        let kind = crate::enums::notat_kind(s.get_attr(AT_KIND)[0]);
+        let kind = crate::enums::notat_kind(
+            *s.get_attr(AT_KIND)
+                .first()
+                .expect("GetAttr(atKind)[1] of an empty string"),
+        );
         let mut redef_nr = 0;
         if let Some(r) = s.get_opt_attr(AT_REDEF_NR) {
             // Val: an invalid number leaves 0 (not in the library)
@@ -2245,7 +2259,10 @@ impl Kernel {
         xml_assert(s.el_is(EL_IDENTIFY));
         let article = s.get_attr(AT_AID);
         let abs_nr = s.get_int_attr(AT_NR);
-        let kind = s.get_attr(AT_CONSTR_KIND)[0];
+        let kind = *s
+            .get_attr(AT_CONSTR_KIND)
+            .first()
+            .expect("GetAttr(atConstrKind)[1] of an empty string");
         s.next_element_state();
         if s.el_is(EL_ERROR_IDENTIFY) {
             s.accept_end_state();
