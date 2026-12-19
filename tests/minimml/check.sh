@@ -91,7 +91,7 @@ if [ -x "$CHKTEST" ]; then
   parts="$parts chktest"
   c="$(wc -l < "$DIR/chktest.txt") articles with chktest"
 else
-  c="chktest NOT RUN: no $CHKTEST"
+  c="chktest SKIPPED (no $CHKTEST)"
 fi
 bad=0
 mkdir -p "$T/errors"; cd "$T/errors"; cp -r "$ROOT/tests/pascal_errors/dict" .

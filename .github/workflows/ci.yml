@@ -25,7 +25,11 @@ jobs:
         run: make
       - name: Unit tests
         run: cd rust && cargo test --release --locked
+      # uvx runs check-jsonschema for tests/architect (the JSON files against the schema).
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       # Includes tests/minimml (verifier, exporter and transfer on 56 articles). The
-      # subsets that need the full Mizar library are reported as SKIPPED here.
+      # suites in ALLOW_SKIP need work/ (the full Mizar library, 1522 articles, prepared
+      # by the tests/*/prepare_inputs.sh scripts), which CI does not have; they are the
+      # only ones that may be SKIPPED. Any other skip fails the run.
       - name: Characterization tests
-        run: TEST_TIMEOUT=600 ./test.sh
+        run: TEST_TIMEOUT=600 ALLOW_SKIP="envtools parsertools r6tools review wsm" ./test.sh

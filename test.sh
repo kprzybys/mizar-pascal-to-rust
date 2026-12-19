@@ -2,7 +2,10 @@
 # Runs the soundness cargo tests (the .dpr sources are kept as reference;
 # each test compares its output with tests/soundness_golden/<name>.txt) and
 # every tests/*/check.sh; a failing, crashing or hanging test does not stop
-# the others. Exit status is 1 if any test failed.
+# the others. Exit status is 1 if any test failed, and also if a suite reported
+# SKIPPED (an input or a tool is missing) that is not named in ALLOW_SKIP.
+# ALLOW_SKIP: names of the suites that may skip (all or part of) their checks,
+#   e.g. ALLOW_SKIP="envtools wsm" on a machine without the prepared work/.
 # TEST_TIMEOUT: seconds allowed per test (default 60).
 # TEST_SKIP: names of tests/<name>/check.sh not to run (tests/gate runs
 #   minimml itself, with the candidate programs).
@@ -82,8 +85,16 @@ if [ -n "$failed" ]; then
   echo "FAILED TESTS:$failed"
   exit 1
 fi
+unallowed=""
+for name in $skipped; do
+  case " ${ALLOW_SKIP:-} " in *" $name "*) ;; *) unallowed="$unallowed $name" ;; esac
+done
+if [ -n "$unallowed" ]; then
+  echo "SKIPPED TESTS NOT ALLOWED (inputs missing, see tests/README.md; to accept, set ALLOW_SKIP):$unallowed"
+  exit 1
+fi
 if [ -n "$skipped" ]; then
-  echo "NOT RUN (inputs missing, see tests/README.md):$skipped"
+  echo "NOT RUN, allowed by ALLOW_SKIP:$skipped"
   echo "ALL OTHER TESTS PASSED"
 else
   echo "ALL TESTS PASSED"

@@ -14,6 +14,9 @@ All notable changes to this project. Dates are release dates (tags).
 - `tools/release.sh`: static release archives (musl, profile-guided), with `INSTALL.md`.
 
 ### Changed
+- `test.sh` exits with status 1 when a suite reports `SKIPPED`, unless the suite is named in
+  `ALLOW_SKIP` (the `minimml` chktest part now reports a missing binary as `SKIPPED`). CI installs
+  `uv` for the schema check of `architect` and allows only the suites that need the full library.
 - `architect --dot`: one frame per article, colors that keep the text legible, the
   number of the result of the paper on the second line, `file:line` in the tooltip.
 

@@ -19,7 +19,10 @@ There are three levels.
 `./test.sh` builds the programs (`make`) and runs the soundness tests of the checker, the
 scanner and arithmetic tests, 449 cases of the small text tools, and
 [minimml](minimml/README.md): the main programs on 56 MML articles that are included here.
-Tests whose inputs are missing are listed at the end under `NOT RUN`.
+A suite that prints `SKIPPED` (a tool or an input is missing, for example `work/` was not prepared,
+or `uvx` is not installed for the schema check of `architect`) makes `./test.sh` exit with status 1.
+To accept a skip, name the suite in `ALLOW_SKIP`, e.g. `ALLOW_SKIP="envtools wsm" ./test.sh`; allowed
+skips are listed at the end under `NOT RUN`. CI allows only the suites that need the full library.
 
 `cargo test` in `rust/` runs the unit tests. Among them are tests of the checker on bare
 formulas, without an article or a library. One line of
