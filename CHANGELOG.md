@@ -5,6 +5,8 @@ All notable changes to this project. Dates are release dates (tags).
 ## [Unreleased]
 
 ### Added
+- `tests/accom/check.sh`: `accom` on 53 articles, and `accom` with each option and `naccom` on two
+  articles, against records of the Pascal programs (`tests/accom/expected/files.txt`); run by `./test.sh`.
 - `docs/architect/`: a guide to `architect` with a graph drawn from the test articles,
   the JSON Schema of `cpl-blueprint-graph/1`, and an offline viewer of the graph
   (`viewer.html`).

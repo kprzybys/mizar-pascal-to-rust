@@ -136,7 +136,7 @@ single functions.
   ([README](manifests/README.md)).
 - `harness/`: scripts used during the port to make and compare goldens. They expect those
   full recordings in `work/` and are kept as a record.
-- `accom`, `analyzer`, `checker`, `chktest`, `exporter`, `msm`, `parser`, `trans`, `transfer`,
+- `accom` (also has a `check.sh`, see its README), `analyzer`, `checker`, `chktest`, `exporter`, `msm`, `parser`, `trans`, `transfer`,
   `verifier`: test drivers of the single stages. The `.dpr` files are Pascal and need `fpc`.
 - `*/INTERFACE.md`: exact description of the options and files of each tool.
 
