@@ -351,6 +351,41 @@ the earlier runs. Note: the inputs in `work/rev_inputs` contain the absolute lib
 path they were made with, so `MIZFILES` must be spelled that way, or the setup files
 of the cases `edge.subdir` and `edge.env_other` differ.
 
+## relprem on the whole MML (2026-12-18)
+
+`relprem` is a Mizar tool that checks every `by` inference again with each of its references left
+out and reports (errors 602 and 603) the references that the checker did not need. It matters here because
+it runs the checker on millions of inferences that are just short of the proof: a checker that became weaker
+or stronger changes these reports even when the verifier finds no error. The Mizar developers accept a change
+by verifying the whole MML with the verifier and with relprem; this is the same procedure for the port.
+
+What was run (each program call limited to 295 s, host loaded):
+
+| Run | Programs | Result |
+|---|---|---|
+| Rust port (`m35`, the code of v1.0.0) and Pascal (without the pull-request fixes), `makeenv` + `verifier` + `relprem` on 1522 articles | `~/p2r-relprem-runs/port/rel`, `pr-main/rel` | 1345 articles completed on both sides: same exit codes, same number of reports, and 0 reports in all of them. The other 177 timed out on the Pascal side |
+| The 177 long articles, same programs, no time limit | `port/rel-long`, `pr-main/rel-long` | 177 of 177 identical: all checksums, exit codes and reports (0 reports) |
+| v1.1.0 candidate (1fd9e97, PGO) against v1.0.0, class 4 of `gate.sh --full` | `1fd9e97f2256-full` | 1517 articles compared, no new and no lost report; 5 articles had no baseline (below) |
+| The 5 articles without a v1.0.0 baseline (`aofa_l00 brouwer3 hilb10_7 polynom9 wallace1`), no limit | `int-pgo-5`, `m35-5` | checksums of all result files equal, 5 of 5; both runs report 0 |
+
+Both baselines were measured on 2026-12-18; the long articles took between 240 and 1050 s each. Together
+the runs say: the checker of the port makes the same decisions as Pascal's on every inference of the MML
+that relprem tries, with and without limit, and v1.1.0 makes the same decisions as v1.0.0.
+
+Open:
+- Of 1522 articles six (`borsuk_5 cat_2 scmfsa_3 xprimes1 xprimes2 yellow16`) have a different checksum of
+  the relprem `.xml`, with 0 reports, equal exit codes and equal other files. For three of them
+  (`borsuk_5`, `cat_2`, `yellow16`) a rerun showed the whole difference: the position of a synthetic
+  theorem (proposition `Verum`, skipped proof) is the last line of the file in Pascal and 1:1 in Rust.
+  It does not affect any verdict. The other three were not rerun and have the same signature; this is
+  not yet listed under "Deviations from Pascal".
+- No article of the MML has a relprem report, so the comparison tests "still no report" and equal exit codes
+  and files. A checker that accepts more near misses would show up as a new report; this is what the gate
+  class 4 watches. Weakening is covered by chktest (class 3).
+- The Pascal branches with the fixes (`pr-fix-*`) were run through the verifier and relprem with the
+  same limit; their differences from the unfixed Pascal are timeouts only, no changed verdict, but
+  15-30 articles per branch have no verdict because of the limit.
+
 ## Reproducing
 
 ```
