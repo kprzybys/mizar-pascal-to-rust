@@ -10,7 +10,7 @@ the Pascal system are in [PASCAL_ERRORS.md](PASCAL_ERRORS.md).
 | Error | Correction |
 |---|---|
 | **A crash in the parser looked like success.** A panic of the parser stage left the `.err` file empty, and `mizf` then showed no error. Example: `tests/pascal_errors/crash14.miz`, with a property outside its place. | Every panic is now reported in the `.err` file at the current position, after the errors found before it, as run-time error 216 (1216 in the file). Pascal reports 217 (1217) in the same place. The text of the panic goes to stderr. `runtime/monitor.rs`, `install_panic_hook`. |
-| A damaged `.frm` file ended in an abort without a message. | Error 7502, 7503 or 3300 and exit code 98, the same as Pascal. |
+| A damaged `.frm` file ended in an abort without a message. | Error 7502, 7503 or 3300 and exit code 98, the same as Pascal (a cut `.frm` can still give 7502 where Pascal gives 7506, see the row on `.eth` and `.frm` files below). |
 | `Mizassert N` and `Mizassert(N)` in a message were not recognized as `MizAssert N`. | Recognized in any spelling (`driver.rs`, `run_error`). |
 | An attribute formula without arguments ended with 1216 instead of 2513. | The check is made before the list is used (`equalizer.rs`). |
 | `exporter` without `.dct` and `.prf` named the `.prf` file; Pascal names the `.dct`. | The `.dct` file is checked first. |

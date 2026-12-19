@@ -17,6 +17,10 @@ All notable changes to this project. Dates are release dates (tags).
 - `test.sh` exits with status 1 when a suite reports `SKIPPED`, unless the suite is named in
   `ALLOW_SKIP` (the `minimml` chktest part now reports a missing binary as `SKIPPED`). CI installs
   `uv` for the schema check of `architect` and allows only the suites that need the full library.
+- Documentation: the speed statements of `STATUS.md` and `README.md` give the v1.1.0
+  figures; `PASCAL_QUIRKS.md` and `rust/mizar-kernel/PORTING_NOTES.md` no longer list
+  the corrected Pascal errors 9 and 11 as reproduced; the two "faithful" tags are
+  defined in `VERIFICATION.md`.
 - `architect --dot`: one frame per article, colors that keep the text legible, the
   number of the result of the paper on the second line, `file:line` in the tooltip.
 

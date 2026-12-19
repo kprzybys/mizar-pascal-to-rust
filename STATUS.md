@@ -10,8 +10,9 @@ State on 2026-12-18 (tag `v1.1.0`; changes in `CHANGELOG.md`).
 - Added since 2026-12-16: fixes for Pascal errors 6–11, overflow checks in release
   builds, crash handling through `catch_unwind` (Miri clean), tests of damaged
   input files, a fuzzer (`tests/fuzz`) and profile-guided builds (`make pgo`).
-- Speed: about 1.07× faster than a806d53 on 16 articles (the safety checks cost
-  about 6%, PGO gains about 13%).
+- Speed: v1.1.0 needs about 0.54-0.58 of the instructions and cycles of v1.0.0 (about
+  1.7 times faster; see below). The safety checks added after the first port cost
+  about 6%, PGO gains about 13%.
 - How the port was checked: `VERIFICATION.md`.
 
 ## Performance and policy after v1.0.0

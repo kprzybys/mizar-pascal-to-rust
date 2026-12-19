@@ -7,7 +7,7 @@ changes a golden master, record in VERIFICATION.md which cases differ and why. E
 with the details in the PORTING_NOTES section named under each stage. "(crash)" = Pascal crashes/asserts/panics, "(silent wrong output)" = wrong data without any error.
 
 Real errors that are corrected in Rust since 15 December 2026 are in [PASCAL_ERRORS.md](PASCAL_ERRORS.md);
-the entries below about them (`SchWidennings`, `EqClassNr`, `UNIFrm`) describe Pascal and the tag `rust-faithful-1.0`.
+the entries below about them (`SchWidennings`, `EqClassNr`, `UNIFrm`, `LociToBoundVar`, and `YTerm` with `TrmInfo:=TrmNbr`) describe Pascal and the tag `rust-faithful-1.0`.
 
 ## Parser
 
@@ -159,7 +159,7 @@ Reproduced:
 - `EllipsesEqFrm` — compares shapes only (no terms, attribute arguments, flexary expansions); for `=` takes two arguments of each side.
 - `StrictEqTyp` — compares mode arguments with non-strict `EqTrmList`; choice and Fraenkel terms in `StrictEqTrm` use `EqTyp`/`EqFrm`.
 - `FindDifference` — goes up from the first path only; a single path is returned without the natural-number check; `HasNaturalAdjective` calls `GetTrmType` (can add to gTermCollection).
-- `LociToBoundVar` — turns every locus of the expansion into the new bound variable.
+- `LociToBoundVar` (Pascal only; corrected in Rust, error 9 of PASCAL_ERRORS.md) — turns every locus of the expansion into the new bound variable.
 - Ellipsis result — built from original arguments; guards go into the flexary formula, expansion gets copies of guards; guard predicates and flexary formula have pattern number 0.
 
 Not reproduced (port differs, unreachable on MML):
@@ -260,7 +260,7 @@ Reproduced:
 Details: rust/mizar-kernel/PORTING_NOTES.md, section "Checker: the equalizer (step 2b, Equate)" ("Quirks reproduced:", "Not reached (by reading)").
 
 Reproduced:
-- `YTerm` (Functor) — lCommTrm1^.TrmInfo := TrmNbr: the commuted copy gets the current TrmNbr, differing from its class's slot when `InsertType` made new classes in between (silent wrong output).
+- `YTerm` (Functor; Pascal only, corrected in Rust, error 11 of PASCAL_ERRORS.md) — lCommTrm1^.TrmInfo := TrmNbr: the commuted copy gets the current TrmNbr, differing from its class's slot when `InsertType` made new classes in between (silent wrong output).
 - gANInstantiation — unit global never reset; set only for Regular instantiations (`RoundUpSuperCluster`/`ProcessReductionsAN`) and disposed, so for a Top one `LocateTerm` reads a dangling pointer (crash/garbage; not observed).
 - `RenumEqClasses` — changes keys of sorted collections without re-sorting; binary searches read the live keys.
 - TrmOvfl (TrmNbr = MaxTrmNbr = 4000) — `YEqClass` overwrites slot 4000, EqClassNbr keeps growing, `Equate` exits with Contr 0 after `InitStructuresInEqClass` (silent wrong output; unreached in corpus).

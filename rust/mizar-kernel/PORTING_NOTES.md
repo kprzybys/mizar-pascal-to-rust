@@ -258,7 +258,8 @@ Quirks reproduced:
   discarded term in Pascal (no effect); the port skips the write, and the
   writes into the unused second copy.
 - `LociToBoundVar` turns every locus of the expansion into the new bound
-  variable.
+  variable. (Pascal only: corrected in Rust, error 9 of PASCAL_ERRORS.md;
+  the Rust code marks the place with `PLACE` and changes only that locus.)
 - The result is built from the original arguments; the guard terms go into
   the flexary formula and the expansion gets copies of the guards; the
   guard predicates and the flexary formula have pattern number 0.
@@ -663,7 +664,8 @@ Representation:
   Pascal, with the NatFunc helpers of prechecker.
 
 Quirks reproduced:
-- lCommTrm1^.TrmInfo:=TrmNbr: the commuted copy gets the *current*
+- lCommTrm1^.TrmInfo:=TrmNbr (Pascal only: corrected in Rust, error 11 of
+  PASCAL_ERRORS.md, which uses fTrm^.TrmInfo): the commuted copy gets the *current*
   TrmNbr, which differs from its class's slot when InsertType made new
   classes in between (`y_term`, Functor).
 - gANInstantiation (`eq.an_instantiation`) is a unit global never reset:

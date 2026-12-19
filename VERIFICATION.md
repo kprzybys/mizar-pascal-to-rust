@@ -1,6 +1,6 @@
 # Verification of the Rust port
 
-Status (2026-12-16): every program of the Mizar 8.2.1 system that this fork builds
+Status (2026-12-18, tag `v1.1.0`): every program of the Mizar 8.2.1 system that this fork builds
 is in Rust. The default build (`make`) needs only `cargo` and `make`.
 
 Rule of the port: the Rust binaries must leave **the same bytes** as the Pascal
@@ -229,7 +229,9 @@ difference to any result. The main evidence for the checker is the comparison on
 
 ## Acceptance gate for changes after v1.0.0
 
-The faithful port is frozen at tag `v1.0.0`. After it, `main` may deviate from Pascal
+Two tags are called faithful: `rust-faithful-1.0` (2026-12-14) is the direct port, before any
+change, and `v1.0.0` (2026-12-17) is the first release, the same port with the corrections of
+`PASCAL_ERRORS.md`. The gate uses `v1.0.0` as its baseline. After it, `main` may deviate from Pascal
 when a change makes the programs faster and stays correct. `tests/gate/gate.sh`
 answers both questions for a candidate, always against v1.0.0, not against Pascal:
 
@@ -249,7 +251,7 @@ PGO build of v1.0.0. The settings (library, baselines) are in
 |---|---|---|
 | 1 | `./test.sh` in this tree, one step per test (`TEST_ONLY=<name>`), and `tests/minimml/check.sh` with the candidate; one after the other, before classes 2-5 | all exit 0, no test skipped |
 | 2 | `makeenv` + `verifier` on all 1522 articles (quick: 40) | every article: exit codes 0, empty `.err`. Output files that differ from the v1.0.0 golden are listed, they do not block |
-| 3 | `chktest` on 1520 articles (quick: 14), compared record by record with the v1.0.0 records | no strengthening, i.e. no mutant that v1.0.0 rejects and the candidate accepts, unless listed in `tests/gate/reviewed.tsv`; same `.err` and exit codes; no record missing; no self-check record |
+| 3 | `chktest` on 1520 articles (quick: 14; `leibniz1` is left out of the run because it is longer than the limit per item, see below), compared record by record with the v1.0.0 records | no strengthening, i.e. no mutant that v1.0.0 rejects and the candidate accepts, unless listed in `tests/gate/reviewed.tsv`; same `.err` and exit codes; no record missing; no self-check record |
 | 4 | `relprem` on all articles (quick: 16), compared with a v1.0.0 run | no new "unnecessary reference" report (602/603) unless listed in `reviewed.tsv` |
 | 5 | user cycles (`perf stat -e cycles:u`, pinned with `taskset`) of `makeenv` + `verifier`, minimum of 3 rounds, v1.0.0 PGO and candidate alternating, on 26 articles (`speed.txt`; quick: 6) | geometric mean of candidate/v1.0.0 at most 0.98 and no article above 1.10 |
 

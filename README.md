@@ -11,8 +11,10 @@ output files as the Pascal originals, so they can replace them in existing scrip
   50,770 output files are byte-identical to those of the Pascal system.
 - **Faster.** On 16 demanding MML articles the verifier needs 25 seconds where the official
   Pascal build needs 143 (5.7 times faster), and at most 24 MB of memory instead of 229 MB.
-  (Measured on 15 December 2026; the safety checks added since cost about 6%, and `make pgo`, see
-  [below](#a-faster-build), gives about 13%.)
+  (Measured on 15 December 2026 with the first port, before v1.0.0; the safety checks added since cost
+  about 6%, and `make pgo`, see [below](#a-faster-build), gives about 13%.) Since then v1.1.0 needs
+  about 0.54-0.58 of the instructions and cycles of v1.0.0 (about 1.7 times faster, same output;
+  see [CHANGELOG.md](CHANGELOG.md)).
 - **Simple to build.** You need `cargo`, `make` and a C linker (`gcc`). There is no Pascal
   compiler and there are no third-party crates.
 
