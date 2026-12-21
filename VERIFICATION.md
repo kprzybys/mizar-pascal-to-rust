@@ -162,18 +162,26 @@ Found by the comparison with pure Pascal, not reproduced:
    and it tested a good dictionary. A full r6tools run on a writable library therefore
    reports this case as different.
 
+7. **An environment file cut inside a formula or a term** (just after `<Not>`, `<FlexFrm>`,
+   `<PrivPred>`, `<PrivFunc>` or `<Fraenkel>`). At the end of the file the reader keeps the name of
+   the last element, so in Pascal `In_Formula` and `In_Term` (`kernel/iocorrel.pas`) call themselves
+   until the stack overflows, and the verifier dies with a segmentation fault and an empty `.err`.
+   Rust reports error 7501 (`errElMissing`) and ends with exit code 98. Tests:
+   `tests/pascal_errors/damaged/*.dfs`.
+
 Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 
 ## Errors of Pascal corrected in Rust
 
 Since 15 December 2026 the port no longer follows Pascal where Pascal is known to be wrong.
-Eleven errors are corrected; nine of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
+Twelve errors are corrected; nine of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
 describes them, with the corrections for the Pascal sources. In the code they have the comment
 `PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
 results for the MML stay the same: after the first four corrections the verifier was run again on all 1522
 articles, and all 50 770 files were identical to those of Pascal (2026-12-15). The run was
 repeated after the fifth (2026-12-16, commit `e00a9a0`), again with 0 differences in 50 770 files,
 and after errors 6 to 11 (2026-12-17), with the same result: no proof in the MML uses these errors.
+It was repeated after error 12 (2026-12-21, commit `051b130`), again with 0 differences in 50 770 files.
 [CORRECTIONS.md](CORRECTIONS.md) lists the corrected errors of the port itself.
 
 ## Tests of the checker on bare formulas (2026-12-16)

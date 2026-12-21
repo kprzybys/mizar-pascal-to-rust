@@ -57,6 +57,13 @@ Found by an independent review of the corrections of 16 December and by tests wi
 Six more errors of Pascal were corrected on the same day, see errors 6 to 11 in
 [PASCAL_ERRORS.md](PASCAL_ERRORS.md).
 
+## 21 December 2026 (found by fuzzing)
+
+| Error | Correction |
+|---|---|
+| A chain of predicates such as `A c= B = {x where x is Element of A : x in A & x = x}` ended the parser with error 1216, also in a correct article. Pascal reads an object of the wrong type there (error 12 in [PASCAL_ERRORS.md](PASCAL_ERRORS.md)). | The number of arguments is taken from the previous predicate of the chain (`parseraddition.rs`). Test: `tests/pascal_errors/chain12.miz`. |
+| A `.dfs`, `.dfe`, `.dfx`, `.eth` or `.esh` file cut inside a formula or a term overflowed the stack of the verifier: it was aborted and the `.err` file stayed empty. Pascal does the same (segmentation fault). | Error 7501 and exit code 98 (`inout.rs`, `enter_element`). Tests: five `.dfs` files in `tests/pascal_errors/damaged/`. |
+
 ## Known and left as they are
 
 - `remflags -q` without a name: Pascal reads the standard input, Rust says `Can't open`.

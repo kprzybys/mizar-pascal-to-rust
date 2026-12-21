@@ -152,6 +152,21 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Correction: `lCommTrm1^.TrmInfo:=fTrm^.TrmInfo`.
 - Rust: `equalizer.rs`, `y_term`.
 
+### 12. A chain of predicates counts the arguments of the wrong formula (rejects correct text)
+
+- Where: `base/parseraddition.pas`, `FinishRightSideOfPredicativeFormula` (2511-2525).
+- Error: in `A c= B = C` the format of `=` needs the number of the right arguments of `c=`. It is taken
+  from `gLastFormula`, which was `c=` before `C` was read. When `C` contains a formula, as in
+  `{x where x is Element of A : x in A & x = x}`, `gLastFormula` is that formula. It is cast to
+  `RightSideOfPredicativeFormulaPtr` unchecked, so for a conjunction or another formula that is not a
+  predicate the count is read from an object of another type. Then a wrong error 153 is reported, or a
+  right one is missing, by chance. A syntax error after `does not` in the chain has the same effect.
+- Example: `chain12.miz`. Its theorem T1 is correct; Pascal gives error 153, Rust accepts it.
+- Correction: take the formula from `nMultiPredicateList` (the last item), not from `gLastFormula`.
+- Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_finish_right_side_of_predicative_formula`. Only
+  the undefined case is corrected. If the formula inside `C` is a predicate, its arguments are still
+  counted, as in Pascal; this is wrong when it has another number of right arguments than `c=`.
+
 ## Files of the library
 
 The distributed `prel/f/flexary1.the` and `prel/e/eulrpart.the` (MML 5.106) have 7 formulas with

@@ -16,6 +16,10 @@ All notable changes to this project. Dates are release dates (tags).
 - `tools/release.sh`: static release archives (musl, profile-guided), with `INSTALL.md`.
 
 ### Fixed
+- A chain of predicates with a Fraenkel term, such as `A c= B = {x where x is Element of A : x in A & x = x}`,
+  no longer stops the parser with error 1216 (Pascal error 12 in `PASCAL_ERRORS.md`).
+- An environment file cut inside a formula or a term no longer overflows the stack of the verifier
+  with an empty `.err` file; it gives error 7501 and exit code 98.
 - An empty `kind` or `constrkind` attribute in an environment file no longer indexes an
   empty string (`iocorrel.rs`, `prephan.rs`); it stops with the same run-time error as the
   other readers of that attribute (`GetAttr(atKind)[1] of an empty string`). Output for
