@@ -185,7 +185,7 @@ results for the MML stay the same: after the first four corrections the verifier
 articles, and all 50 770 files were identical to those of Pascal (2026-12-15). The run was
 repeated after the fifth (2026-12-16, commit `e00a9a0`), again with 0 differences in 50 770 files,
 and after errors 6 to 11 (2026-12-17), with the same result: no proof in the MML uses these errors.
-It was repeated after error 12 (2026-12-21, commit `051b130`), again with 0 differences in 50 770 files.
+It was repeated after error 12 and the fixes for cut files (2026-12-21, commit `dad8c59`), again with 0 differences in 50 770 files.
 [CORRECTIONS.md](CORRECTIONS.md) lists the corrected errors of the port itself.
 
 ## Tests of the checker on bare formulas (2026-12-16)
