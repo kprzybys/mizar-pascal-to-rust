@@ -133,15 +133,29 @@ impl MizXInStream {
     /// for ever (Pascal: a stack overflow). MizAssert(errElMissing).
     pub fn enter_element(&mut self) {
         self.p.next_element_state();
+        self.assert_not_cut();
+    }
+
+    /// MizAssert(errElMissing) at the end of a cut file
+    pub fn assert_not_cut(&self) {
         assert!(
             !(self.at_end() && self.p.cur_token_kind == XmlTokenKind::Eotx),
-            "MizAssert 7501 (errElMissing): child element expected, but end of file found"
+            "MizAssert 7501 (errElMissing): element expected, but end of file found"
         );
     }
 
     /// NextTag (end tags set nElKind too)
     pub fn next_tag(&mut self) {
         self.p.next_tag();
+    }
+
+    /// NextTag until nElKind = aElem. Pascal does not check the end of the
+    /// file and loops for ever on a cut file; here MizAssert(errElMissing).
+    pub fn skip_to(&mut self, el: &[u8]) {
+        while !self.el_is(el) {
+            self.assert_not_cut();
+            self.next_tag();
+        }
     }
 
     /// nState = eEnd

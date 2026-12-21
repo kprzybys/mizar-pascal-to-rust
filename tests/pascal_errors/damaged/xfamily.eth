@@ -1,0 +1,84 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xml" href="file:///usr/local/share/mizar/miz.xml"?>
+<Theorems aid="XFAMILY" mizfiles="/usr/local/share/mizar/">
+<Theorem articlenr="1" nr="1" aid="TARSKI" kind="T">
+<For>
+<Typ kind="M" nr="1">
+<Cluster/>
+</Typ>
+<Is>
+<Var nr="1"/>
+<Typ kind="M" nr="2">
+<Cluster/>
+</Typ>
+</Is>
+</For>
+</Theorem>
+<Theorem articlenr="1" nr="2" aid="TARSKI" kind="T">
+<For>
+<Typ kind="M" nr="2">
+<Cluster/>
+</Typ>
+<For>
+<Typ kind="M" nr="2">
+<Cluster/>
+</Typ>
+<Not>
+<And>
+<For>
+<Typ kind="M" nr="1">
+<Cluster/>
+</Typ>
+<And>
+<Not>
+<And>
+<Pred kind="R" nr="2">
+<Var nr="3"/>
+<Var nr="1"/>
+</Pred>
+<Not>
+<Pred kind="R" nr="2">
+<Var nr="3"/>
+<Var nr="2"/>
+</Pred>
+</Not>
+</And>
+</Not>
+<Not>
+<And>
+<Pred kind="R" nr="2">
+<Var nr="3"/>
+<Var nr="2"/>
+</Pred>
+<Not>
+<Pred kind="R" nr="2">
+<Var nr="3"/>
+<Var nr="1"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</And>
+</For>
+<Not>
+<Pred kind="R" nr="1">
+<Var nr="1"/>
+<Var nr="2"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</For>
+</For>
+</Theorem>
+<Theorem articlenr="1" nr="1" aid="TARSKI" kind="D" constrkind="K" constrnr="1">
+<For>
+<Typ kind="M" nr="1">
+<Cluster/>
+</Typ>
+<For>
+<Typ kind="M" nr="2">
+<Cluster/>
+</Typ>
+<And>
+<Not>

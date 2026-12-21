@@ -168,6 +168,10 @@ Found by the comparison with pure Pascal, not reproduced:
    until the stack overflows, and the verifier dies with a segmentation fault and an empty `.err`.
    Rust reports error 7501 (`errElMissing`) and ends with exit code 98. Tests:
    `tests/pascal_errors/damaged/*.dfs`.
+8. **An `.eth`, `.esh` or `.xml` file cut in a part that is skipped.** `StdInitPrepData`
+   (`kernel/stdprep.pas`, 733, 747 and 800) looks for the next `<Theorem>` or `<Scheme>` without a check
+   of the end of the file, and three loops of `kernel/prephan.pas` do the same on a cut `.xml`. Pascal
+   does not end; Rust reports error 7501 and ends with exit code 98.
 
 Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 

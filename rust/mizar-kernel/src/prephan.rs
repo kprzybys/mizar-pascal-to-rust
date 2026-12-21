@@ -522,10 +522,8 @@ impl<C: PrepHooks> Prep<'_, C> {
         self.nes();
         while self.el_is(EL_THESIS) {
             self.src.next_tag();
-            while !self.el_is(EL_THESIS) {
-                self.src.next_tag();
-            }
-            self.nes();
+            self.src.skip_to(EL_THESIS);
+            self.src.enter_element();
         }
         self.last_formula = Some(self.k.in_formula(&mut self.src));
         if at_end {
@@ -749,7 +747,7 @@ impl<C: PrepHooks> Prep<'_, C> {
         while self.el_is(EL_IDENT) {
             self.cur_kind = b'I';
             self.cur_nr = opt_nr(&self.src, AT_VID);
-            self.nes();
+            self.src.enter_element();
         }
         self.parse_type_expr();
         self.finish_last_item();
@@ -1093,7 +1091,13 @@ impl<C: PrepHooks> Prep<'_, C> {
         self.nes();
         while !self.el_is(EL_END_POSITION) {
             match self.src.el() {
-                EL_LET => self.parse_generalization(),
+                EL_LET => {
+                    self.parse_generalization();
+                    // a file cut after <Let>: nElKind stays elLet
+                    if self.el_is(EL_LET) {
+                        self.src.assert_not_cut();
+                    }
+                }
                 EL_CANCELED => self.parse_canceled(),
                 EL_REGISTRATION => self.parse_one_cluster(),
                 EL_IDENTIFY_REGISTRATION => self.parse_one_identify(),

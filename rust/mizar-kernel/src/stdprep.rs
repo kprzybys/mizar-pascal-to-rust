@@ -162,9 +162,7 @@ impl Kernel {
                         }
                         self.remove_terms_from_tt_coll();
                     } else {
-                        while !s.el_is(EL_THEOREM) {
-                            s.next_tag();
-                        }
+                        s.skip_to(EL_THEOREM);
                     }
                 }
                 s.next_element_state();
@@ -201,12 +199,8 @@ impl Kernel {
                     };
                     insert_by_key(&mut self.ord_scheme, key_sch, r);
                 } else {
-                    loop {
-                        s.next_tag();
-                        if s.el_is(EL_SCHEME) {
-                            break;
-                        }
-                    }
+                    s.next_tag();
+                    s.skip_to(EL_SCHEME);
                 }
                 s.next_element_state();
             }

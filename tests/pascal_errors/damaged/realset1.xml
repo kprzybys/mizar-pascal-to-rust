@@ -1,0 +1,848 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xml" href="file:///usr/local/share/mizar/miz.xml"?>
+<Article aid="REALSET1" mizfiles="/usr/local/share/mizar/">
+<JustifiedTheorem line="29" col="7">
+<Proposition line="33" col="5" nr="1" vid="12">
+<For pid="0" vid="13">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="14">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="15">
+<Typ kind="M" nr="3" pid="8">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<Var nr="1"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Func>
+</Func>
+</Typ>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="25" pid="5">
+<Var nr="2"/>
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+</Pred>
+<Not pid="-6">
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Var nr="3"/>
+<Var nr="2"/>
+</Func>
+<Var nr="1"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</For>
+</For>
+</For>
+</Proposition>
+<Proof nr="1" vid="12" line="33" col="5">
+<BlockThesis>
+<For pid="0" vid="13">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="14">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="15">
+<Typ kind="M" nr="3" pid="8">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<Var nr="1"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Func>
+</Func>
+</Typ>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="25" pid="5">
+<Var nr="2"/>
+<Func kind="K" nr="20" pid="11">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+</Pred>
+<Not pid="-6">
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Var nr="3"/>
+<Var nr="2"/>
+</Func>
+<Var nr="1"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</For>
+</For>
+</For>
+</BlockThesis>
+<Let nr="1">
+<Typ kind="M" nr="2" pid="2" vid="13">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Typ kind="M" nr="2" pid="2" vid="14">
+<Cluster/>
+<Cluster/>
+</Typ>
+</Let>
+<Thesis>
+<For pid="0" vid="15">
+<Typ kind="M" nr="3" pid="8">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<Const nr="1" vid="13"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Func>
+</Func>
+</Typ>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="25" pid="5">
+<Const nr="2" vid="14"/>
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Pred>
+<Not pid="-6">
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Var nr="1"/>
+<Const nr="2" vid="14"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</For>
+<ThesisExpansions/>
+</Thesis>
+<Let nr="3">
+<Typ kind="M" nr="3" pid="8" vid="15">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<Const nr="1" vid="13"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Func>
+</Func>
+</Typ>
+</Let>
+<Thesis>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="25" pid="5">
+<Const nr="2" vid="14"/>
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Pred>
+<Not pid="-6">
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Const nr="3" vid="15"/>
+<Const nr="2" vid="14"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Pred>
+</Not>
+</And>
+</Not>
+<ThesisExpansions/>
+</Thesis>
+<Proposition line="36" col="22" nr="2" vid="16">
+<Pred kind="R" nr="1" pid="10">
+<Func kind="K" nr="49" pid="23">
+<Const nr="3" vid="15"/>
+</Func>
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Pred>
+</Proposition>
+<By line="36" col="22">
+<Ref nr="2" articlenr="6" kind="D" line="36" col="37"/>
+</By>
+<Assume>
+<Proposition line="37" col="10">
+<Pred kind="R" nr="25" pid="5">
+<Const nr="2" vid="14"/>
+<Func kind="K" nr="20" pid="11">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Pred>
+</Proposition>
+</Assume>
+<Thesis>
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Const nr="3" vid="15"/>
+<Const nr="2" vid="14"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Pred>
+<ThesisExpansions/>
+</Thesis>
+<Proposition line="38" col="35">
+<And>
+<Pred kind="R" nr="24" pid="4">
+<Func kind="K" nr="50" pid="36">
+<Const nr="3" vid="15"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Pred>
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Const nr="3" vid="15"/>
+<Const nr="2" vid="14"/>
+</Func>
+<Func kind="K" nr="50" pid="36">
+<Const nr="3" vid="15"/>
+</Func>
+</Pred>
+</And>
+</Proposition>
+<By linked="true" line="38" col="35">
+<Ref nr="2" vid="16" line="38" col="38"/>
+<Ref nr="3" articlenr="1" kind="D" line="38" col="52"/>
+<Ref nr="19" articlenr="5" kind="D" line="38" col="67"/>
+</By>
+<Conclusion>
+<Proposition line="39" col="14">
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Const nr="3" vid="15"/>
+<Const nr="2" vid="14"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Pred>
+</Proposition>
+<By linked="true" line="39" col="14"/>
+</Conclusion>
+<Thesis>
+<Verum/>
+<ThesisExpansions/>
+</Thesis>
+<EndPosition line="40" col="3"/>
+</Proof>
+</JustifiedTheorem>
+
+<DefinitionBlock line="42" col="10">
+<Let nr="1">
+<Typ kind="M" nr="2" pid="2" vid="13">
+<Cluster/>
+<Cluster/>
+</Typ>
+</Let>
+<Let nr="2">
+<Typ kind="M" nr="3" pid="11" vid="15">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<Const nr="1" vid="13"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20">
+<Const nr="1" vid="13"/>
+<Const nr="1" vid="13"/>
+</Func>
+<Const nr="1" vid="13"/>
+</Func>
+</Func>
+</Typ>
+</Let>
+<Let nr="3">
+<Typ kind="M" nr="3" pid="4" vid="17">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="19">
+<Const nr="1" vid="13"/>
+</Func>
+</Typ>
+</Let>
+<Definition kind="V" nr="2" vid="18" line="46" col="38">
+<Constructor kind="V" nr="1" aid="REALSET1" relnr="39">
+<ArgTypes>
+<Typ kind="M" nr="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Typ kind="M" nr="3">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<LocusVar nr="1"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Func>
+</Func>
+</Typ>
+<Typ kind="M" nr="3">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="19">
+<LocusVar nr="1"/>
+</Func>
+</Typ>
+</ArgTypes>
+<Typ kind="M" nr="3">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="19">
+<LocusVar nr="1"/>
+</Func>
+</Typ>
+</Constructor>
+<Pattern kind="V" nr="1" aid="REALSET1" formatnr="103" constrkind="V" constrnr="39" relnr="20">
+<ArgTypes>
+<Typ kind="M" nr="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Typ kind="M" nr="3">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<LocusVar nr="1"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Func>
+</Func>
+</Typ>
+<Typ kind="M" nr="3">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="19">
+<LocusVar nr="1"/>
+</Func>
+</Typ>
+</ArgTypes>
+<Visible>
+<Int x="2"/>
+<Int x="3"/>
+</Visible>
+</Pattern>
+</Definition>
+<EndPosition line="48" col="3"/>
+</DefinitionBlock>
+<Definiens constrkind="V" constrnr="39" aid="REALSET1" defnr="1" vid="18" relnr="1">
+<Typ kind="M" nr="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Typ kind="M" nr="3">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<LocusVar nr="1"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20">
+<LocusVar nr="1"/>
+<LocusVar nr="1"/>
+</Func>
+<LocusVar nr="1"/>
+</Func>
+</Func>
+</Typ>
+<Typ kind="M" nr="3">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="19">
+<LocusVar nr="1"/>
+</Func>
+</Typ>
+<Essentials>
+<Int x="1"/>
+<Int x="2"/>
+<Int x="3"/>
+</Essentials>
+<DefMeaning kind="m">
+<For pid="0" vid="14">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="25" pid="5">
+<Var nr="1"/>
+<Func kind="K" nr="20" pid="11">
+<LocusVar nr="3"/>
+<LocusVar nr="3"/>
+</Func>
+</Pred>
+<Not pid="-6">
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<LocusVar nr="2"/>
+<Var nr="1"/>
+</Func>
+<LocusVar nr="3"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</For>
+</DefMeaning>
+</Definiens>
+<DefTheorem constrkind="V" constrnr="39">
+<Proposition line="48" col="3" nr="2" vid="18">
+<For pid="0" vid="13">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="15">
+<Typ kind="M" nr="3" pid="11">
+<Cluster>
+<Adjective nr="6"/>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Adjective>
+</Cluster>
+<Cluster>
+<Adjective nr="1"/>
+<Adjective nr="4">
+<Func kind="K" nr="20">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="5">
+<Var nr="1"/>
+</Adjective>
+<Adjective nr="6"/>
+<Adjective nr="14">
+<Func kind="K" nr="20">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+</Adjective>
+<Adjective nr="18">
+<Func kind="K" nr="20">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Adjective>
+</Cluster>
+<Func kind="K" nr="19">
+<Func kind="K" nr="20">
+<Func kind="K" nr="20">
+<Var nr="1"/>
+<Var nr="1"/>
+</Func>
+<Var nr="1"/>
+</Func>
+</Func>
+</Typ>
+<For pid="0" vid="17">
+<Typ kind="M" nr="3" pid="4">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="19">
+<Var nr="1"/>
+</Func>
+</Typ>
+<And pid="-7">
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="V" nr="39">
+<Var nr="1"/>
+<Var nr="2"/>
+<Var nr="3"/>
+</Pred>
+<Not pid="-6">
+<For pid="0" vid="14">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="25" pid="5">
+<Var nr="4"/>
+<Func kind="K" nr="20" pid="11">
+<Var nr="3"/>
+<Var nr="3"/>
+</Func>
+</Pred>
+<Not pid="-6">
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Var nr="2"/>
+<Var nr="4"/>
+</Func>
+<Var nr="3"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</For>
+</Not>
+</And>
+</Not>
+<Not pid="-4">
+<And pid="-5">
+<For pid="0" vid="14">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="25" pid="5">
+<Var nr="4"/>
+<Func kind="K" nr="20" pid="11">
+<Var nr="3"/>
+<Var nr="3"/>
+</Func>
+</Pred>
+<Not pid="-6">
+<Pred kind="R" nr="25" pid="5">
+<Func kind="K" nr="11" pid="35">
+<Var nr="2"/>
+<Var nr="4"/>
+</Func>
+<Var nr="3"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</For>
+<Not pid="-6">
+<Pred kind="V" nr="39">
+<Var nr="1"/>
+<Var nr="2"/>
+<Var nr="3"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</And>
+</For>
+</For>
+</For>
+</Proposition>
+</DefTheorem>
+
+<RegistrationBlock line="50" col="12">
+<Let nr="1">

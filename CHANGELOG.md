@@ -18,6 +18,10 @@ All notable changes to this project. Dates are release dates (tags).
 ### Fixed
 - A chain of predicates with a Fraenkel term, such as `A c= B = {x where x is Element of A : x in A & x = x}`,
   no longer stops the parser with error 1216 (Pascal error 12 in `PASCAL_ERRORS.md`).
+- In such a chain the arguments are always counted in the previous predicate: a wrong error 153 is gone
+  and a missing one is reported (the rest of Pascal error 12).
+- An `.eth`, `.esh` or `.xml` file cut in a part that the verifier skips no longer makes it run for ever;
+  it gives error 7501 and exit code 98.
 - An environment file cut inside a formula or a term no longer overflows the stack of the verifier
   with an empty `.err` file; it gives error 7501 and exit code 98.
 - An empty `kind` or `constrkind` attribute in an environment file no longer indexes an

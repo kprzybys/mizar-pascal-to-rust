@@ -36,7 +36,7 @@ sums() {
 }
 run() { # run PROGRAM ARGS: prints "PROGRAM rc"
   local p=$1 r=0; shift
-  "$BIN/$p" "$@" > "$p.log" 2>&1 || r=$?
+  ${LIMIT:+timeout "$LIMIT"} "$BIN/$p" "$@" > "$p.log" 2>&1 || r=$?
   echo "rc $p $r"
 }
 mutant() {
@@ -100,10 +100,14 @@ for f in "$ROOT"/tests/pascal_errors/*.miz; do
   { run makeenv "$a"; run verifier -q "$a"; cat "$a.err"; } > "$a.txt"
   grep -H . "$a.txt" | sed 's|\.txt:| |'
 done > "$T/errors.txt"
-# damaged files of the environment (compared with Pascal when recorded)
+# damaged files of the environment (compared with Pascal when recorded); a
+# damaged .xml is read by the checker alone (-c), after a complete run.
+# The time limit is for a program that does not end.
 for f in "$ROOT"/tests/pascal_errors/damaged/*; do
   a=$(basename "$f"); a=${a%.*}; cp "$DIR/mml/$a.miz" .
-  { run makeenv "$a"; cp "$f" .; run verifier -q "$a"; cat "$a.err"; } > "$a.txt"
+  c=
+  [ "${f##*.}" != xml ] || { c=-c; "$BIN/makeenv" "$a" > /dev/null; "$BIN/verifier" -q "$a" > /dev/null || :; }
+  { run makeenv "$a"; cp "$f" .; LIMIT=60 run verifier -q $c "$a"; cat "$a.err"; } > "$a.txt"
   grep -H . "$a.txt" | sed "s|\.txt:| ${f##*.} |"
 done >> "$T/errors.txt"
 diff "$ROOT/tests/pascal_errors/expected.txt" "$T/errors.txt" || {

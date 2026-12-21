@@ -1,0 +1,299 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xml" href="file:///usr/local/share/mizar/miz.xml"?>
+<Article aid="SUBSET" mizfiles="/usr/local/share/mizar/">
+<JustifiedTheorem line="33" col="7">
+<Proposition line="34" col="49">
+<For pid="0" vid="3">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="4">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="4" pid="5">
+<Var nr="1"/>
+<Var nr="2"/>
+</Pred>
+<Not pid="-6">
+<Is>
+<Var nr="1"/>
+<Typ kind="M" nr="3" pid="3">
+<Cluster/>
+<Cluster/>
+<Var nr="2"/>
+</Typ>
+</Is>
+</Not>
+</And>
+</Not>
+</For>
+</For>
+</Proposition>
+<By line="34" col="57">
+<Ref nr="1" articlenr="2" kind="D" line="34" col="72"/>
+</By>
+</JustifiedTheorem>
+
+<JustifiedTheorem line="36" col="7">
+<Proposition line="37" col="69">
+<For pid="0" vid="3">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="4">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Not pid="-4">
+<And pid="-5">
+<Is>
+<Var nr="1"/>
+<Typ kind="M" nr="3" pid="3">
+<Cluster/>
+<Cluster/>
+<Var nr="2"/>
+</Typ>
+</Is>
+<Not>
+<Pred kind="V" nr="1" pid="1">
+<Var nr="2"/>
+</Pred>
+</Not>
+<Not pid="-6">
+<Pred kind="R" nr="4" pid="5">
+<Var nr="1"/>
+<Var nr="2"/>
+</Pred>
+</Not>
+</And>
+</Not>
+</For>
+</For>
+</Proposition>
+<By line="38" col="4">
+<Ref nr="1" articlenr="2" kind="D" line="38" col="19"/>
+</By>
+</JustifiedTheorem>
+
+<JustifiedTheorem line="40" col="7">
+<Proposition line="42" col="5" nr="1" vid="5">
+<For pid="0" vid="3">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="4">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<And pid="-7">
+<Not pid="-4">
+<And pid="-5">
+<Is>
+<Var nr="1"/>
+<Typ kind="M" nr="3" pid="4">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="10">
+<Var nr="2"/>
+</Func>
+</Typ>
+</Is>
+<Not pid="-6">
+<Pred kind="R" nr="3" pid="4">
+<Var nr="1"/>
+<Var nr="2"/>
+</Pred>
+</Not>
+</And>
+</Not>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="3" pid="4">
+<Var nr="1"/>
+<Var nr="2"/>
+</Pred>
+<Not pid="-6">
+<Is>
+<Var nr="1"/>
+<Typ kind="M" nr="3" pid="4">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="10">
+<Var nr="2"/>
+</Func>
+</Typ>
+</Is>
+</Not>
+</And>
+</Not>
+</And>
+</For>
+</For>
+</Proposition>
+<Proof nr="1" vid="5" line="42" col="5">
+<BlockThesis>
+<For pid="0" vid="3">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<For pid="0" vid="4">
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+<And pid="-7">
+<Not pid="-4">
+<And pid="-5">
+<Is>
+<Var nr="1"/>
+<Typ kind="M" nr="3" pid="4">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="10">
+<Var nr="2"/>
+</Func>
+</Typ>
+</Is>
+<Not pid="-6">
+<Pred kind="R" nr="3" pid="4">
+<Var nr="1"/>
+<Var nr="2"/>
+</Pred>
+</Not>
+</And>
+</Not>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="3" pid="4">
+<Var nr="1"/>
+<Var nr="2"/>
+</Pred>
+<Not pid="-6">
+<Is>
+<Var nr="1"/>
+<Typ kind="M" nr="3" pid="4">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="10">
+<Var nr="2"/>
+</Func>
+</Typ>
+</Is>
+</Not>
+</And>
+</Not>
+</And>
+</For>
+</For>
+</BlockThesis>
+<Let nr="1">
+<Typ kind="M" nr="2" pid="2" vid="3">
+<Cluster/>
+<Cluster/>
+</Typ>
+<Typ kind="M" nr="2" pid="2" vid="4">
+<Cluster/>
+<Cluster/>
+</Typ>
+</Let>
+<Thesis>
+<And pid="-7">
+<Not pid="-4">
+<And pid="-5">
+<Is>
+<Const nr="1" vid="3"/>
+<Typ kind="M" nr="3" pid="4">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="10">
+<Const nr="2" vid="4"/>
+</Func>
+</Typ>
+</Is>
+<Not pid="-6">
+<Pred kind="R" nr="3" pid="4">
+<Const nr="1" vid="3"/>
+<Const nr="2" vid="4"/>
+</Pred>
+</Not>
+</And>
+</Not>
+<Not pid="-4">
+<And pid="-5">
+<Pred kind="R" nr="3" pid="4">
+<Const nr="1" vid="3"/>
+<Const nr="2" vid="4"/>
+</Pred>
+<Not pid="-6">
+<Is>
+<Const nr="1" vid="3"/>
+<Typ kind="M" nr="3" pid="4">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="10">
+<Const nr="2" vid="4"/>
+</Func>
+</Typ>
+</Is>
+</Not>
+</And>
+</Not>
+</And>
+<ThesisExpansions/>
+</Thesis>
+<Conclusion>
+<Now line="44" col="8">
+<Assume>
+<Proposition line="45" col="12">
+<Is>
+<Const nr="1" vid="3"/>
+<Typ kind="M" nr="3" pid="4">
+<Cluster/>
+<Cluster/>
+<Func kind="K" nr="10">
+<Const nr="2" vid="4"/>
+</Func>
+</Typ>
+</Is>
+</Proposition>
+</Assume>
+<Proposition line="46" col="23">
+<Pred kind="R" nr="4" pid="5">
+<Const nr="1" vid="3"/>
+<Func kind="K" nr="10" pid="19">
+<Const nr="2" vid="4"/>
+</Func>
+</Pred>
+</Proposition>
+<By linked="true" line="46" col="23">
+<Ref nr="1" articlenr="2" kind="D" line="46" col="38"/>
+</By>
+<Conclusion>
+<Proposition line="47" col="19">
+<Pred kind="R" nr="3" pid="4">
+<Const nr="1" vid="3"/>
+<Const nr="2" vid="4"/>
+</Pred>
+</Proposition>
+<By linked="true" line="47" col="19">
+<Ref nr="1" articlenr="3" kind="D" line="47" col="34"/>
+</By>
+</Conclusion>
+<EndPosition line="48" col="5"/>
+<BlockThesis>
+<Thesis>
+<Pred kind="R" nr="3" pid="4">
+<Const nr="1" vid="3"/>
+<Const nr="2" vid="4"/>
+</Pred>
+<ThesisExpansions/>
