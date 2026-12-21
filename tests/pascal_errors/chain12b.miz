@@ -1,0 +1,27 @@
+:: PASCAL-ERROR 12 (PASCAL_ERRORS.md): the last formula in the Fraenkel term is
+:: a predicate with another number of right arguments than the predicate before
+:: `=`. T1 is correct (Pascal: a wrong 153, no right arguments). In T2 `=` has no
+:: left argument (153; Pascal misses it). T3 and T4 have a chain in the chain.
+environ
+ vocabularies TARSKI, XBOOLE_0, SUBSET_1;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+ theorems TARSKI, XBOOLE_0;
+begin
+
+reserve A for non empty set;
+
+T1: for A st A c= A = {x where x is Element of A : A,A are_c=-comparable}
+ holds A <> {};
+
+T2: for A st A,A are_c=-comparable = {x where x is Element of A : x in A}
+ holds A <> {};
+
+T3: for A st A c= A = {x where x is Element of A : A c= A = A}
+ holds A <> {};
+
+T4: for A st A c= A = {x where x is Element of A :
+  A c= A = {y where y is Element of A : A,A are_c=-comparable}} = A
+ holds A <> {};

@@ -6,6 +6,9 @@ chain12 rc makeenv 0
 chain12 rc verifier 1
 chain12 39 36 402
 chain12 37 70 4
+chain12b rc makeenv 0
+chain12b rc verifier 1
+chain12b 19 34 153
 comm24 rc makeenv 0
 comm24 rc verifier 1
 comm24 49 21 4

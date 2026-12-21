@@ -3372,14 +3372,14 @@ impl<H: Hooks> Parser<H> {
             return;
         }
         let a = &mut self.add;
-        let last = a.last_formula.as_ref();
-        // PASCAL-ERROR 12 (PASCAL_ERRORS.md): the last formula need not be
-        // the previous predicate of the chain. Pascal casts it unchecked;
-        // here the previous predicate is taken from the list then.
-        let left_nbr = right_args_nbr(last.unwrap_or_else(|| nil("gLastFormula")))
-            .or_else(|| right_args_nbr(a.subexps.last()?.multi_predicate_list.last()?))
-            .unwrap_or_else(|| nil("RightSideOfPredicativeFormulaPtr(lFrm)"));
         let s = a.subexps.last().expect("gSubexpPtr = nil");
+        // PASCAL-ERROR 12 (PASCAL_ERRORS.md): gLastFormula can be a formula in
+        // a right argument; the previous predicate is the last one of the list.
+        let left_nbr = s
+            .multi_predicate_list
+            .last()
+            .and_then(right_args_nbr)
+            .unwrap_or_else(|| nil("RightSideOfPredicativeFormulaPtr(lFrm)"));
         let (nr, rb, p) = (s.symbol_nr, s.right_arg_base, s.subexp_pos);
         if a.formats.look_up_pred_format(nr, left_nbr, a.term_nbr - rb) == 0 {
             self.err.error(p, 153);

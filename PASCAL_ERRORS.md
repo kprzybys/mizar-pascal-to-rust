@@ -161,11 +161,12 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   `RightSideOfPredicativeFormulaPtr` unchecked, so for a conjunction or another formula that is not a
   predicate the count is read from an object of another type. Then a wrong error 153 is reported, or a
   right one is missing, by chance. A syntax error after `does not` in the chain has the same effect.
-- Example: `chain12.miz`. Its theorem T1 is correct; Pascal gives error 153, Rust accepts it.
+  The same happens without any undefined read when that formula is a predicate with another number of
+  right arguments, as in `A c= A = {x where x is Element of A : A,A are_c=-comparable}`.
+- Examples: `chain12.miz` and `chain12b.miz`. Theorem T1 of each is correct; Pascal gives error 153,
+  Rust accepts it. In T2 of `chain12b.miz` error 153 is right and Pascal misses it.
 - Correction: take the formula from `nMultiPredicateList` (the last item), not from `gLastFormula`.
-- Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_finish_right_side_of_predicative_formula`. Only
-  the undefined case is corrected. If the formula inside `C` is a predicate, its arguments are still
-  counted, as in Pascal; this is wrong when it has another number of right arguments than `c=`.
+- Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_finish_right_side_of_predicative_formula`.
 
 ## Files of the library
 
