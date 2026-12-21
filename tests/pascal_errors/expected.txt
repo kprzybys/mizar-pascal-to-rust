@@ -2,6 +2,10 @@ cases21 rc makeenv 0
 cases21 rc verifier 1
 cases21 19 7 52
 cases21 25 7 52
+chain12 rc makeenv 0
+chain12 rc verifier 1
+chain12 39 36 402
+chain12 37 70 4
 comm24 rc makeenv 0
 comm24 rc verifier 1
 comm24 49 21 4

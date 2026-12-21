@@ -222,6 +222,20 @@ fn nil<T>(what: &str) -> T {
     panic!("nil {what}")
 }
 
+/// The number of right arguments of a predicate or of its negation; None
+/// for other formulas
+fn right_args_nbr(frm: &Formula) -> Option<i32> {
+    match frm {
+        Formula::Negative { arg, .. } => match &**arg {
+            Formula::Negative { .. } => None,
+            f => right_args_nbr(f),
+        },
+        Formula::RightSideOfPredicative { right_args, .. }
+        | Formula::Predicative { right_args, .. } => Some(right_args.len() as i32),
+        _ => None,
+    }
+}
+
 impl Addition {
     /// The global variables at program start (zero), with gWSTextProper,
     /// gLastWSBlock and gLastWSItem of InitWsMizarArticle.
@@ -3358,18 +3372,13 @@ impl<H: Hooks> Parser<H> {
             return;
         }
         let a = &mut self.add;
-        let mut frm = a
-            .last_formula
-            .as_ref()
-            .unwrap_or_else(|| nil("gLastFormula"));
-        if let Formula::Negative { arg, .. } = frm {
-            frm = arg;
-        }
-        let left_nbr = match frm {
-            Formula::RightSideOfPredicative { right_args, .. }
-            | Formula::Predicative { right_args, .. } => right_args.len() as i32,
-            _ => nil("RightSideOfPredicativeFormulaPtr(lFrm)"),
-        };
+        let last = a.last_formula.as_ref();
+        // PASCAL-ERROR 12 (PASCAL_ERRORS.md): the last formula need not be
+        // the previous predicate of the chain. Pascal casts it unchecked;
+        // here the previous predicate is taken from the list then.
+        let left_nbr = right_args_nbr(last.unwrap_or_else(|| nil("gLastFormula")))
+            .or_else(|| right_args_nbr(a.subexps.last()?.multi_predicate_list.last()?))
+            .unwrap_or_else(|| nil("RightSideOfPredicativeFormulaPtr(lFrm)"));
         let s = a.subexps.last().expect("gSubexpPtr = nil");
         let (nr, rb, p) = (s.symbol_nr, s.right_arg_base, s.subexp_pos);
         if a.formats.look_up_pred_format(nr, left_nbr, a.term_nbr - rb) == 0 {

@@ -1,0 +1,39 @@
+:: PASCAL-ERROR 12 (PASCAL_ERRORS.md): a chain of predicates with a Fraenkel
+:: term. T1 is correct (Pascal gives a wrong 153: it reads the count in an object
+:: of another type). T2 is correct, T3 is false (error 4), T4 has syntax errors.
+environ
+ vocabularies TARSKI, XBOOLE_0, SUBSET_1;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+ theorems TARSKI, XBOOLE_0;
+begin
+
+reserve A for non empty set;
+
+T1: for A holds A c= A = {x where x is Element of A : x in A & x = x}
+ proof
+  let A;
+  set B = {x where x is Element of A : x in A & x = x};
+  thus A c= A;
+  now
+   let y be object;
+   hereby
+    assume y in A;
+    then reconsider x = y as Element of A;
+    x in A & x = x;
+    hence y in B;
+   end;
+   assume y in B;
+   then ex x being Element of A st y = x & x in A & x = x;
+   hence y in A;
+  end;
+  hence thesis by TARSKI:2;
+ end;
+
+T2: for A st A c= A = {x where x is Element of A : x in A} holds A <> {};
+
+T3: for A holds A c= A = {x where x is Element of A : x in A & x <> x};
+
+T4: for A holds A c= A does not does not c= A;
