@@ -1,0 +1,8 @@
+<Definientia aid="REAL" mizfiles="/usr/local/share/mizar/">
+<Definiens constrkind="V" constrnr="1" aid="XBOOLE_0" defnr="1" relnr="1">
+<Typ kind="M" nr="1">
+<Cluster/>
+</Typ>
+<Essentials/>
+<DefMeaning kind="m">
+<PrivPred nr="1">

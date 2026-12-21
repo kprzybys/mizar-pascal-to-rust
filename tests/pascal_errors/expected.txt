@@ -63,9 +63,24 @@ schemes17 25 52 30
 struct11 rc makeenv 0
 struct11 rc verifier 1
 struct11 38 15 23
+arytm_1 dfs rc makeenv 0
+arytm_1 dfs rc verifier 98
+arytm_1 dfs 1 1 7501
+axioms dfs rc makeenv 0
+axioms dfs rc verifier 98
+axioms dfs 1 1 7501
 boole frm rc makeenv 0
 boole frm rc verifier 98
 boole frm 1 0 7503
+nat_1 dfs rc makeenv 0
+nat_1 dfs rc verifier 98
+nat_1 dfs 1 1 7501
+real dfs rc makeenv 0
+real dfs rc verifier 98
+real dfs 1 1 7501
+square_1 dfs rc makeenv 0
+square_1 dfs rc verifier 98
+square_1 dfs 1 1 7501
 xcmplx_1 eth rc makeenv 0
 xcmplx_1 eth rc verifier 98
 xcmplx_1 eth 1 1 7500

@@ -223,7 +223,7 @@ impl Kernel {
 
     /// In_FlexFormula
     fn in_flex_formula(&mut self, s: &mut MizXInStream) -> Frm {
-        s.next_element_state();
+        s.enter_element();
         let lo = self.in_formula(s);
         let ro = self.in_formula(s);
         let mut lt = self.in_term(s);
@@ -272,7 +272,7 @@ impl Kernel {
 
     /// In_NegFormula
     fn in_neg_formula(&mut self, s: &mut MizXInStream) -> Frm {
-        s.next_element_state();
+        s.enter_element();
         let f = self.in_formula(s);
         new_neg_dis(f)
     }
@@ -289,7 +289,7 @@ impl Kernel {
     /// In_LocPredFormula
     fn in_loc_pred_formula(&mut self, s: &mut MizXInStream) -> Frm {
         let nr = s.get_int_attr(AT_NR);
-        s.next_element_state();
+        s.enter_element();
         let args = self.in_term_list(s);
         let f = self.in_formula(s);
         new_loc_pred_frm(nr, args, f)
@@ -344,7 +344,7 @@ impl Kernel {
     /// In_PrivFuncTerm
     fn in_priv_func_term(&mut self, s: &mut MizXInStream) -> Trm {
         let nr = s.get_int_attr(AT_NR);
-        s.next_element_state();
+        s.enter_element();
         let exp = self.in_term(s);
         let args = self.in_term_list(s);
         let t = new_priv_func_trm(nr, args, exp);
@@ -355,7 +355,7 @@ impl Kernel {
     /// In_FraenkelTerm
     fn in_fraenkel_term(&mut self, s: &mut MizXInStream) -> Trm {
         let bvn = self.bound_var_nbr;
-        s.next_element_state();
+        s.enter_element();
         let mut args = Vec::new();
         while !s.at_end() && s.el_is(EL_TYP) {
             self.bound_var_nbr += 1;

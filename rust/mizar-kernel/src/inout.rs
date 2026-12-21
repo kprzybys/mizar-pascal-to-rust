@@ -8,7 +8,7 @@
 //! OutIndent is a no-op without _XML_INDENTING), MizXInStream (the XML
 //! reader, on mizar_parser's XmlParser) and MizInStream.InInt.
 
-use mizar_parser::xml_parser::{val_int, ElementState, XmlParser};
+use mizar_parser::xml_parser::{val_int, ElementState, XmlParser, XmlTokenKind};
 
 /// MizXOutStream, writing into memory; `into_bytes` gives the file.
 pub struct MizXOutStream {
@@ -125,6 +125,18 @@ impl MizXInStream {
 
     pub fn next_element_state(&mut self) {
         self.p.next_element_state();
+    }
+
+    /// NextElementState into an element that must have a child, a formula or
+    /// a term. At the end of a cut file it only sets eEnd and nElKind stays
+    /// the element's own name, so the reader of the child would call itself
+    /// for ever (Pascal: a stack overflow). MizAssert(errElMissing).
+    pub fn enter_element(&mut self) {
+        self.p.next_element_state();
+        assert!(
+            !(self.at_end() && self.p.cur_token_kind == XmlTokenKind::Eotx),
+            "MizAssert 7501 (errElMissing): child element expected, but end of file found"
+        );
     }
 
     /// NextTag (end tags set nElKind too)
