@@ -33,6 +33,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   [pull request #11](https://github.com/MizarProject/system/pull/11)
   (still open on 16 December 2026).
 - Rust: `rust/mizar-kernel/src/schemes.rs`, `widennings`.
+- Official system: not corrected on 22 December 2026 (pull request #11 is open).
 
 ### 3. Unifier: a jump into another loop (undefined behaviour)
 
@@ -42,6 +43,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Example: none. No article is known that reaches the jump, and the whole MML does not.
 - Correction: `goto 5` in both lines.
 - Rust: `rust/mizar-kernel/src/unifier.rs`, `eq_class_nr`.
+- Official system: corrected on 21 December 2026 (pull request #15, commit f239f29).
 
 ### 4. Schemes with more than 10 functors crash the verifier
 
@@ -52,6 +54,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Example: `functors11.miz`, a correct article. Pascal crashes, Rust accepts it.
 - Correction: `MaxSchFuncNbr = MaxFuncVarNbr`, or an error message in the analyzer.
 - Rust: `rust/mizar-kernel/src/limits.rs`.
+- Official system: corrected on 19 December 2026 (pull request #14, commit c3adf9a).
 
 ### 5. Unifier: formulas with `& ... &` are not compared completely (accepts false proofs)
 
@@ -130,6 +133,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Correction: mark the place with a number that no argument can have, and change only that locus.
   The unused `LociToBoundVarNew` (463) seems to be meant for this.
 - Rust: `ellipses.rs`, `PLACE`.
+- Official system: corrected on 19 December 2026 by its authors in another way (commit 2129418; pull
+  request #19 is closed).
 
 ### 10. Definitions by cases without `otherwise` in `assume`, `given` and `take` (accepts false proofs)
 
@@ -151,6 +156,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Example: `comm24.miz`, with a structure type that has `ff(a,b)` as an argument of its prefix.
 - Correction: `lCommTrm1^.TrmInfo:=fTrm^.TrmInfo`.
 - Rust: `equalizer.rs`, `y_term`.
+- Official system: corrected on 20 December 2026 (pull request #13, commit 3c4c856).
 
 ### 12. A chain of predicates counts the arguments of the wrong formula (rejects correct text)
 
@@ -167,6 +173,22 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   Rust accepts it. In T2 of `chain12b.miz` error 153 is right and Pascal misses it.
 - Correction: take the formula from `nMultiPredicateList` (the last item), not from `gLastFormula`.
 - Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_finish_right_side_of_predicative_formula`.
+
+### 13. A reserved variable whose type needs itself (runs for ever or crashes)
+
+- Where: `base/first_identification.pas`, the look-up of a reserved variable in a simple term and
+  `MatchingImplicitlyQualifiedVariable`; the endless loop is in `Complete_FreeVars` (739-759).
+- Error: in `reserve p,q for Element of q` the variable `q` is not reserved yet. Error 160 is
+  reported, but the term keeps the number of `q`, so the type of `q` needs `q`. For a later
+  `theorem p = p` the loop in `Complete_FreeVars` inserts `q` and deletes it again without end;
+  `theorem q = q` crashes the analyzer (error 1217). For `for q holds ...` inside the type error 160
+  is not even reported.
+- Example: `reserve13.miz`. Pascal ends with error 1217, Rust reports error 160 four times. With
+  `reserve p,q for Element of q; theorem p = p;` alone Pascal does not end.
+- Correction: after error 160 use the number 0, as after error 140 (an unknown variable), and
+  check for a variable that is not reserved yet in `MatchingImplicitlyQualifiedVariable` too.
+- Rust: `rust/mizar-parser/src/first_identification.rs`, `analyze_simple_term` and
+  `matching_implicitly_qualified_variable`.
 
 ## Files of the library
 

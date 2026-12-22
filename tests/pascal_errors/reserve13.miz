@@ -1,0 +1,20 @@
+:: PASCAL-ERROR 13 (PASCAL_ERRORS.md): the type of a reserved variable uses a
+:: variable of the same list. Pascal reports 160 and then runs for ever or
+:: crashes; for `for u holds` it does not even report 160.
+environ
+ vocabularies XBOOLE_0, SUBSET_1, TARSKI;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+begin
+
+reserve X for set;
+reserve p,q for Element of q;
+reserve r,s for Element of { s : s in X };
+reserve t,u for Element of { v where v is Element of X : for u holds u = u };
+
+theorem p = p;
+theorem q = q;
+theorem s = s;
+theorem u = u;

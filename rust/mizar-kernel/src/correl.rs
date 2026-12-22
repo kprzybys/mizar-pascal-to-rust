@@ -2535,6 +2535,15 @@ impl Tables {
                     &t.args,
                     bound_var_nbr,
                 );
+                // A mode widens to an earlier one. Only `object` widens to
+                // itself; when a damaged .ere file gives another number for
+                // it, the callers would loop for ever (as Pascal does).
+                assert!(
+                    l.sort != IK_TYP_MODE || l.mod_nr < t.mod_nr,
+                    "RunTimeError 2223: Widening: mode {} widens to mode {}",
+                    t.mod_nr,
+                    l.mod_nr
+                );
                 l.upper = AttrCollection::copy_allowed(self, t, &t.upper);
                 Some(l)
             }

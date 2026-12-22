@@ -399,10 +399,15 @@ impl FirstIdGlobals {
             var_kind = VariableKind::FreeVar;
             if var_nr != 0 {
                 let rv = self.reserved_var.at(var_nr);
+                // PASCAL-ERROR 13 (PASCAL_ERRORS.md): Pascal keeps the number
+                // of a variable that is not reserved yet, so the type of
+                // `reserve p,q for Element of q` needs itself: the verifier
+                // runs for ever or crashes. Number 0 as after error 140.
                 if rv.pending {
                     err.error(term_pos, 160);
+                } else {
+                    serial_nr = rv.res_var_nr;
                 }
-                serial_nr = rv.res_var_nr;
             } else {
                 err.error(term_pos, 140);
             }
@@ -1027,9 +1032,14 @@ impl<'a> FirstIdentArticle<'a> {
             panic!("ImplicitlyQualifiedSegmentPtr of an explicitly qualified segment")
         };
         let segm_pos = *pos;
-        let var_nr = self.g.look_up_reserved_var(identifier.ident);
+        let mut var_nr = self.g.look_up_reserved_var(identifier.ident);
         if var_nr == 0 {
             self.err.error(segm_pos, 140);
+        } else if self.g.reserved_var.at(var_nr).pending {
+            // PASCAL-ERROR 13 (PASCAL_ERRORS.md): not checked in Pascal; the
+            // type of `reserve q for Element of {q : ...}` would need itself.
+            self.err.error(segm_pos, 160);
+            var_nr = 0;
         }
         identifier.ms_mut().serial_nr = var_nr;
         let n = self.g.var_nbr;

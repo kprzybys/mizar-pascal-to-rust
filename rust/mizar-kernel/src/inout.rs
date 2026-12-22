@@ -123,7 +123,14 @@ impl MizXInStream {
         }
     }
 
+    /// NextElementState. In the .xml file of the checker the end of the file
+    /// is MizAssert(errElMissing): Pascal takes it for the end of the element,
+    /// so a cut file gave terms without their arguments.
     pub fn next_element_state(&mut self) {
+        assert!(
+            !(self.vrf && self.p.cur_token_kind == XmlTokenKind::Eotx),
+            "MizAssert 7501 (errElMissing): element expected, but end of file found"
+        );
         self.p.next_element_state();
     }
 

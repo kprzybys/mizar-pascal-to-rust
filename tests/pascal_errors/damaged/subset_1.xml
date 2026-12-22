@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xml" href="file:///tmp/tmp.Ukz8LxQWLb/mizfiles/miz.xml"?>
+<Article aid="SUBSET_1" mizfiles="/tmp/tmp.Ukz8LxQWLb/mizfiles/">
+<Reservation>
+<Ident vid="4"/>
+<Ident vid="5"/>
+<Ident vid="6"/>
+<Ident vid="7"/>
+<Typ kind="M" nr="2" pid="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+</Reservation>
+
+<RegistrationBlock line="32" col="12">
+<Let nr="1">
+<Typ kind="M" nr="2" pid="2" vid="5">
+<Cluster/>
+<Cluster/>
+</Typ>
+</Let>
+<Registration>
+<FCluster aid="SUBSET_1" nr="1">
+<ArgTypes>
+<Typ kind="M" nr="2">
+<Cluster/>
+<Cluster/>
+</Typ>
+</ArgTypes>
+<Func kind="K" nr="18">
+<LocusVar nr="1"/>
+</Func>
+<Cluster>
+<Adjective nr="1" value="false" pid="1"/>
+</Cluster>
+<Cluster>
+<Adjective nr="1" value="false" pid="1"/>
+</Cluster>
+</FCluster>
+<Coherence>
+<Proposition line="35" col="11">
+<Not>
+<Pred kind="V" nr="1">
+<Func kind="K" nr="18" pid="18">
+<Const nr="1" vid="5"/>
+</Func>
+</Pred>
+</Not>
+</Proposition>
+<By line="35" col="14">
+<Ref nr="1" articlenr="4" kind="D" line="35" col="29"/>
+</By>
+</Coherence>
+</Registration>
+<EndPosition line="36" col="3"/>

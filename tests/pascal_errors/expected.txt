@@ -57,6 +57,12 @@ private23 rc verifier 0
 redef25 rc makeenv 0
 redef25 rc verifier 1
 redef25 17 17 109
+reserve13 rc makeenv 0
+reserve13 rc verifier 1
+reserve13 13 28 160
+reserve13 14 30 160
+reserve13 14 34 160
+reserve13 15 62 160
 schemes16 rc makeenv 0
 schemes16 rc verifier 1
 schemes16 38 53 23
@@ -75,6 +81,9 @@ axioms dfs 1 1 7501
 boole frm rc makeenv 0
 boole frm rc verifier 98
 boole frm 1 0 7503
+funct_1 ere rc makeenv 0
+funct_1 ere rc verifier 99
+funct_1 ere 3477 12 2223
 nat_1 dfs rc makeenv 0
 nat_1 dfs rc verifier 98
 nat_1 dfs 1 1 7501
@@ -93,6 +102,9 @@ square_1 dfs 1 1 7501
 subset xml rc makeenv 0
 subset xml rc verifier 98
 subset xml 48 5 7501
+subset_1 xml rc makeenv 0
+subset_1 xml rc verifier 98
+subset_1 xml 35 14 7501
 xcmplx_1 eth rc makeenv 0
 xcmplx_1 eth rc verifier 98
 xcmplx_1 eth 1 1 7500
@@ -102,3 +114,6 @@ xfamily eth 1 1 7501
 xregular xml rc makeenv 0
 xregular xml rc verifier 98
 xregular xml 1 1 7501
+xtuple_0 xml rc makeenv 0
+xtuple_0 xml rc verifier 98
+xtuple_0 xml 43 5 7501

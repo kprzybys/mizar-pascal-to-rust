@@ -65,6 +65,14 @@ Six more errors of Pascal were corrected on the same day, see errors 6 to 11 in
 | A `.dfs`, `.dfe`, `.dfx`, `.eth` or `.esh` file cut inside a formula or a term overflowed the stack of the verifier: it was aborted and the `.err` file stayed empty. Pascal does the same (segmentation fault). | Error 7501 and exit code 98 (`inout.rs`, `enter_element`). Tests: five `.dfs` files in `tests/pascal_errors/damaged/`. |
 | An `.eth` or `.esh` file cut inside a theorem or a scheme that the article does not use, and an `.xml` file cut in a reservation, in the thesis of a block or after `<Let>` in a registration (read by `verifier -c`), made the verifier run for ever. Pascal does the same: the check of the end of the file is commented out in `stdprep.pas` and missing in `prephan.pas`. | Error 7501 and exit code 98 (`inout.rs`, `skip_to`, `enter_element`, `assert_not_cut`). Tests: `xfamily.eth`, `ordinal1.esh` and three `.xml` files in `tests/pascal_errors/damaged/`. |
 
+## 22 December 2026 (found by fuzzing)
+
+| Error | Correction |
+|---|---|
+| `reserve p,q for Element of q;` made the verifier run for ever or stop with error 1216, in Pascal too (error 13 in [PASCAL_ERRORS.md](PASCAL_ERRORS.md)). | Error 160 (`first_identification.rs`). Test: `tests/pascal_errors/reserve13.miz`. |
+| With a damaged `.ere` file (a wrong number for the mode `object`) the verifier ran for ever, because `object` widens to itself. | Error 2223 and exit code 99 (`correl.rs`, `widening`). Test: `tests/pascal_errors/damaged/funct_1.ere`. |
+| `verifier -c` took the end of a cut `.xml` file for the end of the element. Some cut files were accepted without an error, others gave error 1216. | Error 7501 and exit code 98 wherever the file is cut (`inout.rs`, `next_element_state`). Tests: `xtuple_0.xml` and `subset_1.xml` in `tests/pascal_errors/damaged/`. |
+
 ## Known and left as they are
 
 - `remflags -q` without a name: Pascal reads the standard input, Rust says `Can't open`.
