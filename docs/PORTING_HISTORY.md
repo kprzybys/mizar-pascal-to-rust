@@ -54,6 +54,7 @@ measured and compared with Pascal; changes that did not help were dropped.
 | `rust-faithful-1.0` | the direct port before any optimization; best for reading next to the Pascal code |
 | `v1.0.0` | the first public release: optimized, with the corrections of Pascal errors 1–11, `make pgo` and the fuzzer |
 | `v1.1.0` | about 1.7× faster than v1.0.0 with the same output on the MML; `architect`; the acceptance gate |
+| `v1.1.1` | corrections of errors found by fuzzing (Pascal errors 12 and 13, damaged environment files) |
 
 ## Names in old notes
 

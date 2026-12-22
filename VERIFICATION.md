@@ -1,6 +1,6 @@
 # Verification of the Rust port
 
-Status (2026-12-18, tag `v1.1.0`): every program of the Mizar 8.2.1 system that this fork builds
+Status (2026-12-22, tag `v1.1.1`): every program of the Mizar 8.2.1 system that this fork builds
 is in Rust. The default build (`make`) needs only `cargo` and `make`.
 
 Rule of the port: the Rust binaries must leave **the same bytes** as the Pascal
@@ -172,20 +172,24 @@ Found by the comparison with pure Pascal, not reproduced:
    (`kernel/stdprep.pas`, 733, 747 and 800) looks for the next `<Theorem>` or `<Scheme>` without a check
    of the end of the file, and three loops of `kernel/prephan.pas` do the same on a cut `.xml`. Pascal
    does not end; Rust reports error 7501 and ends with exit code 98.
+9. **An `.xml` file cut anywhere** (`verifier -c`). Pascal takes the end of the file for the end of the
+   element: some cut files are accepted without an error, others give error 1217. Rust reports error 7501.
+10. **A damaged `.ere` file with a wrong number for the mode `object`.** `TypObj.Widening` returns the
+   same type again and again and Pascal does not end; Rust reports error 2223 (exit code 99).
 
 Each "Not reproduced" section of `PASCAL_QUIRKS.md` names its cases one by one.
 
 ## Errors of Pascal corrected in Rust
 
 Since 15 December 2026 the port no longer follows Pascal where Pascal is known to be wrong.
-Twelve errors are corrected; nine of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
+Thirteen errors are corrected; nine of them let false proofs pass. [PASCAL_ERRORS.md](PASCAL_ERRORS.md)
 describes them, with the corrections for the Pascal sources. In the code they have the comment
 `PASCAL-ERROR`. Articles that use these errors get a different result than in Pascal. The
 results for the MML stay the same: after the first four corrections the verifier was run again on all 1522
 articles, and all 50 770 files were identical to those of Pascal (2026-12-15). The run was
 repeated after the fifth (2026-12-16, commit `e00a9a0`), again with 0 differences in 50 770 files,
 and after errors 6 to 11 (2026-12-17), with the same result: no proof in the MML uses these errors.
-It was repeated after error 12 and the fixes for cut files (2026-12-21, commit `dad8c59`), again with 0 differences in 50 770 files.
+It was repeated after error 12 (2026-12-21, commit `dad8c59`) and after error 13 (2026-12-22), again with 0 differences.
 [CORRECTIONS.md](CORRECTIONS.md) lists the corrected errors of the port itself.
 
 ## Tests of the checker on bare formulas (2026-12-16)
@@ -362,6 +366,20 @@ finishes (`chkrprem` and `relprem` on `geomtrap`, `trivdemo` on `zf_fund2`), as 
 the earlier runs. Note: the inputs in `work/rev_inputs` contain the absolute library
 path they were made with, so `MIZFILES` must be spelled that way, or the setup files
 of the cases `edge.subdir` and `edge.env_other` differ.
+
+## Verification of v1.1.1 (2026-12-22)
+
+The release corrects errors that a fuzzer found; it changes only what happens on wrong articles and
+damaged files. Checks with the release build (`make`):
+
+- `makeenv` + `verifier` on all 1522 articles: every output file equal to the Pascal results.
+- `makeenv` + `verifier` + `relprem` on the MML, compared with the build of 20 December: no difference in
+  1522 articles.
+- 2006 cases kept from the fuzzer were run again: none runs for ever.
+- `./test.sh`, `cargo clippy`, `cargo fmt --check`.
+
+`chktest` was not repeated in full: the checker changed only in the readers of its files and in an added check in
+`widening`. `./test.sh` runs its fast part.
 
 ## relprem on the whole MML (2026-12-18)
 

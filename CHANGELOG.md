@@ -4,6 +4,10 @@ All notable changes to this project. Dates are release dates (tags).
 
 ## [Unreleased]
 
+## [v1.1.1] - 2026-12-22
+
+Corrections of errors found by fuzzing. The results on the MML are the same as in v1.1.0.
+
 ### Added
 - `tests/accom/check.sh`: `accom` on 53 articles, and `accom` with each option and `naccom` on two
   articles, against records of the Pascal programs (`tests/accom/expected/files.txt`); run by `./test.sh`.
@@ -16,6 +20,10 @@ All notable changes to this project. Dates are release dates (tags).
 - `tools/release.sh`: static release archives (musl, profile-guided), with `INSTALL.md`.
 
 ### Fixed
+- `reserve p,q for Element of q;` gives error 160; the verifier no longer runs for ever or stops with
+  error 1216 (Pascal error 13 in `PASCAL_ERRORS.md`).
+- A damaged `.ere` file no longer makes the verifier run for ever (error 2223, exit code 99).
+- `verifier -c` reports error 7501 wherever an `.xml` file is cut; some cut files were accepted.
 - A chain of predicates with a Fraenkel term, such as `A c= B = {x where x is Element of A : x in A & x = x}`,
   no longer stops the parser with error 1216 (Pascal error 12 in `PASCAL_ERRORS.md`).
 - In such a chain the arguments are always counted in the previous predicate: a wrong error 153 is gone
@@ -101,6 +109,7 @@ The first public release: the Rust port of the Mizar 8.2.1 programs, optimized, 
 the same results as Pascal on the whole MML, the corrections of Pascal errors 1–11
 (`PASCAL_ERRORS.md`), `make pgo` and the fuzzer.
 
-[Unreleased]: https://github.com/kprzybys/mizar-pascal-to-rust/compare/v1.1.0...main
+[Unreleased]: https://github.com/kprzybys/mizar-pascal-to-rust/compare/v1.1.1...main
+[v1.1.1]: https://github.com/kprzybys/mizar-pascal-to-rust/compare/v1.1.0...v1.1.1
 [v1.1.0]: https://github.com/kprzybys/mizar-pascal-to-rust/compare/v1.0.0...v1.1.0
 [v1.0.0]: https://github.com/kprzybys/mizar-pascal-to-rust/releases/tag/v1.0.0

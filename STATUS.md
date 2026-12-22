@@ -1,13 +1,13 @@
 # Status
 
-State on 2026-12-18 (tag `v1.1.0`; changes in `CHANGELOG.md`).
+State on 2026-12-22 (tag `v1.1.1`; changes in `CHANGELOG.md`).
 
 ## Where the port stands
 
 - `main` passes the full MML (1522 articles) with the same results as the Pascal
   Mizar 8.2.1 verifier, apart from the Pascal errors that we fixed on purpose
   (see `PASCAL_ERRORS.md`).
-- Added since 2026-12-16: fixes for Pascal errors 6–11, overflow checks in release
+- Added since 2026-12-16: fixes for Pascal errors 6–13, overflow checks in release
   builds, crash handling through `catch_unwind` (Miri clean), tests of damaged
   input files, a fuzzer (`tests/fuzz`) and profile-guided builds (`make pgo`).
 - Speed: v1.1.0 needs about 0.54-0.58 of the instructions and cycles of v1.0.0 (about
@@ -35,13 +35,13 @@ Fixes of the soundness errors found during the port, one PR per error:
 | PR | Error | State |
 |----|-------|-------|
 | #12 | 6: scheme constant with an outer bound variable | open |
-| #13 | 11: equalizer, swapped commutative term | open |
-| #14 | 4: limit of scheme functors (crash) | open |
-| #15 | 3: `goto 5` instead of `goto 3` in `EqClassNr` | open |
+| #13 | 11: equalizer, swapped commutative term | merged 2026-12-20 |
+| #14 | 4: limit of scheme functors (crash) | merged 2026-12-19 |
+| #15 | 3: `goto 5` instead of `goto 3` in `EqClassNr` | merged 2026-12-21 |
 | #16 | 7: type of a scheme functor at every place | open |
 | #17 | 8: private predicates and functors of ended blocks | open |
 | #18 | 10: definitions by cases without `otherwise` | open |
-| #19 | 9: flex-conjunctions in `defpred` | open |
+| #19 | 9: flex-conjunctions in `defpred` | closed; corrected by the Mizar authors in 2129418 |
 | #20 | 5: unifier, expansions of flex-conjunctions | draft |
 
 #20 breaks EULRPART until `flexary1.the` and `eulrpart.the` in the MML are
@@ -50,9 +50,10 @@ and #11 (open), opened by another contributor.
 
 ## Open
 
-1. Follow the PRs above; once they are merged, compare the merged Pascal code
-   with the Rust port.
-2. Check the two negation fixes from PR #11 in the Rust port.
+1. Follow the open PRs above. The Pascal code of 21 December 2026 (f239f29) was compared with the
+   port: the merged corrections do the same, and small tests differ only where the port corrects
+   errors that are still open in Pascal. Both negation fixes of PR #11 are in the port.
+2. Pascal errors 12 and 13 (`PASCAL_ERRORS.md`) have no PR yet.
 3. Speed: `main` still creates about 1.43× more equivalence classes than
    mizar-rs in the round-up of superclusters. Open question: whether to leave
    the Pascal behaviour there.
