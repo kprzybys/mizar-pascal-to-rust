@@ -1,0 +1,44 @@
+:: PASCAL-ERROR 14 (PASCAL_ERRORS.md): correct proofs, the index under a
+:: private functor and one `& ... &` inside another. Rust accepts them; Pascal
+:: gives error 51, as its expansion does not have the index there.
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1;
+ notations TARSKI, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0, XXREAL_0, XREAL_0,
+      INT_1, NAT_1;
+ constructors XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+begin
+theorem
+ for g being Nat st g > 9 holds 0 = 0
+proof
+ let g be Nat;
+ assume g > 9;
+ deffunc F(Nat) = $1 + 1;
+ P: F(0) >= 0 & ... & F(3) >= 0
+ proof
+  let j be Nat;
+  assume 0 <= j & j <= 3;
+  thus F(j) >= 0;
+ end;
+ then F(2) >= 0;
+ Q: F(0) >= 0 & ... & F(3) >= 0
+ proof
+  let j be Nat;
+  assume 0 <= j & j <= 3;
+  thus j+1 >= 0;
+ end;
+ then 2+1 >= 0;
+ N: (0+0 >= 0 & ... & 0+1 >= 0) & ... & (2+0 >= 0 & ... & 2+1 >= 0)
+ proof
+  let j be Nat;
+  assume 0 <= j & j <= 2;
+  let i be Nat;
+  assume 0 <= i & i <= 1;
+  thus j+i >= 0;
+ end;
+ then 1+0 >= 0 & ... & 1+1 >= 0;
+ then 1+1 >= 0;
+ thus thesis;
+end;

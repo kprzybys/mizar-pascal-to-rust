@@ -78,13 +78,13 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
     after the other.
 - `flex13.miz` has correct uses of all these kinds; both systems accept it.
 - **Correct steps that are rejected.** A correct step that fits neither rule now gives error 4. Known
-  kinds (`flex15.miz` has the second and the last; Pascal accepts them all):
+  kinds (Pascal accepts them all):
   - the index under another operation than `+`: `x-'1 <> g & ... & y-'1 <> g` as `a <> g & ... & b <> g`;
-  - the index under a private functor (`deffunc`);
-  - the index only in a type, and shifted: `g is Element of x+1 & ...`;
-  - one `& ... &` inside another.
+  - the index only in a type, and shifted: `g is Element of x+1 & ...`.
 
   Write such a statement with `for i being Nat st ... holds`. The MML has no such step.
+  The steps of `flex15.miz` (the index under a private functor, one `& ... &` inside another) were
+  rejected too, because the expansions were wrong (error 14). They are accepted since that correction.
 - Rust: `rust/mizar-kernel/src/unifier.rs`, `uni_flex_expansion`.
 
 ### 6. Schemes: a constant under a quantifier (accepts false proofs)
@@ -189,6 +189,31 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   check for a variable that is not reserved yet in `MatchingImplicitlyQualifiedVariable` too.
 - Rust: `rust/mizar-parser/src/first_identification.rs`, `analyze_simple_term` and
   `matching_implicitly_qualified_variable`.
+
+### 14. `& ... &`: the expansion has the index only in some places (accepts false proofs)
+
+- Where: `kernel/ellipses.pas`, `ProcessEllipses` with `CollectTermsFromFormulas` (line 89) and
+  `PrepareSubtermsCollection` (line 147).
+- Error: the expansion of `A(L) & ... & A(R)` is the left formula with the index written into the
+  places where the two formulas differ. Only some places are looked at. Not looked at are: the
+  stored expansion of a private functor (`deffunc`; line 174 pairs only its arguments), an inner
+  `& ... &` with its own expansion and limits (line 117 pairs only its two ends), the adjectives of
+  a choice term (line 160, "klastry opracowac"), and a private predicate at one end against its
+  text at the other. There the expansion keeps the text of the left formula. So for
+  `deffunc F(Nat) = $1+1` the expansion of `F(0) <> 2 & ... & F(1) <> 2` says `0+1 <> 2` for every
+  index, and is proved by that. The schemes compare private functors by their arguments, so they
+  read the statement as it is written and give `1+1 <> 2`.
+- Example: `flex26.miz` proves `contradiction` four times; Pascal accepts all of it (also after the
+  commit 52eed70 of 23 December 2026, apart from the last step of the fourth proof). Rust gives
+  error 51 or 4 in each proof. `flex27.miz` has the correct proofs: Pascal rejects them with error
+  51, Rust accepts them.
+- Official system: not corrected in the sources of 23 December 2026.
+- Correction: after the index is written, compare the whole body with the right formula, with the
+  parts listed above. Every difference left must be the pair of the limits and gets the index; any
+  other difference is error 285. Rust rejects more than needed in one case: the index in an
+  adjective of a choice term whose other adjectives depend on it (`the 0-element set` is empty,
+  `the 2-element set` is not) gives error 285.
+- Rust: `rust/mizar-kernel/src/ellipses.rs`, `Generalize`.
 
 ## Files of the library
 

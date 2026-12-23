@@ -4,6 +4,13 @@ All notable changes to this project. Dates are release dates (tags).
 
 ## [Unreleased]
 
+### Fixed
+- `A & ... & B` with the index under a private functor, in an inner `& ... &`, in an adjective of a
+  choice term, or with a private predicate at one end only: the expansion now has the index in all
+  these places. Before, a false statement of this form could be proved and a contradiction derived
+  with a scheme (Pascal error 14 in `PASCAL_ERRORS.md`; tests `flex26.miz`, `flex27.miz`). The steps of
+  `flex15.miz`, rejected before, are accepted.
+
 ## [v1.1.1] - 2026-12-22
 
 Corrections of errors found by fuzzing. The results on the MML are the same as in v1.1.0.

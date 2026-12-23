@@ -565,6 +565,26 @@ impl Kernel {
             }
         }
 
+        // PASCAL-ERROR 14 (PASCAL_ERRORS.md): Pascal replaces only the
+        // collected slots. The parts it does not collect (the expansion of
+        // a private functor, an inner flexary formula with its expansion
+        // and limits, the clusters of a choice term, a private predicate
+        // against its expansion) kept the text of the left formula, so the
+        // expansion did not speak of the right one. Here the whole body is
+        // compared with the right formula: every difference must be the
+        // pair of the limits and gets the variable, else error 285.
+        {
+            let g = Generalize {
+                tabs: &self.tabs,
+                left: &left_guard,
+                right: &right_guard,
+            };
+            if !g.frm(&mut frm1, &frm2) {
+                self.err_imm(285); // too many differences
+                return new_incor_frm();
+            }
+        }
+
         // the type: natural set (both clusters {natural}), rounded up
         let mut typ = new_standard_typ(
             IK_TYP_MODE,
@@ -723,6 +743,179 @@ fn place_in_trm<'a>(b: &Trm, o: &'a Trm, v: i32) -> Option<&'a Trm> {
             place_in_list(a, c, v)
         }
         _ => None,
+    }
+}
+
+/// The body of the expansion (`b`, a copy of the left formula with the
+/// variable already at the collected places) against the right formula:
+/// all parts are walked, also those that ProcessEllipses does not collect.
+struct Generalize<'a> {
+    tabs: &'a Tables,
+    left: &'a Trm,
+    right: &'a Trm,
+}
+
+impl Generalize<'_> {
+    fn is_place(t: &Trm) -> bool {
+        t.sort == IK_TRM_LOCUS && t.var_nr() == PLACE
+    }
+
+    fn trm(&self, b: &mut Trm, r: &Trm) -> bool {
+        if Self::is_place(b) {
+            return strict_eq_trm(self.tabs, r, self.right);
+        }
+        if strict_eq_trm(self.tabs, b, self.left) && strict_eq_trm(self.tabs, r, self.right) {
+            *b = new_var_trm(IK_TRM_LOCUS, PLACE);
+            return true;
+        }
+        if strict_eq_trm(self.tabs, b, r) {
+            return true;
+        }
+        // a private functor against another term: its expansion
+        let same_priv = match (&b.kind, &r.kind) {
+            (
+                TrmKind::PrivFunc {
+                    nr: n1, args: a1, ..
+                },
+                TrmKind::PrivFunc {
+                    nr: n2, args: a2, ..
+                },
+            ) => n1 == n2 && a1.len() == a2.len(),
+            _ => false,
+        };
+        if !same_priv {
+            if let TrmKind::PrivFunc { exp, .. } = &r.kind {
+                return self.trm(b, exp);
+            }
+            if let TrmKind::PrivFunc { exp, .. } = &mut b.kind {
+                let e = std::mem::replace(&mut **exp, new_var_trm(IK_TRM_LOCUS, PLACE));
+                *b = e;
+                return self.trm(b, r);
+            }
+        }
+        if b.sort != r.sort {
+            return false;
+        }
+        match (&mut b.kind, &r.kind) {
+            (TrmKind::Func { nr: n1, args: a1 }, TrmKind::Func { nr: n2, args: a2 }) => {
+                n1 == n2 && self.list(a1, a2)
+            }
+            (
+                TrmKind::PrivFunc {
+                    args: a1, exp: e1, ..
+                },
+                TrmKind::PrivFunc {
+                    args: a2, exp: e2, ..
+                },
+            ) => self.list(a1, a2) && self.trm(e1, e2),
+            (TrmKind::Choice { typ: y1 }, TrmKind::Choice { typ: y2 }) => self.typ(y1, y2),
+            _ => false,
+        }
+    }
+
+    fn list(&self, b: &mut [Trm], r: &[Trm]) -> bool {
+        b.len() == r.len() && b.iter_mut().zip(r).all(|(x, y)| self.trm(x, y))
+    }
+
+    fn cluster(&self, b: &mut AttrCollection, r: &AttrCollection) -> bool {
+        b.items.len() == r.items.len()
+            && b.items
+                .iter_mut()
+                .zip(&r.items)
+                .all(|(x, y)| x.nr == y.nr && x.neg == y.neg && self.list(&mut x.args, &y.args))
+    }
+
+    fn typ(&self, b: &mut Typ, r: &Typ) -> bool {
+        if b.sort != r.sort {
+            return false;
+        }
+        if b.sort != IK_TYP_MODE && b.sort != IK_TYP_STRUCT {
+            return true; // an error type
+        }
+        b.mod_nr == r.mod_nr
+            && self.cluster(&mut b.lower, &r.lower)
+            && self.cluster(&mut b.upper, &r.upper)
+            && self.list(&mut b.args, &r.args)
+    }
+
+    fn frm(&self, b: &mut Frm, r: &Frm) -> bool {
+        // a private predicate against another formula: its expansion
+        let same_priv = match (&b.kind, &r.kind) {
+            (
+                FrmKind::LocPred {
+                    nr: n1, args: a1, ..
+                },
+                FrmKind::LocPred {
+                    nr: n2, args: a2, ..
+                },
+            ) => n1 == n2 && a1.len() == a2.len(),
+            _ => false,
+        };
+        if !same_priv {
+            if let FrmKind::LocPred { exp, .. } = &r.kind {
+                return self.frm(b, exp);
+            }
+            if let FrmKind::LocPred { exp, .. } = &mut b.kind {
+                let e = std::mem::replace(&mut **exp, new_incor_frm());
+                *b = e;
+                return self.frm(b, r);
+            }
+        }
+        if b.sort != r.sort {
+            return false;
+        }
+        match (&mut b.kind, &r.kind) {
+            (FrmKind::Uniq, FrmKind::Uniq) => true,
+            (FrmKind::Neg { arg: a1 }, FrmKind::Neg { arg: a2 }) => self.frm(a1, a2),
+            (FrmKind::Conj { conjuncts: c1 }, FrmKind::Conj { conjuncts: c2 }) => {
+                c1.len() == c2.len() && c1.iter_mut().zip(c2).all(|(x, y)| self.frm(x, y))
+            }
+            (FrmKind::Qual { trm: t1, typ: y1 }, FrmKind::Qual { trm: t2, typ: y2 }) => {
+                self.trm(t1, t2) && self.typ(y1, y2)
+            }
+            (FrmKind::Pred { nr: n1, args: a1 }, FrmKind::Pred { nr: n2, args: a2 }) => {
+                n1 == n2 && self.list(a1, a2)
+            }
+            (
+                FrmKind::LocPred {
+                    args: a1, exp: e1, ..
+                },
+                FrmKind::LocPred {
+                    args: a2, exp: e2, ..
+                },
+            ) => self.list(a1, a2) && self.frm(e1, e2),
+            (
+                FrmKind::Univ {
+                    typ: y1, scope: s1, ..
+                },
+                FrmKind::Univ {
+                    typ: y2, scope: s2, ..
+                },
+            ) => self.typ(y1, y2) && self.frm(s1, s2),
+            (
+                FrmKind::Flex {
+                    left_orig: l1,
+                    right_orig: r1,
+                    left_trm: lt1,
+                    right_trm: rt1,
+                    expansion: e1,
+                },
+                FrmKind::Flex {
+                    left_orig: l2,
+                    right_orig: r2,
+                    left_trm: lt2,
+                    right_trm: rt2,
+                    expansion: e2,
+                },
+            ) => {
+                self.frm(l1, l2)
+                    && self.frm(r1, r2)
+                    && self.trm(lt1, lt2)
+                    && self.trm(rt1, rt2)
+                    && self.frm(e1, e2)
+            }
+            _ => false,
+        }
     }
 }
 

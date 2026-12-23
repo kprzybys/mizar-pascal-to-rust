@@ -1,0 +1,102 @@
+:: PASCAL-ERROR 14 (PASCAL_ERRORS.md): four proofs of a contradiction and a
+:: false statement. The expansion of `A & ... & B` kept the left formula in
+:: the parts ProcessEllipses does not collect: the steps marked `false` passed.
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1, XBOOLE_0;
+ notations TARSKI, XBOOLE_0, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0,
+      XXREAL_0, XREAL_0,
+      INT_1, CARD_1, NAT_1;
+ constructors XBOOLE_0, XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+ theorems NAT_1, CARD_1;
+begin
+scheme S{F(Nat)->Nat, a,b,g()->Nat}: F(b()) <> g()
+provided
+A: F(a()) <> g() & ... & F(b()) <> g() and
+B: a() <= b()
+proof
+ thus thesis by A,B;
+end;
+scheme T{P[Nat], a,b()->Nat}: P[b()]
+provided
+A: P[a()] & ... & P[b()] and
+B: a() <= b()
+proof
+ thus thesis by A,B;
+end;
+:: 1. the index under a private functor
+theorem contradiction
+proof
+ deffunc F(Nat) = $1 + 1;
+ P: F(0) <> 2 & ... & F(1) <> 2
+ proof
+  let j be Nat;
+  assume 0 <= j & j <= 1;
+  thus F(0) <> 2; :: false
+ end;
+ Q: 0 <= 1;
+ F(1) <> 2 from S(P,Q);
+ hence thesis;
+end;
+:: 2. one `& ... &` inside another, in a private predicate
+theorem contradiction
+proof
+ defpred P[Nat] means $1+0 <> 2 & ... & $1+1 <> 2;
+ P: P[0] & ... & P[1]
+ proof
+  let j be Nat;
+  assume 0 <= j & j <= 1;
+  X: for i being Nat st 0 <= i & i <= 1 holds 0+i <> 2;
+  thus thesis by X; :: false
+ end;
+ Q: 0 <= 1;
+ R: P[1] from T(P,Q);
+ 1+1 <> 2 by R;
+ hence thesis;
+end;
+:: 3. the index in an adjective of a choice term
+theorem contradiction
+proof
+ defpred P[Nat] means $1 >= 0 & the $1-element set is empty;
+ P: P[0] & ... & P[1]
+ proof
+  let j be Nat;
+  assume 0 <= j & j <= 1;
+  hence j >= 0 & the 0-element set is empty; :: false
+ end;
+ Q: 0 <= 1;
+ R: P[1] from T(P,Q);
+ X: the 1-element set is empty by R;
+ card the 1-element set = 1 & card the 1-element set = 0
+  by X,CARD_1:def 7;
+ hence thesis;
+end;
+:: 4. one `& ... &` inside another
+theorem N: (0+0 <> 2 & ... & 0+1 <> 2) & ... & (1+0 <> 2 & ... & 1+1 <> 2)
+proof
+ let j be Nat;
+ assume 0 <= j & j <= 1;
+ let i be Nat;
+ assume 0 <= i & i <= 1;
+ hence 0+i <> 2; :: false
+end;
+theorem contradiction
+proof
+ 1+0 <> 2 & ... & 1+1 <> 2 by N;
+ hence thesis;
+end;
+:: 5. a private predicate at one end, its text at the other
+theorem
+ for x being Nat holds not contradiction
+proof
+ defpred P[Nat] means $1 + 1 <> 2;
+ M: (0 >= 0 & P[0]) & ... & (1 >= 0 & 1+1 <> 2)
+ proof
+  let j be Nat;
+  assume 0 <= j & j <= 1;
+  hence j >= 0 & 0+1 <> 2; :: false
+ end;
+ thus thesis;
+end;
