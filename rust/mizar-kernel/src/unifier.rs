@@ -31,6 +31,7 @@ use crate::Kernel;
 use mizar_numbers::{
     are_eq_complex, divides, is_eq_with_int, is_integer_number, is_rational_gt, is_rational_le,
 };
+use std::collections::HashMap;
 
 const RQ_EMPTY: usize = 5;
 const RQ_POWER_SET: usize = 8;
@@ -367,7 +368,21 @@ struct Uni<'a> {
     bound_var_writes: Vec<(usize, Typ)>,
     /// The variables of the expansions around the expressions
     flex_vars: Vec<FlexVars>,
+    /// The number of calls of UNITrm outside expansions
+    uni_trm_calls: u32,
+    /// The results of UNITrm kept after `UNI_TRM_MEMO_AFTER` calls: the
+    /// key is the terms with UnifBase, BoundVarNbr and LatOvfl, the value
+    /// the result and LatOvfl after the call
+    uni_trm_memo: HashMap<String, (PreInst, bool)>,
 }
+
+/// UNITrm compares a term with every member of a class, and so do the
+/// calls for the arguments: the number of calls grows with the power of
+/// the depth of the term, while only few of them are different (51
+/// million calls of 104 kinds in tests/pascal_errors/flex28.miz). After
+/// this number of calls in one unification the results are remembered.
+/// A step of the MML does not reach it.
+const UNI_TRM_MEMO_AFTER: u32 = 20_000;
 
 impl<'a> Uni<'a> {
     fn new(k: &'a Kernel) -> Uni<'a> {
@@ -382,6 +397,8 @@ impl<'a> Uni<'a> {
             lat_ovfl: k.pre.lat_ovfl,
             bound_var_writes: Vec::new(),
             flex_vars: Vec::new(),
+            uni_trm_calls: 0,
+            uni_trm_memo: HashMap::new(),
         }
     }
 
@@ -1173,6 +1190,31 @@ impl<'a> Uni<'a> {
             self.flex_vars = saved;
             return res;
         }
+        if self.uni_trm_calls < UNI_TRM_MEMO_AFTER {
+            self.uni_trm_calls += 1;
+            return self.uni_trm_classes(t1, t2);
+        }
+        // The result depends on the terms and on these three values only:
+        // the classes do not change during a unification and FreeVarUnifs
+        // is a cache. A call that writes BoundVar is not remembered.
+        let key = format!(
+            "{} {} {} {t1:?} {t2:?}",
+            self.unif_base, self.bound_var_nbr, self.lat_ovfl as u8
+        );
+        if let Some((res, ovfl)) = self.uni_trm_memo.get(&key) {
+            self.lat_ovfl = *ovfl;
+            return res.clone();
+        }
+        let writes = self.bound_var_writes.len();
+        let res = self.uni_trm_classes(t1, t2);
+        if self.bound_var_writes.len() == writes {
+            self.uni_trm_memo.insert(key, (res.clone(), self.lat_ovfl));
+        }
+        res
+    }
+
+    /// UNITrm outside expansions
+    fn uni_trm_classes(&mut self, t1: &Trm, t2: &Trm) -> PreInst {
         let mut res = PreInst::init_bottom();
         match t1.sort {
             IK_TRM_FREE_VAR => {

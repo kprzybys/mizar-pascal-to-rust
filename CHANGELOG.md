@@ -10,6 +10,10 @@ All notable changes to this project. Dates are release dates (tags).
   these places. Before, a false statement of this form could be proved and a contradiction derived
   with a scheme (Pascal error 14 in `PASCAL_ERRORS.md`; tests `flex26.miz`, `flex27.miz`). The steps of
   `flex15.miz`, rejected before, are accepted.
+- A step with a nested `...` over private predicates could take more than 15 minutes in the unifier
+  (51 million comparisons of terms, 104 of them different). After 20 000 comparisons in one
+  unification the results are remembered: 0.04 s (test `flex28.miz`). No step of the MML reaches
+  this number, and the results on the MML are the same.
 
 ## [v1.1.1] - 2026-12-22
 

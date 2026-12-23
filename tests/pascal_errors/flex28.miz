@@ -1,0 +1,66 @@
+environ
+ vocabularies NUMBERS, NAT_1, INT_1, RELAT_1, ARYTM_3, CARD_1, XXREAL_0,
+      SUBSET_1, ARYTM_1, ORDINAL1, XBOOLE_0;
+ notations TARSKI, XBOOLE_0, SUBSET_1, ORDINAL1, NUMBERS, XCMPLX_0,
+      XXREAL_0, XREAL_0, INT_1, CARD_1, NAT_1;
+ constructors XBOOLE_0, XXREAL_0, NAT_1, REAL_1, INT_1, CARD_1;
+ registrations XXREAL_0, XREAL_0, NAT_1, INT_1, ORDINAL1, CARD_1;
+ requirements REAL, NUMERALS, SUBSET, BOOLE, ARITHM;
+ theorems NAT_1;
+begin
+scheme SF{F(Nat)->Nat, a,b,g()->Nat}: F(b()) <> g()
+provided
+A: F(a()) <> g() & ... & F(b()) <> g() and
+B: a() <= b()
+proof
+ thus thesis by A,B;
+end;
+scheme TB{P[Nat], a,b()->Nat}: P[b()]
+provided
+A: P[a()] & ... & P[b()] and
+B: a() <= b()
+proof
+ thus thesis by A,B;
+end;
+scheme TA{P[Nat], a,b()->Nat}: P[a()]
+provided
+A: P[a()] & ... & P[b()] and
+B: a() <= b()
+proof
+ thus thesis by A,B;
+end;
+scheme TQ{P[Nat], a,b()->Nat}:
+ for i being Nat st a() <= i & i <= b() holds P[i]
+provided
+A: P[a()] & ... & P[b()]
+proof
+ thus thesis by A;
+end;
+scheme TF{P[Nat], a,b()->Nat}: P[a()] & ... & P[b()]
+provided
+A: for i being Nat st a() <= i & i <= b() holds P[i]
+proof
+ thus thesis by A;
+end;
+scheme TE{P[Nat], a,b()->Nat}:
+ ex i being Nat st a() <= i & i <= b() & P[i]
+provided
+A: P[a()] or ... or P[b()]
+proof
+ thus thesis by A;
+end;
+theorem 0 = 0
+proof
+ deffunc F0(Nat) = ((1*$1)+$1);
+ set x0 = F0(F0(1));
+ defpred P0[Nat] means (((F0(F0($1)) < $1 or (0+0) < F0((0*3)))) or ... or
+  ((F0(F0($1)) < $1 or (1+0) < F0((1*3)))));
+ defpred P1[Nat] means P0[F0($1)];
+ defpred P2[Nat] means (((2 > 0 & 2 <= ((2+2)+$1))) & ... & ((4 > 0 & 4 <=
+  ((4+2)+$1))));
+ A12: (((((P0[F0(1)] & P1[(2*0)])) or ... or ((P0[F0(3)] & P1[(2*0)])))) &
+  ... & ((((P0[F0(1)] & P1[(4*0)])) or ... or ((P0[F0(3)] & P1[(4*0)])))));
+ (((((P0[F0(1)] & P1[(1*0)])) or ... or ((P0[F0(3)] & P1[(1*0)])))) & ... &
+  ((((P0[F0(1)] & P1[(4*0)])) or ... or ((P0[F0(3)] & P1[(4*0)]))))) by A12;
+ thus thesis;
+end;

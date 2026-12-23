@@ -37,6 +37,11 @@ flex26 52 16 4
 flex26 52 16 4
 flex27 rc makeenv 0
 flex27 rc verifier 0
+flex28 rc makeenv 0
+flex28 rc verifier 1
+flex28 62 74 4
+flex28 62 74 4
+flex28 62 74 4
 functors11 rc makeenv 0
 functors11 rc verifier 1
 functors11 11 18 25
