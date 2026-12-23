@@ -373,16 +373,92 @@ struct Uni<'a> {
     /// The results of UNITrm kept after `UNI_TRM_MEMO_AFTER` calls: the
     /// key is the terms with UnifBase, BoundVarNbr and LatOvfl, the value
     /// the result and LatOvfl after the call
-    uni_trm_memo: HashMap<String, (PreInst, bool)>,
+    uni_trm_memo: HashMap<Vec<u8>, (PreInst, bool), KeyHash>,
+    key_buf: Vec<u8>,
 }
-
 /// UNITrm compares a term with every member of a class, and so do the
 /// calls for the arguments: the number of calls grows with the power of
 /// the depth of the term, while only few of them are different (51
 /// million calls of 104 kinds in tests/pascal_errors/flex28.miz). After
 /// this number of calls in one unification the results are remembered.
-/// A step of the MML does not reach it.
-const UNI_TRM_MEMO_AFTER: u32 = 20_000;
+/// Steps of the MML reach it (35 million calls after it in descip_1), so
+/// the key is cheap to write and to hash.
+const UNI_TRM_MEMO_AFTER: u32 = 100_000;
+
+/// The hash of the keys of `uni_trm_memo`: multiply and rotate over
+/// words of 8 bytes (the keys are compared whole, so a weak hash costs
+/// only time)
+#[derive(Default, Clone, Copy)]
+struct KeyHash(u64);
+
+impl std::hash::BuildHasher for KeyHash {
+    type Hasher = KeyHash;
+    fn build_hasher(&self) -> KeyHash {
+        KeyHash(0)
+    }
+}
+
+impl std::hash::Hasher for KeyHash {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, b: &[u8]) {
+        let (words, rest) = b.as_chunks::<8>();
+        for w in words {
+            let w = u64::from_le_bytes(*w);
+            self.0 = (self.0.rotate_left(5) ^ w).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+        for &x in rest {
+            self.0 = (self.0.rotate_left(5) ^ x as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+    }
+    fn write_usize(&mut self, n: usize) {
+        self.0 = (self.0.rotate_left(5) ^ n as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+}
+
+/// The term written for the key of `uni_trm_memo`: different terms give
+/// different bytes (every part has its tag, and lists their length).
+/// The rare terms with types or formulas inside go as their Debug text.
+fn key_trm(t: &Trm, key: &mut Vec<u8>) {
+    key.push(t.sort);
+    key.extend_from_slice(&t.patt_nr.to_le_bytes());
+    match &t.kind {
+        TrmKind::Var { nr } => {
+            key.push(0);
+            key.extend_from_slice(&nr.to_le_bytes());
+        }
+        TrmKind::Func { nr, args } => {
+            key.push(1);
+            key.extend_from_slice(&nr.to_le_bytes());
+            key.extend_from_slice(&(args.len() as u32).to_le_bytes());
+            for a in args {
+                key_trm(a, key);
+            }
+        }
+        TrmKind::PrivFunc { nr, args, exp } => {
+            key.push(2);
+            key.extend_from_slice(&nr.to_le_bytes());
+            key.extend_from_slice(&(args.len() as u32).to_le_bytes());
+            for a in args {
+                key_trm(a, key);
+            }
+            key_trm(exp, key);
+        }
+        TrmKind::Uniq => key.push(3),
+        TrmKind::EqConst(c) => {
+            key.push(4);
+            key.extend_from_slice(&c.var_nr.get().to_le_bytes());
+            key.extend_from_slice(&c.trm_info.get().to_le_bytes());
+        }
+        TrmKind::Fraenkel { .. } | TrmKind::Qua { .. } | TrmKind::Choice { .. } => {
+            let d = format!("{:?}", t.kind);
+            key.push(5);
+            key.extend_from_slice(&(d.len() as u32).to_le_bytes());
+            key.extend_from_slice(d.as_bytes());
+        }
+    }
+}
 
 impl<'a> Uni<'a> {
     fn new(k: &'a Kernel) -> Uni<'a> {
@@ -398,7 +474,8 @@ impl<'a> Uni<'a> {
             bound_var_writes: Vec::new(),
             flex_vars: Vec::new(),
             uni_trm_calls: 0,
-            uni_trm_memo: HashMap::new(),
+            uni_trm_memo: HashMap::default(),
+            key_buf: Vec::new(),
         }
     }
 
@@ -1197,13 +1274,25 @@ impl<'a> Uni<'a> {
         // The result depends on the terms and on these three values only:
         // the classes do not change during a unification and FreeVarUnifs
         // is a cache. A call that writes BoundVar is not remembered.
-        let key = format!(
-            "{} {} {} {t1:?} {t2:?}",
-            self.unif_base, self.bound_var_nbr, self.lat_ovfl as u8
-        );
+        // A term without arguments is compared at once
+        if matches!(
+            t1.kind,
+            TrmKind::Var { .. } | TrmKind::EqConst(_) | TrmKind::Uniq
+        ) {
+            return self.uni_trm_classes(t1, t2);
+        }
+        let mut key = std::mem::take(&mut self.key_buf);
+        key.clear();
+        key.extend_from_slice(&self.unif_base.to_le_bytes());
+        key.extend_from_slice(&self.bound_var_nbr.to_le_bytes());
+        key.push(self.lat_ovfl as u8);
+        key_trm(t1, &mut key);
+        key_trm(t2, &mut key);
         if let Some((res, ovfl)) = self.uni_trm_memo.get(&key) {
             self.lat_ovfl = *ovfl;
-            return res.clone();
+            let res = res.clone();
+            self.key_buf = key;
+            return res;
         }
         let writes = self.bound_var_writes.len();
         let res = self.uni_trm_classes(t1, t2);
