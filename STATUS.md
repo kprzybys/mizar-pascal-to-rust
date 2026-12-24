@@ -57,3 +57,11 @@ and #11 (open), opened by another contributor.
 3. Speed: `main` still creates about 1.43× more equivalence classes than
    mizar-rs in the round-up of superclusters. Open question: whether to leave
    the Pascal behaviour there.
+
+TODO (speed, put off on 24 December 2026):
+- `mizar-numbers`: a short way for the comparisons (`leq`, `gt`, `compare_int_str`) as for the
+  operations; they are what is left of the arithmetic in xprimet1 (about 10 % of its time).
+- Count the repeated work in `PreInst::insert_and_absorb_sig` (28 % of xprimet1) and in
+  `round_up_cluster` (about 30 % of number04, with its helpers).
+- Not planned: numbers kept as numbers instead of strings (small gain, a rebuild of the
+  rationals and polynomials), faster code for long numbers (the profile does not show them).

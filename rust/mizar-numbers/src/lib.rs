@@ -352,8 +352,40 @@ fn div1_pos(a: &[u8], b: &[u8]) -> Num {
     unreachable!("_Div1: b <= a, so 1 * b <= a")
 }
 
+/// The value of a canonical integer of at most 17 digits ("0", or digits
+/// without a leading zero, with "-" before a non-zero value); None for
+/// any other string, which goes the long way. Two such values can be
+/// added and subtracted in i64 and multiplied in i128 without overflow.
+fn small(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    let d = if b.first() == Some(&b'-') { &b[1..] } else { b };
+    if d.is_empty() || d.len() > 17 || !d.iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    if d[0] == b'0' && (d.len() > 1 || b.len() > 1) {
+        return None;
+    }
+    s.parse().ok()
+}
+
+fn small_gcd(mut a: u64, mut b: u64) -> u64 {
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a
+}
+
 /// Pascal `_Div`: a div b for non-negative a, b; 0 when b = 0.
 pub fn div_pos(a: &str, b: &str) -> String {
+    if let (Some(x), Some(y)) = (small(a), small(b)) {
+        if x >= 0 && y >= 0 {
+            return if y == 0 { 0 } else { x / y }.to_string();
+        }
+    }
+    div_pos_long(a, b)
+}
+
+fn div_pos_long(a: &str, b: &str) -> String {
     let (mut a, mut b) = (num(a), num(b));
     checkzero(&mut a, &mut b);
     if b == b"0" {
@@ -412,6 +444,15 @@ pub fn div_pos(a: &str, b: &str) -> String {
 
 /// Pascal `_Mod`: a mod b for non-negative a, b; a when b = 0.
 pub fn mod_pos(a: &str, b: &str) -> String {
+    if let (Some(x), Some(y)) = (small(a), small(b)) {
+        if x >= 0 && y >= 0 {
+            return if y == 0 { x } else { x % y }.to_string();
+        }
+    }
+    mod_pos_long(a, b)
+}
+
+fn mod_pos_long(a: &str, b: &str) -> String {
     let (mut a, mut b) = (num(a), num(b));
     checkzero(&mut a, &mut b);
     let r = if le(&a, &b) {
@@ -425,6 +466,13 @@ pub fn mod_pos(a: &str, b: &str) -> String {
 
 /// Pascal `GCD`; always non-negative.
 pub fn gcd(a: &str, b: &str) -> String {
+    if let (Some(x), Some(y)) = (small(a), small(b)) {
+        return small_gcd(x.unsigned_abs(), y.unsigned_abs()).to_string();
+    }
+    gcd_long(a, b)
+}
+
+fn gcd_long(a: &str, b: &str) -> String {
     let (mut a1, mut b1) = (num(a), num(b));
     checkzero(&mut a1, &mut b1);
     a1 = abs_n(&a1);
@@ -474,6 +522,13 @@ fn negated(x: Num) -> String {
 
 /// Pascal `Add`.
 pub fn add(a: &str, b: &str) -> String {
+    if let (Some(x), Some(y)) = (small(a), small(b)) {
+        return (x + y).to_string();
+    }
+    add_long(a, b)
+}
+
+fn add_long(a: &str, b: &str) -> String {
     let (mut a, mut b) = (num(a), num(b));
     checkzero(&mut a, &mut b);
     let (na, nb) = (a[0] == b'-', b[0] == b'-');
@@ -499,6 +554,13 @@ pub fn add(a: &str, b: &str) -> String {
 
 /// Pascal `Sub`.
 pub fn sub(a: &str, b: &str) -> String {
+    if let (Some(x), Some(y)) = (small(a), small(b)) {
+        return (x - y).to_string();
+    }
+    sub_long(a, b)
+}
+
+fn sub_long(a: &str, b: &str) -> String {
     let (mut a, mut b) = (num(a), num(b));
     checkzero(&mut a, &mut b);
     let (na, nb) = (a[0] == b'-', b[0] == b'-');
@@ -524,6 +586,13 @@ pub fn sub(a: &str, b: &str) -> String {
 
 /// Pascal `Mul`.
 pub fn mul(a: &str, b: &str) -> String {
+    if let (Some(x), Some(y)) = (small(a), small(b)) {
+        return (x as i128 * y as i128).to_string();
+    }
+    mul_long(a, b)
+}
+
+fn mul_long(a: &str, b: &str) -> String {
     let (mut a, mut b) = (num(a), num(b));
     checkzero(&mut a, &mut b);
     let r = mul_pos(&abs_n(&a), &abs_n(&b));
@@ -537,6 +606,13 @@ pub fn mul(a: &str, b: &str) -> String {
 /// Pascal `DivA`: divides the absolute values and gives the quotient the
 /// sign of the division; 0 when b = 0.
 pub fn diva(a: &str, b: &str) -> String {
+    if let (Some(x), Some(y)) = (small(a), small(b)) {
+        return if y == 0 { 0 } else { x / y }.to_string();
+    }
+    diva_long(a, b)
+}
+
+fn diva_long(a: &str, b: &str) -> String {
     let (mut a, mut b) = (num(a), num(b));
     checkzero(&mut a, &mut b);
     let r = num(&div_pos(&text(abs_n(&a)), &text(abs_n(&b))));
@@ -808,4 +884,59 @@ pub fn compare_complex(z1: &RComplex, z2: &RComplex) -> i32 {
         }
     }
     0
+}
+
+#[cfg(test)]
+mod small_tests {
+    use super::*;
+    #[test]
+    fn small_is_long() {
+        let mut v: Vec<i64> = (-40..=40).collect();
+        let mut x: u64 = 88172645463325252;
+        for _ in 0..600 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            let digits = 1 + (x >> 32) as u32 % 17;
+            let n = (x % 10u64.pow(digits)) as i64;
+            v.push(n);
+            v.push(-n);
+        }
+        for t in [
+            "",
+            "-",
+            "-0",
+            "00",
+            "007",
+            "-07",
+            "+5",
+            " 5",
+            "5a",
+            "100000000000000000",
+        ] {
+            assert_eq!(small(t), None, "small {t:?}");
+        }
+        assert_eq!(small("-99999999999999999"), Some(-99999999999999999));
+        v.extend([
+            99999999999999999,
+            -99999999999999999,
+            10000000000000000,
+            4294967296,
+            1000000007,
+        ]);
+        for &a in &v {
+            for &b in &v {
+                let (a, b) = (a.to_string(), b.to_string());
+                assert_eq!(add(&a, &b), add_long(&a, &b), "add {a} {b}");
+                assert_eq!(sub(&a, &b), sub_long(&a, &b), "sub {a} {b}");
+                assert_eq!(mul(&a, &b), mul_long(&a, &b), "mul {a} {b}");
+                assert_eq!(diva(&a, &b), diva_long(&a, &b), "diva {a} {b}");
+                assert_eq!(gcd(&a, &b), gcd_long(&a, &b), "gcd {a} {b}");
+                if !a.starts_with('-') && !b.starts_with('-') {
+                    assert_eq!(div_pos(&a, &b), div_pos_long(&a, &b), "div {a} {b}");
+                    assert_eq!(mod_pos(&a, &b), mod_pos_long(&a, &b), "mod {a} {b}");
+                }
+            }
+        }
+    }
 }

@@ -12,8 +12,14 @@ All notable changes to this project. Dates are release dates (tags).
   `flex15.miz`, rejected before, are accepted.
 - A step with a nested `...` over private predicates could take more than 15 minutes in the unifier
   (51 million comparisons of terms, 104 of them different). After 100 000 comparisons in one
-  unification the results are remembered: 0.04 s (test `flex28.miz`). No step of the MML reaches
-  this number, and the results on the MML are the same.
+  unification the results are remembered: 0.04 s (test `flex28.miz`). The results on the MML are
+  the same.
+
+### Changed
+- Arithmetic (`mizar-numbers`): `add`, `sub`, `mul`, `diva`, `div_pos`, `mod_pos` and `gcd` compute
+  in machine integers when both arguments are canonical integers of at most 17 digits; other
+  arguments go the old way on decimal strings. The results are the same strings. The whole MML
+  takes about 13 % less time (number04: 471 -> 164 G instructions).
 
 ## [v1.1.1] - 2026-12-22
 
