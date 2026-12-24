@@ -216,6 +216,30 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   `the 2-element set` is not) gives error 285.
 - Rust: `rust/mizar-kernel/src/ellipses.rs`, `Generalize`.
 
+### 15. `does not` inside a chain of predicates is lost (reads another sentence than the text)
+
+- Where: `base/parser.pas`, `CompleteMultiPredicativeFormula` (line 777) with
+  `extSubexpObj.ProcessNegative` (`base/parseraddition.pas`, line 2581); `kernel/generato.pas`,
+  `MultiPredicateFormula.Analyze` (lines 919-923 and 947-951).
+- Error: `A c= B does not c= A` means `A c= B & not B c= A`. The right side `c= A` is put into the
+  list of the chain, and only then `ProcessNegative` wraps `gLastFormula` in a negation. The list
+  keeps the predicate without the negation, and the chain is built from the list. So the sentence
+  is read as `A c= B c= A`: the `.wsx` file and the verifier have no negation. A false sentence can
+  be accepted and a true one rejected. No contradiction follows, because every later step sees the
+  sentence without the negation too; but the text says something else than what was proved.
+  The code after the parser (printer, transfer, analyzer) expects a negation in the list. The
+  analyzer disposes of the negation and leaves it in the collection, which disposes of it again:
+  `A does not c= B c= A`, the only form that reached this code, ends with error 1217.
+- Example: `chain15.miz`. T2 and T4 (`for A being set holds A c= A does not c= A`) are false and
+  Pascal accepts them; T1, T3, T5 and T7 are true and Pascal rejects them with error 4. Rust
+  accepts the true ones and rejects the false ones. No article of the MML has such a chain: the
+  results on the whole MML are the same with and without the correction.
+- Official system: not corrected in the sources of 23 December 2026.
+- Correction: put the negation into the list in place of the predicate; in the analyzer do not
+  dispose of the negation by hand.
+- Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_process_negative_scrap`. The analyzer of
+  the port had no double disposal.
+
 ## Files of the library
 
 The distributed `prel/f/flexary1.the` and `prel/e/eulrpart.the` (MML 5.106) have 7 formulas with
@@ -254,7 +278,6 @@ details are in `PASCAL_QUIRKS.md` under the given heading.
 | `equalizer.pas`, `YEqClass` | After 4000 terms the slot 4000 is overwritten and the inference is given up without a special message. | Equalizer |
 | `equalizer.pas`, `gANInstantiation` | A global pointer is read after it was disposed. | Equalizer |
 | `stdprep.pas`, `FreeConstDef` | Some kept constants hold numbers that were not renumbered. | Checker preparator |
-| `ProcessNegative` (parser) | `does not P` with several predicates: the list keeps the formula without the negation. | Parser |
 | `Out_Link` (MSM) | Reads a field of an object that was never created: `.msx` always has `labelnr="0"`. | MSM |
 | `StoreAdjective` (transfer stage) | `non non A` is written as a negative adjective. | trans2analyzer |
 | `TheFormula` (properties) | For functors without a definiens in a redefinition, a formula is built from the last predicate pattern. | Definitional blocks |

@@ -1,0 +1,29 @@
+:: PASCAL-ERROR 15 (PASCAL_ERRORS.md): `does not` before the second or a later
+:: predicate of a chain was lost: `A c= B does not c= A` was read as
+:: `A c= B c= A`. T1, T3, T5 and T7 are true and accepted. T2, T4 and T6 are
+:: false (error 4); Pascal accepts T2 and T4 and rejects T1, T3, T5 and T7.
+environ
+ vocabularies TARSKI, XBOOLE_0;
+ notations TARSKI, XBOOLE_0;
+ constructors TARSKI, XBOOLE_0;
+ requirements BOOLE;
+ definitions XBOOLE_0;
+ equalities XBOOLE_0;
+ expansions XBOOLE_0;
+ theorems TARSKI, XBOOLE_0;
+begin
+
+T1: for A,B being set st A c= B does not c= A holds A <> B;
+
+T2: for A,B being set st A c= B does not c= A holds A = B;
+
+T3: for A,B being set st A c= B does not = A holds A <> B;
+
+T4: for A being set holds A c= A does not c= A;
+
+T5: for A,B,C being set st A c= B does not c= A does not c= C
+ holds A <> B & A <> C;
+
+T6: for A,B,C being set st A c= B c= C does not c= A holds A = C;
+
+T7: for A,B,C being set st A c= B c= C does not c= A holds A <> C;

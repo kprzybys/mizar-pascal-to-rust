@@ -53,7 +53,7 @@ contributor.
 1. No PR above is open. The Pascal code of 21 December 2026 (f239f29) was compared with the
    port: the merged corrections do the same, and small tests differ only where the port corrects
    errors that are still open in Pascal. Both negation fixes of PR #11 are in the port.
-2. Pascal errors 12, 13 and 14 (`PASCAL_ERRORS.md`) have no PR yet.
+2. Pascal errors 12, 13, 14 and 15 (`PASCAL_ERRORS.md`) have no PR yet.
 3. Speed: `main` still creates about 1.43× more equivalence classes than
    mizar-rs in the round-up of superclusters. Open question: whether to leave
    the Pascal behaviour there.

@@ -3506,6 +3506,23 @@ impl<H: Hooks> Parser<H> {
         self.add.last_formula = Some(Formula::negative_formula(self.scan.cur_pos, f));
     }
 
+    /// `does not` before a later predicate of a chain. PASCAL-ERROR 15
+    /// (PASCAL_ERRORS.md): Pascal calls ProcessNegative, which negates
+    /// gLastFormula only; the list of the chain kept the predicate without
+    /// the negation, so `A c= B does not c= A` was read as `A c= B c= A`.
+    pub fn sub_process_negative_scrap(&mut self) {
+        if !H::ADDITION {
+            return;
+        }
+        self.sub_process_negative();
+        let f = self.add.last_formula();
+        let s = self.add.top_sub();
+        match s.multi_predicate_list.last_mut() {
+            Some(last) => *last = f,
+            None => nil("nMultiPredicateList"),
+        }
+    }
+
     /// extSubexpObj.ProcessNegation
     pub fn sub_process_negation(&mut self) {
         if !H::ADDITION {

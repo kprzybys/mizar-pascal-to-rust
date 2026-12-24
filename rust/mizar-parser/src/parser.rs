@@ -870,7 +870,7 @@ impl<H: Hooks> Parser<H> {
                     self.accept(SY_NOT, PA_NOT_EXPECTED);
                     if matches!(self.kind(), PREDICATE_SYMBOL | SY_EQUAL) {
                         self.complete_right_side_of_the_predicative_formula(self.scan.cur_word.nr);
-                        self.sub_process_negative();
+                        self.sub_process_negative_scrap();
                     } else {
                         self.sub_insert_incorr_formula();
                         self.syn_err(self.scan.cur_pos, PA_INFINITIVE_EXP);

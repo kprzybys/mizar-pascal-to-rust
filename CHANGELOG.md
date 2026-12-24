@@ -4,6 +4,12 @@ All notable changes to this project. Dates are release dates (tags).
 
 ## [Unreleased]
 
+### Fixed
+- Pascal error 15: `does not` before the second or a later predicate of a chain was lost, so
+  `A c= B does not c= A` was read as `A c= B c= A` (a false sentence could be accepted, a true one
+  rejected; no contradiction followed). Test `tests/pascal_errors/chain15.miz`. The results on the
+  MML do not change.
+
 ## [v1.1.2] - 2026-12-24
 
 A correction of a soundness error in flex formulas (Pascal error 14), and faster arithmetic. The

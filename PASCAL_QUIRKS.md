@@ -19,7 +19,7 @@ Reproduced:
 - `CreateArgs` — aBase > TermNbr+1 raises TermNbr, so stale Term slots are read again (silent wrong output).
 - `FinishBracketedTerm` — does nothing when not StillCorrect; gLastTerm keeps the previous term.
 - `ProcessAttribute` — no 'V' format matches: symbol 0, preceding `non` dropped, error 175 at CurPos.
-- `ProcessNegative` (multi-predicative `does not P`) — wraps gLastFormula after the right side went into the scraps list, so the list keeps the unnegated scrap (silent wrong output).
+- `ProcessNegative` (multi-predicative `does not P`) — wraps gLastFormula after the right side went into the scraps list, so the list keeps the unnegated scrap; corrected, see error 15 in PASCAL_ERRORS.md.
 - `FinishRightSideOfPredicativeFormula` — takes the number of left arguments from gLastFormula, which can be a formula inside a Fraenkel term of the right side; corrected, see error 12 in PASCAL_ERRORS.md.
 - `FinishQualifyingFormula` — clusters with nAttrCollection without emptying it.
 - `StartEquals` — not overridden, so it_Allowed is not set for an `equals` definiens (only for `means`).
