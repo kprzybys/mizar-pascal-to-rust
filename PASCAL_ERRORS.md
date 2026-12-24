@@ -172,6 +172,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   right arguments, as in `A c= A = {x where x is Element of A : A,A are_c=-comparable}`.
 - Examples: `chain12.miz` and `chain12b.miz`. Theorem T1 of each is correct; Pascal gives error 153,
   Rust accepts it. In T2 of `chain12b.miz` error 153 is right and Pascal misses it.
+- Official system: not corrected yet; [pull request #23](https://github.com/MizarProject/system/pull/23)
+  is open since 24 December 2026.
 - Correction: take the formula from `nMultiPredicateList` (the last item), not from `gLastFormula`.
 - Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_finish_right_side_of_predicative_formula`.
 
@@ -186,6 +188,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   is not even reported.
 - Example: `reserve13.miz`. Pascal ends with error 1217, Rust reports error 160 four times. With
   `reserve p,q for Element of q; theorem p = p;` alone Pascal does not end.
+- Official system: not corrected yet; [pull request #24](https://github.com/MizarProject/system/pull/24)
+  is open since 24 December 2026.
 - Correction: after error 160 use the number 0, as after error 140 (an unknown variable), and
   check for a variable that is not reserved yet in `MatchingImplicitlyQualifiedVariable` too.
 - Rust: `rust/mizar-parser/src/first_identification.rs`, `analyze_simple_term` and
@@ -208,7 +212,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   commit 52eed70 of 23 December 2026, apart from the last step of the fourth proof). Rust gives
   error 51 or 4 in each proof. `flex27.miz` has the correct proofs: Pascal rejects them with error
   51, Rust accepts them.
-- Official system: not corrected in the sources of 23 December 2026.
+- Official system: not corrected yet; [pull request #21](https://github.com/MizarProject/system/pull/21)
+  is open since 24 December 2026.
 - Correction: after the index is written, compare the whole body with the right formula, with the
   parts listed above. Every difference left must be the pair of the limits and gets the index; any
   other difference is error 285. Rust rejects more than needed in one case: the index in an
@@ -234,7 +239,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   Pascal accepts them; T1, T3, T5 and T7 are true and Pascal rejects them with error 4. Rust
   accepts the true ones and rejects the false ones. No article of the MML has such a chain: the
   results on the whole MML are the same with and without the correction.
-- Official system: not corrected in the sources of 23 December 2026.
+- Official system: not corrected yet; [pull request #22](https://github.com/MizarProject/system/pull/22)
+  is open since 24 December 2026.
 - Correction: put the negation into the list in place of the predicate; in the analyzer do not
   dispose of the negation by hand.
 - Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_process_negative_scrap`. The analyzer of

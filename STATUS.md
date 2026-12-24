@@ -30,7 +30,7 @@ State on 2026-12-24 (tag `v1.1.2`; changes in `CHANGELOG.md`).
 
 ## Pull requests to MizarProject/system
 
-Fixes of the soundness errors found during the port, one PR per error:
+Fixes of the errors found during the port, one PR per error, and one PR for speed (#25):
 
 | PR | Error | State |
 |----|-------|-------|
@@ -43,6 +43,15 @@ Fixes of the soundness errors found during the port, one PR per error:
 | #18 | 10: definitions by cases without `otherwise` | merged 2026-12-22 |
 | #19 | 9: flex-conjunctions in `defpred` | closed; corrected by the Mizar authors in 2129418 |
 | #20 | 5: unifier, expansions of flex-conjunctions | closed 2026-12-23; the Mizar authors compare the expansions in 52eed70 |
+| #21 | 14: expansions of flex-conjunctions, index in every place | open since 2026-12-24 |
+| #22 | 15: `does not` inside a chain of predicates | open since 2026-12-24 |
+| #23 | 12: number of arguments in a chain of predicates | open since 2026-12-24 |
+| #24 | 13: reserved variable whose type needs itself | open since 2026-12-24 |
+| #25 | no error: machine integers for short numbers (speed) | open since 2026-12-24 |
+
+PRs #21-#25 were checked on the full MML: together on the Mizar sources 6109a90 the verifier gives
+the same results as without them (1522 articles), and each one alone on ba7df0c gives the same
+results in `relprem`.
 
 With 52eed70 the verifier reports error 4 in 15 articles of the MML (`PASCAL_ERRORS.md`, error 5);
 the port accepts them. Errors 1 and 2 are covered by #10 and #11 (both merged), opened by another
@@ -50,10 +59,10 @@ contributor.
 
 ## Open
 
-1. No PR above is open. The Pascal code of 21 December 2026 (f239f29) was compared with the
+1. PRs #21-#25 wait for the Mizar authors. The Pascal code of 21 December 2026 (f239f29) was compared with the
    port: the merged corrections do the same, and small tests differ only where the port corrects
    errors that are still open in Pascal. Both negation fixes of PR #11 are in the port.
-2. Pascal errors 12, 13, 14 and 15 (`PASCAL_ERRORS.md`) have no PR yet.
+2. Pascal error 15 is corrected on `main`, but not in a release yet (v1.1.2 does not have it).
 3. Speed: `main` still creates about 1.43× more equivalence classes than
    mizar-rs in the round-up of superclusters. Open question: whether to leave
    the Pascal behaviour there.
