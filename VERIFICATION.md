@@ -1,6 +1,6 @@
 # Verification of the Rust port
 
-Status (2026-12-22, tag `v1.1.1`): every program of the Mizar 8.2.1 system that this fork builds
+Status (2026-12-24, tag `v1.1.2`): every program of the Mizar 8.2.1 system that this fork builds
 is in Rust. The default build (`make`) needs only `cargo` and `make`.
 
 Rule of the port: the Rust binaries must leave **the same bytes** as the Pascal
@@ -366,6 +366,23 @@ finishes (`chkrprem` and `relprem` on `geomtrap`, `trivdemo` on `zf_fund2`), as 
 the earlier runs. Note: the inputs in `work/rev_inputs` contain the absolute library
 path they were made with, so `MIZFILES` must be spelled that way, or the setup files
 of the cases `edge.subdir` and `edge.env_other` differ.
+
+## Verification of v1.1.2 (2026-12-24)
+
+The release changes the expansion of flex formulas (Pascal error 14), remembers results in the unifier
+after 100 000 comparisons in one unification, and computes short numbers in machine integers. Checks:
+
+- The acceptance gate (`tests/gate/gate.sh --full`) with the profile-guided build, against the records
+  of v1.0.0: `makeenv` + `verifier` on 1522 articles, `chktest` (7 103 640 records) and `relprem`
+  (1517 articles compared; 5 have no record within the time limit): no difference. Speed: 0.61 of the
+  cycles of v1.0.0.
+- The unifier with the memory always on (threshold 0): `makeenv` + `verifier` on the MML, no difference.
+- Arithmetic: a unit test against the old code, and 17.6 million calls compared with the version before
+  the change (all pairs from -400 to 400, values at the limits, random numbers of up to 20 digits):
+  no difference.
+- `tests/falseproofs/gen.py`: 5000 generated articles (seed `s1`) with the release programs, no false
+  statement accepted (with v1.1.1: about 230 findings in 200 articles).
+- `./test.sh`, `cargo clippy`, `cargo fmt --check`.
 
 ## Verification of v1.1.1 (2026-12-22)
 

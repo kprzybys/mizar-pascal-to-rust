@@ -4,6 +4,15 @@ All notable changes to this project. Dates are release dates (tags).
 
 ## [Unreleased]
 
+## [v1.1.2] - 2026-12-24
+
+A correction of a soundness error in flex formulas (Pascal error 14), and faster arithmetic. The
+results on the MML are the same as in v1.1.1.
+
+### Added
+- `tests/falseproofs/`: a generator of articles with false statements (`gen.py`) and a tool that
+  negates steps of MML articles (`neg.py`); a false statement that the verifier accepts is a finding.
+
 ### Fixed
 - `A & ... & B` with the index under a private functor, in an inner `& ... &`, in an adjective of a
   choice term, or with a private predicate at one end only: the expansion now has the index in all

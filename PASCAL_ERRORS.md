@@ -33,7 +33,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   [pull request #11](https://github.com/MizarProject/system/pull/11)
   (still open on 16 December 2026).
 - Rust: `rust/mizar-kernel/src/schemes.rs`, `widennings`.
-- Official system: not corrected on 22 December 2026 (pull request #11 is open).
+- Official system: corrected on 23 December 2026 (pull request #11).
 
 ### 3. Unifier: a jump into another loop (undefined behaviour)
 
@@ -66,8 +66,9 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   the formulas between them are not: for `a <> 1 & ... & b <> 1` with a = 2*0 and b = 2*1 the
   theorem speaks of 0, 1 and 2, but the fact `2*0 <> 1 & ... & 2*1 <> 1` only of 0 and 2.
 - Example: `flex12.miz` proves `contradiction`. Pascal accepts it, Rust gives error 4.
-- Official system: not corrected in the sources of 16 December 2026 (read, not run). Pull request
-  #10 corrects only the schemes.
+- Official system: corrected on 23 December 2026 by its authors with the plain comparison of the
+  expansions (commit 52eed70; pull request #20 was closed). With it 15 articles of the MML have
+  error 4 (29 errors, mostly steps like `k = 1+0 or ... or k = 1+1 by NAT_1:62`).
 - Correction: compare the expansions too. The plain comparison is **too strict**: it rejects
   correct steps of `flexary1`, `number02` and `eulrpart`. Rust accepts two expansions, with the
   index i = L1..R1 and j = L2..R2, when their bodies are equal apart from terms with the index, and
