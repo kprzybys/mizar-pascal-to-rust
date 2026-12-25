@@ -189,7 +189,7 @@ More documentation:
 
 - **`main`** is the current and fastest version. Its code is optimized, so it no longer
   follows the Pascal line by line, but its output must stay the same. The tag **`v1.0.0`**
-  marks the first public release, **`v1.1.2`** the current one (see
+  marks the first public release, **`v1.1.3`** the current one (see
   [CHANGELOG.md](CHANGELOG.md)).
 - **`rust-faithful-1.0`** (tag) is the direct port, made before any optimization. Use it to
   compare the Rust code with the Pascal code.

@@ -56,6 +56,7 @@ measured and compared with Pascal; changes that did not help were dropped.
 | `v1.1.0` | about 1.7× faster than v1.0.0 with the same output on the MML; `architect`; the acceptance gate |
 | `v1.1.1` | corrections of errors found by fuzzing (Pascal errors 12 and 13, damaged environment files) |
 | `v1.1.2` | correction of Pascal error 14 (false proofs with flex formulas); faster arithmetic on short numbers |
+| `v1.1.3` | correction of Pascal error 15 (`does not` inside a chain of predicates); fewer copies in the checker |
 
 ## Names in old notes
 

@@ -1,6 +1,6 @@
 # Status
 
-State on 2026-12-24 (tag `v1.1.2`; changes in `CHANGELOG.md`).
+State on 2026-12-25 (tag `v1.1.3`; changes in `CHANGELOG.md`).
 
 ## Where the port stands
 
@@ -62,15 +62,15 @@ contributor.
 1. PRs #21-#25 wait for the Mizar authors. The Pascal code of 21 December 2026 (f239f29) was compared with the
    port: the merged corrections do the same, and small tests differ only where the port corrects
    errors that are still open in Pascal. Both negation fixes of PR #11 are in the port.
-2. Pascal error 15 is corrected on `main`, but not in a release yet (v1.1.2 does not have it).
-3. Speed: `main` still creates about 1.43× more equivalence classes than
+2. Speed: `main` still creates about 1.43× more equivalence classes than
    mizar-rs in the round-up of superclusters. Open question: whether to leave
    the Pascal behaviour there.
 
 TODO (speed, put off on 24 December 2026):
-- `mizar-numbers`: a short way for the comparisons (`leq`, `gt`, `compare_int_str`) as for the
-  operations; they are what is left of the arithmetic in xprimet1 (about 10 % of its time).
-- Count the repeated work in `PreInst::insert_and_absorb_sig` (28 % of xprimet1) and in
-  `round_up_cluster` (about 30 % of number04, with its helpers).
+- `mizar-numbers`: the comparisons (`leq`, `gt`, `compare_int_str`) no longer copy the numbers
+  (v1.1.3); a way in machine integers, as for the operations, was not tried.
+- Count the repeated work in `PreInst::insert_and_absorb_sig` and in `round_up_cluster`. Both are
+  cheaper in v1.1.3 (fewer copies); the shares measured before it were 28 % of xprimet1 and about
+  30 % of number04.
 - Not planned: numbers kept as numbers instead of strings (small gain, a rebuild of the
   rationals and polynomials), faster code for long numbers (the profile does not show them).

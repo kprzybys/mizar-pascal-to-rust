@@ -1,6 +1,6 @@
 # Verification of the Rust port
 
-Status (2026-12-24, tag `v1.1.2`): every program of the Mizar 8.2.1 system that this fork builds
+Status (2026-12-25, tag `v1.1.3`): every program of the Mizar 8.2.1 system that this fork builds
 is in Rust. The default build (`make`) needs only `cargo` and `make`.
 
 Rule of the port: the Rust binaries must leave **the same bytes** as the Pascal
@@ -366,6 +366,19 @@ finishes (`chkrprem` and `relprem` on `geomtrap`, `trivdemo` on `zf_fund2`), as 
 the earlier runs. Note: the inputs in `work/rev_inputs` contain the absolute library
 path they were made with, so `MIZFILES` must be spelled that way, or the setup files
 of the cases `edge.subdir` and `edge.env_other` differ.
+
+## Verification of v1.1.3 (2026-12-25)
+
+The release keeps `does not` inside a chain of predicates (Pascal error 15) and makes fewer copies in the
+comparison of numbers, the search of attributes and the rounding up of clusters. Checks:
+
+- The acceptance gate (`tests/gate/gate.sh --full`) with the profile-guided build of c9f3dc1 (the code of
+  the release), against the records of v1.0.0: PASS in every class. `makeenv` + `verifier` on 1522
+  articles, `chktest` (7 103 640 records) and `relprem` (1517 articles compared): no difference. The 5
+  articles without a record within the time limit have no report, as in a run of v1.0.0 without the limit.
+  Speed: 0.55 of the cycles of v1.0.0.
+- `makeenv` + `verifier` on the MML before and after the change of speed: every output file is the same.
+- `./test.sh`, `cargo clippy`, `cargo fmt --check`.
 
 ## Verification of v1.1.2 (2026-12-24)
 

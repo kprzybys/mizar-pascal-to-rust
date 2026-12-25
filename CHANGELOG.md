@@ -4,6 +4,11 @@ All notable changes to this project. Dates are release dates (tags).
 
 ## [Unreleased]
 
+## [v1.1.3] - 2026-12-25
+
+A correction in the parser (Pascal error 15: `does not` inside a chain of predicates), and a small
+gain in speed. The results on the MML are the same as in v1.1.2.
+
 ### Changed
 - Fewer copies and allocations in the comparison of numbers, the search of attributes and the
   rounding up of clusters: about 2% fewer cycles of the verifier on usual articles, 7% on
