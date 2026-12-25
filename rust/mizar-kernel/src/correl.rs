@@ -742,12 +742,12 @@ impl<'a> CopyCtx<'a> {
 /// The Instantiation that InstTyp, InstCluster set from a term list:
 /// Instantiation\[k] is the k-th term. (The entries after the list keep
 /// older values in Pascal; here they are nil: see PORTING_NOTES.md.)
-pub fn inst_of_list(list: &TrmList) -> Vec<Option<&Trm>> {
+pub fn inst_of_list(list: &TrmList) -> [Option<&Trm>; MAX_INST_TRM_NBR + 1] {
     assert!(
         list.len() <= MAX_INST_TRM_NBR,
         "Instantiation overflow (no range check in Pascal)"
     );
-    let mut v: Vec<Option<&Trm>> = vec![None; MAX_INST_TRM_NBR + 1];
+    let mut v = [None; MAX_INST_TRM_NBR + 1];
     for (k, t) in list.iter().enumerate() {
         v[k + 1] = Some(t);
     }
@@ -755,8 +755,8 @@ pub fn inst_of_list(list: &TrmList) -> Vec<Option<&Trm>> {
 }
 
 /// The Instantiation that InitInst sets from gSubstTrm
-pub fn inst_of_subst(subst: &Subst) -> Vec<Option<&Trm>> {
-    let mut v: Vec<Option<&Trm>> = vec![None; MAX_INST_TRM_NBR + 1];
+pub fn inst_of_subst(subst: &Subst) -> [Option<&Trm>; MAX_INST_TRM_NBR + 1] {
+    let mut v = [None; MAX_INST_TRM_NBR + 1];
     for k in 1..=2 * MAX_ARG_NBR {
         v[k] = subst[k].as_deref();
     }
@@ -1108,7 +1108,7 @@ fn ren_bound_frm(f: &mut Frm, bound_base: i32, shift: i32) {
 // ---------------------------------------------------------------------
 // Adjusting to the redefined constructors
 
-fn skip_superfluous(args: &TrmList, n: u8) -> &[Trm] {
+fn skip_superfluous(args: &[Trm], n: u8) -> &[Trm] {
     assert!(
         n as usize <= args.len(),
         "nil dereference skipping the superfluous arguments"
@@ -1124,11 +1124,16 @@ impl Tables {
 
     /// AttrObj.AdjustAttr
     pub fn adjust_attr<'a>(&self, a: &'a Attr) -> (i32, &'a [Trm]) {
-        let c = self.at(ConstructorsKind::Attribute, a.nr);
+        self.adjust_attr_parts(a.nr, &a.args)
+    }
+
+    /// AttrObj.AdjustAttr of an attribute given by its number and arguments
+    pub fn adjust_attr_parts<'a>(&self, nr: i32, args: &'a [Trm]) -> (i32, &'a [Trm]) {
+        let c = self.at(ConstructorsKind::Attribute, nr);
         if c.which_constr_nr != 0 {
-            (c.which_constr_nr, skip_superfluous(&a.args, c.superfluous))
+            (c.which_constr_nr, skip_superfluous(args, c.superfluous))
         } else {
-            (a.nr, &a.args)
+            (nr, args)
         }
     }
 
@@ -1865,7 +1870,22 @@ impl AttrCollection {
     }
 
     fn search(&self, tabs: &Tables, key: &Attr) -> (bool, usize) {
-        sorted_search(&self.items, |a| comp_abs_attr(tabs, a, key))
+        if self.items.is_empty() {
+            return (false, 0);
+        }
+        let (nr, args) = tabs.adjust_attr(key);
+        self.search_adjusted(tabs, nr, args)
+    }
+
+    /// Search with the adjusted number and arguments of the key
+    pub(crate) fn search_adjusted(&self, tabs: &Tables, nr: i32, args: &[Trm]) -> (bool, usize) {
+        sorted_search(&self.items, |a| {
+            let (n, l) = tabs.adjust_attr(a);
+            match compare_int(n, nr) {
+                0 => comp_trm_lists(tabs, true, l, args),
+                c => c,
+            }
+        })
     }
 
     /// Not in Pascal: the collection has an attribute equal (CompAbsAttr)
@@ -1971,12 +1991,7 @@ impl AttrCollection {
         if other.items.len() < self.items.len() {
             return false;
         }
-        let c = self
-            .items
-            .iter()
-            .filter(|a| other.items.iter().any(|b| eq(b, a)))
-            .count();
-        c == self.items.len()
+        (self.items.iter()).all(|a| other.items.iter().any(|b| eq(b, a)))
     }
 
     /// IsSubsetOf with EsAttrRev (`rev`) or EsAttr, which change
@@ -2000,6 +2015,10 @@ impl AttrCollection {
                 let (nb, lb) = tabs.adjust_attr(b);
                 if na != nb || a.neg != b.neg {
                     continue;
+                }
+                if la.is_empty() && lb.is_empty() {
+                    c += 1;
+                    break;
                 }
                 // es_trm only fills empty places of subst: a failed match
                 // is undone by emptying the places that were empty before
@@ -3741,7 +3760,7 @@ impl Kernel {
     /// gSubstTrm
     pub fn check_types(&mut self, prim_types: &[Typ], visible: &[i32], list: &[Trm]) -> bool {
         reset_subst(&mut self.subst);
-        self.exactly = vec![false; 2 * MAX_ARG_NBR + 1];
+        self.exactly.fill(false);
         let mut res = list.is_empty();
         if !prim_types.is_empty() {
             self.insert_arguments(list, visible.iter().map(|&v| v as usize), 2538);
@@ -3753,7 +3772,7 @@ impl Kernel {
     /// Agree: whether the arguments have the types `typs`
     pub fn agree(&mut self, list: &[Trm], typs: &[Typ]) -> bool {
         reset_subst(&mut self.subst);
-        self.exactly = vec![false; 2 * MAX_ARG_NBR + 1];
+        self.exactly.fill(false);
         let mut res = list.is_empty();
         if !typs.is_empty() {
             self.insert_arguments(list, 1..=typs.len(), 2559);
@@ -3846,8 +3865,8 @@ impl Kernel {
             Widen,
         }
         let count = list.len();
-        let mut l_subst: Vec<Subst> = (0..2 * MAX_ARG_NBR).map(|_| empty_subst()).collect();
-        let mut l_subst_typ: Vec<Option<Typ>> = vec![None; 2 * MAX_ARG_NBR];
+        let mut l_subst: Vec<Subst> = (0..=count).map(|_| empty_subst()).collect();
+        let mut l_subst_typ: Vec<Option<Typ>> = vec![None; count + 1];
         let differs = |a: &Option<Rc<Trm>>, b: &Option<Rc<Trm>>| match (a, b) {
             (None, None) => false,
             (Some(x), Some(y)) => !Rc::ptr_eq(x, y),

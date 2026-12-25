@@ -534,13 +534,11 @@ pub(crate) fn get_attr<'a>(
     nr: i32,
     args: &[Trm],
 ) -> Option<&'a Attr> {
-    let key = Attr {
-        nr,
-        neg: 0,
-        args: args.to_vec(),
-        patt_nr: 0,
-    };
-    let (found, i) = sorted_search(&c.items, |a| comp_abs_attr(tabs, a, &key));
+    if c.items.is_empty() {
+        return None;
+    }
+    let (nr, args) = tabs.adjust_attr_parts(nr, args);
+    let (found, i) = c.search_adjusted(tabs, nr, args);
     if found {
         Some(&c.items[i])
     } else {
@@ -1872,6 +1870,9 @@ impl Kernel {
 
     /// CheckForDConsts: an inferred constant without a class
     fn check_for_d_consts(&self, a: &Attr) -> bool {
+        if a.args.is_empty() {
+            return false;
+        }
         let mut found = false;
         visit_list(&a.args, &mut |t| {
             if !found && t.sort == IK_TRM_INF_CONST {

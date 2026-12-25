@@ -4,6 +4,11 @@ All notable changes to this project. Dates are release dates (tags).
 
 ## [Unreleased]
 
+### Changed
+- Fewer copies and allocations in the comparison of numbers, the search of attributes and the
+  rounding up of clusters: about 2% fewer cycles of the verifier on usual articles, 7% on
+  `number04`, 18% on `xprimet1`. The results on the MML do not change.
+
 ### Fixed
 - Pascal error 15: `does not` before the second or a later predicate of a chain was lost, so
   `A c= B does not c= A` was read as `A c= B c= A` (a false sentence could be accepted, a true one

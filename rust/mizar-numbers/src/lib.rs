@@ -120,33 +120,31 @@ fn copy(s: &[u8], index: usize, count: usize) -> Num {
 }
 
 /// Pascal `trimlz`: drops leading zeros, keeping a lone "0" (and "").
-fn trimlz(a: &[u8]) -> Num {
-    if a == b"0" || a.is_empty() {
-        return a.to_vec();
+fn trimlz(a: &[u8]) -> &[u8] {
+    match a.iter().position(|&c| c != b'0') {
+        Some(i) => &a[i..],
+        None => &a[a.len().saturating_sub(1)..],
     }
-    let mut i = 0;
-    loop {
-        i += 1;
-        if a[i - 1] != b'0' {
-            break;
-        }
-        if i == a.len() {
-            break;
-        }
-    }
-    copy(a, i, a.len())
 }
 
-/// Pascal `checkzero`: "-0..." becomes "0", then leading zeros go.
-fn checkzero(a: &mut Num, b: &mut Num) {
+/// Pascal `checkzero` of one number: "-0..." becomes "0", then leading
+/// zeros go. Borrowed: the comparisons need no copy.
+fn norm(a: &[u8]) -> &[u8] {
     if a.starts_with(b"-0") {
-        *a = num("0");
+        b"0"
+    } else {
+        trimlz(a)
     }
-    if b.starts_with(b"-0") {
-        *b = num("0");
+}
+
+/// Pascal `checkzero`.
+fn checkzero(a: &mut Num, b: &mut Num) {
+    for x in [a, b] {
+        let n = norm(x);
+        if n.len() != x.len() {
+            *x = n.to_vec();
+        }
     }
-    *a = trimlz(a);
-    *b = trimlz(b);
 }
 
 fn abs_n(a: &[u8]) -> Num {
@@ -159,8 +157,7 @@ fn abs_n(a: &[u8]) -> Num {
 
 /// Pascal `_leq`: a <= b for non-negative a, b.
 fn leq_pos(a: &[u8], b: &[u8]) -> bool {
-    let (mut a, mut b) = (a.to_vec(), b.to_vec());
-    checkzero(&mut a, &mut b);
+    let (a, b) = (norm(a), norm(b));
     if a.len() < b.len() {
         return true;
     }
@@ -181,39 +178,35 @@ fn leq_pos(a: &[u8], b: &[u8]) -> bool {
 
 /// Pascal `leq`.
 fn leq(a: &[u8], b: &[u8]) -> bool {
-    let (mut a, mut b) = (a.to_vec(), b.to_vec());
-    checkzero(&mut a, &mut b);
+    let (a, b) = (norm(a), norm(b));
     if a == b {
         return true;
     }
     let (na, nb) = (a[0] == b'-', b[0] == b'-');
     match (na, nb) {
         (true, false) => true,
-        (true, true) => !leq_pos(&abs_n(&a), &abs_n(&b)),
+        (true, true) => !leq_pos(&a[1..], &b[1..]),
         (false, true) => false,
-        (false, false) => leq_pos(&a, &b),
+        (false, false) => leq_pos(a, b),
     }
 }
 
 /// Pascal `geq`.
 fn geq(a: &[u8], b: &[u8]) -> bool {
-    let (mut a, mut b) = (a.to_vec(), b.to_vec());
-    checkzero(&mut a, &mut b);
-    !leq(&a, &b) || a == b
+    let (a, b) = (norm(a), norm(b));
+    !leq(a, b) || a == b
 }
 
 /// Pascal `le`.
 fn le(a: &[u8], b: &[u8]) -> bool {
-    let (mut a, mut b) = (a.to_vec(), b.to_vec());
-    checkzero(&mut a, &mut b);
-    a != b && leq(&a, &b)
+    let (a, b) = (norm(a), norm(b));
+    a != b && leq(a, b)
 }
 
 /// Pascal `gt`.
 fn gt(a: &[u8], b: &[u8]) -> bool {
-    let (mut a, mut b) = (a.to_vec(), b.to_vec());
-    checkzero(&mut a, &mut b);
-    !leq(&a, &b)
+    let (a, b) = (norm(a), norm(b));
+    !leq(a, b)
 }
 
 /// Pascal `_Add`: a + b for non-negative a, b.
@@ -256,7 +249,7 @@ fn add_pos(a: &[u8], b: &[u8]) -> Num {
         rev.push(b'1');
     }
     rev.reverse();
-    trimlz(&rev)
+    trimlz(&rev).to_vec()
 }
 
 /// Pascal `_Sub`: |a - b| for non-negative a, b.
@@ -290,7 +283,7 @@ fn sub_pos(a: &[u8], b: &[u8]) -> Num {
     rev.reverse();
     let mut r = a1[..a1.len() - b1.len()].to_vec();
     r.extend_from_slice(&rev);
-    trimlz(&r)
+    trimlz(&r).to_vec()
 }
 
 /// Pascal `_Mul1`: a * y for non-negative a and a digit y.
@@ -316,7 +309,7 @@ fn mul1_pos(a: &[u8], y: i32) -> Num {
     }
     rev.reverse();
     r.extend_from_slice(&rev);
-    trimlz(&r)
+    trimlz(&r).to_vec()
 }
 
 /// Pascal `_Mul`: a * b for non-negative a, b.
@@ -333,7 +326,7 @@ fn mul_pos(a: &[u8], b: &[u8]) -> Num {
         s.extend(std::iter::repeat_n(b'0', i));
         r = add_pos(&r, &s);
     }
-    trimlz(&r)
+    trimlz(&r).to_vec()
 }
 
 /// Pascal `_Div1`: the one-digit quotient a div b, for b <= a < 10 b.
@@ -346,7 +339,7 @@ fn div1_pos(a: &[u8], b: &[u8]) -> Num {
     for i in (1..=9).rev() {
         let r = num(&i.to_string());
         if leq_pos(&mul_pos(&b, &r), &a) {
-            return trimlz(&r);
+            return trimlz(&r).to_vec();
         }
     }
     unreachable!("_Div1: b <= a, so 1 * b <= a")
@@ -439,7 +432,7 @@ fn div_pos_long(a: &str, b: &str) -> String {
             break;
         }
     }
-    text(trimlz(&r))
+    text(trimlz(&r).to_vec())
 }
 
 /// Pascal `_Mod`: a mod b for non-negative a, b; a when b = 0.
@@ -461,7 +454,7 @@ fn mod_pos_long(a: &str, b: &str) -> String {
         let q = num(&div_pos(&text(a.clone()), &text(b.clone())));
         sub_pos(&a, &mul_pos(&b, &q))
     };
-    text(trimlz(&r))
+    text(trimlz(&r).to_vec())
 }
 
 /// Pascal `GCD`; always non-negative.

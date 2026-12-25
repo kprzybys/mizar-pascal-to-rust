@@ -14,7 +14,6 @@ use crate::correl::{
 use crate::limits::MAX_ATTR_NBR;
 use crate::Kernel;
 use std::cell::RefCell;
-use std::collections::BTreeMap;
 use std::rc::Rc;
 
 /// MCondClList
@@ -72,14 +71,19 @@ impl CondClList {
     }
 }
 
+/// Per negation: (adjusted attribute nr, count), sorted by the number
+type AdjCounts = [Vec<(i32, i32)>; 2];
+
 /// CountAdjAttrs: the counts of the adjusted attribute numbers, per
 /// negation (NatFunc.Up)
-fn count_adj_attrs(tabs: &Tables, clu: &AttrCollection) -> [BTreeMap<i32, i32>; 2] {
-    let mut res = [BTreeMap::new(), BTreeMap::new()];
+fn count_adj_attrs(tabs: &Tables, clu: &AttrCollection) -> AdjCounts {
+    let mut res: AdjCounts = [Vec::new(), Vec::new()];
     for a in &clu.items {
-        *res[a.neg as usize]
-            .entry(tabs.adjusted_attr_nr(a))
-            .or_insert(0) += 1;
+        let (nr, v) = (tabs.adjusted_attr_nr(a), &mut res[a.neg as usize]);
+        match v.binary_search_by_key(&nr, |p| p.0) {
+            Ok(i) => v[i].1 += 1,
+            Err(i) => v.insert(i, (nr, 1)),
+        }
     }
     res
 }
@@ -144,16 +148,18 @@ impl Kernel {
     pub fn round_up_cluster(&mut self, cl: &RefCell<AttrCollection>, typ: &Typ) {
         let mut cl_fire = self.conditional_cluster.init_cl_fire.clone();
         let mut jobs: Vec<usize> = self.conditional_cluster.init_jobs.clone();
-        let mut old: [BTreeMap<i32, i32>; 2] = [BTreeMap::new(), BTreeMap::new()];
+        let mut old: AdjCounts = [Vec::new(), Vec::new()];
         // HandleUsageAndFire
         let handle = |this: &Kernel,
                       cl_fire: &mut Vec<i32>,
                       jobs: &mut Vec<usize>,
-                      old: &mut [BTreeMap<i32, i32>; 2]| {
+                      old: &mut AdjCounts| {
             let new = count_adj_attrs(&this.tabs, &cl.borrow());
             for neg in 0..2 {
-                for (&adj, &val) in &new[neg] {
-                    if old[neg].get(&adj).is_none_or(|&o| o < val) {
+                for &(adj, val) in &new[neg] {
+                    if (old[neg].binary_search_by_key(&adj, |p| p.0))
+                        .map_or(true, |i| old[neg][i].1 < val)
+                    {
                         let list = this.conditional_cluster.attr_clusters[neg]
                             .get(adj as usize)
                             .unwrap_or_else(|| panic!("nAttrClusters index {adj} out of range"));

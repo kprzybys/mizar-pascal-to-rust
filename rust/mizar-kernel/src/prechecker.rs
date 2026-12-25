@@ -323,14 +323,18 @@ impl PreInst {
                     sigs[i] = se;
                     let k = i;
                     i += 1;
+                    // the kept items move down once
+                    let mut kept = i;
                     while i < self.items.len() {
-                        if weaker_than_sig(&self.items[k], sigs[k], &self.items[i], sigs[i]) {
-                            self.items.remove(i);
-                            sigs.remove(i);
-                        } else {
-                            i += 1;
+                        if !weaker_than_sig(&self.items[k], sigs[k], &self.items[i], sigs[i]) {
+                            self.items.swap(kept, i);
+                            sigs[kept] = sigs[i];
+                            kept += 1;
                         }
+                        i += 1;
                     }
+                    self.items.truncate(kept);
+                    sigs.truncate(kept);
                     return;
                 }
                 _ => return,
