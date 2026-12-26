@@ -57,6 +57,7 @@ measured and compared with Pascal; changes that did not help were dropped.
 | `v1.1.1` | corrections of errors found by fuzzing (Pascal errors 12 and 13, damaged environment files) |
 | `v1.1.2` | correction of Pascal error 14 (false proofs with flex formulas); faster arithmetic on short numbers |
 | `v1.1.3` | correction of Pascal error 15 (`does not` inside a chain of predicates); fewer copies in the checker |
+| `v1.1.4` | correction of Pascal error 16 (a contradiction through two redefinitions in one block) |
 
 ## Names in old notes
 

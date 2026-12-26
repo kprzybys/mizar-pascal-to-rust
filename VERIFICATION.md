@@ -1,6 +1,6 @@
 # Verification of the Rust port
 
-Status (2026-12-25, tag `v1.1.3`): every program of the Mizar 8.2.1 system that this fork builds
+Status (2026-12-26, tag `v1.1.4`): every program of the Mizar 8.2.1 system that this fork builds
 is in Rust. The default build (`make`) needs only `cargo` and `make`.
 
 Rule of the port: the Rust binaries must leave **the same bytes** as the Pascal
@@ -366,6 +366,21 @@ finishes (`chkrprem` and `relprem` on `geomtrap`, `trivdemo` on `zf_fund2`), as 
 the earlier runs. Note: the inputs in `work/rev_inputs` contain the absolute library
 path they were made with, so `MIZFILES` must be spelled that way, or the setup files
 of the cases `edge.subdir` and `edge.env_other` differ.
+
+## Verification of v1.1.4 (2026-12-26)
+
+The release corrects the compatibility condition of a redefinition that follows a redefinition without
+a definiens in the same block (Pascal error 16). Checks:
+
+- The acceptance gate (`tests/gate/gate.sh --full`) with the profile-guided build of 6c71341 (the code
+  of the release), against the records of v1.0.0: PASS in every class. `makeenv` + `verifier` on 1522
+  articles, `chktest` (7 103 640 records) and `relprem` (1517 articles compared): no difference. The 5
+  articles without a record within the time limit have no report, as in a run of v1.0.0 without the limit.
+  Speed: 0.54 of the cycles of v1.0.0.
+- `makeenv` + `verifier` on the MML before and after the correction: every output file is the same.
+- Eleven small articles with redefinitions, and the tests `redef29` and `redef30`: the same errors as the
+  Pascal verifier with the correction of its authors (2d06ae7).
+- `./test.sh`, `cargo clippy`, `cargo fmt --check`.
 
 ## Verification of v1.1.3 (2026-12-25)
 

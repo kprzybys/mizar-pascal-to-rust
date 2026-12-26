@@ -1,6 +1,6 @@
 # Status
 
-State on 2026-12-25 (tag `v1.1.3`; changes in `CHANGELOG.md`).
+State on 2026-12-26 (tag `v1.1.4`; changes in `CHANGELOG.md`).
 
 ## Where the port stands
 

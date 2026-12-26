@@ -4,6 +4,11 @@ All notable changes to this project. Dates are release dates (tags).
 
 ## [Unreleased]
 
+## [v1.1.4] - 2026-12-26
+
+A correction of a soundness error in redefinitions (Pascal error 16). The results on the MML are the
+same as in v1.1.3.
+
 ### Fixed
 - Pascal error 16: after a redefinition without a definiens, the compatibility condition of the next
   redefinition in the same block spoke of the argument of the earlier one, so a contradiction could be
