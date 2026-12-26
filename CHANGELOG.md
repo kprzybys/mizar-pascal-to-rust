@@ -4,6 +4,12 @@ All notable changes to this project. Dates are release dates (tags).
 
 ## [Unreleased]
 
+### Fixed
+- Pascal error 16: after a redefinition without a definiens, the compatibility condition of the next
+  redefinition in the same block spoke of the argument of the earlier one, so a contradiction could be
+  proved. The correction is the one of the Mizar authors (commit 2d06ae7). Tests
+  `tests/pascal_errors/redef29.miz` and `redef30.miz`.
+
 ## [v1.1.3] - 2026-12-25
 
 A correction in the parser (Pascal error 15: `does not` inside a chain of predicates), and a small

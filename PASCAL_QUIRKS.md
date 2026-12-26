@@ -172,7 +172,7 @@ Details: rust/mizar-kernel/PORTING_NOTES.md, section "Definitional blocks (step 
 
 Reproduced:
 - `ReadDefiniens`/`ProcessProperties` — gDefiniens reset only by `ReadDefiniens`, so an item without a definiens (expandable mode, structure) sees an earlier item's definiens (silent wrong output).
-- `gDefiniendumArgs` — grows over the block (`CompatibleArgs` prepends); `ReNewArgs` drops the first ones.
+- `gDefiniendumArgs` — grew over the block (`CompatibleArgs` prepends); `ReNewArgs` drops the first ones. Corrected in Rust: error 16 in `PASCAL_ERRORS.md`.
 - gPrimaries beyond gPrimNbr, `LocusAsConst`, `ConstNr`, `gSelectorNr`, `gPropertyCond` — left stale; a non-sethood property registration justifies the previous one.
 - `ItTyp` — set to nil at item start, not after it (Pascal disposes it, pointer dangles); `NotatFuncPattern` passes nil.
 - `Notation` — `RedefAntonym`, `gRedef`, correctness conditions are not reset.

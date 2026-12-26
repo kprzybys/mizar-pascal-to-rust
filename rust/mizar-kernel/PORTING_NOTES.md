@@ -301,8 +301,8 @@ State kept as in Pascal:
 - `gDefiniens` is reset only by `ReadDefiniens`, so `ProcessProperties`
   of an item without a definiens (an expandable mode, a structure) sees
   the definiens of an earlier item.
-- `gDefiniendumArgs` grows over the block (`CompatibleArgs` prepends);
-  `ReNewArgs` drops the first ones.
+- `gDefiniendumArgs` grew over the block (`CompatibleArgs` prepends);
+  `ReNewArgs` drops the first ones. Corrected later (Pascal error 16).
 - `gPrimaries` beyond `gPrimNbr`, `LocusAsConst`, `ConstNr`, `gSelectorNr`
   are left as they were (disposed or stale in Pascal); `gPropertyCond` too
   (a property registration other than sethood justifies the previous one).

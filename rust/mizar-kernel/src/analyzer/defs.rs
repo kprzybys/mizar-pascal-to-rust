@@ -475,7 +475,7 @@ impl Analyzer {
             .collect()
     }
 
-    /// CompatibleArgs (also prepends gDefiniendumArgs)
+    /// CompatibleArgs (also sets gDefiniendumArgs)
     fn compatible_args(&mut self, l: i32) -> bool {
         let s = self.d.d_prim_length - l;
         self.d.def_args_error = false;
@@ -500,11 +500,11 @@ impl Analyzer {
                 return comp_error(self, 108);
             }
         }
-        let mut args: TrmList = (1..=l as usize)
+        // PASCAL-ERROR 16: Pascal kept the arguments of an earlier redefinition
+        // without a definiens of the same block after the new ones
+        self.d.definiendum_args = (1..=l as usize)
             .map(|i| (**self.k.subst[i].as_ref().unwrap()).clone())
             .collect();
-        args.append(&mut self.d.definiendum_args);
-        self.d.definiendum_args = args;
         true
     }
 
@@ -565,6 +565,9 @@ impl Analyzer {
         let bvn = self.k.bound_var_nbr;
         let definiendum = match ff {
             b'M' => {
+                // PASCAL-ERROR 16: Pascal took all arguments here and for 'R'
+                let n = self.k.tabs.at(ConstructorsKind::Mode, w).primaries.len();
+                let args = renew_args(n, args);
                 let up = &self.it_typ().upper;
                 let cl = inst_cluster(up, &args, bvn);
                 new_qual_frm(
@@ -580,7 +583,15 @@ impl Analyzer {
                     new_func_trm(w, renew_args(n, args)),
                 )
             }
-            b'R' => new_pred_frm(IK_FRM_PRED, w, args, 0),
+            b'R' => {
+                let n = self
+                    .k
+                    .tabs
+                    .at(ConstructorsKind::Predicate, w)
+                    .primaries
+                    .len();
+                new_pred_frm(IK_FRM_PRED, w, renew_args(n, args), 0)
+            }
             b'V' => {
                 let n = self
                     .k

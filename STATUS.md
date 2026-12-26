@@ -65,11 +65,6 @@ contributor.
 2. Speed: `main` still creates about 1.43× more equivalence classes than
    mizar-rs in the round-up of superclusters. Open question: whether to leave
    the Pascal behaviour there.
-3. The commit 2d06ae7 of the Mizar authors (23 December 2026, `kernel/analyzer.pas`) is not in the
-   port. It empties the definiendum arguments left by an earlier redefinition or notation of the same
-   block, and completes the arguments for modes and predicates. The port (`analyzer/defs.rs`,
-   `definiendum_args` and `compatibility`) still does what Pascal did before it. Found by reading the
-   code; no example has been tested yet.
 
 TODO (speed, put off on 24 December 2026):
 - `mizar-numbers`: the comparisons (`leq`, `gt`, `compare_int_str`) no longer copy the numbers

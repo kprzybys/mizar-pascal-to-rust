@@ -67,6 +67,16 @@ private23 rc verifier 0
 redef25 rc makeenv 0
 redef25 rc verifier 1
 redef25 17 17 109
+redef29 rc makeenv 0
+redef29 rc verifier 1
+redef29 39 17 4
+redef29 39 17 4
+redef29 53 17 4
+redef29 53 17 4
+redef29 66 17 4
+redef29 66 17 4
+redef30 rc makeenv 0
+redef30 rc verifier 0
 reserve13 rc makeenv 0
 reserve13 rc verifier 1
 reserve13 13 28 160

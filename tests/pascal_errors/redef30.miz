@@ -1,0 +1,74 @@
+:: PASCAL-ERROR 16 (PASCAL_ERRORS.md): correct redefinitions after another
+:: one without a definiens in the same block, and redefinitions of synonyms
+:: with more loci than the original. Rust accepts all; Pascal gave error 4
+:: for functors, attributes and modes and crashed (2553) on predicates.
+environ
+ vocabularies PERR, SUBSET_1, TARSKI, XBOOLE_0;
+ notations TARSKI, XBOOLE_0, SUBSET_1;
+ constructors TARSKI, XBOOLE_0, SUBSET_1;
+ registrations XBOOLE_0, SUBSET_1;
+ requirements SUBSET, BOOLE;
+ theorems TARSKI, XBOOLE_0, SUBSET_1;
+begin
+
+definition let x be set;
+ func ff x -> set equals :D0: x;
+ coherence;
+end;
+
+definition let x be set;
+ pred prr x means :P0: x = {};
+ attr x is att means :A0: x = {};
+end;
+definition let x be set;
+ mode mdd of x -> set means :M0: it = x;
+ existence;
+end;
+notation let a be set; let b be Element of a;
+ synonym prs b for prr b;
+ synonym b is atu for b is att;
+ synonym mde of b for mdd of b;
+end;
+
+definition let a be set;
+ redefine func ff a -> set;
+ coherence;
+ let b be Element of a;
+ redefine func ff b equals b;
+ compatibility by D0;
+end;
+
+definition let a be set;
+ redefine attr a is att;
+ let b be Element of a;
+ redefine attr b is att means b = {};
+ compatibility by A0;
+end;
+
+definition let a be set;
+ redefine pred prr a;
+ let b be Element of a;
+ redefine pred prr b means b = {};
+ compatibility by P0;
+end;
+
+definition let a be set;
+ redefine mode mdd of a -> set;
+ coherence;
+ let b be Element of a;
+ redefine mode mdd of b means it = b;
+ compatibility by M0;
+end;
+
+definition let a be set; let b be Element of a;
+ redefine pred prs b means b = {};
+ compatibility by P0;
+end;
+definition let a be set; let b be Element of a;
+ redefine attr b is atu means b = {};
+ compatibility by A0;
+end;
+definition let a be set; let b be Element of a;
+ redefine mode mde of b means it = b;
+ compatibility by M0;
+end;

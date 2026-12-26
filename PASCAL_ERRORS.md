@@ -245,6 +245,26 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
 - Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_process_negative_scrap`. The analyzer of
   the port had no double disposal.
 
+### 16. Redefinitions: the compatibility speaks of another argument (accepts false proofs)
+
+- Where: `kernel/analyzer.pas`, `CompatibleArgs` (it adds to `gDefiniendumArgs`) and
+  `Compatibility`.
+- Error: the arguments of the redefined constructor are kept until a redefinition with a definiens
+  uses them. A redefinition without a definiens leaves them, and the next one in the same block puts
+  its own arguments before them. `ReNewArgs` then drops the first ones, so the old ones are used.
+  After `redefine func ff a -> set` the redefinition `redefine func ff b equals a` (with `b` of the
+  type `Element of a`) has the compatibility condition of `ff a`, not of `ff b`, and is proved by
+  that. For predicates and modes `ReNewArgs` is not called, so the condition has too many
+  arguments, also for a synonym with more loci than the original.
+- Example: `redef29.miz` has three wrong redefinitions and proves `contradiction` from each. Pascal
+  accepts those of the functor and of the attribute, and ends with error 2553 on the predicate;
+  Rust gives error 4 in each. `redef30.miz` has correct redefinitions: Pascal rejects them with
+  error 4 or ends with error 2553, Rust accepts them.
+- Official system: corrected on 23 December 2026 by its authors (commit 2d06ae7).
+- Correction: the same as in Pascal: empty the list before the new arguments are put in, and call
+  `ReNewArgs` for predicates and modes too.
+- Rust: `rust/mizar-kernel/src/analyzer/defs.rs`, `compatible_args` and `compatibility`.
+
 ## Files of the library
 
 The distributed `prel/f/flexary1.the` and `prel/e/eulrpart.the` (MML 5.106) have 7 formulas with
