@@ -67,8 +67,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   theorem speaks of 0, 1 and 2, but the fact `2*0 <> 1 & ... & 2*1 <> 1` only of 0 and 2.
 - Example: `flex12.miz` proves `contradiction`. Pascal accepts it, Rust gives error 4.
 - Official system: corrected on 23 December 2026 by its authors with the plain comparison of the
-  expansions (commit 52eed70; pull request #20 was closed). With it 15 articles of the MML have
-  error 4 (29 errors, mostly steps like `k = 1+0 or ... or k = 1+1 by NAT_1:62`).
+  expansions (commit 52eed70; pull request #20 was closed). With it 15 articles of MML 5.106
+  have error 4 (29 errors, mostly steps like `k = 1+0 or ... or k = 1+1 by NAT_1:62`).
 - Correction: compare the expansions too. The plain comparison is **too strict**: it rejects
   correct steps of `flexary1`, `number02` and `eulrpart`. Rust accepts two expansions, with the
   index i = L1..R1 and j = L2..R2, when their bodies are equal apart from terms with the index, and
@@ -172,8 +172,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   right arguments, as in `A c= A = {x where x is Element of A : A,A are_c=-comparable}`.
 - Examples: `chain12.miz` and `chain12b.miz`. Theorem T1 of each is correct; Pascal gives error 153,
   Rust accepts it. In T2 of `chain12b.miz` error 153 is right and Pascal misses it.
-- Official system: not corrected yet; [pull request #23](https://github.com/MizarProject/system/pull/23)
-  is open since 24 December 2026.
+- Official system: corrected on 26 December 2026 (pull request #23, commit 17670d1).
 - Correction: take the formula from `nMultiPredicateList` (the last item), not from `gLastFormula`.
 - Rust: `rust/mizar-parser/src/parseraddition.rs`, `sub_finish_right_side_of_predicative_formula`.
 
@@ -188,8 +187,7 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   is not even reported.
 - Example: `reserve13.miz`. Pascal ends with error 1217, Rust reports error 160 four times. With
   `reserve p,q for Element of q; theorem p = p;` alone Pascal does not end.
-- Official system: not corrected yet; [pull request #24](https://github.com/MizarProject/system/pull/24)
-  is open since 24 December 2026.
+- Official system: corrected on 26 December 2026 (pull request #24, commit f8b9979).
 - Correction: after error 160 use the number 0, as after error 140 (an unknown variable), and
   check for a variable that is not reserved yet in `MatchingImplicitlyQualifiedVariable` too.
 - Rust: `rust/mizar-parser/src/first_identification.rs`, `analyze_simple_term` and
@@ -234,7 +232,8 @@ of the MML. The direct port (tag `rust-faithful-1.0`) still behaves like Pascal.
   sentence without the negation too; but the text says something else than what was proved.
   The code after the parser (printer, transfer, analyzer) expects a negation in the list. The
   analyzer disposes of the negation and leaves it in the collection, which disposes of it again:
-  `A does not c= B c= A`, the only form that reached this code, ends with error 1217.
+  `A does not c= B c= A`, the only form that reached this code, ends with error 1217 or 2041
+  (it depends on the place of the sentence).
 - Example: `chain15.miz`. T2 and T4 (`for A being set holds A c= A does not c= A`) are false and
   Pascal accepts them; T1, T3, T5 and T7 are true and Pascal rejects them with error 4. Rust
   accepts the true ones and rejects the false ones. No article of the MML has such a chain: the

@@ -45,26 +45,31 @@ Fixes of the errors found during the port, one PR per error, and one PR for spee
 | #20 | 5: unifier, expansions of flex-conjunctions | closed 2026-12-23; the Mizar authors compare the expansions in 52eed70 |
 | #21 | 14: expansions of flex-conjunctions, index in every place | open since 2026-12-24 |
 | #22 | 15: `does not` inside a chain of predicates | open since 2026-12-24 |
-| #23 | 12: number of arguments in a chain of predicates | open since 2026-12-24 |
-| #24 | 13: reserved variable whose type needs itself | open since 2026-12-24 |
+| #23 | 12: number of arguments in a chain of predicates | merged 2026-12-26 |
+| #24 | 13: reserved variable whose type needs itself | merged 2026-12-26 |
 | #25 | no error: machine integers for short numbers (speed) | open since 2026-12-24 |
 
 PRs #21-#25 were checked on the full MML: together on the Mizar sources 6109a90 the verifier gives
 the same results as without them (1522 articles), and each one alone on ba7df0c gives the same
 results in `relprem`.
 
-With 52eed70 the verifier reports error 4 in 15 articles of the MML (`PASCAL_ERRORS.md`, error 5);
+With 52eed70 the verifier reports error 4 in 15 articles of MML 5.106 (`PASCAL_ERRORS.md`, error 5);
 the port accepts them. Errors 1 and 2 are covered by #10 and #11 (both merged), opened by another
 contributor.
 
 ## Open
 
-1. PRs #21-#25 wait for the Mizar authors. The Pascal code of 21 December 2026 (f239f29) was compared with the
+1. PRs #21, #22 and #25 wait for the Mizar authors. The Pascal code of 21 December 2026 (f239f29) was compared with the
    port: the merged corrections do the same, and small tests differ only where the port corrects
    errors that are still open in Pascal. Both negation fixes of PR #11 are in the port.
 2. Speed: `main` still creates about 1.43× more equivalence classes than
    mizar-rs in the round-up of superclusters. Open question: whether to leave
    the Pascal behaviour there.
+3. The commit 2d06ae7 of the Mizar authors (23 December 2026, `kernel/analyzer.pas`) is not in the
+   port. It empties the definiendum arguments left by an earlier redefinition or notation of the same
+   block, and completes the arguments for modes and predicates. The port (`analyzer/defs.rs`,
+   `definiendum_args` and `compatibility`) still does what Pascal did before it. Found by reading the
+   code; no example has been tested yet.
 
 TODO (speed, put off on 24 December 2026):
 - `mizar-numbers`: the comparisons (`leq`, `gt`, `compare_int_str`) no longer copy the numbers
