@@ -43,8 +43,8 @@ Fixes of the errors found during the port, one PR per error, and one PR for spee
 | #18 | 10: definitions by cases without `otherwise` | merged 2026-12-22 |
 | #19 | 9: flex-conjunctions in `defpred` | closed; corrected by the Mizar authors in 2129418 |
 | #20 | 5: unifier, expansions of flex-conjunctions | closed 2026-12-23; the Mizar authors compare the expansions in 52eed70 |
-| #21 | 14: expansions of flex-conjunctions, index in every place | open since 2026-12-24 |
-| #22 | 15: `does not` inside a chain of predicates | open since 2026-12-24 |
+| #21 | 14: expansions of flex-conjunctions, index in every place | merged 2026-12-27 |
+| #22 | 15: `does not` inside a chain of predicates | merged 2026-12-28 |
 | #23 | 12: number of arguments in a chain of predicates | merged 2026-12-26 |
 | #24 | 13: reserved variable whose type needs itself | merged 2026-12-26 |
 | #25 | no error: machine integers for short numbers (speed) | open since 2026-12-24 |
@@ -59,7 +59,7 @@ contributor.
 
 ## Open
 
-1. PRs #21, #22 and #25 wait for the Mizar authors. The Pascal code of 21 December 2026 (f239f29) was compared with the
+1. PR #25 waits for the Mizar authors. The Pascal code of 21 December 2026 (f239f29) was compared with the
    port: the merged corrections do the same, and small tests differ only where the port corrects
    errors that are still open in Pascal. Both negation fixes of PR #11 are in the port.
 2. Speed: `main` still creates about 1.43× more equivalence classes than
