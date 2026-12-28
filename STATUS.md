@@ -47,11 +47,15 @@ Fixes of the errors found during the port, one PR per error, and one PR for spee
 | #22 | 15: `does not` inside a chain of predicates | merged 2026-12-28 |
 | #23 | 12: number of arguments in a chain of predicates | merged 2026-12-26 |
 | #24 | 13: reserved variable whose type needs itself | merged 2026-12-26 |
-| #25 | no error: machine integers for short numbers (speed) | open since 2026-12-24 |
+| #25 | no error: machine integers for short numbers (speed) | merged 2026-12-28 |
 
 PRs #21-#25 were checked on the full MML: together on the Mizar sources 6109a90 the verifier gives
 the same results as without them (1522 articles), and each one alone on ba7df0c gives the same
 results in `relprem`.
+
+No pull request is open. The Mizar main with all of them (7b25527) has the same files as the
+sources checked on MML 5.112 (`verifier` only, 1534 articles): the one error is error 4 in
+`eulrpart`, which comes from old `.the` files in the MML package and not from the code.
 
 With 52eed70 the verifier reports error 4 in 15 articles of MML 5.106 (`PASCAL_ERRORS.md`, error 5);
 the port accepts them. Errors 1 and 2 are covered by #10 and #11 (both merged), opened by another
@@ -59,10 +63,7 @@ contributor.
 
 ## Open
 
-1. PR #25 waits for the Mizar authors. The Pascal code of 21 December 2026 (f239f29) was compared with the
-   port: the merged corrections do the same, and small tests differ only where the port corrects
-   errors that are still open in Pascal. Both negation fixes of PR #11 are in the port.
-2. Speed: `main` still creates about 1.43× more equivalence classes than
+1. Speed: `main` still creates about 1.43× more equivalence classes than
    mizar-rs in the round-up of superclusters. Open question: whether to leave
    the Pascal behaviour there.
 
